@@ -5,7 +5,7 @@ cd /d "%~dp0"
 title AI Helper - настройка Ollama на диск D
 
 echo.
-echo  Настройка Ollama: перенос моделей на диск D:
+echo  Перенос моделей Ollama на D:  (удаление с C:)
 echo.
 
 set "PY="
@@ -14,7 +14,8 @@ if not defined PY where python  >nul 2>&1 && set "PY=python"
 if not defined PY where python3 >nul 2>&1 && set "PY=python3"
 
 if not defined PY (
-    echo  Python не найден. Установи Python с python.org
+    echo  [ОШИБКА] Python не найден.
+    echo  Установи Python с python.org и добавь в PATH.
     pause
     exit /b 1
 )
