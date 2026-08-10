@@ -248,7 +248,10 @@ def flatten_site_layout(path: str = ".") -> Dict[str, Any]:
 
 
 def _merge_move(src: Path, dest: Path) -> None:
-    """Move src → dest without destroying existing live content."""
+    """
+    Move src → dest without destroying existing live content.
+    Directories are merged; on file collision the destination (root) wins.
+    """
     if not dest.exists():
         shutil.move(str(src), str(dest))
         return
@@ -257,6 +260,7 @@ def _merge_move(src: Path, dest: Path) -> None:
             _merge_move(child, dest / child.name)
         shutil.rmtree(src, ignore_errors=True)
         return
+    # Collision: keep the live root file/dir, drop the nested duplicate.
     if src.is_dir():
         shutil.rmtree(src, ignore_errors=True)
     else:
@@ -267,7 +271,14 @@ def _merge_move(src: Path, dest: Path) -> None:
 
 
 def _local_flatten(root: Path) -> bool:
-    """Unwrap public_html/www/... into site root without wiping live files on collision."""
+    """
+    Unwrap public_html/www/... into site root.
+    Returns True if a nested webroot folder was processed.
+
+    Critical: never shutil.rmtree/unlink existing root destinations on name
+    collision — that used to wipe live wp-content when a leftover public_html
+    was flattened by site_health_check(auto_fix=True).
+    """
     for folder_name in ("public_html", "www", "htdocs", "httpdocs", "public", "wordpress"):
         nested = root / folder_name
         if not nested.is_dir():
