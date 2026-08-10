@@ -1,0 +1,82 @@
+<%- include('../partials/head', { title: title, user: user, site: 'neobrain' }) %>
+<section class="hero">
+  <h1>SEO-услуги для бизнеса</h1>
+  <p class="lead">
+    Аудит, продвижение и техническое SEO — с прозрачными ценами и отчётом в кабинете.
+    Итоговая цена — после короткого брифа по нише и состоянию сайта.
+  </p>
+  <div class="cta">
+    <a class="btn" href="#lead-form">Оставить заявку</a>
+    <a class="btn-ghost" href="/neobrain/seo">SEO-аудит своего сайта в Studio</a>
+  </div>
+</section>
+
+<section class="cards">
+  <div class="card">
+    <h3>SEO-аудит</h3>
+    <p class="price">от 29 000 ₽</p>
+    <p>Срок 5–10 раб. дней. Техника, индекс, конкуренты, план правок.</p>
+    <button type="button" class="btn-ghost lead-pick" data-service="seo-audit">Выбрать</button>
+  </div>
+  <div class="card featured">
+    <h3>SEO-продвижение</h3>
+    <p class="price">от 55 000 ₽/мес</p>
+    <p>От 3 месяцев. Семантика, структура, контент, отчёт в кабинете.</p>
+    <button type="button" class="btn-ghost lead-pick" data-service="seo-promo">Выбрать</button>
+  </div>
+  <div class="card">
+    <h3>Local SEO</h3>
+    <p class="price">от 40 000 ₽/мес</p>
+    <p>Карты, региональные посадочные, отзывы, единый NAP.</p>
+    <button type="button" class="btn-ghost lead-pick" data-service="local-seo">Выбрать</button>
+  </div>
+  <div class="card">
+    <h3>Техническое SEO</h3>
+    <p class="price">от 35 000 ₽</p>
+    <p>Core Web Vitals, индексация, Schema, миграции без потери позиций.</p>
+    <button type="button" class="btn-ghost lead-pick" data-service="tech-seo">Выбрать</button>
+  </div>
+  <div class="card">
+    <h3>Контент для SEO</h3>
+    <p class="price">от 4 500 ₽/стр</p>
+    <p>ТЗ, услуги, статьи — под структуру и семантику.</p>
+    <button type="button" class="btn-ghost lead-pick" data-service="content">Выбрать</button>
+  </div>
+</section>
+
+<section class="card" id="lead-form">
+  <h2>Оставить заявку</h2>
+  <p class="muted">Ответим в течение рабочего дня. Без спама, без гарантий «топ-1 за неделю».</p>
+  <form id="leadForm" class="stack" autocomplete="off">
+    <label>
+      Имя
+      <input name="name" required maxlength="120">
+    </label>
+    <label>
+      Email или телефон
+      <input name="contact" required maxlength="200">
+    </label>
+    <label>
+      Услуга
+      <select name="service" id="leadService">
+        <option value="seo-audit">SEO-аудит</option>
+        <option value="seo-promo">SEO-продвижение</option>
+        <option value="local-seo">Local SEO</option>
+        <option value="tech-seo">Техническое SEO</option>
+        <option value="content">Контент для SEO</option>
+        <option value="other">Другое</option>
+      </select>
+    </label>
+    <label>
+      Комментарий
+      <textarea name="message" rows="3" maxlength="4000" placeholder="Домен, сроки, что важно"></textarea>
+    </label>
+    <!-- honeypot: скрыто CSS, боты часто заполняют -->
+    <input name="website" class="hp-field" tabindex="-1" autocomplete="off">
+    <button type="submit" class="btn primary">Отправить заявку</button>
+    <p class="msg" id="leadMsg"></p>
+  </form>
+</section>
+
+<script src="/static/neobrain/js/leads.js"></script>
+<%- include('../partials/foot') %>

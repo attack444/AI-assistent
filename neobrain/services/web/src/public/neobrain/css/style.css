@@ -38,3 +38,8 @@ pre{background:#0b1220;color:#e2e8f0;padding:16px;border-radius:12px;overflow:au
 ul{padding-left:18px}
 .footer{border-top:1px solid var(--line);padding:20px;text-align:center;color:var(--muted);font-size:14px}
 canvas{max-width:100%}
+.badge{display:inline-block;background:#eef2ff;color:var(--brand);padding:2px 10px;border-radius:12px;font-size:12px;font-weight:600;margin-left:6px}
+.stack{display:flex;flex-direction:column}
+.hp-field{position:absolute;left:-9999px;width:1px;height:1px;opacity:0;pointer-events:none}
+.muted{color:var(--muted)}
+.tiny{font-size:12px}

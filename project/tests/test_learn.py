@@ -2,12 +2,21 @@
 from __future__ import annotations
 
 import unittest
+from unittest import mock
 
 import learn_catalog as lc
 import learn_checks as lchk
 
 
 class LearnCatalogTests(unittest.TestCase):
+    def setUp(self):
+        # Force fallback path regardless of whether a real NeoBrain server
+        # happens to be reachable in this environment (avoids flaky/hermetic
+        # test failures when a dev server is running on the default port).
+        patcher = mock.patch.object(lc, "_fetch_json", return_value=None)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
     def test_fallback_list_courses(self):
         data = lc.list_courses()
         self.assertTrue(data.get("ok"))

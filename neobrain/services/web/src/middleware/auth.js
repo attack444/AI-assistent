@@ -81,9 +81,12 @@ async function loadUser(req, _res, next) {
 }
 
 // Требовать вход. Для API — 401, для страниц — редирект на /login.
+// req.originalUrl (не req.path!) — иначе внутри вложенного роутера api
+// (смонтирован на /api) req.path относителен к точке монтирования и
+// проверка "/api/" не срабатывает, отдавая редирект вместо JSON 401.
 function requireAuth(req, res, next) {
   if (req.user) return next();
-  if (req.path.startsWith("/api/")) return res.status(401).json({ error: "нужен вход" });
+  if ((req.originalUrl || "").startsWith("/api/")) return res.status(401).json({ error: "нужен вход" });
   return res.redirect("/neobrain/login");
 }
 
