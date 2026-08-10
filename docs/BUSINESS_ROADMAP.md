@@ -82,8 +82,8 @@
 - [x] `DEPLOY_LATER_RU.md` — команды для VPS
 - [ ] Запуск на VPS (`setup-neobrain.sh`)
 - [ ] 5mb2.ru → NeoBrain games (убрать WP SEO-тему)
-- [ ] SEO-услуги → продукт NeoBrain SaaS (не 5mb2.ru)
-- [ ] Контент: каталог игр, релизы, CMS
+- [x] SEO-услуги → продукт NeoBrain SaaS (не 5mb2.ru) — `/neobrain/uslugi` + заявки
+- [x] Контент: каталог игр, релизы, CMS
 
 ### Фаза 3 — Автоматизация SEO
 - [x] `seo_automation.py` — robots, sitemap, аудит HTML
@@ -105,8 +105,8 @@
 
 ### Фаза 6 — Монетизация
 - [ ] ЮKassa live
-- [ ] Тарифы: Free (Ollama) / Pro (DeepSeek + GitHub) / Studio (игры)
-- [ ] Биллинг токенов NeoBrain (уже в gateway)
+- [x] Тарифы: Free (Ollama) / Pro (DeepSeek + GitHub) — Studio(игры) не тариф, отдельный продукт 5mb2
+- [x] Биллинг токенов NeoBrain — агент/мета-ген пишут TokenLog, дашборд `/neobrain/admin`, личная история `/neobrain/reports`
 
 ## Рекомендуемый стек обучения
 

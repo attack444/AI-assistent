@@ -115,7 +115,13 @@ docker compose -f project/deploy/docker-compose.prod.yml stop php mysql
 4. Или сразу: `/studio?course=web-basics&lesson=html-intro`
 5. GitHub → вставьте Personal Access Token (repo scope) в настройках Studio.
 
-## 10. Ручные задачи (из STATUS.md)
+## 10. SEO-услуги (лендинг NeoBrain) и заявки
+
+- Публичная страница услуг с ценами: `https://neobrain.ru/neobrain/uslugi` (или `/neobrain/uslugi` на IP).
+- Заявки сохраняются в БД `neobrain` (таблица `leads`), видны админу: `/neobrain/admin/leads`.
+- Личная история расходов клиента: `/neobrain/reports` (свои `TokenLog`, не общий дашборд).
+
+## 11. Ручные задачи (из STATUS.md)
 
 - DNS: NS → registrar
 - ЮKassa: полный API-ключ

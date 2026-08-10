@@ -1,18 +1,27 @@
 <%- include('../partials/head', { title: title, user: user, site: 'neobrain' }) %>
 <h1>Отчёты по задачам</h1>
-<p class="lead">История твоих задач и расходов. Полную аналитику по всем клиентам видит админ в дашборде.</p>
+<p class="lead">Твоя история задач и расходов. Полную аналитику по всем клиентам видит админ в дашборде.</p>
 <div id="reportBox" class="list">Загрузка…</div>
 <script>
-  // Простой отчёт: берём агрегаты биллинга (для admin) или свою историю.
-  // Здесь показываем личную сводку через /api/auth/me (баланс) как пример.
-  fetch('/api/auth/me').then(r => r.json()).then(d => {
+  fetch('/api/reports/me').then(r => r.json()).then(d => {
     const box = document.getElementById('reportBox');
-    if (!d.user) { box.textContent = 'Нужен вход'; return; }
-    box.innerHTML = `<div class="card">
-      <p>Текущий баланс: <b>${d.user.balanceRub.toFixed(2)} ₽</b></p>
-      <p>Месячная квота: <b>${d.user.monthlyQuota}</b></p>
-      <p class="hint">Детальные логи расходов доступны администратору в дашборде.</p>
+    if (!d.ok) { box.textContent = 'Нужен вход'; return; }
+    const totals = `<div class="card">
+      <p>Всего задач: <b>${d.totals.tasks}</b> · Расход: <b>${d.totals.totalRub.toFixed(2)} ₽</b>
+      · Из кэша: <b>${d.totals.cached}</b></p>
     </div>`;
+    if (!d.logs.length) {
+      box.innerHTML = totals + '<p class="muted">Пока нет задач — начни в <a href="/neobrain/chat">агенте</a> или <a href="/neobrain/seo">SEO-аудите</a>.</p>';
+      return;
+    }
+    const rows = d.logs.map(l => `<div class="card">
+      <p><b>${l.taskType}</b> · ${l.model} ${l.cached ? '· <span class="badge">кэш</span>' : ''}</p>
+      <p class="muted tiny">${new Date(l.createdAt).toLocaleString('ru-RU')} ${l.project ? '· ' + l.project : ''}</p>
+      <p class="price">${l.costRub.toFixed(2)} ₽</p>
+    </div>`).join('');
+    box.innerHTML = totals + rows;
+  }).catch(() => {
+    document.getElementById('reportBox').textContent = 'Нужен вход';
   });
 </script>
 <%- include('../partials/foot') %>

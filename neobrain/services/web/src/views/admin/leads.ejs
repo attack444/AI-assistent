@@ -1,0 +1,44 @@
+<%- include('../partials/head', { title: title, user: user, site: 'neobrain' }) %>
+<h1>Заявки с лендинга услуг</h1>
+<p class="lead">Форма <a href="/neobrain/uslugi">/neobrain/uslugi</a>. Обновляй статус по мере обработки.</p>
+<div id="leadsBox" class="list">Загрузка…</div>
+
+<script>
+  const STATUS_LABEL = { new: "новая", contacted: "связались", closed: "закрыта" };
+
+  async function loadLeads() {
+    const res = await fetch("/api/admin/leads");
+    const data = await res.json();
+    const box = document.getElementById("leadsBox");
+    if (!data.leads || !data.leads.length) {
+      box.textContent = "Пока нет заявок.";
+      return;
+    }
+    box.innerHTML = data.leads.map((l) => `
+      <div class="card" data-id="${l.id}">
+        <p><b>${l.name}</b> · ${l.contact} <span class="badge">${l.service || "—"}</span></p>
+        <p class="muted tiny">${new Date(l.createdAt).toLocaleString("ru-RU")}</p>
+        ${l.message ? `<p>${l.message}</p>` : ""}
+        <label>Статус:
+          <select class="status-select">
+            ${Object.entries(STATUS_LABEL).map(([v, t]) =>
+              `<option value="${v}" ${l.status === v ? "selected" : ""}>${t}</option>`
+            ).join("")}
+          </select>
+        </label>
+      </div>
+    `).join("");
+
+    box.querySelectorAll(".status-select").forEach((sel) => {
+      sel.addEventListener("change", async () => {
+        const id = sel.closest("[data-id]").dataset.id;
+        await nbFetch(`/api/admin/leads/${id}/status`, {
+          method: "POST",
+          body: JSON.stringify({ status: sel.value }),
+        });
+      });
+    });
+  }
+  loadLeads();
+</script>
+<%- include('../partials/foot') %>

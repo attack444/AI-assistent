@@ -49,6 +49,7 @@ beforeEach(async () => {
   await prisma.tokenLog.deleteMany();
   await prisma.session.deleteMany();
   await prisma.project.deleteMany();
+  await prisma.lead.deleteMany();
   await prisma.gameRelease.deleteMany();
   await prisma.game.deleteMany();
   await prisma.pageStatic.deleteMany();
@@ -197,5 +198,84 @@ describe("CMS студии", () => {
 
     const list = await agent.get("/api/admin/games");
     expect(list.body.games.some((g) => g.slug === "test-game")).toBe(true);
+  });
+});
+
+describe("Заявки с лендинга услуг", () => {
+  test("публичная заявка сохраняется и видна админу", async () => {
+    const agent = request.agent(app);
+    const csrf = await getCsrf(agent);
+    const create = await agent.post("/api/leads").set("X-CSRF-Token", csrf).send({
+      name: "Иван",
+      contact: "ivan@example.com",
+      service: "seo-audit",
+      message: "Хочу аудит сайта",
+    });
+    expect(create.status).toBe(201);
+    expect(create.body.id).toBeDefined();
+
+    await makeAdmin();
+    const adminAgent = request.agent(app);
+    const adminCsrf = await getCsrf(adminAgent);
+    await adminAgent.post("/api/auth/login").set("X-CSRF-Token", adminCsrf)
+      .send({ email: "admin@test.local", password: "password123" });
+    const list = await adminAgent.get("/api/admin/leads");
+    expect(list.status).toBe(200);
+    expect(list.body.leads.some((l) => l.contact === "ivan@example.com")).toBe(true);
+  });
+
+  test("honeypot-поле website тихо игнорирует заявку", async () => {
+    const agent = request.agent(app);
+    const csrf = await getCsrf(agent);
+    const create = await agent.post("/api/leads").set("X-CSRF-Token", csrf).send({
+      name: "Бот",
+      contact: "bot@example.com",
+      website: "http://spam.example",
+    });
+    expect(create.status).toBe(201);
+
+    await makeAdmin();
+    const adminAgent = request.agent(app);
+    const adminCsrf = await getCsrf(adminAgent);
+    await adminAgent.post("/api/auth/login").set("X-CSRF-Token", adminCsrf)
+      .send({ email: "admin@test.local", password: "password123" });
+    const list = await adminAgent.get("/api/admin/leads");
+    expect(list.body.leads.some((l) => l.contact === "bot@example.com")).toBe(false);
+  });
+
+  test("клиент не имеет доступа к списку заявок (403)", async () => {
+    const agent = request.agent(app);
+    const csrf = await getCsrf(agent);
+    await agent.post("/api/auth/register").set("X-CSRF-Token", csrf)
+      .send({ email: "c3@test.local", password: "password123" });
+    const res = await agent.get("/api/admin/leads");
+    expect(res.status).toBe(403);
+  });
+});
+
+describe("Личная история расходов (/api/reports/me)", () => {
+  test("клиент видит только свои TokenLog", async () => {
+    const agent = request.agent(app);
+    const csrf = await getCsrf(agent);
+    const reg = await agent.post("/api/auth/register").set("X-CSRF-Token", csrf)
+      .send({ email: "reporter@test.local", password: "password123" });
+    const userId = reg.body.user.id;
+
+    await prisma.tokenLog.create({
+      data: { userId, taskType: "agent", model: "mock", costRub: 1.23 },
+    });
+    await prisma.tokenLog.create({
+      data: { userId: null, taskType: "agent", model: "mock", costRub: 99 },
+    });
+
+    const res = await agent.get("/api/reports/me");
+    expect(res.status).toBe(200);
+    expect(res.body.totals.tasks).toBe(1);
+    expect(res.body.logs[0].costRub).toBeCloseTo(1.23);
+  });
+
+  test("без входа — 401", async () => {
+    const res = await request(app).get("/api/reports/me");
+    expect(res.status).toBe(401);
   });
 });

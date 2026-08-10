@@ -198,6 +198,25 @@ model Session {
 }
 
 // -----------------------------------------------------------------------------
+//  ЗАЯВКИ с публичного лендинга услуг (/neobrain/uslugi).
+//  Без оплаты и SSO — просто форма «имя + контакт + услуга» для менеджера.
+// -----------------------------------------------------------------------------
+model Lead {
+  id        String   @id @default(uuid())
+  name      String
+  contact   String // email или телефон
+  service   String   @default("") // slug услуги: seo-audit | seo-promo | local-seo | tech-seo | content | other
+  message   String   @default("")
+  source    String   @default("neobrain") // страница/источник заявки
+  status    String   @default("new") // new | contacted | closed
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([status])
+  @@map("leads")
+}
+
+// -----------------------------------------------------------------------------
 //  ОБУЧЕНИЕ (NeoBrain Learn) — курсы программирования.
 // -----------------------------------------------------------------------------
 model Course {

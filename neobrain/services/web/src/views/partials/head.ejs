@@ -30,6 +30,7 @@
         <a href="/games/about">О студии</a>
       <% } else { %>
         <a href="/neobrain">Главная</a>
+        <a href="/neobrain/uslugi">Услуги</a>
         <a href="/neobrain/plans">Тарифы</a>
         <a href="/neobrain/chat">Агент</a>
         <a href="/neobrain/seo">SEO</a>
@@ -40,7 +41,7 @@
     <div class="auth">
       <% if (user) { %>
         <a href="/neobrain/cabinet"><%= user.displayName || user.email %></a>
-        <% if (user.role === 'admin') { %><a href="/neobrain/admin">Дашборд</a><a href="/neobrain/admin/cms">CMS</a><% } %>
+        <% if (user.role === 'admin') { %><a href="/neobrain/admin">Дашборд</a><a href="/neobrain/admin/cms">CMS</a><a href="/neobrain/admin/leads">Заявки</a><% } %>
         <button id="logoutBtn" class="btn-ghost">Выйти</button>
       <% } else { %>
         <a class="btn-ghost" href="/neobrain/login">Вход</a>

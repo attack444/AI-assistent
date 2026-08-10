@@ -12,6 +12,8 @@ const agentC = require("../controllers/agentController");
 const seoC = require("../controllers/seoController");
 const projC = require("../controllers/projectController");
 const learnC = require("../controllers/learnController");
+const leadC = require("../controllers/leadController");
+const reportC = require("../controllers/reportController");
 
 const { requireAuth } = require("../middleware/auth");
 const { validate } = require("../middleware/validate");
@@ -21,6 +23,7 @@ const { rateLimit, enforceQuota, requireBalance } = require("../middleware/quota
 // --- Публичные страницы -----------------------------------------------------
 router.get("/", (req, res) => res.render("neobrain/home", { title: "NeoBrain — AI для деплоя и SEO", user: req.user }));
 router.get("/plans", (req, res) => res.render("neobrain/plans", { title: "Тарифы", user: req.user }));
+router.get("/uslugi", (req, res) => res.render("neobrain/uslugi", { title: "SEO-услуги", user: req.user }));
 router.get("/login", (req, res) => res.render("neobrain/login", { title: "Вход", user: req.user }));
 
 // --- Страницы личного кабинета (нужен вход) ---------------------------------
@@ -70,5 +73,11 @@ api.get("/tasks/:queue/:id", requireAuth, seoC.taskStatus);
 // --- Learn (публичный каталог) ---
 api.get("/learn/courses", learnC.listCourses);
 api.get("/learn/courses/:courseSlug/lessons/:lessonSlug", learnC.lessonDetail);
+
+// --- Заявки с лендинга услуг (публично, без входа) ---
+api.post("/leads", rateLimit({ windowSec: 3600, max: 5 }), validate(leadC.leadSchema), leadC.create);
+
+// --- Личная история расходов (свои TokenLog) ---
+api.get("/reports/me", requireAuth, reportC.myUsage);
 
 module.exports = { pages: router, api };
