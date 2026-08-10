@@ -234,33 +234,49 @@ def flatten_site_layout(path: str = ".") -> Dict[str, Any]:
         if not root.is_dir():
             return {"ok": False, "error": f"Не директория: {root}"}
         before = [p.name for p in root.iterdir()][:40]
-        _local_flatten(root)
+        edited = _local_flatten(root)
         after = [p.name for p in root.iterdir()][:40]
         return {
             "ok": True,
             "path": str(root),
             "before": before,
             "after": after,
-            "edited": before != after,
+            "edited": edited or before != after,
         }
     except Exception as exc:
         return {"ok": False, "error": str(exc)}
 
 
-def _local_flatten(root: Path) -> None:
+def _merge_move(src: Path, dest: Path) -> None:
+    """Move src → dest without destroying existing live content."""
+    if not dest.exists():
+        shutil.move(str(src), str(dest))
+        return
+    if src.is_dir() and dest.is_dir():
+        for child in list(src.iterdir()):
+            _merge_move(child, dest / child.name)
+        shutil.rmtree(src, ignore_errors=True)
+        return
+    if src.is_dir():
+        shutil.rmtree(src, ignore_errors=True)
+    else:
+        try:
+            src.unlink()
+        except OSError:
+            pass
+
+
+def _local_flatten(root: Path) -> bool:
+    """Unwrap public_html/www/... into site root without wiping live files on collision."""
     for folder_name in ("public_html", "www", "htdocs", "httpdocs", "public", "wordpress"):
         nested = root / folder_name
-        if nested.is_dir():
-            for item in list(nested.iterdir()):
-                dest = root / item.name
-                if dest.exists():
-                    if dest.is_dir():
-                        shutil.rmtree(dest)
-                    else:
-                        dest.unlink()
-                shutil.move(str(item), str(dest))
-            shutil.rmtree(nested, ignore_errors=True)
-            return
+        if not nested.is_dir():
+            continue
+        for item in list(nested.iterdir()):
+            _merge_move(item, root / item.name)
+        shutil.rmtree(nested, ignore_errors=True)
+        return True
+    return False
 
 
 def _find_main_html(root: Path) -> Optional[Path]:

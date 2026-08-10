@@ -178,9 +178,12 @@ def _write_member(root: Path, rel: str, data: bytes, *, kept: int, total_bytes: 
     return kept, total_bytes
 
 
-def extract_public_zip(zip_path: Path, root: Path) -> Dict[str, Any]:
-    """Extract allowed static files only into root (replace contents)."""
-    _clear_root(root)
+def _extract_zip_into(zip_path: Path, root: Path) -> Dict[str, Any]:
+    """Extract allowed static files into an empty/staging root. May raise on bad ZIP."""
+    if not zipfile.is_zipfile(zip_path):
+        raise ValueError("Нужен ZIP-архив (html/css/js…)")
+
+    root.mkdir(parents=True, exist_ok=True)
     kept = 0
     skipped = 0
     total_bytes = 0
@@ -202,7 +205,42 @@ def extract_public_zip(zip_path: Path, root: Path) -> Dict[str, Any]:
 
     _flatten_single_folder(root)
     _ensure_index(root)
-    return {"files_kept": kept, "files_skipped": skipped, "bytes": total_bytes, "format": "zip"}
+    return {
+        "files_kept": kept,
+        "files_skipped": skipped,
+        "bytes": total_bytes,
+        "format": "zip",
+    }
+
+
+def extract_public_zip(zip_path: Path, root: Path) -> Dict[str, Any]:
+    """Extract into root, replacing contents only after a successful unpack."""
+    root = root.resolve()
+    parent = root.parent
+    parent.mkdir(parents=True, exist_ok=True)
+    staging = parent / f".staging-{root.name}-{secrets.token_hex(8)}"
+    if staging.exists():
+        shutil.rmtree(staging)
+
+    try:
+        stats = _extract_zip_into(zip_path, staging)
+        if root.exists():
+            backup = parent / f".backup-{root.name}-{secrets.token_hex(8)}"
+            root.rename(backup)
+            try:
+                staging.rename(root)
+            except Exception:
+                if not root.exists() and backup.exists():
+                    backup.rename(root)
+                raise
+            shutil.rmtree(backup, ignore_errors=True)
+        else:
+            staging.rename(root)
+        return stats
+    except Exception:
+        if staging.exists():
+            shutil.rmtree(staging, ignore_errors=True)
+        raise
 
 
 def extract_public_tar(tar_path: Path, root: Path, *, gzipped: bool = False) -> Dict[str, Any]:
@@ -360,7 +398,9 @@ def redeploy(name: str, token: str, zip_path: Path, filename: str = "") -> Dict[
         raise PermissionError("Неверный token или срок истёк")
     if zip_path.stat().st_size > MAX_ZIP:
         raise ValueError(f"Файл больше {MAX_ZIP // (1024*1024)} МБ")
-    stats = extract_upload(zip_path, SITES_ROOT / name, filename=filename)
+    if not zipfile.is_zipfile(zip_path):
+        raise ValueError("Нужен ZIP-архив (html/css/js…)")
+    stats = extract_public_zip(zip_path, SITES_ROOT / name)
     meta = load_meta(name) or {}
     meta["updated_at"] = time.time()
     meta["format"] = stats.get("format") or meta.get("format")
