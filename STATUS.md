@@ -71,8 +71,14 @@
 - [x] NeoBrain overlay Docker + nginx шаблон
 - [x] SEO automation + cron script
 - [x] GitHub в Studio (PAT)
-- [x] NeoBrain Learn (курсы)
+- [x] NeoBrain Learn (курсы + интерактивные задания в Studio)
+- [x] Studio Pro agent (scoped file tools)
+- [x] Security PR #13 + #19 (влиты в ветку `cursor/business-platform-10c9`)
+- [x] SEO-услуги: лендинг `/neobrain/uslugi` + заявки + личная история расходов
 - [ ] Merge PR #27 + #28, обновить VPS (когда будете готовы — см. `project/deploy/DEPLOY_LATER_RU.md`)
+
+Все код-задачи текущей фазы закрыты. Что осталось — доступ владельца (VPS, DNS, ЮKassa,
+SMTP) и запуск `setup-neobrain.sh`/`update.sh` на сервере по `DEPLOY_LATER_RU.md`.
 
 ## Открытые PR (сводка)
 
