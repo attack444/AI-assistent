@@ -1,0 +1,161 @@
+const PUBLIC_AUTH_KEY = "studio-auth-token";
+
+export type PublicUser = {
+  email: string;
+  name?: string;
+  plan?: string;
+};
+
+export type StudioSite = {
+  name: string;
+  token: string;
+  url: string;
+};
+
+const API_BASE = typeof window === "undefined"
+  ? process.env.API_INTERNAL_URL || "http://127.0.0.1:8502"
+  : "/api";
+
+function publicHeaders(): Record<string, string> {
+  if (typeof window === "undefined") return {};
+  const token = localStorage.getItem(PUBLIC_AUTH_KEY) || "";
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
+async function publicRequest<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(`${API_BASE}${path}`, {
+    ...init,
+    headers: {
+      "Content-Type": "application/json",
+      ...publicHeaders(),
+      ...(init?.headers || {}),
+    },
+    cache: "no-store",
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error((data as { error?: string }).error || res.statusText);
+  return data as T;
+}
+
+export function getPublicToken(): string {
+  if (typeof window === "undefined") return "";
+  return localStorage.getItem(PUBLIC_AUTH_KEY) || "";
+}
+
+export function setPublicToken(token: string) {
+  if (typeof window === "undefined") return;
+  if (token) localStorage.setItem(PUBLIC_AUTH_KEY, token);
+  else localStorage.removeItem(PUBLIC_AUTH_KEY);
+}
+
+export function loadStudioSites(): StudioSite[] {
+  if (typeof window === "undefined") return [];
+  try {
+    return JSON.parse(localStorage.getItem("studio-sites") || "[]") as StudioSite[];
+  } catch {
+    return [];
+  }
+}
+
+export function saveStudioSites(sites: StudioSite[]) {
+  if (typeof window === "undefined") return;
+  localStorage.setItem("studio-sites", JSON.stringify(sites.slice(0, 20)));
+}
+
+export async function publicLogin(email: string, password: string) {
+  const data = await publicRequest<{ token: string; user: PublicUser }>("/public/auth/login", {
+    method: "POST",
+    body: JSON.stringify({ email, password }),
+  });
+  setPublicToken(data.token);
+  return data;
+}
+
+export async function publicRegister(email: string, password: string, name: string) {
+  const data = await publicRequest<{ token: string; user: PublicUser }>("/public/auth/register", {
+    method: "POST",
+    body: JSON.stringify({ email, password, name }),
+  });
+  setPublicToken(data.token);
+  return data;
+}
+
+export async function publicMe(): Promise<PublicUser | null> {
+  if (!getPublicToken()) return null;
+  try {
+    const data = await publicRequest<{ user: PublicUser }>("/public/auth/me");
+    return data.user;
+  } catch {
+    setPublicToken("");
+    return null;
+  }
+}
+
+export async function publicLogout() {
+  try {
+    await publicRequest("/public/auth/logout", { method: "POST", body: "{}" });
+  } catch {
+    /* ignore */
+  }
+  setPublicToken("");
+}
+
+export async function listPublicFiles(name: string, token: string) {
+  return publicRequest<{ files: { path: string; size: number }[] }>("/public/files", {
+    method: "POST",
+    body: JSON.stringify({ name, token }),
+  });
+}
+
+export async function readPublicFile(name: string, token: string, path: string) {
+  return publicRequest<{ content: string; path: string }>("/public/fs/read", {
+    method: "POST",
+    body: JSON.stringify({ name, token, path }),
+  });
+}
+
+export async function writePublicFile(name: string, token: string, path: string, content: string) {
+  return publicRequest<{ ok: boolean }>("/public/fs/write", {
+    method: "POST",
+    body: JSON.stringify({ name, token, path, content }),
+  });
+}
+
+export async function* streamPublicChat(message: string, site?: string): AsyncGenerator<string> {
+  const res = await fetch(`${API_BASE}/public/chat/stream`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      ...publicHeaders(),
+    },
+    body: JSON.stringify({ message, site: site || "" }),
+  });
+  if (!res.ok || !res.body) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error((err as { error?: string }).error || "Chat error");
+  }
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    const parts = buffer.split("\n\n");
+    buffer = parts.pop() || "";
+    for (const part of parts) {
+      for (const line of part.split("\n")) {
+        if (!line.startsWith("data: ")) continue;
+        const payload = line.slice(6).trim();
+        if (payload === "[DONE]") return;
+        try {
+          const obj = JSON.parse(payload) as { delta?: string; content?: string };
+          const chunk = obj.delta ?? obj.content ?? "";
+          if (chunk) yield chunk;
+        } catch {
+          /* skip */
+        }
+      }
+    }
+  }
+}

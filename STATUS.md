@@ -52,11 +52,23 @@
 - [ ] Кейсы: VitrA, учебные разборы
 - [ ] Cron авточерновиков новостей
 
-## Направления
+## Направления (обновлено)
 
-1. **Стабилизация** — влить фиксы, security, тесты; `main` = production
-2. **NeoBrain** — запуск SaaS + игровая студия на новом стеке
-3. **Бизнес 5mb2** — клиенты, контент, кейсы (MVP готов)
+1. **Три продукта:** 5mb2 (игры) · NeoBrain (SaaS) · Панель (owner)
+2. **Два интерфейса:** Панель `/` · Studio `/studio` (клиентский IDE)
+3. **Локальные модели:** Ollama qwen2.5:3b — рутина бесплатно
+4. **MCP + GitHub:** `project/mcp_server.py` + `gh` CLI
+5. **Авто-SEO:** NeoBrain worker (фаза 3)
+
+Подробный план: [`docs/BUSINESS_ROADMAP.md`](docs/BUSINESS_ROADMAP.md)
+
+### Фаза 1 (в работе)
+
+- [x] BUSINESS_ROADMAP.md
+- [x] Ollama в NeoBrain gateway
+- [x] MCP-сервер
+- [x] Studio IDE `/studio`
+- [ ] Merge PR #27 + #28, обновить VPS
 
 ## Открытые PR (сводка)
 

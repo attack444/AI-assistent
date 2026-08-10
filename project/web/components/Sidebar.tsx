@@ -46,7 +46,11 @@ export function Sidebar() {
         Выйти
       </button>
       <p className="muted" style={{ marginTop: "auto", fontSize: "0.85rem" }}>
-        5mb2 + ai на одном VPS. Редактор и чат — без FTP.
+        5mb2 + ai на одном VPS.{" "}
+        <Link href="/studio" style={{ color: "var(--accent)" }}>
+          Studio
+        </Link>{" "}
+        — клиентский IDE.
       </p>
     </aside>
   );
