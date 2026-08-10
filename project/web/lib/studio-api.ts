@@ -147,6 +147,60 @@ export async function writePublicFile(name: string, token: string, path: string,
   });
 }
 
+export type StudioChatEvent =
+  | { type: "text"; content: string }
+  | { type: "tool_call"; name: string; args?: Record<string, unknown> }
+  | { type: "tool_result"; name: string; result?: { ok?: boolean; error?: string; path?: string } }
+  | { type: "info"; content: string }
+  | { type: "error"; content: string }
+  | { type: "done" };
+
+export async function* streamStudioAgent(
+  message: string,
+  site: StudioSite,
+  history: { role: string; content: string }[] = [],
+): AsyncGenerator<StudioChatEvent> {
+  const res = await fetch(`${API_BASE}/public/studio/agent/stream`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      ...publicHeaders(),
+    },
+    body: JSON.stringify({
+      message,
+      site: site.name,
+      token: site.token,
+      history,
+    }),
+  });
+  if (!res.ok || !res.body) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error((err as { error?: string }).error || "Agent error");
+  }
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    const parts = buffer.split("\n\n");
+    buffer = parts.pop() || "";
+    for (const part of parts) {
+      for (const line of part.split("\n")) {
+        if (!line.startsWith("data: ")) continue;
+        const payload = line.slice(6).trim();
+        if (!payload || payload === "[DONE]") return;
+        try {
+          yield JSON.parse(payload) as StudioChatEvent;
+        } catch {
+          /* skip */
+        }
+      }
+    }
+  }
+}
+
 export async function* streamPublicChat(message: string, site?: string): AsyncGenerator<string> {
   const res = await fetch(`${API_BASE}/public/chat/stream`, {
     method: "POST",

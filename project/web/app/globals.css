@@ -929,6 +929,31 @@ button {
   min-height: 0;
 }
 
+.studio-chat-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.studio-chat-head h3 {
+  margin: 0;
+}
+
+.studio-agent-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.82rem;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.studio-tool-steps {
+  margin-bottom: 6px;
+  opacity: 0.85;
+}
+
 .studio-chat-log {
   flex: 1;
   overflow: auto;
