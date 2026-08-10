@@ -11,8 +11,9 @@ RUN npm install
 COPY prisma ./prisma
 RUN npx prisma generate --schema=prisma/schema.prisma
 
-# 3) Код сервиса.
+# 3) Код сервиса + seed-скрипты.
 COPY services/web/src ./src
+COPY scripts ./scripts
 
 EXPOSE 8080
 # Миграции применяются командой из docker-compose перед стартом.

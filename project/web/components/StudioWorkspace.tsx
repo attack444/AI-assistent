@@ -4,7 +4,13 @@ import { FormEvent, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { CodeEditor } from "@/components/CodeEditor";
 import {
+  bootstrapLearnLesson,
+  checkLearnLesson,
+  fetchLearnCourses,
+  fetchLearnLesson,
+  isLessonComplete,
   loadStudioSites,
+  markLessonComplete,
   publicLogin,
   publicLogout,
   publicMe,
@@ -18,6 +24,8 @@ import {
   streamStudioAgent,
   writePublicFile,
   listPublicFiles,
+  type LearnCourse,
+  type LearnLesson,
   type PublicUser,
   type StudioSite,
   type GitHubStatus,
@@ -61,7 +69,16 @@ export function StudioWorkspace() {
   const [ghBusy, setGhBusy] = useState(false);
   const [agentMode, setAgentMode] = useState(true);
 
+  const [courses, setCourses] = useState<LearnCourse[]>([]);
+  const [activeLesson, setActiveLesson] = useState<LearnLesson | null>(null);
+  const [learnBusy, setLearnBusy] = useState(false);
+  const [checkResults, setCheckResults] = useState<{ ok: boolean; message: string }[]>([]);
+  const [progressTick, setProgressTick] = useState(0);
+
   const agentAvailable = planHasAgent(user?.plan) && Boolean(active?.token);
+  const lessonHint = activeLesson
+    ? `${activeLesson.course.title} / ${activeLesson.title}`
+    : "";
 
   useEffect(() => {
     setSites(loadStudioSites());
@@ -69,7 +86,34 @@ export function StudioWorkspace() {
       setUser(u);
       if (u) githubStatus().then(setGh).catch(() => setGh({ connected: false }));
     }).catch(() => setUser(null));
+    void fetchLearnCourses()
+      .then((data) => setCourses(data.courses || []))
+      .catch(() => setCourses([]));
   }, []);
+
+  const openLesson = useCallback(async (courseSlug: string, lessonSlug: string) => {
+    setLearnBusy(true);
+    setCheckResults([]);
+    try {
+      const data = await fetchLearnLesson(courseSlug, lessonSlug);
+      setActiveLesson(data.lesson);
+      setStatus("");
+    } catch (err) {
+      setStatus(err instanceof Error ? err.message : "Не удалось загрузить урок");
+    } finally {
+      setLearnBusy(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const sp = new URLSearchParams(window.location.search);
+    const course = sp.get("course");
+    const lesson = sp.get("lesson");
+    if (course && lesson) {
+      void openLesson(course, lesson);
+    }
+  }, [openLesson]);
 
   const refreshFiles = useCallback(async (site: StudioSite) => {
     const data = await listPublicFiles(site.name, site.token);
@@ -119,6 +163,56 @@ export function StudioWorkspace() {
     setNewSiteName("");
     setNewSiteToken("");
     void selectSite(site);
+  };
+
+  const loadLessonTemplate = async () => {
+    if (!active || !activeLesson) {
+      setStatus("Выбери проект и урок");
+      return;
+    }
+    setLearnBusy(true);
+    try {
+      const data = await bootstrapLearnLesson(
+        activeLesson.course.slug,
+        activeLesson.slug,
+        active,
+      );
+      setStatus(`Шаблон загружен: ${data.written.join(", ")}`);
+      await refreshFiles(active);
+      if (data.written[0]) await openFile(data.written[0]);
+    } catch (err) {
+      setStatus(err instanceof Error ? err.message : "Ошибка загрузки шаблона");
+    } finally {
+      setLearnBusy(false);
+    }
+  };
+
+  const runLessonCheck = async () => {
+    if (!active || !activeLesson) {
+      setStatus("Выбери проект и урок");
+      return;
+    }
+    setLearnBusy(true);
+    setCheckResults([]);
+    try {
+      const data = await checkLearnLesson(
+        activeLesson.course.slug,
+        activeLesson.slug,
+        active,
+      );
+      setCheckResults(data.results || []);
+      if (data.passed) {
+        markLessonComplete(activeLesson.course.slug, activeLesson.slug);
+        setProgressTick((n) => n + 1);
+        setStatus("Задание выполнено!");
+      } else {
+        setStatus("Есть ошибки — смотри список проверок");
+      }
+    } catch (err) {
+      setStatus(err instanceof Error ? err.message : "Ошибка проверки");
+    } finally {
+      setLearnBusy(false);
+    }
   };
 
   const onAuth = async (e: FormEvent) => {
@@ -177,7 +271,7 @@ export function StudioWorkspace() {
           }
         }
       } else {
-        for await (const chunk of streamPublicChat(text, active?.name || "")) {
+        for await (const chunk of streamPublicChat(text, active?.name || "", lessonHint)) {
           reply += chunk;
           setMessages((m) => {
             const copy = [...m];
@@ -340,6 +434,39 @@ export function StudioWorkspace() {
           </div>
         )}
 
+        <h3>Обучение</h3>
+        <ul className="studio-learn-list">
+          {courses.map((c) => (
+            <li key={c.slug}>
+              <span className="studio-learn-course">{c.title}</span>
+              <ul>
+                {c.lessons.map((l) => {
+                  const done = isLessonComplete(c.slug, l.slug);
+                  const selected =
+                    activeLesson?.slug === l.slug && activeLesson.course.slug === c.slug;
+                  return (
+                    <li key={`${l.slug}-${progressTick}`}>
+                      <button
+                        type="button"
+                        className={selected ? "active" : ""}
+                        onClick={() => void openLesson(c.slug, l.slug)}
+                      >
+                        {done ? "✓ " : ""}
+                        {l.title}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </li>
+          ))}
+        </ul>
+        {courses.length === 0 && (
+          <p className="tiny muted">
+            <Link href="/neobrain/learn">Курсы на NeoBrain</Link>
+          </p>
+        )}
+
         {active && (
           <>
             <h3>Файлы</h3>
@@ -357,6 +484,47 @@ export function StudioWorkspace() {
       </aside>
 
       <main className="studio-editor">
+        {activeLesson && (
+          <div className="studio-learn-panel card">
+            <div className="studio-learn-head">
+              <div>
+                <strong>{activeLesson.title}</strong>
+                <span className="muted tiny"> · {activeLesson.course.title}</span>
+                {isLessonComplete(activeLesson.course.slug, activeLesson.slug) && (
+                  <span className="badge">готово</span>
+                )}
+              </div>
+              <div className="studio-learn-actions">
+                <button
+                  type="button"
+                  className="btn small"
+                  disabled={learnBusy || !active}
+                  onClick={() => void loadLessonTemplate()}
+                >
+                  Загрузить шаблон
+                </button>
+                <button
+                  type="button"
+                  className="btn small primary"
+                  disabled={learnBusy || !active}
+                  onClick={() => void runLessonCheck()}
+                >
+                  Проверить
+                </button>
+              </div>
+            </div>
+            <pre className="studio-lesson-md">{activeLesson.content}</pre>
+            {checkResults.length > 0 && (
+              <ul className="studio-check-results">
+                {checkResults.map((r, i) => (
+                  <li key={i} className={r.ok ? "ok" : "fail"}>
+                    {r.ok ? "✓" : "✗"} {r.message}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
         {currentPath ? (
           <>
             <div className="studio-editor-bar">

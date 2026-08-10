@@ -109,6 +109,7 @@ def build_messages(
     *,
     widget: bool = False,
     site_hint: str = "",
+    lesson_hint: str = "",
 ) -> List[Dict[str, str]]:
     if widget and "5mb2" in (site_hint or "").lower():
         system = WIDGET_SYSTEM_5MB2
@@ -118,6 +119,11 @@ def build_messages(
         system = SYSTEM_PROMPT
     if site_hint:
         system += f"\nСайт: {site_hint[:120]}."
+    if lesson_hint:
+        system += (
+            f"\nУрок NeoBrain Learn: {lesson_hint[:160]}. "
+            "Помогай с заданием, не выходи за рамки урока."
+        )
     msgs: List[Dict[str, str]] = [{"role": "system", "content": system}]
     msgs.extend(_sanitize_history(history))
     msgs.append({"role": "user", "content": message[:_MAX_MSG]})
@@ -130,6 +136,7 @@ def stream_public_chat(
     *,
     widget: bool = False,
     site_hint: str = "",
+    lesson_hint: str = "",
 ) -> Generator[Dict[str, str], None, None]:
     message = (message or "").strip()
     if not message:
@@ -138,7 +145,9 @@ def stream_public_chat(
         return
 
     settings = load_settings()
-    messages = build_messages(message, history, widget=widget, site_hint=site_hint)
+    messages = build_messages(
+        message, history, widget=widget, site_hint=site_hint, lesson_hint=lesson_hint,
+    )
     host = free_llm.ollama_host(settings.ollama_host)
     model = free_llm.free_model(settings.fast_llm_model, settings.llm_model)
 

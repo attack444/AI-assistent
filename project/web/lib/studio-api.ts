@@ -201,14 +201,22 @@ export async function* streamStudioAgent(
   }
 }
 
-export async function* streamPublicChat(message: string, site?: string): AsyncGenerator<string> {
+export async function* streamPublicChat(
+  message: string,
+  site?: string,
+  lessonHint?: string,
+): AsyncGenerator<string> {
   const res = await fetch(`${API_BASE}/public/chat/stream`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
       ...publicHeaders(),
     },
-    body: JSON.stringify({ message, site: site || "" }),
+    body: JSON.stringify({
+      message,
+      site: site || "",
+      lesson_hint: lessonHint || "",
+    }),
   });
   if (!res.ok || !res.body) {
     const err = await res.json().catch(() => ({}));
@@ -238,4 +246,83 @@ export async function* streamPublicChat(message: string, site?: string): AsyncGe
       }
     }
   }
+}
+
+export type LearnCourse = {
+  slug: string;
+  title: string;
+  description?: string;
+  level?: string;
+  lessons: { slug: string; title: string; sortOrder?: number }[];
+};
+
+export type LearnLesson = {
+  slug: string;
+  title: string;
+  content: string;
+  starterFiles: { path: string; content: string }[];
+  checks: unknown[];
+  course: { slug: string; title: string };
+};
+
+export type LearnCheckResult = {
+  ok: boolean;
+  passed: boolean;
+  results: { ok: boolean; message: string; path?: string; type?: string }[];
+};
+
+const LEARN_PROGRESS_KEY = "studio-learn-progress";
+
+export function loadLearnProgress(): Record<string, boolean> {
+  if (typeof window === "undefined") return {};
+  try {
+    return JSON.parse(localStorage.getItem(LEARN_PROGRESS_KEY) || "{}") as Record<string, boolean>;
+  } catch {
+    return {};
+  }
+}
+
+export function markLessonComplete(course: string, lesson: string) {
+  if (typeof window === "undefined") return;
+  const key = `${course}:${lesson}`;
+  const progress = loadLearnProgress();
+  progress[key] = true;
+  localStorage.setItem(LEARN_PROGRESS_KEY, JSON.stringify(progress));
+}
+
+export function isLessonComplete(course: string, lesson: string): boolean {
+  return Boolean(loadLearnProgress()[`${course}:${lesson}`]);
+}
+
+export async function fetchLearnCourses() {
+  return publicRequest<{ ok: boolean; courses: LearnCourse[] }>("/public/learn/courses");
+}
+
+export async function fetchLearnLesson(course: string, lesson: string) {
+  const q = new URLSearchParams({ course, lesson });
+  return publicRequest<{ ok: boolean; lesson: LearnLesson }>(`/public/learn/lesson?${q}`);
+}
+
+export async function bootstrapLearnLesson(course: string, lesson: string, site: StudioSite) {
+  return publicRequest<{ ok: boolean; written: string[]; count: number }>("/public/learn/bootstrap", {
+    method: "POST",
+    body: JSON.stringify({
+      course,
+      lesson,
+      name: site.name,
+      token: site.token,
+    }),
+  });
+}
+
+export async function checkLearnLesson(course: string, lesson: string, site: StudioSite) {
+  return publicRequest<LearnCheckResult>("/public/learn/check", {
+    method: "POST",
+    body: JSON.stringify({
+      course,
+      lesson,
+      name: site.name,
+      token: site.token,
+    }),
+  });
 }

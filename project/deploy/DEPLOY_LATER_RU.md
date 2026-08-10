@@ -24,6 +24,28 @@ chmod +x project/deploy/setup-neobrain.sh
 bash project/deploy/setup-neobrain.sh
 ```
 
+В `project/.env` (чтобы Studio подтягивала уроки из NeoBrain):
+
+```env
+NEOBRAIN_INTERNAL_URL=http://neobrain-web:8080
+```
+
+Перезапуск API панели:
+
+```bash
+cd project/deploy
+docker compose -f docker-compose.prod.yml up -d app
+```
+
+Проверка Learn:
+
+```bash
+curl -s http://127.0.0.1:8080/api/learn/courses | head -c 200
+curl -s "http://127.0.0.1:8502/public/learn/courses" | head -c 200
+```
+
+Studio: `https://ВАШ_IP/studio?course=web-basics&lesson=html-intro`
+
 Проверка:
 
 ```bash
@@ -85,11 +107,13 @@ docker compose -f project/deploy/docker-compose.prod.yml stop php mysql
 
 3. Контент SEO-агентства — переносится в продукт NeoBrain SaaS (`neobrain.ru`), не на 5mb2.
 
-## 9. Studio и GitHub
+## 9. Studio, Learn и GitHub
 
 1. Откройте `https://ВАШ_IP/studio` (или домен панели).
 2. Войдите / зарегистрируйтесь.
-3. GitHub → вставьте Personal Access Token (repo scope) в настройках Studio.
+3. **Обучение** — боковая панель: курс «Веб с нуля», «Загрузить шаблон», «Проверить».
+4. Или сразу: `/studio?course=web-basics&lesson=html-intro`
+5. GitHub → вставьте Personal Access Token (repo scope) в настройках Studio.
 
 ## 10. Ручные задачи (из STATUS.md)
 

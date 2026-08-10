@@ -107,6 +107,10 @@ _PUBLIC_PATHS = {
     "/public/github/status",
     "/public/github/connect",
     "/public/github/disconnect",
+    "/public/learn/courses",
+    "/public/learn/lesson",
+    "/public/learn/bootstrap",
+    "/public/learn/check",
 }
 
 
@@ -1694,6 +1698,87 @@ class APIHandler(BaseHTTPRequestHandler):
         import public_plans as pp
         self._send(200, _json({"ok": True, "plans": pp.list_public_plans()}))
 
+    def _get_public_learn_courses(self):
+        import learn_catalog as lc
+        self._send(200, _json(lc.list_courses()))
+
+    def _get_public_learn_lesson(self):
+        import learn_catalog as lc
+        from urllib.parse import parse_qs, urlparse
+
+        qs = parse_qs(urlparse(self.path).query)
+        course = (qs.get("course") or [""])[0]
+        lesson = (qs.get("lesson") or [""])[0]
+        result = lc.get_lesson(course, lesson)
+        code = 200 if result.get("ok") else 404
+        self._send(code, _json(result))
+
+    def _post_public_learn_bootstrap(self):
+        import learn_catalog as lc
+        import public_deploy as pd
+
+        user = self._require_public_user()
+        if user is None:
+            return
+        body = self._read_body()
+        course = (body.get("course") or "").strip()
+        lesson = (body.get("lesson") or "").strip()
+        name = (body.get("name") or body.get("site") or "").strip()
+        token = (body.get("token") or "").strip()
+        if not course or not lesson or not name or not token:
+            self._send(400, _json({"error": "Нужны course, lesson, name, token"}))
+            return
+        starters = lc.lesson_starter_files(course, lesson)
+        if not starters:
+            self._send(404, _json({"error": "Урок не найден или без шаблона"}))
+            return
+        written = []
+        try:
+            for item in starters:
+                pd.write_file(name, token, item["path"], item["content"])
+                written.append(item["path"])
+        except Exception as exc:
+            code = 403 if "token" in str(exc).lower() or "Неверный" in str(exc) else 400
+            self._send(code, _json({"error": str(exc)}))
+            return
+        self._send(200, _json({"ok": True, "written": written, "count": len(written)}))
+
+    def _post_public_learn_check(self):
+        import learn_catalog as lc
+        import learn_checks as lchk
+        import public_deploy as pd
+
+        user = self._require_public_user()
+        if user is None:
+            return
+        body = self._read_body()
+        course = (body.get("course") or "").strip()
+        lesson = (body.get("lesson") or "").strip()
+        name = (body.get("name") or body.get("site") or "").strip()
+        token = (body.get("token") or "").strip()
+        if not course or not lesson or not name or not token:
+            self._send(400, _json({"error": "Нужны course, lesson, name, token"}))
+            return
+        checks = lc.lesson_checks(course, lesson)
+        if not checks:
+            self._send(404, _json({"error": "Урок не найден или без проверок"}))
+            return
+        paths = sorted({str(c.get("path") or "").strip() for c in checks if c.get("path")})
+        files: Dict[str, str] = {}
+        try:
+            for rel in paths:
+                try:
+                    data = pd.read_file(name, token, rel)
+                    files[rel] = data.get("content") or ""
+                except FileNotFoundError:
+                    files[rel] = ""
+        except Exception as exc:
+            code = 403 if "token" in str(exc).lower() or "Неверный" in str(exc) else 400
+            self._send(code, _json({"error": str(exc)}))
+            return
+        result = lchk.run_checks(checks, files)
+        self._send(200, _json(result))
+
     def _post_public_admin_set_plan(self):
         """Owner/panel: set user plan. Requires panel Bearer token."""
         import public_users as pu
@@ -1722,6 +1807,7 @@ class APIHandler(BaseHTTPRequestHandler):
         message = (body.get("message") or "").strip()
         history = body.get("history") or []
         site_hint = str(body.get("site") or body.get("site_hint") or "").strip()[:120]
+        lesson_hint = str(body.get("lesson_hint") or body.get("lesson") or "").strip()[:160]
         if not message:
             self._send(400, _json({"error": "Нужно поле message"}))
             return
@@ -1738,7 +1824,11 @@ class APIHandler(BaseHTTPRequestHandler):
         parts: List[str] = []
         err = ""
         for ev in pch.stream_public_chat(
-            message, history, widget=is_widget or bool(user.get("guest")), site_hint=site_hint
+            message,
+            history,
+            widget=is_widget or bool(user.get("guest")),
+            site_hint=site_hint,
+            lesson_hint=lesson_hint,
         ):
             if ev["type"] == "text":
                 parts.append(ev["content"])
@@ -1768,6 +1858,7 @@ class APIHandler(BaseHTTPRequestHandler):
         message = (body.get("message") or "").strip()
         history = body.get("history") or []
         site_hint = str(body.get("site") or body.get("site_hint") or "").strip()[:120]
+        lesson_hint = str(body.get("lesson_hint") or body.get("lesson") or "").strip()[:160]
         if not message:
             self._send(400, _json({"error": "Нужно поле message"}))
             return
@@ -1797,7 +1888,11 @@ class APIHandler(BaseHTTPRequestHandler):
                 pass
 
         for ev in pch.stream_public_chat(
-            message, history, widget=is_widget or bool(user.get("guest")), site_hint=site_hint
+            message,
+            history,
+            widget=is_widget or bool(user.get("guest")),
+            site_hint=site_hint,
+            lesson_hint=lesson_hint,
         ):
             _sse(ev)
 
@@ -2557,6 +2652,12 @@ class APIHandler(BaseHTTPRequestHandler):
         if path == "/public/plans":
             self._get_public_plans()
             return
+        if path == "/public/learn/courses":
+            self._get_public_learn_courses()
+            return
+        if path == "/public/learn/lesson":
+            self._get_public_learn_lesson()
+            return
         if path == "/public/github/status":
             self._get_public_github_status()
             return
@@ -2650,6 +2751,12 @@ class APIHandler(BaseHTTPRequestHandler):
             return
         if path == "/public/github/disconnect":
             self._post_public_github_disconnect()
+            return
+        if path == "/public/learn/bootstrap":
+            self._post_public_learn_bootstrap()
+            return
+        if path == "/public/learn/check":
+            self._post_public_learn_check()
             return
         if path == "/system/watchdog":
             if self._local_watchdog_ok() or self._require_auth():

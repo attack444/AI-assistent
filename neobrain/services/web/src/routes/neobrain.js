@@ -30,6 +30,7 @@ router.get("/chat", requireAuth, (req, res) => res.render("neobrain/chat", { tit
 router.get("/seo", requireAuth, (req, res) => res.render("neobrain/seo", { title: "SEO-аудит", user: req.user }));
 router.get("/reports", requireAuth, (req, res) => res.render("neobrain/reports", { title: "Отчёты", user: req.user }));
 router.get("/learn", learnC.learnHome);
+router.get("/learn/:slug/:lessonSlug", learnC.lessonPage);
 router.get("/learn/:slug", learnC.coursePage);
 
 // =============================================================================
@@ -68,5 +69,6 @@ api.get("/tasks/:queue/:id", requireAuth, seoC.taskStatus);
 
 // --- Learn (публичный каталог) ---
 api.get("/learn/courses", learnC.listCourses);
+api.get("/learn/courses/:courseSlug/lessons/:lessonSlug", learnC.lessonDetail);
 
 module.exports = { pages: router, api };

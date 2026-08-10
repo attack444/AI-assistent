@@ -4,9 +4,15 @@
 //  ЗАПУСК:  cd services/web && npm run seed   (или node ../../scripts/seed.js)
 // =============================================================================
 const path = require("path");
-// Используем @prisma/client, сгенерированный для web-сервиса.
-const { PrismaClient } = require(path.join(__dirname, "../services/web/node_modules/@prisma/client"));
-const bcrypt = require(path.join(__dirname, "../services/web/node_modules/bcryptjs"));
+function reqPkg(name) {
+  try {
+    return require(name);
+  } catch {
+    return require(path.join(__dirname, "../services/web/node_modules", name));
+  }
+}
+const { PrismaClient } = reqPkg("@prisma/client");
+const bcrypt = reqPkg("bcryptjs");
 
 const prisma = new PrismaClient();
 
@@ -82,9 +88,127 @@ async function main() {
     },
   });
   const lessons = [
-    { slug: "html-intro", title: "Что такое HTML", content: "# HTML\nСтруктура страницы: теги, заголовки, ссылки.", sortOrder: 1 },
-    { slug: "css-layout", title: "Вёрстка и CSS", content: "# CSS\nFlexbox, отступы, цвета.", sortOrder: 2 },
-    { slug: "js-basics", title: "JavaScript основы", content: "# JS\nПеременные, функции, DOM.", sortOrder: 3 },
+    {
+      slug: "html-intro",
+      title: "Что такое HTML",
+      sortOrder: 1,
+      content: `# HTML — структура страницы
+
+Создай простую страницу с заголовком, абзацем и ссылкой.
+
+**Задание:**
+1. Добавь \`<title>\` с названием страницы
+2. Внутри \`<body>\` — \`<h1>\`, \`<p>\` и \`<a href="...">\`
+3. Нажми «Проверить» в Studio`,
+      starterFiles: [
+        {
+          path: "index.html",
+          content: `<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <title>Моя первая страница</title>
+</head>
+<body>
+  <!-- Добавь h1, p и ссылку -->
+</body>
+</html>
+`,
+        },
+      ],
+      checks: [
+        { type: "file_contains", path: "index.html", value: "<h1" },
+        { type: "file_contains", path: "index.html", value: "<p" },
+        { type: "file_contains", path: "index.html", value: "<a " },
+        { type: "file_contains", path: "index.html", value: "<title>" },
+      ],
+    },
+    {
+      slug: "css-layout",
+      title: "Вёрстка и CSS",
+      sortOrder: 2,
+      content: `# CSS — стили и отступы
+
+Подключи отдельный файл стилей и оформи блок.
+
+**Задание:**
+1. Создай \`style.css\` с цветом текста или фона
+2. Подключи его в \`index.html\` через \`<link rel="stylesheet">\`
+3. Добавь класс на блок и стилизуй его`,
+      starterFiles: [
+        {
+          path: "index.html",
+          content: `<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <title>Мой сайт</title>
+  <!-- подключи style.css -->
+</head>
+<body>
+  <main class="card">
+    <h1>Привет, мир</h1>
+    <p>Это моя вёрстка.</p>
+  </main>
+</body>
+</html>
+`,
+        },
+        {
+          path: "style.css",
+          content: `/* Добавь стили для .card */
+`,
+        },
+      ],
+      checks: [
+        { type: "file_exists", path: "style.css" },
+        { type: "file_contains", path: "index.html", value: 'rel="stylesheet"' },
+        { type: "file_contains", path: "index.html", value: "style.css" },
+        { type: "file_matches", path: "style.css", pattern: "\\.(card|color|background|margin|padding)" },
+      ],
+    },
+    {
+      slug: "js-basics",
+      title: "JavaScript основы",
+      sortOrder: 3,
+      content: `# JavaScript — интерактив
+
+Добавь кнопку и скрипт, который меняет текст на странице.
+
+**Задание:**
+1. Кнопка с \`id="btn"\`
+2. Файл \`main.js\`, подключённый перед \`</body>\`
+3. По клику меняй текст в элементе с \`id="msg"\``,
+      starterFiles: [
+        {
+          path: "index.html",
+          content: `<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <title>JS урок</title>
+</head>
+<body>
+  <p id="msg">Нажми кнопку</p>
+  <button type="button" id="btn">Клик</button>
+  <!-- подключи main.js -->
+</body>
+</html>
+`,
+        },
+        {
+          path: "main.js",
+          content: `// Найди #btn и #msg, добавь обработчик клика
+`,
+        },
+      ],
+      checks: [
+        { type: "file_exists", path: "main.js" },
+        { type: "file_contains", path: "index.html", value: "main.js" },
+        { type: "file_contains", path: "index.html", value: 'id="btn"' },
+        { type: "file_matches", path: "main.js", pattern: "(addEventListener|onclick|querySelector)" },
+      ],
+    },
   ];
   for (const l of lessons) {
     await prisma.lesson.upsert({

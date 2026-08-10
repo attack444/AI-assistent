@@ -1,0 +1,18 @@
+<%- include('../partials/head', { title: title, user: user, site: 'neobrain' }) %>
+<section class="hero">
+  <h1><%= lesson.title %></h1>
+  <p class="muted"><a href="/neobrain/learn/<%= course.slug %>"><%= course.title %></a></p>
+</section>
+<section class="prose">
+  <pre style="white-space:pre-wrap;font-family:inherit;line-height:1.6"><%= lesson.content %></pre>
+</section>
+<section>
+  <h2>Практика в Studio</h2>
+  <p>Открой урок в IDE, загрузи шаблон файлов и нажми «Проверить».</p>
+  <p>
+    <a class="btn primary" href="/studio?course=<%= course.slug %>&lesson=<%= lesson.slug %>">
+      Открыть в Studio
+    </a>
+  </p>
+</section>
+<%- include('../partials/foot') %>
