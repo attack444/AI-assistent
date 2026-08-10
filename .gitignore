@@ -1,0 +1,12 @@
+# Root ignores
+.aider*
+jjdd
+.venv/
+venv/
+__pycache__/
+*.pyc
+.DS_Store
+.idea/
+
+# AI-assistent placeholder (legacy path, not tracked)
+AI-assistent/
