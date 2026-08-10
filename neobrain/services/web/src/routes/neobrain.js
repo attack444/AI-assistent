@@ -11,6 +11,7 @@ const authC = require("../controllers/authController");
 const agentC = require("../controllers/agentController");
 const seoC = require("../controllers/seoController");
 const projC = require("../controllers/projectController");
+const learnC = require("../controllers/learnController");
 
 const { requireAuth } = require("../middleware/auth");
 const { validate } = require("../middleware/validate");
@@ -28,6 +29,8 @@ router.get("/projects", requireAuth, (req, res) => res.render("neobrain/projects
 router.get("/chat", requireAuth, (req, res) => res.render("neobrain/chat", { title: "Чат с агентом", user: req.user }));
 router.get("/seo", requireAuth, (req, res) => res.render("neobrain/seo", { title: "SEO-аудит", user: req.user }));
 router.get("/reports", requireAuth, (req, res) => res.render("neobrain/reports", { title: "Отчёты", user: req.user }));
+router.get("/learn", learnC.learnHome);
+router.get("/learn/:slug", learnC.coursePage);
 
 // =============================================================================
 //  REST API. Всё изменяющее — под CSRF-проверкой и rate-limit.
@@ -62,5 +65,8 @@ api.post(
 api.post("/seo/audit", requireAuth, enforceQuota(), validate(seoC.auditSchema), seoC.enqueueAudit);
 api.post("/seo/meta", requireAuth, requireBalance(0.01), validate(seoC.metaSchema), seoC.generateMeta);
 api.get("/tasks/:queue/:id", requireAuth, seoC.taskStatus);
+
+// --- Learn (публичный каталог) ---
+api.get("/learn/courses", learnC.listCourses);
 
 module.exports = { pages: router, api };

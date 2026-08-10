@@ -68,7 +68,11 @@
 - [x] Ollama в NeoBrain gateway
 - [x] MCP-сервер
 - [x] Studio IDE `/studio`
-- [ ] Merge PR #27 + #28, обновить VPS
+- [x] NeoBrain overlay Docker + nginx шаблон
+- [x] SEO automation + cron script
+- [x] GitHub в Studio (PAT)
+- [x] NeoBrain Learn (курсы)
+- [ ] Merge PR #27 + #28, обновить VPS (когда будете готовы — см. `project/deploy/DEPLOY_LATER_RU.md`)
 
 ## Открытые PR (сводка)
 

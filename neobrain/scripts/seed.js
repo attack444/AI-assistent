@@ -68,6 +68,32 @@ async function main() {
     },
   });
 
+  // --- Курсы NeoBrain Learn ---
+  const webCourse = await prisma.course.upsert({
+    where: { slug: "web-basics" },
+    update: {},
+    create: {
+      slug: "web-basics",
+      title: "Веб с нуля",
+      description: "HTML, CSS, JavaScript и деплой первого сайта в Studio.",
+      level: "beginner",
+      sortOrder: 1,
+      published: true,
+    },
+  });
+  const lessons = [
+    { slug: "html-intro", title: "Что такое HTML", content: "# HTML\nСтруктура страницы: теги, заголовки, ссылки.", sortOrder: 1 },
+    { slug: "css-layout", title: "Вёрстка и CSS", content: "# CSS\nFlexbox, отступы, цвета.", sortOrder: 2 },
+    { slug: "js-basics", title: "JavaScript основы", content: "# JS\nПеременные, функции, DOM.", sortOrder: 3 },
+  ];
+  for (const l of lessons) {
+    await prisma.lesson.upsert({
+      where: { courseId_slug: { courseId: webCourse.id, slug: l.slug } },
+      update: l,
+      create: { ...l, courseId: webCourse.id },
+    });
+  }
+
   // Немного логов расхода токенов за последние дни (для графиков дашборда).
   const models = ["deepseek-chat", "claude-3-5-sonnet"];
   for (let d = 0; d < 7; d++) {

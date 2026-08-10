@@ -98,6 +98,9 @@ _PUBLIC_PATHS = {
     "/public/plans",
     "/public/admin/set-plan",
     "/public/feedback",
+    "/public/github/status",
+    "/public/github/connect",
+    "/public/github/disconnect",
 }
 
 
@@ -1836,6 +1839,46 @@ class APIHandler(BaseHTTPRequestHandler):
             code = 403 if "token" in str(exc).lower() or "Неверный" in str(exc) else 400
             self._send(code, _json({"error": str(exc)}))
 
+    def _get_public_github_status(self):
+        import github_link as gh
+
+        user = self._require_public_user()
+        if not user:
+            return
+        email = user.get("email") or ""
+        if not email:
+            self._send(200, _json({"connected": False}))
+            return
+        self._send(200, _json(gh.github_status(email)))
+
+    def _post_public_github_connect(self):
+        import github_link as gh
+
+        user = self._require_public_user()
+        if not user:
+            return
+        email = user.get("email") or ""
+        if not email:
+            self._send(400, _json({"error": "Нужен аккаунт"}))
+            return
+        body = self._read_body()
+        try:
+            result = gh.set_github_token(email, body.get("token") or "")
+            self._send(200, _json(result))
+        except ValueError as exc:
+            self._send(400, _json({"error": str(exc)}))
+        except PermissionError as exc:
+            self._send(403, _json({"error": str(exc)}))
+
+    def _post_public_github_disconnect(self):
+        import github_link as gh
+
+        user = self._require_public_user()
+        if not user:
+            return
+        email = user.get("email") or ""
+        self._send(200, _json(gh.clear_github_token(email)))
+
     def _post_public_feedback(self):
         import public_feedback as pf
 
@@ -2279,6 +2322,9 @@ class APIHandler(BaseHTTPRequestHandler):
         if path == "/public/plans":
             self._get_public_plans()
             return
+        if path == "/public/github/status":
+            self._get_public_github_status()
+            return
         if path not in _PUBLIC_PATHS and not self._require_auth():
             return
         if path == "/project/files":
@@ -2360,6 +2406,12 @@ class APIHandler(BaseHTTPRequestHandler):
             return
         if path == "/public/feedback":
             self._post_public_feedback()
+            return
+        if path == "/public/github/connect":
+            self._post_public_github_connect()
+            return
+        if path == "/public/github/disconnect":
+            self._post_public_github_disconnect()
             return
         if path == "/system/watchdog":
             if self._local_watchdog_ok() or self._require_auth():

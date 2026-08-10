@@ -9,6 +9,9 @@ import {
   publicLogout,
   publicMe,
   publicRegister,
+  githubConnect,
+  githubDisconnect,
+  githubStatus,
   readPublicFile,
   saveStudioSites,
   streamPublicChat,
@@ -16,6 +19,7 @@ import {
   listPublicFiles,
   type PublicUser,
   type StudioSite,
+  type GitHubStatus,
 } from "@/lib/studio-api";
 
 type ChatMsg = { role: "user" | "assistant"; content: string };
@@ -43,9 +47,16 @@ export function StudioWorkspace() {
   const [newSiteName, setNewSiteName] = useState("");
   const [newSiteToken, setNewSiteToken] = useState("");
 
+  const [gh, setGh] = useState<GitHubStatus | null>(null);
+  const [ghToken, setGhToken] = useState("");
+  const [ghBusy, setGhBusy] = useState(false);
+
   useEffect(() => {
     setSites(loadStudioSites());
-    publicMe().then(setUser).catch(() => setUser(null));
+    publicMe().then((u) => {
+      setUser(u);
+      if (u) githubStatus().then(setGh).catch(() => setGh({ connected: false }));
+    }).catch(() => setUser(null));
   }, []);
 
   const refreshFiles = useCallback(async (site: StudioSite) => {
@@ -231,6 +242,57 @@ export function StudioWorkspace() {
             Добавить
           </button>
         </div>
+
+        <h3>GitHub</h3>
+        {gh?.connected ? (
+          <div className="stack">
+            <p className="tiny muted">
+              {gh.login} {gh.token_mask ? `· ${gh.token_mask}` : ""}
+            </p>
+            <button
+              type="button"
+              className="btn ghost small"
+              disabled={ghBusy}
+              onClick={() => {
+                setGhBusy(true);
+                void githubDisconnect()
+                  .then(() => setGh({ connected: false }))
+                  .finally(() => setGhBusy(false));
+              }}
+            >
+              Отключить
+            </button>
+          </div>
+        ) : (
+          <div className="stack">
+            <input
+              placeholder="PAT (repo scope)"
+              value={ghToken}
+              onChange={(e) => setGhToken(e.target.value)}
+              type="password"
+              autoComplete="off"
+            />
+            <button
+              type="button"
+              className="btn small"
+              disabled={ghBusy || !ghToken.trim()}
+              onClick={() => {
+                setGhBusy(true);
+                void githubConnect(ghToken.trim())
+                  .then((r) => {
+                    setGh(r);
+                    setGhToken("");
+                  })
+                  .catch((e) => setStatus(e instanceof Error ? e.message : "GitHub ошибка"))
+                  .finally(() => setGhBusy(false));
+              }}
+            >
+              Подключить
+            </button>
+            <p className="tiny muted">Settings → Developer settings → PAT</p>
+          </div>
+        )}
+
         {active && (
           <>
             <h3>Файлы</h3>

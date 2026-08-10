@@ -100,6 +100,32 @@ export async function publicLogout() {
   setPublicToken("");
 }
 
+export type GitHubStatus = {
+  connected: boolean;
+  login?: string;
+  name?: string;
+  avatar_url?: string;
+  token_mask?: string;
+};
+
+export async function githubStatus(): Promise<GitHubStatus> {
+  return publicRequest<GitHubStatus>("/public/github/status");
+}
+
+export async function githubConnect(token: string) {
+  return publicRequest<GitHubStatus & { ok: boolean }>("/public/github/connect", {
+    method: "POST",
+    body: JSON.stringify({ token }),
+  });
+}
+
+export async function githubDisconnect() {
+  return publicRequest<{ ok: boolean }>("/public/github/disconnect", {
+    method: "POST",
+    body: "{}",
+  });
+}
+
 export async function listPublicFiles(name: string, token: string) {
   return publicRequest<{ files: { path: string; size: number }[] }>("/public/files", {
     method: "POST",

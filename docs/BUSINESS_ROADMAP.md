@@ -68,36 +68,40 @@
 - [ ] Security PR #13, #17–19
 - [ ] DNS, ЮKassa, SMTP (ручные)
 
-### Фаза 1 — Архитектура и фундамент (сейчас)
+### Фаза 1 — Архитектура и фундамент
 - [x] Документ бизнес-архитектуры
 - [x] Ollama в NeoBrain gateway (локальные модели)
 - [x] MCP-сервер (обёртка agent tools)
 - [x] Studio IDE — клиентский интерфейс `/studio`
-- [ ] Разделение nginx: 5mb2.ru → games, neobrain.ru → SaaS
+- [x] Docker overlay + nginx шаблон + `setup-neobrain.sh`
+- [x] GitHub PAT в Studio
 
-### Фаза 2 — Миграция 5mb2 на игровую студию
-- [ ] Деплой `neobrain/` на VPS
+### Фаза 2 — Миграция 5mb2 на игровую студию (код готов, деплой позже)
+- [x] `docker-compose.neobrain.yml` — общий Postgres/Redis/Ollama
+- [x] `nginx-platform.conf.template` — panel / neobrain / 5mb2
+- [x] `DEPLOY_LATER_RU.md` — команды для VPS
+- [ ] Запуск на VPS (`setup-neobrain.sh`)
 - [ ] 5mb2.ru → NeoBrain games (убрать WP SEO-тему)
 - [ ] SEO-услуги → продукт NeoBrain SaaS (не 5mb2.ru)
 - [ ] Контент: каталог игр, релизы, CMS
 
 ### Фаза 3 — Автоматизация SEO
-- [ ] Cron SEO-аудит для клиентских сайтов (worker)
-- [ ] Генерация meta, sitemap, robots.txt
-- [ ] Отчёты в кабинете клиента
-- [ ] Интеграция Search Console / Яндекс.Вебмастер (API)
+- [x] `seo_automation.py` — robots, sitemap, аудит HTML
+- [x] `seo-auto-audit.py` — cron для client sites
+- [x] Worker: расширенный SEO-аудит (viewport, canonical)
+- [ ] Cron на VPS
+- [ ] Интеграция Search Console / Вебмастер
 
 ### Фаза 4 — GitHub + MCP
-- [ ] GitHub OAuth в Studio
-- [ ] Привязка репозитория к проекту
-- [ ] MCP в Cursor / Claude Desktop → ваш VPS
-- [ ] PR/issue из агента (расширить `tools.py`)
+- [x] MCP-сервер + `MCP_SETUP.md`
+- [x] GitHub PAT в Studio (подключение/отключение)
+- [ ] GitHub OAuth (опционально)
+- [ ] Агент Studio с tools для Pro-тарифа
 
 ### Фаза 5 — Обучение программированию
-- [ ] Модель `lessons` в Prisma
-- [ ] Маршруты `/learn`, прогресс, sandbox
-- [ ] AI-наставник на Ollama (уроки) + DeepSeek (разбор кода)
-- [ ] Курсы: HTML/CSS → JS → Python → игры (Godot/Unity web)
+- [x] Модели Course/Lesson в Prisma + миграция
+- [x] Страницы `/neobrain/learn` + seed «Веб с нуля»
+- [ ] Интерактивные задания в Studio
 
 ### Фаза 6 — Монетизация
 - [ ] ЮKassa live
