@@ -90,6 +90,7 @@ _PUBLIC_PATHS = {
     "/auth/check",
     "/public/chat",
     "/public/chat/stream",
+    "/public/studio/agent/stream",
     "/public/deploy",
     "/public/redeploy",
     "/public/files",
@@ -1800,6 +1801,98 @@ class APIHandler(BaseHTTPRequestHandler):
         ):
             _sse(ev)
 
+    def _post_public_studio_agent_stream(self):
+        import public_chat as pch
+        import public_users as pu
+        import studio_agent as sa
+        from core import load_settings
+
+        user = self._require_public_user()
+        if user is None:
+            return
+        if user.get("guest") or not user.get("email"):
+            self._send(401, _json({"error": "Нужен аккаунт", "auth_required": True}))
+            return
+
+        body = self._read_body()
+        message = (body.get("message") or "").strip()
+        history = body.get("history") or []
+        site_name = str(body.get("site") or body.get("name") or "").strip()
+        site_token = str(body.get("token") or "").strip()
+        if not message:
+            self._send(400, _json({"error": "Нужно поле message"}))
+            return
+
+        ok, why = pch.check_rate_limit(pch.client_ip(self), guest=False)
+        if not ok:
+            self._send(429, _json({"error": why}))
+            return
+
+        plan_id = user.get("plan") or ""
+        if not sa.can_use_agent(plan_id):
+            self._send(403, _json({
+                "error": "Агент с правками доступен на тарифе Pro",
+                "upgrade": True,
+                "plan": plan_id,
+            }))
+            return
+
+        ok_q, why_q, _ = pu.consume_quota(user["email"], "chat")
+        if not ok_q:
+            self._send(429, _json({"error": why_q, "upgrade": True}))
+            return
+
+        settings = load_settings()
+
+        self.close_connection = True
+        self.send_response(200)
+        self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+        self.send_header("Cache-Control", "no-cache")
+        self.send_header("Connection", "close")
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.end_headers()
+
+        def _sse(obj: dict) -> None:
+            try:
+                self.wfile.write(f"data: {json.dumps(obj, ensure_ascii=False)}\n\n".encode("utf-8"))
+                self.wfile.flush()
+            except (BrokenPipeError, ConnectionResetError):
+                pass
+
+        try:
+            for ev in sa.stream_studio_agent(
+                message,
+                history,
+                site_name=site_name,
+                site_token=site_token,
+                plan_id=plan_id,
+                user_email=user.get("email") or "",
+                user_name=user.get("name") or "",
+                settings=settings,
+            ):
+                if ev.type == "text":
+                    _sse({"type": "text", "content": ev.content})
+                elif ev.type == "tool_call":
+                    _sse({"type": "tool_call", "name": ev.tool_name, "args": ev.tool_args})
+                elif ev.type == "tool_result":
+                    tr = ev.tool_result or {}
+                    summary = {
+                        "ok": tr.get("ok", True),
+                        "error": tr.get("error", ""),
+                        "path": tr.get("path", ""),
+                    }
+                    _sse({"type": "tool_result", "name": ev.tool_name, "result": summary})
+                elif ev.type == "info":
+                    _sse({"type": "info", "content": ev.content})
+                elif ev.type == "error":
+                    _sse({"type": "error", "content": ev.content})
+                elif ev.type == "done":
+                    _sse({"type": "done"})
+                    return
+        except Exception as exc:
+            _sse({"type": "error", "content": str(exc)})
+            _sse({"type": "done"})
+
     def _post_public_deploy(self):
         import public_deploy as pd
         import public_users as pu
@@ -2530,6 +2623,9 @@ class APIHandler(BaseHTTPRequestHandler):
             return
         if path == "/public/chat/stream":
             self._post_public_chat_stream()
+            return
+        if path == "/public/studio/agent/stream":
+            self._post_public_studio_agent_stream()
             return
         if path == "/public/deploy":
             self._post_public_deploy()

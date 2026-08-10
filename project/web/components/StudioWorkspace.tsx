@@ -15,6 +15,7 @@ import {
   readPublicFile,
   saveStudioSites,
   streamPublicChat,
+  streamStudioAgent,
   writePublicFile,
   listPublicFiles,
   type PublicUser,
@@ -22,7 +23,15 @@ import {
   type GitHubStatus,
 } from "@/lib/studio-api";
 
-type ChatMsg = { role: "user" | "assistant"; content: string };
+type ChatMsg = {
+  role: "user" | "assistant";
+  content: string;
+  tools?: string[];
+};
+
+function planHasAgent(plan?: string) {
+  return plan === "pro" || plan === "owner";
+}
 
 export function StudioWorkspace() {
   const [user, setUser] = useState<PublicUser | null>(null);
@@ -50,6 +59,9 @@ export function StudioWorkspace() {
   const [gh, setGh] = useState<GitHubStatus | null>(null);
   const [ghToken, setGhToken] = useState("");
   const [ghBusy, setGhBusy] = useState(false);
+  const [agentMode, setAgentMode] = useState(true);
+
+  const agentAvailable = planHasAgent(user?.plan) && Boolean(active?.token);
 
   useEffect(() => {
     setSites(loadStudioSites());
@@ -127,18 +139,52 @@ export function StudioWorkspace() {
     const text = chatInput.trim();
     if (!text || chatBusy) return;
     setChatInput("");
+    const history = messages.map((m) => ({ role: m.role, content: m.content }));
     setMessages((m) => [...m, { role: "user", content: text }]);
     setChatBusy(true);
     let reply = "";
-    setMessages((m) => [...m, { role: "assistant", content: "" }]);
+    const toolSteps: string[] = [];
+    setMessages((m) => [...m, { role: "assistant", content: "", tools: [] }]);
     try {
-      for await (const chunk of streamPublicChat(text, active?.name || "")) {
-        reply += chunk;
-        setMessages((m) => {
-          const copy = [...m];
-          copy[copy.length - 1] = { role: "assistant", content: reply };
-          return copy;
-        });
+      if (agentAvailable && agentMode && active) {
+        for await (const ev of streamStudioAgent(text, active, history)) {
+          if (ev.type === "text") {
+            reply += ev.content;
+          } else if (ev.type === "tool_call") {
+            toolSteps.push(`→ ${ev.name}`);
+          } else if (ev.type === "tool_result") {
+            const ok = ev.result?.ok !== false;
+            toolSteps.push(`${ok ? "✓" : "✗"} ${ev.name}`);
+          } else if (ev.type === "error") {
+            reply += (reply ? "\n" : "") + ev.content;
+          } else if (ev.type === "done") {
+            break;
+          }
+          setMessages((m) => {
+            const copy = [...m];
+            copy[copy.length - 1] = {
+              role: "assistant",
+              content: reply,
+              tools: [...toolSteps],
+            };
+            return copy;
+          });
+          if (ev.type === "tool_result" && active) {
+            void refreshFiles(active);
+            if (ev.result?.path) {
+              void openFile(ev.result.path);
+            }
+          }
+        }
+      } else {
+        for await (const chunk of streamPublicChat(text, active?.name || "")) {
+          reply += chunk;
+          setMessages((m) => {
+            const copy = [...m];
+            copy[copy.length - 1] = { role: "assistant", content: reply };
+            return copy;
+          });
+        }
       }
     } catch (err) {
       setMessages((m) => {
@@ -151,6 +197,7 @@ export function StudioWorkspace() {
       });
     } finally {
       setChatBusy(false);
+      if (active) void refreshFiles(active);
     }
   };
 
@@ -338,11 +385,32 @@ export function StudioWorkspace() {
       </main>
 
       <section className="studio-chat card">
-        <h3>AI-наставник</h3>
-        <p className="muted tiny">Ollama на сервере — бесплатно. Pro: агент с правками (скоро).</p>
+        <div className="studio-chat-head">
+          <h3>AI-наставник</h3>
+          {agentAvailable && (
+            <label className="studio-agent-toggle">
+              <input
+                type="checkbox"
+                checked={agentMode}
+                onChange={(e) => setAgentMode(e.target.checked)}
+              />
+              Агент Pro
+            </label>
+          )}
+        </div>
+        <p className="muted tiny">
+          {agentAvailable && agentMode
+            ? "Агент правит файлы проекта (DeepSeek + tools). Лимит — по тарифу."
+            : "Ollama на сервере — бесплатный чат. Pro: агент с правками."}
+        </p>
         <div className="studio-chat-log">
           {messages.map((m, i) => (
             <div key={i} className={`chat-bubble ${m.role}`}>
+              {m.tools && m.tools.length > 0 && (
+                <div className="studio-tool-steps mono tiny muted">
+                  {m.tools.join(" · ")}
+                </div>
+              )}
               {m.content}
             </div>
           ))}

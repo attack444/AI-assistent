@@ -217,7 +217,12 @@ def prefetch_workspace(project_root: Optional[Path]) -> str:
     return "\n\n".join(parts)
 
 
-def _select_tools(text: str, *, force_workspace: bool = False) -> List[Dict[str, Any]]:
+def _select_tools(
+    text: str,
+    *,
+    force_workspace: bool = False,
+    tool_allowlist: Optional[frozenset[str]] = None,
+) -> List[Dict[str, Any]]:
     """Return only tools relevant to this query — fewer tokens = faster."""
     lower = text.lower()
     selected: set[str] = set()
@@ -240,6 +245,9 @@ def _select_tools(text: str, *, force_workspace: bool = False) -> List[Dict[str,
     # On Linux VPS / site workspace — drop Windows-only noise
     if _IS_LINUX or force_workspace:
         selected -= _TOOLS_WIN | _TOOLS_CLIP | _TOOLS_NOTIFY | {"run_powershell"}
+
+    if tool_allowlist is not None:
+        selected &= set(tool_allowlist)
 
     return [_SCHEMA_BY_NAME[n] for n in selected if n in _SCHEMA_BY_NAME]
 
@@ -867,6 +875,8 @@ def run_agent(
     deepseek_api_key: str = "",
     deepseek_model: str = DEEPSEEK_DEFAULT_MODEL,
     http_proxy: str = "",
+    tool_allowlist: Optional[frozenset[str]] = None,
+    force_tools: bool = False,
 ) -> Generator[AgentEvent, None, None]:
     """
     Routing (when LLM_PREFER_FREE=1, default):
@@ -883,7 +893,7 @@ def run_agent(
     # Tools only for real actions. Site reviews use prefetched context (fast path).
     wants_action = _needs_tools(user_message)
     is_review = (not wants_action) and _is_site_review(user_message)
-    use_tools = wants_action
+    use_tools = wants_action or force_tools
 
     # Prefetch only when it helps (review / actions) — not on every "привет"
     prefetched = ""
@@ -1052,7 +1062,9 @@ def run_agent(
                 return
         else:
             # DeepSeek agent path — on failure fall through to Groq/local
-            relevant_tools = _select_tools(user_message, force_workspace=force_ws)
+            relevant_tools = _select_tools(
+                user_message, force_workspace=force_ws, tool_allowlist=tool_allowlist,
+            )
             system_prompt  = build_system_prompt(
                 profile, memory, project_root, user_message, prefetched
             )
@@ -1157,7 +1169,9 @@ def run_agent(
 
     # ── GROQ AGENT PATH (Groq key set + tools needed) ────────────────────────
     if groq_api_key.strip() and use_tools and not skip_cloud:
-        relevant_tools = _select_tools(user_message, force_workspace=force_ws)
+        relevant_tools = _select_tools(
+            user_message, force_workspace=force_ws, tool_allowlist=tool_allowlist,
+        )
         system_prompt  = build_system_prompt(
             profile, memory, project_root, user_message, prefetched
         )
@@ -1297,7 +1311,9 @@ def run_agent(
         "top_k":       40,
         "top_p":       0.95,
     }
-    relevant_tools = _select_tools(user_message, force_workspace=force_ws)
+    relevant_tools = _select_tools(
+        user_message, force_workspace=force_ws, tool_allowlist=tool_allowlist,
+    )
     if not local_can_tools:
         relevant_tools = []
 
