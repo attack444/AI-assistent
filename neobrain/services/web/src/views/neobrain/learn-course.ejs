@@ -1,0 +1,15 @@
+<%- include('../partials/head', { title: title, user: user, site: 'neobrain' }) %>
+<section class="hero">
+  <h1><%= course.title %></h1>
+  <p class="lead"><%= course.description %></p>
+</section>
+<section>
+  <h2>Уроки</h2>
+  <ol>
+    <% course.lessons.forEach(function(l) { %>
+      <li><strong><%= l.title %></strong></li>
+    <% }) %>
+  </ol>
+  <p class="muted">Интерактивные задания — в <a href="/studio">Studio</a>.</p>
+</section>
+<%- include('../partials/foot') %>

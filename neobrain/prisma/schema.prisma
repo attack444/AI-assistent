@@ -196,3 +196,37 @@ model Session {
   @@index([userId])
   @@map("sessions")
 }
+
+// -----------------------------------------------------------------------------
+//  ОБУЧЕНИЕ (NeoBrain Learn) — курсы программирования.
+// -----------------------------------------------------------------------------
+model Course {
+  id          String   @id @default(uuid())
+  slug        String   @unique
+  title       String
+  description String   @default("")
+  level       String   @default("beginner") // beginner | intermediate
+  sortOrder   Int      @default(0)
+  published   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  lessons Lesson[]
+
+  @@map("courses")
+}
+
+model Lesson {
+  id        String   @id @default(uuid())
+  courseId  String
+  course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  slug      String
+  title     String
+  content   String   @default("") // markdown
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@unique([courseId, slug])
+  @@index([courseId])
+  @@map("lessons")
+}
