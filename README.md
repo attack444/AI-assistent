@@ -44,6 +44,9 @@ docker compose up -d --build
 
 ## Документация
 
+- **Бизнес-роадмап:** [`docs/BUSINESS_ROADMAP.md`](docs/BUSINESS_ROADMAP.md)
+- **Статус задач:** [`STATUS.md`](STATUS.md)
+- **MCP (Cursor + GitHub):** [`docs/MCP_SETUP.md`](docs/MCP_SETUP.md)
 - План VPS: [`project/deploy/PLAN.md`](project/deploy/PLAN.md)
 - Продуктовый цикл 5mb2: [`project/deploy/PRODUCT_CYCLE_RU.md`](project/deploy/PRODUCT_CYCLE_RU.md)
 - Отложенные задачи: [`project/deploy/GROWTH_AND_REMINDERS_RU.md`](project/deploy/GROWTH_AND_REMINDERS_RU.md)

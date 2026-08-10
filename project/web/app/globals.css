@@ -829,3 +829,167 @@ button {
     padding: 20px 16px 36px;
   }
 }
+
+/* ── NeoBrain Studio (client IDE) ───────────────────────────────────── */
+.studio-root {
+  min-height: 100vh;
+}
+
+.studio-auth {
+  max-width: 420px;
+  margin: 48px auto;
+  padding: 28px;
+}
+
+.studio-shell {
+  display: grid;
+  grid-template-columns: 240px 1fr 320px;
+  grid-template-rows: auto 1fr;
+  min-height: 100vh;
+  gap: 0;
+}
+
+.studio-header {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel-solid);
+}
+
+.studio-header-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.studio-sidebar {
+  padding: 16px;
+  border-right: 1px solid var(--line);
+  background: var(--panel);
+  overflow: auto;
+}
+
+.studio-site-list,
+.studio-file-list {
+  list-style: none;
+  margin: 0 0 16px;
+  padding: 0;
+}
+
+.studio-site-list button,
+.studio-file-list button {
+  width: 100%;
+  text-align: left;
+  border: none;
+  background: transparent;
+  padding: 6px 8px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+}
+
+.studio-site-list button.active,
+.studio-site-list button:hover,
+.studio-file-list button:hover {
+  background: var(--accent-soft);
+}
+
+.studio-add-site input {
+  width: 100%;
+  margin-bottom: 6px;
+}
+
+.studio-editor {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.studio-editor-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.studio-empty {
+  padding: 48px 24px;
+  text-align: center;
+}
+
+.studio-chat {
+  border-left: 1px solid var(--line);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.studio-chat-log {
+  flex: 1;
+  overflow: auto;
+  margin: 12px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.chat-bubble {
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 0.92rem;
+  white-space: pre-wrap;
+}
+
+.chat-bubble.user {
+  background: var(--accent-soft);
+  align-self: flex-end;
+  max-width: 95%;
+}
+
+.chat-bubble.assistant {
+  background: var(--panel-solid);
+  border: 1px solid var(--line);
+}
+
+.studio-chat-input {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.studio-chat-input textarea {
+  width: 100%;
+  resize: vertical;
+}
+
+.badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  background: var(--accent-soft);
+  margin-left: 6px;
+}
+
+.badge.warn {
+  background: rgba(196, 92, 38, 0.15);
+  color: var(--accent-2);
+}
+
+@media (max-width: 1100px) {
+  .studio-shell {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto auto auto auto;
+  }
+
+  .studio-chat {
+    border-left: none;
+    border-top: 1px solid var(--line);
+    max-height: 360px;
+  }
+}

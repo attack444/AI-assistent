@@ -1,0 +1,308 @@
+"use client";
+
+import { FormEvent, useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { CodeEditor } from "@/components/CodeEditor";
+import {
+  loadStudioSites,
+  publicLogin,
+  publicLogout,
+  publicMe,
+  publicRegister,
+  readPublicFile,
+  saveStudioSites,
+  streamPublicChat,
+  writePublicFile,
+  listPublicFiles,
+  type PublicUser,
+  type StudioSite,
+} from "@/lib/studio-api";
+
+type ChatMsg = { role: "user" | "assistant"; content: string };
+
+export function StudioWorkspace() {
+  const [user, setUser] = useState<PublicUser | null>(null);
+  const [authMode, setAuthMode] = useState<"login" | "register">("login");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [name, setName] = useState("");
+  const [authError, setAuthError] = useState("");
+
+  const [sites, setSites] = useState<StudioSite[]>([]);
+  const [active, setActive] = useState<StudioSite | null>(null);
+  const [files, setFiles] = useState<{ path: string; size: number }[]>([]);
+  const [currentPath, setCurrentPath] = useState("");
+  const [content, setContent] = useState("");
+  const [dirty, setDirty] = useState(false);
+  const [status, setStatus] = useState("");
+
+  const [messages, setMessages] = useState<ChatMsg[]>([]);
+  const [chatInput, setChatInput] = useState("");
+  const [chatBusy, setChatBusy] = useState(false);
+
+  const [newSiteName, setNewSiteName] = useState("");
+  const [newSiteToken, setNewSiteToken] = useState("");
+
+  useEffect(() => {
+    setSites(loadStudioSites());
+    publicMe().then(setUser).catch(() => setUser(null));
+  }, []);
+
+  const refreshFiles = useCallback(async (site: StudioSite) => {
+    const data = await listPublicFiles(site.name, site.token);
+    setFiles(data.files || []);
+  }, []);
+
+  const openFile = useCallback(
+    async (path: string) => {
+      if (!active) return;
+      const data = await readPublicFile(active.name, active.token, path);
+      setCurrentPath(data.path);
+      setContent(data.content);
+      setDirty(false);
+    },
+    [active],
+  );
+
+  const saveFile = useCallback(async () => {
+    if (!active || !currentPath) return;
+    await writePublicFile(active.name, active.token, currentPath, content);
+    setDirty(false);
+    setStatus("Сохранено");
+    await refreshFiles(active);
+  }, [active, content, currentPath, refreshFiles]);
+
+  const selectSite = useCallback(
+    async (site: StudioSite) => {
+      setActive(site);
+      setCurrentPath("");
+      setContent("");
+      setMessages([]);
+      await refreshFiles(site);
+    },
+    [refreshFiles],
+  );
+
+  const addSite = () => {
+    if (!newSiteName.trim() || !newSiteToken.trim()) return;
+    const site: StudioSite = {
+      name: newSiteName.trim(),
+      token: newSiteToken.trim(),
+      url: `/sites/${newSiteName.trim()}/`,
+    };
+    const next = [site, ...sites.filter((s) => s.name !== site.name)];
+    setSites(next);
+    saveStudioSites(next);
+    setNewSiteName("");
+    setNewSiteToken("");
+    void selectSite(site);
+  };
+
+  const onAuth = async (e: FormEvent) => {
+    e.preventDefault();
+    setAuthError("");
+    try {
+      const data =
+        authMode === "register"
+          ? await publicRegister(email, password, name)
+          : await publicLogin(email, password);
+      setUser(data.user);
+    } catch (err) {
+      setAuthError(err instanceof Error ? err.message : "Ошибка входа");
+    }
+  };
+
+  const sendChat = async () => {
+    const text = chatInput.trim();
+    if (!text || chatBusy) return;
+    setChatInput("");
+    setMessages((m) => [...m, { role: "user", content: text }]);
+    setChatBusy(true);
+    let reply = "";
+    setMessages((m) => [...m, { role: "assistant", content: "" }]);
+    try {
+      for await (const chunk of streamPublicChat(text, active?.name || "")) {
+        reply += chunk;
+        setMessages((m) => {
+          const copy = [...m];
+          copy[copy.length - 1] = { role: "assistant", content: reply };
+          return copy;
+        });
+      }
+    } catch (err) {
+      setMessages((m) => {
+        const copy = [...m];
+        copy[copy.length - 1] = {
+          role: "assistant",
+          content: err instanceof Error ? err.message : "Ошибка чата",
+        };
+        return copy;
+      });
+    } finally {
+      setChatBusy(false);
+    }
+  };
+
+  if (!user) {
+    return (
+      <div className="studio-auth card">
+        <h1>NeoBrain Studio</h1>
+        <p className="muted">Клиентский IDE: проекты, файлы, AI-чат. Локальная модель — без лишних токенов.</p>
+        <form onSubmit={onAuth} className="stack">
+          {authMode === "register" && (
+            <label>
+              Имя
+              <input value={name} onChange={(e) => setName(e.target.value)} required />
+            </label>
+          )}
+          <label>
+            Email
+            <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+          </label>
+          <label>
+            Пароль
+            <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+          </label>
+          {authError && <p className="error">{authError}</p>}
+          <button type="submit" className="btn primary">
+            {authMode === "register" ? "Создать аккаунт" : "Войти"}
+          </button>
+        </form>
+        <button
+          type="button"
+          className="btn ghost small"
+          onClick={() => setAuthMode(authMode === "login" ? "register" : "login")}
+        >
+          {authMode === "login" ? "Регистрация" : "Уже есть аккаунт"}
+        </button>
+        <p className="muted tiny">
+          <Link href="/">Панель сервера</Link> — только для владельца.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="studio-shell">
+      <header className="studio-header">
+        <div>
+          <strong>Studio</strong>
+          <span className="muted"> · {user.email}</span>
+          {user.plan && <span className="badge">{user.plan}</span>}
+        </div>
+        <div className="studio-header-actions">
+          {active && (
+            <a className="btn ghost small" href={active.url} target="_blank" rel="noreferrer">
+              Открыть сайт
+            </a>
+          )}
+          <button
+            type="button"
+            className="btn ghost small"
+            onClick={() => {
+              void publicLogout();
+              setUser(null);
+            }}
+          >
+            Выйти
+          </button>
+        </div>
+      </header>
+
+      <aside className="studio-sidebar">
+        <h3>Проекты</h3>
+        <ul className="studio-site-list">
+          {sites.map((s) => (
+            <li key={s.name}>
+              <button
+                type="button"
+                className={active?.name === s.name ? "active" : ""}
+                onClick={() => void selectSite(s)}
+              >
+                {s.name}
+              </button>
+            </li>
+          ))}
+        </ul>
+        <div className="studio-add-site stack">
+          <input placeholder="Имя (pabc1234)" value={newSiteName} onChange={(e) => setNewSiteName(e.target.value)} />
+          <input placeholder="Token с деплоя" value={newSiteToken} onChange={(e) => setNewSiteToken(e.target.value)} />
+          <button type="button" className="btn small" onClick={addSite}>
+            Добавить
+          </button>
+        </div>
+        {active && (
+          <>
+            <h3>Файлы</h3>
+            <ul className="studio-file-list">
+              {files.map((f) => (
+                <li key={f.path}>
+                  <button type="button" onClick={() => void openFile(f.path)}>
+                    {f.path}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </aside>
+
+      <main className="studio-editor">
+        {currentPath ? (
+          <>
+            <div className="studio-editor-bar">
+              <span className="mono">{currentPath}</span>
+              {dirty && <span className="badge warn">изменён</span>}
+              <button type="button" className="btn small primary" onClick={() => void saveFile()}>
+                Сохранить
+              </button>
+            </div>
+            <CodeEditor
+              path={currentPath}
+              value={content}
+              onChange={(v) => {
+                setContent(v);
+                setDirty(true);
+              }}
+              onSave={() => void saveFile()}
+            />
+          </>
+        ) : (
+          <div className="studio-empty muted">
+            Выберите проект и файл. Деплой — на <Link href="/sites/ai/">витрине AI</Link>, token сохраните здесь.
+          </div>
+        )}
+        {status && <p className="muted tiny">{status}</p>}
+      </main>
+
+      <section className="studio-chat card">
+        <h3>AI-наставник</h3>
+        <p className="muted tiny">Ollama на сервере — бесплатно. Pro: агент с правками (скоро).</p>
+        <div className="studio-chat-log">
+          {messages.map((m, i) => (
+            <div key={i} className={`chat-bubble ${m.role}`}>
+              {m.content}
+            </div>
+          ))}
+        </div>
+        <div className="studio-chat-input">
+          <textarea
+            rows={2}
+            value={chatInput}
+            placeholder="Спроси про код, SEO, деплой…"
+            onChange={(e) => setChatInput(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                void sendChat();
+              }
+            }}
+          />
+          <button type="button" className="btn primary" disabled={chatBusy} onClick={() => void sendChat()}>
+            {chatBusy ? "…" : "Отправить"}
+          </button>
+        </div>
+      </section>
+    </div>
+  );
+}
