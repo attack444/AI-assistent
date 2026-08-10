@@ -9,8 +9,9 @@ const base = path.join(__dirname, "../services/llm-gateway/src");
 
 process.env.USD_RUB_RATE = "95";
 process.env.PRICE_MARKUP = "1.5";
-delete process.env.DEEPSEEK_API_KEY; // без ключей → должен выбираться mock
+delete process.env.DEEPSEEK_API_KEY;
 delete process.env.ANTHROPIC_API_KEY;
+process.env.OLLAMA_ENABLED = "0"; // без Ollama → mock
 
 const pricing = require(path.join(base, "pricing"));
 const gateway = require(path.join(base, "gateway"));
@@ -37,6 +38,12 @@ const gateway = require(path.join(base, "gateway"));
   assert.ok(r.ok && r.text.includes("mock"), "mock должен ответить");
   assert.ok(r.costRub >= 0 && r.promptTokens > 0, "должны быть токены и цена");
   console.log("✓ complete() через mock:", { model: r.model, tokens: `${r.promptTokens}/${r.outputTokens}`, costRub: r.costRub });
+
+  // 5) С Ollama включённым — приоритет локальной модели.
+  process.env.OLLAMA_ENABLED = "1";
+  const pickedLocal = gateway.pickModel("meta-gen");
+  assert.strictEqual(pickedLocal, "ollama-qwen3b", `с Ollama ожидали ollama-qwen3b, получили ${pickedLocal}`);
+  console.log("✓ выбор модели с Ollama → ollama-qwen3b");
 
   console.log("\nВсе проверки llm-gateway пройдены ✅");
 })().catch((e) => {
