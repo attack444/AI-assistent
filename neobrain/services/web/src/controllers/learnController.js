@@ -3,6 +3,21 @@ const { PrismaClient } = require("@prisma/client");
 
 const prisma = new PrismaClient();
 
+function lessonPayload(lesson, course) {
+  return {
+    id: lesson.id,
+    slug: lesson.slug,
+    title: lesson.title,
+    content: lesson.content,
+    sortOrder: lesson.sortOrder,
+    starterFiles: lesson.starterFiles || [],
+    checks: lesson.checks || [],
+    course: course
+      ? { slug: course.slug, title: course.title }
+      : undefined,
+  };
+}
+
 async function listCourses(_req, res) {
   const courses = await prisma.course.findMany({
     where: { published: true },
@@ -31,6 +46,24 @@ async function coursePage(req, res) {
   });
 }
 
+async function lessonPage(req, res) {
+  const course = await prisma.course.findFirst({
+    where: { slug: req.params.slug, published: true },
+  });
+  if (!course) return res.status(404).render("partials/404", { title: "404", user: req.user });
+  const lesson = await prisma.lesson.findFirst({
+    where: { courseId: course.id, slug: req.params.lessonSlug },
+  });
+  if (!lesson) return res.status(404).render("partials/404", { title: "404", user: req.user });
+  res.render("neobrain/learn-lesson", {
+    title: lesson.title,
+    user: req.user,
+    course,
+    lesson,
+    site: "neobrain",
+  });
+}
+
 async function learnHome(req, res) {
   const courses = await prisma.course.findMany({
     where: { published: true },
@@ -40,4 +73,16 @@ async function learnHome(req, res) {
   res.render("neobrain/learn", { title: "Обучение", user: req.user, courses, site: "neobrain" });
 }
 
-module.exports = { listCourses, coursePage, learnHome };
+async function lessonDetail(req, res) {
+  const course = await prisma.course.findFirst({
+    where: { slug: req.params.courseSlug, published: true },
+  });
+  if (!course) return res.status(404).json({ ok: false, error: "Курс не найден" });
+  const lesson = await prisma.lesson.findFirst({
+    where: { courseId: course.id, slug: req.params.lessonSlug },
+  });
+  if (!lesson) return res.status(404).json({ ok: false, error: "Урок не найден" });
+  res.json({ ok: true, lesson: lessonPayload(lesson, course) });
+}
+
+module.exports = { listCourses, coursePage, lessonPage, learnHome, lessonDetail };

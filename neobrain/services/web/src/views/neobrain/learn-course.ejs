@@ -7,9 +7,12 @@
   <h2>Уроки</h2>
   <ol>
     <% course.lessons.forEach(function(l) { %>
-      <li><strong><%= l.title %></strong></li>
+      <li>
+        <a href="/neobrain/learn/<%= course.slug %>/<%= l.slug %>"><strong><%= l.title %></strong></a>
+        · <a href="/studio?course=<%= course.slug %>&lesson=<%= l.slug %>">Studio</a>
+      </li>
     <% }) %>
   </ol>
-  <p class="muted">Интерактивные задания — в <a href="/studio">Studio</a>.</p>
+  <p class="muted">Интерактивные задания — в <a href="/studio">Studio</a>: шаблон файлов, проверка, AI-наставник.</p>
 </section>
 <%- include('../partials/foot') %>

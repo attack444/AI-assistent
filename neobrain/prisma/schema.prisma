@@ -222,8 +222,10 @@ model Lesson {
   course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
   slug      String
   title     String
-  content   String   @default("") // markdown
-  sortOrder Int      @default(0)
+  content       String   @default("") // markdown
+  starterFiles  Json?    // [{ "path": "index.html", "content": "..." }]
+  checks        Json?    // [{ "type": "file_contains", "path": "...", "value": "..." }]
+  sortOrder     Int      @default(0)
   createdAt DateTime @default(now())
 
   @@unique([courseId, slug])

@@ -31,7 +31,15 @@ echo "==> Проверка"
 sleep 3
 curl -sf "http://127.0.0.1:8080/health" && echo " — neobrain-web OK" || echo "WARN: neobrain-web не отвечает на :8080"
 
+echo "==> NeoBrain: миграции (авто при старте) + seed курсов Learn"
+docker compose -f docker-compose.prod.yml -f docker-compose.neobrain.yml exec -T neobrain-web \
+  node /app/scripts/seed.js 2>/dev/null || \
+  echo "    (seed вручную: docker exec neobrain-web node /app/scripts/seed.js)"
+
 echo ""
+echo "Добавь в project/.env (панель → NeoBrain Learn API):"
+echo "  NEOBRAIN_INTERNAL_URL=http://neobrain-web:8080"
+echo "  Затем: docker compose -f docker-compose.prod.yml up -d app"
 echo "Дальше (вручную, когда DNS готов):"
 echo "  1. sudo cp nginx-platform.conf.template /etc/nginx/sites-available/ai-platform"
 echo "  2. Подставь домены и SSL, затем: sudo nginx -t && sudo systemctl reload nginx"
