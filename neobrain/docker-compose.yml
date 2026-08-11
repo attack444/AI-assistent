@@ -55,6 +55,7 @@ services:
     build:
       context: .
       dockerfile: services/web/Dockerfile
+    container_name: neobrain-web
     restart: unless-stopped
     env_file: [.env]
     environment:
@@ -64,6 +65,11 @@ services:
       LLM_GATEWAY_URL: http://llm-gateway:8090
       SITES_ROOT: /data/sites
       UPLOADS_ROOT: /data/uploads
+      # container = каждый деплой клиента живёт в своём nginx:alpine-контейнере
+      # без доступа к БД/хосту (см. DEPLOY_SANDBOX.md); static — старый режим
+      # (прямая раздача файлов процессом web) только для локальной разработки
+      # без Docker-in-Docker.
+      DEPLOY_SANDBOX_MODE: ${DEPLOY_SANDBOX_MODE:-container}
     depends_on:
       postgres: { condition: service_healthy }
       redis: { condition: service_healthy }
@@ -74,17 +80,20 @@ services:
     # не работает и migrate deploy падает с "file or directory not found".
     command: sh -c "npx prisma migrate deploy --schema=prisma/schema.prisma && node src/index.js"
     volumes:
-      # Общий том с worker: сюда worker кладёт склонированные/опубликованные
-      # проекты (очередь "deploy"), а web отдаёт их статикой по /p/<id>/.
-      - deployed_sites:/data/sites
+      # Тот же bind-mount, что и у worker (см. ниже) — нужен путь на ХОСТЕ,
+      # совпадающий 1:1 с тем, что worker передаёт демону Docker в `docker run
+      # -v`. Named volume для этого не подходит: у него нет предсказуемого
+      # host-пути без дополнительного docker volume inspect.
+      - ${DEPLOY_SITES_HOST_DIR:-./data/deployed-sites}:/data/sites
       # Обложки игр / APK-билды, загруженные админом через CMS (multer).
       - uploads:/data/uploads
-    networks: [neobrain-net]
+    networks: [neobrain-net, sandbox-net]
 
   worker:
     build:
       context: .
       dockerfile: services/worker/Dockerfile
+    container_name: neobrain-worker
     restart: unless-stopped
     env_file: [.env]
     environment:
@@ -92,12 +101,24 @@ services:
       REDIS_URL: redis://redis:6379
       LLM_GATEWAY_URL: http://llm-gateway:8090
       SITES_ROOT: /data/sites
+      DEPLOY_SANDBOX_MODE: ${DEPLOY_SANDBOX_MODE:-container}
+      # Путь на ХОСТЕ (не в контейнере worker!), который демон Docker должен
+      # смонтировать в контейнер каждого сайта — см. DEPLOY_SANDBOX.md.
+      DEPLOY_SITES_HOST_DIR: ${DEPLOY_SITES_HOST_DIR:-./data/deployed-sites}
+      SANDBOX_NETWORK: neobrain_sandbox
+      SITE_MEMORY_LIMIT: ${SITE_MEMORY_LIMIT:-200m}
+      SITE_CPU_LIMIT: ${SITE_CPU_LIMIT:-0.1}
     depends_on:
       postgres: { condition: service_healthy }
       redis: { condition: service_healthy }
       llm-gateway: { condition: service_started }
     volumes:
-      - deployed_sites:/data/sites
+      - ${DEPLOY_SITES_HOST_DIR:-./data/deployed-sites}:/data/sites
+      # DooD: воркер просит ДЕМОНА ХОСТА поднять контейнер сайта — сам воркер
+      # чужой код не исполняет. Кто угодно с доступом к сокету равносилен
+      # root на хосте, поэтому worker — доверенный внутренний сервис, а не
+      # то, что мы отдаём на выполнение пользователю.
+      - /var/run/docker.sock:/var/run/docker.sock
     networks: [neobrain-net]
 
   nginx:
@@ -114,9 +135,18 @@ services:
 volumes:
   pg_data:
   redis_data:
-  deployed_sites:
   uploads:
 
 networks:
   neobrain-net:
     driver: bridge
+  # Сайты клиентов живут ЗДЕСЬ — эта сеть НЕ подключена к postgres/redis/
+  # llm-gateway. internal:true = никакого выхода в интернет и на другие сети
+  # хоста, кроме этой (web подключён к обеим сетям и служит единственным
+  # мостом наружу). Имя пиним явно (name:), чтобы worker мог передать его
+  # демону Docker строкой из env (SANDBOX_NETWORK), а не угадывать префикс
+  # docker-compose проекта.
+  sandbox-net:
+    name: neobrain_sandbox
+    driver: bridge
+    internal: true
