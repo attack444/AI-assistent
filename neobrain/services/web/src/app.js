@@ -33,6 +33,13 @@ app.use(securityHeaders);
 app.use(csrfIssue);
 app.use(loadUser); // прикрепляет req.user (SSO)
 
+// SEO: canonical на КАЖДОЙ странице без правки каждого route — собственный же
+// SEO-аудит (/neobrain/seo) нашёл, что ни одна страница его не отдавала.
+app.use((req, res, next) => {
+  res.locals.canonicalUrl = `${req.protocol}://${req.get("host")}${req.originalUrl.split("?")[0]}`;
+  next();
+});
+
 // Статика: у каждого сайта своя папка.
 app.use("/static/neobrain", express.static(path.join(__dirname, "public/neobrain")));
 app.use("/static/games", express.static(path.join(__dirname, "public/games")));
