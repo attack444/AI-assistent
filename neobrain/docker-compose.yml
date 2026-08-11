@@ -66,7 +66,11 @@ services:
       postgres: { condition: service_healthy }
       redis: { condition: service_healthy }
     # При старте применяем миграции, потом запускаем сервер.
-    command: sh -c "npx prisma migrate deploy && node src/index.js"
+    # --schema указан явно: в package.json путь "../../prisma/schema.prisma" верен
+    # для монорепо на хосте (services/web -> ../../prisma), но в контейнере
+    # структура плоская (/app/prisma), поэтому относительный путь из package.json
+    # не работает и migrate deploy падает с "file or directory not found".
+    command: sh -c "npx prisma migrate deploy --schema=prisma/schema.prisma && node src/index.js"
     networks: [neobrain-net]
 
   worker:
