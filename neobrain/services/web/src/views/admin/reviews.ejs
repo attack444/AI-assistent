@@ -1,0 +1,51 @@
+<%- include('../partials/head', { title: title, user: user, site: 'neobrain' }) %>
+<h1>Отзывы</h1>
+<p class="lead">
+  Публикуются на сайте только одобренные. Формы: <a href="/neobrain/uslugi">/neobrain/uslugi</a> и <a href="/games">/games</a>.
+</p>
+<div id="reviewsBox" class="list">Загрузка…</div>
+
+<script>
+  const REVIEW_STATUS_LABEL = { pending: "на проверке", approved: "одобрен (виден на сайте)", rejected: "отклонён" };
+  const SOURCE_LABEL = { uslugi: "SEO-услуги", games: "Игровая студия" };
+
+  function stars(n) {
+    return "★".repeat(n) + "☆".repeat(5 - n);
+  }
+
+  async function loadReviews() {
+    const res = await fetch("/api/admin/reviews");
+    const data = await res.json();
+    const box = document.getElementById("reviewsBox");
+    if (!data.reviews || !data.reviews.length) {
+      box.textContent = "Пока нет отзывов.";
+      return;
+    }
+    box.innerHTML = data.reviews.map((r) => `
+      <div class="card" data-id="${r.id}">
+        <p><b>${escapeHtml(r.name)}</b> · <span class="badge">${escapeHtml(SOURCE_LABEL[r.source] || r.source)}</span> · ${stars(r.rating)}</p>
+        <p class="muted tiny">${new Date(r.createdAt).toLocaleString("ru-RU")}</p>
+        <p>${escapeHtml(r.text)}</p>
+        <label>Статус:
+          <select class="status-select">
+            ${Object.entries(REVIEW_STATUS_LABEL).map(([v, t]) =>
+              `<option value="${v}" ${r.status === v ? "selected" : ""}>${escapeHtml(t)}</option>`
+            ).join("")}
+          </select>
+        </label>
+      </div>
+    `).join("");
+
+    box.querySelectorAll(".status-select").forEach((sel) => {
+      sel.addEventListener("change", async () => {
+        const id = sel.closest("[data-id]").dataset.id;
+        await nbFetch(`/api/admin/reviews/${id}/status`, {
+          method: "POST",
+          body: JSON.stringify({ status: sel.value }),
+        });
+      });
+    });
+  }
+  loadReviews();
+</script>
+<%- include('../partials/foot') %>

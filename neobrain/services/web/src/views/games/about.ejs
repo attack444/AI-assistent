@@ -7,8 +7,52 @@
   <div class="prose">
     <p class="lead">Маленькая инди-студия, где важнее идея и настроение, чем размер бюджета.</p>
     <p>Мы делаем короткие выразительные игры, честно пишем патч-ноуты и любим эксперименты
-       с визуалом. Эта страница редактируется из админ-CMS (site=games, slug=about) — без правки кода.</p>
-    <p class="hint">Контакты появятся здесь после заполнения страницы в админке.</p>
+       с визуалом. Первая игра, Pixel Quest, уже играбельна прямо в браузере — заходи в
+       <a href="/games/catalog">каталог</a> и попробуй.</p>
   </div>
 <% } %>
+
+<section class="card" style="margin-top:24px">
+  <h2>Контакты</h2>
+  <p class="muted">
+    Email: <a href="mailto:hello@5mb2.ru">hello@5mb2.ru</a> ·
+    VK: <a href="https://vk.com/5mb2online" target="_blank" rel="noopener">5mb2online</a>
+  </p>
+</section>
+
+<section class="card" style="margin-top:24px">
+  <h2>Отзывы</h2>
+  <div id="reviewsList" data-source="games">Загрузка отзывов…</div>
+</section>
+
+<section class="card" style="margin-top:24px">
+  <h2>Оставить отзыв</h2>
+  <form id="reviewForm" class="stack" autocomplete="off">
+    <label>
+      Имя
+      <input name="name" required maxlength="120">
+    </label>
+    <label>
+      Оценка
+      <select name="rating">
+        <option value="5">★★★★★ отлично</option>
+        <option value="4">★★★★☆ хорошо</option>
+        <option value="3">★★★☆☆ нормально</option>
+        <option value="2">★★☆☆☆ так себе</option>
+        <option value="1">★☆☆☆☆ плохо</option>
+      </select>
+    </label>
+    <label>
+      Отзыв
+      <textarea name="text" rows="3" maxlength="2000" required placeholder="Что понравилось, что можно улучшить"></textarea>
+    </label>
+    <input type="hidden" name="source" value="games">
+    <!-- honeypot: скрыто CSS, боты часто заполняют -->
+    <input name="website" class="hp-field" tabindex="-1" autocomplete="off">
+    <button type="submit" class="btn">Отправить отзыв</button>
+    <p class="msg" id="reviewMsg"></p>
+  </form>
+</section>
+
+<script src="/static/neobrain/js/reviews.js"></script>
 <%- include('../partials/foot') %>

@@ -16,9 +16,9 @@
     }
     box.innerHTML = data.leads.map((l) => `
       <div class="card" data-id="${l.id}">
-        <p><b>${l.name}</b> · ${l.contact} <span class="badge">${l.service || "—"}</span></p>
+        <p><b>${escapeHtml(l.name)}</b> · ${escapeHtml(l.contact)} <span class="badge">${escapeHtml(l.service || "—")}</span></p>
         <p class="muted tiny">${new Date(l.createdAt).toLocaleString("ru-RU")}</p>
-        ${l.message ? `<p>${l.message}</p>` : ""}
+        ${l.message ? `<p>${escapeHtml(l.message)}</p>` : ""}
         <label>Статус:
           <select class="status-select">
             ${Object.entries(STATUS_LABEL).map(([v, t]) =>

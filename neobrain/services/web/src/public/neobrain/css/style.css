@@ -43,3 +43,5 @@ canvas{max-width:100%}
 .hp-field{position:absolute;left:-9999px;width:1px;height:1px;opacity:0;pointer-events:none}
 .muted{color:var(--muted)}
 .tiny{font-size:12px}
+.review-stars{color:#f5b301;font-size:18px;letter-spacing:2px;margin:0 0 6px}
+#reviewsList{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:16px}

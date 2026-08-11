@@ -13,6 +13,7 @@ const seoC = require("../controllers/seoController");
 const projC = require("../controllers/projectController");
 const learnC = require("../controllers/learnController");
 const leadC = require("../controllers/leadController");
+const reviewC = require("../controllers/reviewController");
 const reportC = require("../controllers/reportController");
 
 const { requireAuth } = require("../middleware/auth");
@@ -76,6 +77,10 @@ api.get("/learn/courses/:courseSlug/lessons/:lessonSlug", learnC.lessonDetail);
 
 // --- Заявки с лендинга услуг (публично, без входа) ---
 api.post("/leads", rateLimit({ windowSec: 3600, max: 5 }), validate(leadC.leadSchema), leadC.create);
+
+// --- Отзывы (публично: отправка + список одобренных) ---
+api.post("/reviews", rateLimit({ windowSec: 3600, max: 5 }), validate(reviewC.createSchema), reviewC.create);
+api.get("/reviews", reviewC.listApproved);
 
 // --- Личная история расходов (свои TokenLog) ---
 api.get("/reports/me", requireAuth, reportC.myUsage);

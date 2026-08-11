@@ -9,6 +9,7 @@ const router = express.Router();
 const adminC = require("../controllers/adminController");
 const cms = require("../controllers/cmsController");
 const leadC = require("../controllers/leadController");
+const reviewC = require("../controllers/reviewController");
 const { requireAuth, requireRole } = require("../middleware/auth");
 const { validate } = require("../middleware/validate");
 const { csrfCheck } = require("../middleware/security");
@@ -24,6 +25,9 @@ router.get("/neobrain/admin/cms", ...onlyAdmin, (req, res) =>
 );
 router.get("/neobrain/admin/leads", ...onlyAdmin, (req, res) =>
   res.render("admin/leads", { title: "Заявки", user: req.user })
+);
+router.get("/neobrain/admin/reviews", ...onlyAdmin, (req, res) =>
+  res.render("admin/reviews", { title: "Отзывы", user: req.user })
 );
 
 // --- API дашборда ---
@@ -43,5 +47,9 @@ router.post("/api/admin/pages", ...onlyAdmin, csrfCheck, validate(cms.pageSchema
 // --- API заявок (лендинг услуг) ---
 router.get("/api/admin/leads", ...onlyAdmin, leadC.list);
 router.post("/api/admin/leads/:id/status", ...onlyAdmin, csrfCheck, leadC.updateStatus);
+
+// --- API отзывов (модерация) ---
+router.get("/api/admin/reviews", ...onlyAdmin, reviewC.list);
+router.post("/api/admin/reviews/:id/status", ...onlyAdmin, csrfCheck, reviewC.updateStatus);
 
 module.exports = router;
