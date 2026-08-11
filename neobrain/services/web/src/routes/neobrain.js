@@ -21,6 +21,7 @@ const learnC = require("../controllers/learnController");
 const leadC = require("../controllers/leadController");
 const reviewC = require("../controllers/reviewController");
 const subC = require("../controllers/subscriptionController");
+const supportC = require("../controllers/supportController");
 const reportC = require("../controllers/reportController");
 
 const { requireAuth } = require("../middleware/auth");
@@ -128,5 +129,8 @@ api.get("/reports/me", requireAuth, reportC.myUsage);
 
 // --- Подписка (статус для кабинета клиента) ---
 api.get("/subscription/me", requireAuth, subC.myStatus);
+
+// --- ИИ-техподдержка (доступно и гостю, жёсткий rate-limit — тратит реальные токены) ---
+api.post("/support/ask", rateLimit({ windowSec: 3600, max: 15 }), validate(supportC.askSchema), supportC.ask);
 
 module.exports = { pages: router, api };
