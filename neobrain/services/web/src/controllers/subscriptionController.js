@@ -6,8 +6,13 @@
 // =============================================================================
 const { z } = require("zod");
 const prisma = require("../db");
+const { sendAdminAlert } = require("../telegram");
 
 const PLAN_DURATION_DAYS = { starter: 30, pro: 30 };
+const PLAN_LABEL_RU = { free: "Free", starter: "Starter", pro: "Pro" };
+// Ориентировочные цены — совпадают с /neobrain/plans (реальный биллинг по
+// каждому клиенту пока ручной, платёжного шлюза нет).
+const PLAN_PRICE_RUB = { starter: 490, pro: 1490 };
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 // Собственный статус (кабинет клиента).
@@ -49,15 +54,24 @@ async function grant(req, res) {
   const sub = await activate(user.id, plan, days);
 
   if (plan !== "free") {
+    const priceRub = PLAN_PRICE_RUB[plan] || 0;
     await prisma.payment.create({
       data: {
         subscriptionId: sub.id,
         provider: "manual",
-        amountRub: 0,
+        amountRub: priceRub,
         status: "succeeded",
         confirmedAt: new Date(),
       },
     });
+    // Пока платёжного шлюза нет, "покупка" оформляется вручную здесь
+    // (после того как клиент оплатил вне сайта) — это тот же момент,
+    // когда должен прилетать алерт "новая оплата". Как появится реальный
+    // вебхук — он вызовет тот же activate() и уведомление сработает
+    // так же, без правок этого файла.
+    await sendAdminAlert(
+      `🔥 Новая оплата: пользователь ${user.displayName || user.email} купил тариф ${PLAN_LABEL_RU[plan] || plan} за ${priceRub} ₽!`
+    );
   }
   res.json({ ok: true, subscription: sub });
 }
