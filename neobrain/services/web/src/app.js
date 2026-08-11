@@ -54,6 +54,9 @@ app.use("/static/admin", express.static(path.join(__dirname, "public/admin")));
 // статика, склонированная воркером в SITES_ROOT/<projectId>, отдаётся отсюда.
 app.use("/p", express.static(process.env.SITES_ROOT || "/data/sites", { redirect: true }));
 
+// Загруженные админом файлы (обложки игр, APK/IPA билды) — см. uploadController.js.
+app.use("/uploads", express.static(process.env.UPLOADS_ROOT || "/data/uploads"));
+
 // Проверка живости для healthcheck/nginx.
 app.get("/health", (_req, res) => res.json({ ok: true, service: "web" }));
 

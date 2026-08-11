@@ -63,6 +63,7 @@ services:
       REDIS_URL: redis://redis:6379
       LLM_GATEWAY_URL: http://llm-gateway:8090
       SITES_ROOT: /data/sites
+      UPLOADS_ROOT: /data/uploads
     depends_on:
       postgres: { condition: service_healthy }
       redis: { condition: service_healthy }
@@ -76,6 +77,8 @@ services:
       # Общий том с worker: сюда worker кладёт склонированные/опубликованные
       # проекты (очередь "deploy"), а web отдаёт их статикой по /p/<id>/.
       - deployed_sites:/data/sites
+      # Обложки игр / APK-билды, загруженные админом через CMS (multer).
+      - uploads:/data/uploads
     networks: [neobrain-net]
 
   worker:
@@ -112,6 +115,7 @@ volumes:
   pg_data:
   redis_data:
   deployed_sites:
+  uploads:
 
 networks:
   neobrain-net:

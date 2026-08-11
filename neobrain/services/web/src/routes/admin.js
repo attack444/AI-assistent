@@ -17,6 +17,7 @@ const cms = require("../controllers/cmsController");
 const leadC = require("../controllers/leadController");
 const reviewC = require("../controllers/reviewController");
 const subC = require("../controllers/subscriptionController");
+const uploadC = require("../controllers/uploadController");
 const { requireAuth, requireRole } = require("../middleware/auth");
 const { validate } = require("../middleware/validate");
 const { csrfCheck } = require("../middleware/security");
@@ -39,9 +40,13 @@ router.get("/neobrain/admin/reviews", ...onlyAdmin, (req, res) =>
 router.get("/neobrain/admin/subscriptions", ...onlyAdmin, (req, res) =>
   res.render("admin/subscriptions", { title: "Подписки", user: req.user })
 );
+router.get("/neobrain/admin/vps", ...onlyAdmin, (req, res) =>
+  res.render("admin/vps", { title: "Мониторинг VPS", user: req.user })
+);
 
 // --- API дашборда ---
 router.get("/api/admin/billing", ...onlyAdmin, adminC.billing);
+router.get("/api/admin/resources", ...onlyAdmin, adminC.resources);
 
 // --- API CMS (изменяющее — под CSRF) ---
 router.get("/api/admin/games", ...onlyAdmin, cms.listGames);
@@ -53,6 +58,9 @@ router.post("/api/admin/releases", ...onlyAdmin, csrfCheck, validate(cms.release
 router.post("/api/admin/releases/:id/publish", ...onlyAdmin, csrfCheck, cms.publishRelease);
 
 router.post("/api/admin/pages", ...onlyAdmin, csrfCheck, validate(cms.pageSchema), cms.upsertPage);
+
+// --- Загрузка файлов (обложки игр, APK/IPA билды) — только админ ---
+router.post("/api/admin/upload", ...onlyAdmin, csrfCheck, uploadC.handleUpload);
 
 // --- API заявок (лендинг услуг) ---
 router.get("/api/admin/leads", ...onlyAdmin, leadC.list);
