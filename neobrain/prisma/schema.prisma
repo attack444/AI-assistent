@@ -56,6 +56,13 @@ model User {
 //  Нужны, чтобы привязывать задачи, расходы и git-репозиторий к конкретному
 //  проекту клиента и показывать статистику «по проектам».
 // -----------------------------------------------------------------------------
+enum DeployStatus {
+  idle // ещё не деплоили
+  deploying // воркер сейчас клонирует/публикует
+  live // опубликовано, deployUrl доступен
+  error // последний деплой упал, см. lastError
+}
+
 model Project {
   id        String   @id @default(uuid())
   ownerId   String
@@ -64,6 +71,12 @@ model Project {
   repoUrl   String? // git-репозиторий для автодеплоя и diff-режима
   domain    String? // домен, куда деплоим
   createdAt DateTime @default(now())
+
+  // Реальный статус автодеплоя (см. neobrain/services/worker — очередь "deploy").
+  status         DeployStatus @default(idle)
+  deployUrl      String? // относительный URL опубликованной статики, напр. "/p/<id>/"
+  lastDeployedAt DateTime?
+  lastError      String? // текст ошибки последнего неудачного деплоя
 
   tokenLogs TokenLog[]
 

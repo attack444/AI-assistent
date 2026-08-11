@@ -43,6 +43,7 @@ services:
       COOKIE_DOMAIN: ${NEOBRAIN_COOKIE_DOMAIN:-}
       SESSION_SECRET: ${NEOBRAIN_SESSION_SECRET:-${SECRET_KEY:-dev-insecure-change-me}}
       HOSTS_GAMES: ${HOSTS_GAMES:-5mb2.ru,www.5mb2.ru,5mb2.local}
+      SITES_ROOT: /data/sites
     depends_on:
       db:
         condition: service_healthy
@@ -56,6 +57,10 @@ services:
     # поэтому относительный путь из package.json ломается и migrate deploy
     # падает с "Could not load schema ... file or directory not found".
     command: sh -c "npx prisma migrate deploy --schema=prisma/schema.prisma && node src/index.js"
+    volumes:
+      # Общий том с neobrain-worker: сюда worker публикует проекты (очередь
+      # "deploy" — git clone статики), а web отдаёт их по /p/<id>/.
+      - neobrain_deployed_sites:/data/sites
     networks:
       - ai-net
 
@@ -71,6 +76,7 @@ services:
       DATABASE_URL: postgresql://${POSTGRES_USER:-aihelper}:${POSTGRES_PASSWORD:-changeme123}@db:5432/neobrain?schema=public
       REDIS_URL: redis://redis:6379/1
       LLM_GATEWAY_URL: http://neobrain-gateway:8090
+      SITES_ROOT: /data/sites
     depends_on:
       db:
         condition: service_healthy
@@ -78,8 +84,13 @@ services:
         condition: service_started
       neobrain-gateway:
         condition: service_started
+    volumes:
+      - neobrain_deployed_sites:/data/sites
     networks:
       - ai-net
+
+volumes:
+  neobrain_deployed_sites:
 
 networks:
   ai-net:
