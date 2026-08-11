@@ -52,7 +52,7 @@
         <% if (user.role === 'admin') { %><a href="/neobrain/admin">Дашборд</a><a href="/neobrain/admin/cms">CMS</a><a href="/neobrain/admin/leads">Заявки</a><a href="/neobrain/admin/reviews">Отзывы</a><% } %>
         <button id="logoutBtn" class="btn-ghost">Выйти</button>
       <% } else { %>
-        <a class="btn-ghost" href="/neobrain/login">Вход</a>
+        <a class="btn-ghost" href="/neobrain/login<%= _site === 'games' ? '?from=games' : '' %>">Вход</a>
       <% } %>
     </div>
   </header>

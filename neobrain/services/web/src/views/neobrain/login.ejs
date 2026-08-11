@@ -1,5 +1,8 @@
-<%- include('../partials/head', { title: title, user: user, site: 'neobrain' }) %>
+<%- include('../partials/head', { title: title, user: user, site: (typeof site !== 'undefined' ? site : 'neobrain') }) %>
 <h1>Вход / Регистрация</h1>
+<% if (typeof site !== 'undefined' && site === 'games') { %>
+  <p class="hint">Один аккаунт на весь 5MB2: игры, отзывы и SEO-платформа NeoBrain.</p>
+<% } %>
 <div class="cards">
   <form class="card" id="loginForm">
     <h3>Вход</h3>
