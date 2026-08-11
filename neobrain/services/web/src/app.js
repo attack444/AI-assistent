@@ -50,9 +50,11 @@ app.use("/static/neobrain", express.static(path.join(__dirname, "public/neobrain
 app.use("/static/games", express.static(path.join(__dirname, "public/games")));
 app.use("/static/admin", express.static(path.join(__dirname, "public/admin")));
 
-// Опубликованные клиентские проекты (см. очередь "deploy" в services/worker) —
-// статика, склонированная воркером в SITES_ROOT/<projectId>, отдаётся отсюда.
-app.use("/p", express.static(process.env.SITES_ROOT || "/data/sites", { redirect: true }));
+// Опубликованные клиентские проекты (см. очередь "deploy" в services/worker).
+// В проде (DEPLOY_SANDBOX_MODE=container) — это ПРОКСИ в изолированный
+// Docker-контейнер сайта, не прямая раздача файлов процессом web. См.
+// deployProxy.js и neobrain/DEPLOY_SANDBOX.md.
+app.use("/p", require("./deployProxy"));
 
 // Загруженные админом файлы (обложки игр, APK/IPA билды) — см. uploadController.js.
 app.use("/uploads", express.static(process.env.UPLOADS_ROOT || "/data/uploads"));

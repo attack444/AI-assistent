@@ -20,6 +20,21 @@ const connection = new IORedis(process.env.REDIS_URL || "redis://127.0.0.1:6379"
 const GATEWAY = process.env.LLM_GATEWAY_URL || "http://127.0.0.1:8090";
 const SITES_ROOT = process.env.SITES_ROOT || "/data/sites";
 
+// --- Песочница для сайтов клиентов (см. neobrain/DEPLOY_SANDBOX.md) --------
+// "container" (прод, docker-compose уже так настроен) — каждый сайт живёт в
+// своём nginx:alpine с жёсткими лимитами и без доступа к БД/хосту.
+// "static" (по умолчанию для локального запуска без Docker-in-Docker) —
+// старое поведение: web раздаёт файлы напрямую (см. app.js/DEPLOY_SANDBOX_MODE).
+const SANDBOX_MODE = process.env.DEPLOY_SANDBOX_MODE || "static";
+// Путь на ХОСТЕ (не в контейнере worker!), совпадающий с bind-mount'ом,
+// который worker/web примонтировали к себе как SITES_ROOT — нужен буквально,
+// потому что демон Docker интерпретирует `-v` относительно хоста, а не
+// относительно файловой системы вызывающего контейнера (Docker-out-of-Docker).
+const DEPLOY_SITES_HOST_DIR = process.env.DEPLOY_SITES_HOST_DIR || SITES_ROOT;
+const SANDBOX_NETWORK = process.env.SANDBOX_NETWORK || "neobrain_sandbox";
+const SITE_MEMORY_LIMIT = process.env.SITE_MEMORY_LIMIT || "200m";
+const SITE_CPU_LIMIT = process.env.SITE_CPU_LIMIT || "0.1";
+
 // ---------------------------------------------------------------------------
 //  1) SEO-АУДИТ: качаем каждый URL, вытаскиваем базовые SEO-сигналы.
 //     (Парсинг регуляркой — упрощённо и наглядно; для прода взять cheerio.)
@@ -120,6 +135,41 @@ function isSafeRepoUrl(repoUrl) {
   }
 }
 
+// Водяной знак — рекламная плашка ИИ-платформы на каждом опубликованном
+// сайте (см. запрос клиента "Поделиться созданным сайтом"). Инлайновые
+// стили: сайт клиента может определять любой CSS, поэтому не полагаемся на
+// внешний файл — просто фиксированный блок в правом нижнем углу.
+const WATERMARK_HTML = `
+<!-- neobrain-watermark: добавлено автоматически при деплое (services/worker) -->
+<a href="https://neobrain.site/neobrain/uslugi?utm_source=watermark&utm_medium=deployed_site" target="_blank" rel="noopener"
+   style="position:fixed;right:16px;bottom:16px;z-index:2147483647;display:flex;align-items:center;gap:8px;
+          background:#111827;color:#fff;padding:10px 14px;border-radius:999px;
+          font:14px/1.35 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;
+          text-decoration:none;box-shadow:0 6px 20px rgba(0,0,0,.28);">
+  <span style="font-size:17px;line-height:1;">🧠</span>
+  <span>Этот сайт создан ИИ на <b>Neobrain.site</b> за 30 секунд.<br>Попробовать бесплатно →</span>
+</a>
+`;
+
+// Проставляет водяной знак в КАЖДЫЙ .html-файл сайта (не только index.html —
+// у сайта может быть несколько страниц), перед закрывающим </body>.
+async function injectWatermark(dir) {
+  const entries = await fs.readdir(dir, { withFileTypes: true }).catch(() => []);
+  for (const entry of entries) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      await injectWatermark(full);
+    } else if (entry.isFile() && entry.name.toLowerCase().endsWith(".html")) {
+      let html = await fs.readFile(full, "utf8").catch(() => null);
+      if (html == null || html.includes("neobrain-watermark")) continue;
+      html = /<\/body>/i.test(html)
+        ? html.replace(/<\/body>/i, `${WATERMARK_HTML}\n</body>`)
+        : html + WATERMARK_HTML;
+      await fs.writeFile(full, html, "utf8");
+    }
+  }
+}
+
 async function findSiteRoot(dir) {
   for (const sub of ["", "public", "dist", "build"]) {
     const candidate = sub ? path.join(dir, sub) : dir;
@@ -137,6 +187,59 @@ async function setProjectStatus(projectId, data) {
   await prisma.project.update({ where: { id: projectId }, data }).catch((err) => {
     console.error("[deploy] не удалось обновить статус проекта", projectId, err.message);
   });
+}
+
+// Поднимает сайт клиента в ИЗОЛИРОВАННОМ Docker-контейнере:
+//  - своя сеть neobrain_sandbox (internal, без БД/redis/интернета — см.
+//    docker-compose.yml), а не общая сеть остального стека;
+//  - жёсткие лимиты 200MB RAM / 10% CPU (не общие для VPS, а НА КОНТЕЙНЕР);
+//  - read-only ФС, все Linux-capabilities сброшены, no-new-privileges,
+//    лимит процессов — статике не нужно ничего из этого;
+//  - файлы монтируются :ro — nginx физически не может их изменить.
+async function launchSandboxContainer(projectId) {
+  const containerName = `site-${projectId}`;
+  const hostSiteDir = path.posix.join(DEPLOY_SITES_HOST_DIR, projectId);
+
+  // Редеплой = убираем прежний контейнер этого проекта и поднимаем заново.
+  await run("docker", ["rm", "-f", containerName]).catch(() => {});
+
+  await run("docker", [
+    "run",
+    "-d",
+    "--name",
+    containerName,
+    "--network",
+    SANDBOX_NETWORK,
+    "--memory",
+    SITE_MEMORY_LIMIT,
+    "--memory-swap",
+    SITE_MEMORY_LIMIT, // = memory, иначе контейнер обойдёт лимит через swap
+    "--cpus",
+    SITE_CPU_LIMIT,
+    "--pids-limit",
+    "64",
+    "--read-only",
+    "--tmpfs",
+    "/var/cache/nginx:size=32m",
+    "--tmpfs",
+    "/var/run:size=8m",
+    "--tmpfs",
+    "/tmp:size=16m",
+    "--cap-drop",
+    "ALL",
+    "--security-opt",
+    "no-new-privileges",
+    "--restart",
+    "unless-stopped",
+    "--label",
+    "neobrain.sandbox=1",
+    "--label",
+    `neobrain.projectId=${projectId}`,
+    "-v",
+    `${hostSiteDir}:/usr/share/nginx/html:ro`,
+    "nginx:alpine",
+  ]);
+  return containerName;
 }
 
 new Worker(
@@ -170,6 +273,13 @@ new Worker(
       await fs.rm(destDir, { recursive: true, force: true });
       await fs.mkdir(SITES_ROOT, { recursive: true });
       await fs.cp(siteRoot, destDir, { recursive: true });
+      await injectWatermark(destDir);
+      await job.updateProgress(75);
+
+      let containerName = null;
+      if (SANDBOX_MODE === "container") {
+        containerName = await launchSandboxContainer(projectId);
+      }
       await job.updateProgress(90);
 
       const deployUrl = `/p/${projectId}/`;
@@ -180,7 +290,7 @@ new Worker(
         lastError: null,
       });
       await job.updateProgress(100);
-      return { deployed: true, projectId, repoUrl, deployUrl };
+      return { deployed: true, projectId, repoUrl, deployUrl, sandboxMode: SANDBOX_MODE, containerName };
     } catch (err) {
       await setProjectStatus(projectId, { status: "error", lastError: String(err.message || err).slice(0, 500) });
       throw err;
@@ -202,4 +312,12 @@ async function callGateway(taskType, messages) {
   });
   return resp.json();
 }
-module.exports = { extractSeo, auditOne, callGateway };
+module.exports = {
+  extractSeo,
+  auditOne,
+  callGateway,
+  isSafeRepoUrl,
+  findSiteRoot,
+  launchSandboxContainer,
+  injectWatermark,
+};
