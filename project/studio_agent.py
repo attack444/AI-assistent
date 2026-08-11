@@ -158,5 +158,6 @@ def stream_studio_agent(
         http_proxy=settings.http_proxy,
         tool_allowlist=allowlist,
         force_tools=True,
+        user_email=user_email,
     ):
         yield ev

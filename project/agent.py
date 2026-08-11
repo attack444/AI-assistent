@@ -762,13 +762,34 @@ _PATH_ARG_KEYS: Dict[str, tuple[str, ...]] = {
 }
 
 
+_GITHUB_TOOLS = frozenset({"github_create_pr", "github_pr_list", "github_issue_list"})
+
+
 def _dispatch(
     name: str,
     args: Dict[str, Any],
     project_root: Optional[Path],
     memory: MemoryStore,
+    user_email: str = "",
 ) -> Dict[str, Any]:
     args = dict(args or {})
+
+    # GitHub tools need the CALLER's own PAT (connected in Studio via
+    # github_link.py) — they must never fall back to a shared/global `gh`
+    # CLI session, or one user's action could run as a different user's
+    # GitHub identity. The LLM can't know this token, so it's injected here.
+    if name in _GITHUB_TOOLS and not args.get("github_token"):
+        try:
+            import github_link as _gh
+            token = _gh.get_token_for_user(user_email)
+        except Exception:
+            token = None
+        if not token:
+            return {
+                "ok": False,
+                "error": "GitHub не подключён. Подключи Personal Access Token в Studio.",
+            }
+        args["github_token"] = token
 
     _default_dot = {
         "list_dir", "site_status", "site_fix_perms", "flatten_site_layout",
@@ -877,6 +898,7 @@ def run_agent(
     http_proxy: str = "",
     tool_allowlist: Optional[frozenset[str]] = None,
     force_tools: bool = False,
+    user_email: str = "",
 ) -> Generator[AgentEvent, None, None]:
     """
     Routing (when LLM_PREFER_FREE=1, default):
@@ -1104,7 +1126,7 @@ def run_agent(
                     ]})
                     for tc in tool_calls:
                         yield AgentEvent(type="tool_call", tool_name=tc["name"], tool_args=tc["arguments"])
-                        result = _dispatch(tc["name"], dict(tc["arguments"]), project_root, memory)
+                        result = _dispatch(tc["name"], dict(tc["arguments"]), project_root, memory, user_email)
                         yield AgentEvent(type="tool_result", tool_name=tc["name"], tool_result=result)
                         messages.append({"role": "tool", "tool_call_id": tc["id"],
                                          "content": json.dumps(result, ensure_ascii=False)[:6000]})
@@ -1213,7 +1235,7 @@ def run_agent(
                 })
                 for tc in tool_calls:
                     yield AgentEvent(type="tool_call", tool_name=tc["name"], tool_args=tc["arguments"])
-                    result = _dispatch(tc["name"], dict(tc["arguments"]), project_root, memory)
+                    result = _dispatch(tc["name"], dict(tc["arguments"]), project_root, memory, user_email)
                     yield AgentEvent(type="tool_result", tool_name=tc["name"], tool_result=result)
                     messages.append({
                         "role": "tool", "tool_call_id": tc["id"],
@@ -1379,7 +1401,7 @@ def run_agent(
 
             for tc in tool_calls:
                 yield AgentEvent(type="tool_call", tool_name=tc["name"], tool_args=tc["arguments"])
-                result = _dispatch(tc["name"], dict(tc["arguments"]), project_root, memory)
+                result = _dispatch(tc["name"], dict(tc["arguments"]), project_root, memory, user_email)
                 yield AgentEvent(type="tool_result", tool_name=tc["name"], tool_result=result)
                 messages.append({
                     "role": "tool",
