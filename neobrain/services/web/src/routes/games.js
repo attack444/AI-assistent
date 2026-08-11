@@ -11,19 +11,31 @@ const games = require("../controllers/gamesController");
 // Главная: избранные игры + свежая лента.
 router.get("/", async (req, res) => {
   const [featured, items] = await Promise.all([games.featured(3), games.feed(8)]);
-  res.render("games/home", { title: "5MB2 GAMES — инди-студия", user: req.user, featured, items });
+  res.render("games/home", {
+    title: "5MB2 GAMES — инди-студия",
+    description: "5MB2 GAMES — инди-студия: играй в браузерные игры бесплатно, следи за релизами и патчами.",
+    user: req.user, featured, items,
+  });
 });
 
 // Каталог всех игр.
 router.get("/catalog", async (req, res) => {
-  res.render("games/catalog", { title: "Каталог игр", user: req.user, games: await games.catalog() });
+  res.render("games/catalog", {
+    title: "Каталог игр — 5MB2 GAMES",
+    description: "Каталог игр студии 5MB2: платформеры, гонки, головоломки. Играй прямо в браузере.",
+    user: req.user, games: await games.catalog(),
+  });
 });
 
 // Страница конкретной игры: карточка игры + её патчи/релизы.
 router.get("/game/:slug", async (req, res) => {
   const { game, releases } = await games.gamePage(req.params.slug);
   if (!game) return res.status(404).render("games/404", { title: "Игра не найдена", user: req.user });
-  res.render("games/game", { title: game.title, user: req.user, game, releases });
+  res.render("games/game", {
+    title: `${game.title} — 5MB2 GAMES`,
+    description: game.tagline || game.description?.replace(/<[^>]+>/g, "").slice(0, 160) || `${game.title} — игра студии 5MB2.`,
+    user: req.user, game, releases,
+  });
 });
 
 // Релизы и патчи.
@@ -46,7 +58,11 @@ router.get("/fun", (req, res) => res.render("games/fun", { title: "Прикол�
 // «О студии» — статическая страница из БД (CMS). Если не заполнена — дефолт.
 router.get("/about", async (req, res) => {
   const page = await games.staticPage("about");
-  res.render("games/about", { title: page?.title || "О студии", user: req.user, page });
+  res.render("games/about", {
+    title: page?.title || "О студии — 5MB2 GAMES",
+    description: "5MB2 GAMES — маленькая инди-студия. Контакты, отзывы игроков и то, что мы делаем.",
+    user: req.user, page,
+  });
 });
 
 module.exports = router;

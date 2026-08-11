@@ -1,11 +1,19 @@
 <!DOCTYPE html>
 <!-- Общая «шапка» страниц. Параметры: title, user, site ('neobrain'|'games') -->
 <% var _site = (typeof site !== 'undefined') ? site : 'neobrain'; %>
+<%
+  var _defaultDesc = _site === 'games'
+    ? '5MB2 GAMES — инди-игры прямо в браузере: платформеры, гонки, головоломки. Играй бесплатно, без скачивания.'
+    : 'NeoBrain — SEO-продвижение сайтов, автодеплой и AI-агент для правок кода. Прозрачные цены, оплата за действие.';
+  var _desc = (typeof description !== 'undefined' && description) ? description : _defaultDesc;
+%>
 <html lang="ru">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title><%= title %></title>
+  <meta name="description" content="<%= _desc %>">
+  <% if (typeof canonicalUrl !== 'undefined' && canonicalUrl) { %><link rel="canonical" href="<%= canonicalUrl %>"><% } %>
   <% if (_site === 'games') { %>
   <!-- Фирменные шрифты студии: Manrope (текст) + Unbounded (заголовки). -->
   <link rel="preconnect" href="https://fonts.googleapis.com">

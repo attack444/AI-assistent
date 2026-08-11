@@ -22,10 +22,22 @@ const { csrfCheck } = require("../middleware/security");
 const { rateLimit, enforceQuota, requireBalance } = require("../middleware/quota");
 
 // --- Публичные страницы -----------------------------------------------------
-router.get("/", (req, res) => res.render("neobrain/home", { title: "NeoBrain — AI для деплоя и SEO", user: req.user }));
-router.get("/plans", (req, res) => res.render("neobrain/plans", { title: "Тарифы", user: req.user }));
-router.get("/uslugi", (req, res) => res.render("neobrain/uslugi", { title: "SEO-услуги", user: req.user }));
-router.get("/login", (req, res) => res.render("neobrain/login", { title: "Вход", user: req.user }));
+router.get("/", (req, res) => res.render("neobrain/home", {
+  title: "NeoBrain — AI для деплоя и SEO",
+  description: "AI-платформа NeoBrain: деплой сайтов из git, SEO-продвижение и AI-агент для правок кода. Цена видна заранее, платишь только за действие.",
+  user: req.user,
+}));
+router.get("/plans", (req, res) => res.render("neobrain/plans", {
+  title: "Тарифы NeoBrain",
+  description: "Тарифы NeoBrain: Free, Starter, Pro. Оплата за действие, без подписки «на всякий случай».",
+  user: req.user,
+}));
+router.get("/uslugi", (req, res) => res.render("neobrain/uslugi", {
+  title: "SEO-продвижение сайтов — 5MB2 Digital",
+  description: "SEO-аудит, продвижение и Local SEO для бизнеса. Фикс-цены от 29 000 ₽, оплата картой, кабинет с отчётом.",
+  user: req.user,
+}));
+router.get("/login", (req, res) => res.render("neobrain/login", { title: "Вход в NeoBrain", user: req.user }));
 
 // --- Страницы личного кабинета (нужен вход) ---------------------------------
 router.get("/cabinet", requireAuth, (req, res) => res.render("neobrain/cabinet", { title: "Кабинет", user: req.user }));
