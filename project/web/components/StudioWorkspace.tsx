@@ -18,6 +18,7 @@ import {
   githubConnect,
   githubDisconnect,
   githubStatus,
+  githubRepos,
   readPublicFile,
   saveStudioSites,
   streamPublicChat,
@@ -29,6 +30,7 @@ import {
   type PublicUser,
   type StudioSite,
   type GitHubStatus,
+  type GitHubRepo,
 } from "@/lib/studio-api";
 
 type ChatMsg = {
@@ -67,6 +69,8 @@ export function StudioWorkspace() {
   const [gh, setGh] = useState<GitHubStatus | null>(null);
   const [ghToken, setGhToken] = useState("");
   const [ghBusy, setGhBusy] = useState(false);
+  const [ghRepos, setGhRepos] = useState<GitHubRepo[]>([]);
+  const [ghReposError, setGhReposError] = useState("");
   const [agentMode, setAgentMode] = useState(true);
 
   const [courses, setCourses] = useState<LearnCourse[]>([]);
@@ -84,7 +88,16 @@ export function StudioWorkspace() {
     setSites(loadStudioSites());
     publicMe().then((u) => {
       setUser(u);
-      if (u) githubStatus().then(setGh).catch(() => setGh({ connected: false }));
+      if (u) {
+        githubStatus().then((status) => {
+          setGh(status);
+          if (status.connected) {
+            githubRepos()
+            .then((r) => (r.ok ? setGhRepos(r.repos) : setGhReposError(r.error || "Не удалось получить список репозиториев")))
+            .catch(() => setGhReposError("Не удалось получить список репозиториев"));
+          }
+        }).catch(() => setGh({ connected: false }));
+      }
     }).catch(() => setUser(null));
     void fetchLearnCourses()
       .then((data) => setCourses(data.courses || []))
@@ -403,6 +416,19 @@ export function StudioWorkspace() {
             >
               Отключить
             </button>
+            {ghRepos.length > 0 && (
+              <div className="stack">
+                <p className="tiny muted">Твои репозитории (для клона/PR в проекте):</p>
+                <ul className="tiny">
+                  {ghRepos.slice(0, 15).map((r) => (
+                    <li key={r.full_name}>
+                      <code>{r.full_name}</code>{r.private ? " 🔒" : ""}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {ghReposError && <p className="tiny muted">{ghReposError}</p>}
           </div>
         ) : (
           <div className="stack">
@@ -423,7 +449,9 @@ export function StudioWorkspace() {
                   .then((r) => {
                     setGh(r);
                     setGhToken("");
+                    return githubRepos();
                   })
+                  .then((r) => setGhRepos(r?.ok ? r.repos : []))
                   .catch((e) => setStatus(e instanceof Error ? e.message : "GitHub ошибка"))
                   .finally(() => setGhBusy(false));
               }}

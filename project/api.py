@@ -105,6 +105,7 @@ _PUBLIC_PATHS = {
     "/public/admin/set-plan",
     "/public/feedback",
     "/public/github/status",
+    "/public/github/repos",
     "/public/github/connect",
     "/public/github/disconnect",
     "/public/learn/courses",
@@ -2212,6 +2213,20 @@ class APIHandler(BaseHTTPRequestHandler):
         email = user.get("email") or ""
         self._send(200, _json(gh.clear_github_token(email)))
 
+    def _get_public_github_repos(self):
+        import github_link as gh
+
+        user = self._require_public_user()
+        if not user:
+            return
+        email = user.get("email") or ""
+        if not email:
+            self._send(200, _json({"ok": False, "error": "Нужен аккаунт"}))
+            return
+        qs = self._qs()
+        result = gh.list_repos(email, page=qs.get("page", 1), per_page=qs.get("per_page", 30))
+        self._send(200 if result.get("ok") else 400, _json(result))
+
     def _post_public_feedback(self):
         import public_feedback as pf
 
@@ -2665,6 +2680,9 @@ class APIHandler(BaseHTTPRequestHandler):
             return
         if path == "/public/github/status":
             self._get_public_github_status()
+            return
+        if path == "/public/github/repos":
+            self._get_public_github_repos()
             return
         if path not in _PUBLIC_PATHS and not self._require_auth():
             return

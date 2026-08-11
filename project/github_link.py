@@ -131,3 +131,50 @@ def get_token_for_user(email: str) -> Optional[str]:
     with _lock:
         gh = (_users().get(email) or {}).get("github") or {}
     return gh.get("token") or None
+
+
+def list_repos(email: str, page: int = 1, per_page: int = 30) -> Dict[str, Any]:
+    """
+    Список репозиториев подключённого GitHub-аккаунта (свои + где есть доступ),
+    отсортированный по последней активности. Реальный вызов GET /user/repos —
+    без него "clone one of my repos" в Studio не из чего было бы выбрать.
+    """
+    token = get_token_for_user(email)
+    if not token:
+        return {"ok": False, "error": "GitHub не подключён. Подключи PAT в Studio."}
+
+    page = max(1, int(page or 1))
+    per_page = max(1, min(int(per_page or 30), 100))
+    url = (
+        "https://api.github.com/user/repos"
+        f"?sort=updated&per_page={per_page}&page={page}&affiliation=owner,collaborator,organization_member"
+    )
+    req = urllib.request.Request(
+        url,
+        headers={
+            "Authorization": f"Bearer {token}",
+            "Accept": "application/vnd.github+json",
+            "User-Agent": "NeoBrain-Studio",
+        },
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        repos = [
+            {
+                "name": r.get("name"),
+                "full_name": r.get("full_name"),
+                "private": r.get("private"),
+                "clone_url": r.get("clone_url"),
+                "default_branch": r.get("default_branch"),
+                "updated_at": r.get("updated_at"),
+                "description": r.get("description"),
+            }
+            for r in data
+        ]
+        return {"ok": True, "repos": repos, "page": page, "per_page": per_page}
+    except urllib.error.HTTPError as exc:
+        body = exc.read().decode("utf-8", errors="ignore")[:200]
+        return {"ok": False, "error": f"GitHub {exc.code}: {body}"}
+    except Exception as exc:
+        return {"ok": False, "error": str(exc)}
