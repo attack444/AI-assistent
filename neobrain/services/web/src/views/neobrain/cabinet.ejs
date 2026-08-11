@@ -2,6 +2,12 @@
 <h1>Личный кабинет</h1>
 <section class="cards">
   <div class="card">
+    <h3>Подписка</h3>
+    <p class="price" id="subPlan">…</p>
+    <p class="hint" id="subExpiry"></p>
+    <a class="btn-ghost" href="/neobrain/plans">Тарифы</a>
+  </div>
+  <div class="card">
     <h3>Баланс</h3>
     <p class="price"><%= Number(user.balanceRub).toFixed(2) %> ₽</p>
     <p class="hint">Списывается за каждую оплачиваемую задачу.</p>
@@ -23,4 +29,17 @@
   <a class="btn-ghost" href="/neobrain/seo">SEO-аудит</a>
   <a class="btn-ghost" href="/neobrain/reports">Отчёты</a>
 </div>
+<script>
+  const PLAN_LABEL = { free: "Free", starter: "Starter", pro: "Pro" };
+  const STATUS_LABEL = { inactive: "нет активной подписки", active: "активна", cancelled: "отменена" };
+  fetch("/api/subscription/me").then((r) => r.json()).then(({ subscription: s }) => {
+    document.getElementById("subPlan").textContent =
+      `${PLAN_LABEL[s.plan] || s.plan} · ${STATUS_LABEL[s.status] || s.status}`;
+    document.getElementById("subExpiry").textContent = s.expiresAt
+      ? `До ${new Date(s.expiresAt).toLocaleDateString("ru-RU")}`
+      : "Оплата вручную — напиши hello@5mb2.ru, чтобы подключить тариф.";
+  }).catch(() => {
+    document.getElementById("subPlan").textContent = "—";
+  });
+</script>
 <%- include('../partials/foot') %>

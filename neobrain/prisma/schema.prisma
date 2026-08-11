@@ -44,9 +44,10 @@ model User {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  projects  Project[]
-  tokenLogs TokenLog[]
-  sessions  Session[]
+  projects     Project[]
+  tokenLogs    TokenLog[]
+  sessions     Session[]
+  subscription Subscription?
 
   @@map("users")
 }
@@ -246,6 +247,71 @@ model Review {
   @@index([source, status])
   @@index([createdAt])
   @@map("reviews")
+}
+
+// -----------------------------------------------------------------------------
+//  ПОДПИСКИ клиентов neobrain.site.
+//  Отдельно от текущей экономики pay-per-action (User.balanceRub/monthlyQuota,
+//  которая продолжает работать как есть) — это модель для тарифов с фиксированным
+//  сроком действия (напр. Starter/Pro на 30 дней), которую попросил завести
+//  клиент. Платёжный шлюз НЕ подключён (провайдер не выбран) — статус меняется
+//  либо вручную админом, либо когда появится реальный вебхук оплаты.
+// -----------------------------------------------------------------------------
+enum SubscriptionPlan {
+  free
+  starter
+  pro
+}
+
+enum SubscriptionStatus {
+  inactive // нет активной подписки (гость/просрочена)
+  active // активна прямо сейчас, см. expiresAt
+  cancelled // отменена клиентом, донашивает текущий период до expiresAt
+}
+
+model Subscription {
+  id       String             @id @default(uuid())
+  userId   String             @unique // одна (текущая) подписка на пользователя
+  user     User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plan     SubscriptionPlan   @default(free)
+  status   SubscriptionStatus @default(inactive)
+
+  startedAt DateTime? // когда активировали текущий период
+  expiresAt DateTime? // когда истекает (обычно startedAt + 30 дней)
+  autoRenew Boolean   @default(false)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  payments Payment[]
+
+  @@index([status])
+  @@index([expiresAt])
+  @@map("subscriptions")
+}
+
+// -----------------------------------------------------------------------------
+//  ПЛАТЕЖИ. Одна запись = одна попытка оплаты подписки. provider/providerPaymentId
+//  — под конкретный будущий платёжный шлюз (сверка вебхука по providerPaymentId).
+//  Сейчас сюда ничего не пишет реальный код — таблица готова, интеграция ждёт
+//  выбора платёжной системы.
+// -----------------------------------------------------------------------------
+model Payment {
+  id             String        @id @default(uuid())
+  subscriptionId String
+  subscription   Subscription  @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+
+  provider          String // "yookassa" | "stripe" | "manual" ...
+  providerPaymentId String? @unique // id платежа у провайдера — для сверки вебхука
+  amountRub         Decimal @db.Decimal(12, 2)
+  status            String  @default("pending") // pending | succeeded | failed | refunded
+
+  createdAt   DateTime  @default(now())
+  confirmedAt DateTime?
+
+  @@index([subscriptionId])
+  @@index([status])
+  @@map("payments")
 }
 
 // -----------------------------------------------------------------------------
