@@ -463,7 +463,9 @@ export function StudioWorkspace() {
         </ul>
         {courses.length === 0 && (
           <p className="tiny muted">
-            <Link href="/neobrain/learn">Курсы на NeoBrain</Link>
+            {/* Плоский <a>, не next/link: ведёт на другое приложение (neobrain-web)
+                на том же домене — Link добавил бы сюда basePath этой панели. */}
+            <a href="/neobrain/learn">Курсы на NeoBrain</a>
           </p>
         )}
 
@@ -546,7 +548,9 @@ export function StudioWorkspace() {
           </>
         ) : (
           <div className="studio-empty muted">
-            Выберите проект и файл. Деплой — на <Link href="/sites/ai/">витрине AI</Link>, token сохраните здесь.
+            {/* Плоский <a>, не next/link: /sites/ai/ — статический сайт вне этого
+                приложения (nginx отдаёт его напрямую), а не маршрут панели. */}
+            Выберите проект и файл. Деплой — на <a href="/sites/ai/">витрине AI</a>, token сохраните здесь.
           </div>
         )}
         {status && <p className="muted tiny">{status}</p>}
