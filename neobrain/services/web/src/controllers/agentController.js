@@ -77,4 +77,42 @@ async function run(req, res) {
   }
 }
 
-module.exports = { quote, run, runSchema, buildMessages };
+// Потоковый запуск — та же логика, что в run(), но ответ модели льётся на
+// фронтенд по мере генерации (SSE), а не единым JSON после полного ответа.
+// Кэш-хиты по-прежнему отдаём одним куском — нет смысла "стримить" то, что
+// уже есть целиком и бесплатно.
+async function runStream(req, res) {
+  const { projectId, instruction, repoDir, diffText } = req.body;
+  res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
+  res.setHeader("Cache-Control", "no-cache");
+  res.setHeader("Connection", "keep-alive");
+  res.flushHeaders?.();
+  const send = (obj) => res.write(`data: ${JSON.stringify(obj)}\n\n`);
+
+  try {
+    const messages = await buildMessages({ instruction, repoDir, diffText });
+    const cacheKey = cache.key("agent", messages);
+    const cached = await cache.get(cacheKey);
+    if (cached) {
+      await llm.logCached({ taskType: "agent", model: cached.model, userId: req.user.id, projectId });
+      send({ type: "delta", delta: cached.text });
+      send({ type: "done", ...cached, cached: true });
+      return res.end();
+    }
+
+    let fullText = "";
+    for await (const event of llm.completeStream({ taskType: "agent", messages, userId: req.user.id, projectId })) {
+      if (event.type === "delta") fullText += event.delta;
+      send(event);
+      if (event.type === "done") {
+        await cache.set(cacheKey, { text: fullText, model: event.model, promptTokens: event.promptTokens, outputTokens: event.outputTokens, costRub: event.costRub });
+      }
+    }
+  } catch (err) {
+    send({ type: "error", error: err.message });
+  } finally {
+    res.end();
+  }
+}
+
+module.exports = { quote, run, runStream, runSchema, buildMessages };

@@ -37,4 +37,59 @@ async function complete({ model, messages }) {
   return { text, promptTokens, outputTokens };
 }
 
-module.exports = { complete };
+// Потоковая версия: OpenAI-совместимый SSE-формат
+// (data: {"choices":[{"delta":{"content":"..."}}]}\n\n ... data: [DONE]).
+// Отдаёт куски текста по мере поступления; в конце — итоговую статистику.
+async function* completeStream({ model, messages }) {
+  const key = process.env.DEEPSEEK_API_KEY;
+  if (!key) throw new Error("DEEPSEEK_API_KEY не задан");
+
+  const resp = await fetch(API_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
+    body: JSON.stringify({ model, messages, stream: true }),
+  });
+  if (!resp.ok || !resp.body) {
+    const body = await resp.text().catch(() => "");
+    throw new Error(`DeepSeek ${resp.status}: ${body.slice(0, 200)}`);
+  }
+
+  const reader = resp.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let fullText = "";
+  let usage = null;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    const parts = buffer.split("\n\n");
+    buffer = parts.pop() || "";
+    for (const part of parts) {
+      for (const line of part.split("\n")) {
+        if (!line.startsWith("data: ")) continue;
+        const payload = line.slice(6).trim();
+        if (!payload || payload === "[DONE]") continue;
+        try {
+          const obj = JSON.parse(payload);
+          if (obj.usage) usage = obj.usage;
+          const delta = obj.choices?.[0]?.delta?.content || "";
+          if (delta) {
+            fullText += delta;
+            yield { delta };
+          }
+        } catch {
+          /* skip malformed chunk */
+        }
+      }
+    }
+  }
+  yield {
+    done: true,
+    text: fullText,
+    promptTokens: usage?.prompt_tokens ?? estimateTokens(messages.map((m) => m.content).join("\n")),
+    outputTokens: usage?.completion_tokens ?? estimateTokens(fullText),
+  };
+}
+
+module.exports = { complete, completeStream };
