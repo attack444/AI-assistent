@@ -41,7 +41,12 @@
     </label>
     <input name="title" placeholder="Заголовок" required>
     <input name="version" placeholder="Версия (для патча, напр. 1.0.1)">
-    <textarea name="body" rows="3" placeholder="Текст (HTML можно)" required></textarea>
+    <label>Что изменилось в игре (кратко, тезисами)
+      <textarea name="bullets" rows="3" placeholder="- добавили уровень 5&#10;- починили баг с прыжком&#10;- ускорили загрузку"></textarea>
+    </label>
+    <button class="btn-ghost" type="button" id="generateBtn">✨ Сгенерировать анонс из тезисов</button>
+    <span class="msg" id="generateMsg"></span>
+    <textarea name="body" rows="4" placeholder="Текст анонса (HTML можно) — заполнится автоматически или впиши сам" required></textarea>
     <button class="btn" type="submit">Создать черновик</button>
     <p class="msg" id="releaseMsg"></p>
   </form>

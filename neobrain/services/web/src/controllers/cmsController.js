@@ -8,6 +8,7 @@
 const { z } = require("zod");
 const prisma = require("../db");
 const { addJob } = require("../queue");
+const llm = require("../llm");
 
 // -------------------- Игры --------------------
 const gameSchema = z.object({
@@ -73,6 +74,32 @@ async function listReleases(_req, res) {
   res.json({ releases: await prisma.gameRelease.findMany({ orderBy: { createdAt: "desc" }, take: 100 }) });
 }
 
+// Тезисы админа → сочный анонс от "игрового журналиста" (LLM). Результат
+// НЕ публикуется сам — только заполняет поле body в форме релиза, админ
+// читает/правит и сам решает публиковать.
+const announcementSchema = z.object({
+  gameSlug: z.string().min(1).max(60),
+  bullets: z.string().min(3, "опиши хотя бы вкратце, что изменилось").max(4000),
+});
+const ANNOUNCEMENT_SYSTEM = `Ты профессиональный игровой журналист и PR-менеджер студии 5mb2.ru.
+Напиши сочный, кликабельный анонс обновления игры для сайта на основе этих тезисов.
+Добавь эмодзи и структурируй по абзацам. Пиши по-русски, без воды и придуманных фактов —
+только то, что есть в тезисах, но живым увлекательным языком.`;
+async function generateAnnouncement(req, res) {
+  const { gameSlug, bullets } = req.body;
+  const game = await prisma.game.findUnique({ where: { slug: gameSlug } });
+  const messages = [
+    { role: "system", content: ANNOUNCEMENT_SYSTEM },
+    { role: "user", content: `Игра: ${game?.title || gameSlug}\n\nТезисы обновления:\n${bullets}` },
+  ];
+  try {
+    const result = await llm.complete({ taskType: "announcement", messages, userId: req.user.id });
+    res.json({ ok: true, text: result.text });
+  } catch (err) {
+    res.status(502).json({ error: err.message });
+  }
+}
+
 // -------------------- Статические страницы (CMS) --------------------
 const pageSchema = z.object({
   site: z.enum(["games", "neobrain"]).default("games"),
@@ -93,6 +120,7 @@ async function upsertPage(req, res) {
 module.exports = {
   listGames, createGame, updateGame,
   createRelease, publishRelease, listReleases,
+  generateAnnouncement, announcementSchema,
   upsertPage,
   gameSchema, gamePatchSchema, releaseSchema, pageSchema,
 };

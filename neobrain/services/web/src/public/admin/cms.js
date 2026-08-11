@@ -51,6 +51,25 @@ document.getElementById("gameForm")?.addEventListener("submit", async (e) => {
   }
 });
 
+// --- Сгенерировать анонс из тезисов (LLM-журналист) ---
+document.getElementById("generateBtn")?.addEventListener("click", async () => {
+  const f = document.getElementById("releaseForm");
+  const msg = document.getElementById("generateMsg");
+  const gameSlug = f.gameSlug.value.trim();
+  const bullets = f.bullets.value.trim();
+  if (!gameSlug) { msg.textContent = "Сначала укажи slug игры"; return; }
+  if (!bullets) { msg.textContent = "Впиши хотя бы пару тезисов"; return; }
+  msg.textContent = "Пишем анонс…";
+  const res = await nbFetch("/api/admin/releases/announcement", {
+    method: "POST",
+    body: JSON.stringify({ gameSlug, bullets }),
+  });
+  const d = await res.json();
+  if (!res.ok) { msg.textContent = d.error || "Не получилось сгенерировать"; return; }
+  f.body.value = d.text;
+  msg.textContent = "Готово — проверь текст перед публикацией ✓";
+});
+
 // --- Создать черновик релиза ---
 document.getElementById("releaseForm")?.addEventListener("submit", async (e) => {
   e.preventDefault();
