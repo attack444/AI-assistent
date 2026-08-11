@@ -1,6 +1,11 @@
   </main>
+  <% var _footSite = (typeof site !== 'undefined') ? site : 'neobrain'; %>
   <footer class="footer">
-    <span>© <%= new Date().getFullYear() %> NeoBrain · экосистема neobrain + 5mb2</span>
+    <% if (_footSite === 'games') { %>
+      <span>© <%= new Date().getFullYear() %> 5MB2 GAMES · игровая студия</span>
+    <% } else { %>
+      <span>© <%= new Date().getFullYear() %> NeoBrain · деплой, SEO и AI-агент</span>
+    <% } %>
   </footer>
   <!-- Общий JS: логаут через API с CSRF-токеном из куки. -->
   <script src="/static/neobrain/js/common.js"></script>

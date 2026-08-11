@@ -5,7 +5,7 @@
   </div>
 
   <div class="row">
-    <span class="status status-<%= game.status %>"><%= game.status %></span>
+    <span class="status status-<%= game.status %>"><%= gameStatusLabel(game.status) %></span>
     <h1 style="margin:0"><%= game.title %></h1>
   </div>
   <% if (game.tagline) { %><p class="lead"><%= game.tagline %></p><% } %>

@@ -1,9 +1,9 @@
 <%- include('../partials/head', { title: title, user: user, site: 'games' }) %>
 <h1>Каталог игр</h1>
-<p class="lead">Все проекты студии 5MB2. Карточки наполняются из админ-CMS без правки кода.</p>
+<p class="lead">Все проекты студии 5MB2.</p>
 <div class="catalog">
   <% if (!games || games.length === 0) { %>
-    <p class="hint">Игр пока нет — добавь первую в админке (/neobrain/admin/cms).</p>
+    <p class="hint">Игр пока нет — загляни чуть позже.</p>
   <% } %>
   <% (games||[]).forEach(function(g){ %>
     <a class="game-card reveal" href="/games/game/<%= g.slug %>">
@@ -11,7 +11,7 @@
         <% if (g.coverUrl) { %><img src="<%= g.coverUrl %>" alt="<%= g.title %>"><% } else { %><%= g.title %><% } %>
       </div>
       <div class="body">
-        <span class="status status-<%= g.status %>"><%= g.status %></span>
+        <span class="status status-<%= g.status %>"><%= gameStatusLabel(g.status) %></span>
         <h3 style="margin:8px 0 4px"><%= g.title %></h3>
         <p class="hint"><%= g.tagline || '' %></p>
       </div>

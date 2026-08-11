@@ -40,6 +40,11 @@ app.use((req, res, next) => {
   next();
 });
 
+// Доступно во всех EJS-шаблонах: русский лейбл статуса игры вместо сырого
+// enum-значения ("released"/"soon"/"dev" по-английски на русскоязычном сайте).
+app.locals.gameStatusLabel = (status) =>
+  ({ released: "вышла", soon: "скоро", dev: "в разработке" }[status] || status);
+
 // Статика: у каждого сайта своя папка.
 app.use("/static/neobrain", express.static(path.join(__dirname, "public/neobrain")));
 app.use("/static/games", express.static(path.join(__dirname, "public/games")));

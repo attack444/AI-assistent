@@ -5,7 +5,7 @@
 </section>
 <section class="cards">
   <% if (!courses || !courses.length) { %>
-    <p>Скоро: «Веб с нуля», «Python», «Разработка игр».</p>
+    <p class="hint">Курсы скоро появятся — загляни чуть позже.</p>
   <% } %>
   <% courses.forEach(function(c) { %>
     <a class="card" href="/neobrain/learn/<%= c.slug %>" style="text-decoration:none;color:inherit">

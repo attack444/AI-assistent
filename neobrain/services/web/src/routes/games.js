@@ -8,6 +8,14 @@ const express = require("express");
 const router = express.Router();
 const games = require("../controllers/gamesController");
 
+// Делает res.locals.site доступным во ВСЕХ инклюдах (включая foot.ejs, куда
+// раньше site никогда не передавался — из-за этого подвал всегда писал
+// «© NeoBrain» даже на страницах игровой студии).
+router.use((req, res, next) => {
+  res.locals.site = "games";
+  next();
+});
+
 // Главная: избранные игры + свежая лента.
 router.get("/", async (req, res) => {
   const [featured, items] = await Promise.all([games.featured(3), games.feed(8)]);
