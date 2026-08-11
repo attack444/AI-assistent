@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useRef, type KeyboardEvent } from "react";
+import { useCallback } from "react";
+import Editor, { type OnMount } from "@monaco-editor/react";
 
 function langFromPath(path: string): string {
   const ext = (path.split(".").pop() || "").toLowerCase();
@@ -12,19 +13,19 @@ function langFromPath(path: string): string {
     py: "python",
     php: "php",
     css: "css",
-    scss: "css",
+    scss: "scss",
     html: "html",
     htm: "html",
     json: "json",
     md: "markdown",
-    sh: "bash",
+    sh: "shell",
     yml: "yaml",
     yaml: "yaml",
     sql: "sql",
     env: "ini",
-    txt: "text",
+    txt: "plaintext",
   };
-  return map[ext] || "text";
+  return map[ext] || "plaintext";
 }
 
 type Props = {
@@ -34,53 +35,47 @@ type Props = {
   onSave?: () => void;
 };
 
-/** Lightweight code editor: mono, Tab indent, Ctrl/Cmd+S — no heavy Monaco deps. */
+/** Monaco-based code editor: syntax highlighting, Ctrl/Cmd+S to save. */
 export function CodeEditor({ path, value, onChange, onSave }: Props) {
-  const ref = useRef<HTMLTextAreaElement>(null);
   const lang = langFromPath(path);
 
-  const onKeyDown = useCallback(
-    (e: KeyboardEvent<HTMLTextAreaElement>) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
-        e.preventDefault();
+  const handleMount: OnMount = useCallback(
+    (editor, monaco) => {
+      editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, () => {
         onSave?.();
-        return;
-      }
-      if (e.key === "Tab") {
-        e.preventDefault();
-        const el = e.currentTarget;
-        const start = el.selectionStart;
-        const end = el.selectionEnd;
-        const next = value.slice(0, start) + "  " + value.slice(end);
-        onChange(next);
-        requestAnimationFrame(() => {
-          el.selectionStart = el.selectionEnd = start + 2;
-        });
-      }
+      });
     },
-    [onChange, onSave, value],
+    [onSave],
   );
-
-  useEffect(() => {
-    ref.current?.focus();
-  }, [path]);
 
   return (
     <div className="code-editor">
       <div className="code-editor-meta mono muted">
         {lang}
         {" · "}
-        Ctrl+S сохранить · Tab — отступ
+        Ctrl+S сохранить
       </div>
-      <textarea
-        ref={ref}
-        className="textarea code-editor-area"
-        spellCheck={false}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        onKeyDown={onKeyDown}
-        aria-label={`Редактор ${path}`}
-      />
+      <div className="code-editor-area">
+        <Editor
+          // key заставляет Monaco пересоздать модель при смене файла —
+          // иначе история undo/язык подсветки "тянутся" из прошлого файла.
+          key={path}
+          height="100%"
+          language={lang}
+          value={value}
+          theme="vs-dark"
+          onChange={(v) => onChange(v ?? "")}
+          onMount={handleMount}
+          options={{
+            fontSize: 13,
+            minimap: { enabled: false },
+            wordWrap: "on",
+            scrollBeyondLastLine: false,
+            automaticLayout: true,
+            tabSize: 2,
+          }}
+        />
+      </div>
     </div>
   );
 }

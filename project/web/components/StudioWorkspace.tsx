@@ -43,6 +43,84 @@ function planHasAgent(plan?: string) {
   return plan === "pro" || plan === "owner";
 }
 
+type TreeNode = {
+  name: string;
+  path: string;
+  isFile: boolean;
+  children: TreeNode[];
+};
+
+/** Собирает дерево папок/файлов из плоского списка путей с бэкенда. */
+function buildFileTree(files: { path: string; size: number }[]): TreeNode[] {
+  const root: TreeNode[] = [];
+  for (const f of files) {
+    const parts = f.path.split("/").filter(Boolean);
+    let level = root;
+    let acc = "";
+    parts.forEach((part, i) => {
+      acc = acc ? `${acc}/${part}` : part;
+      const isFile = i === parts.length - 1;
+      let node = level.find((n) => n.name === part && n.isFile === isFile);
+      if (!node) {
+        node = { name: part, path: acc, isFile, children: [] };
+        level.push(node);
+      }
+      level = node.children;
+    });
+  }
+  const sortRec = (nodes: TreeNode[]) => {
+    nodes.sort((a, b) => (a.isFile === b.isFile ? a.name.localeCompare(b.name) : a.isFile ? 1 : -1));
+    nodes.forEach((n) => sortRec(n.children));
+  };
+  sortRec(root);
+  return root;
+}
+
+function FileTreeView({
+  nodes,
+  activePath,
+  onOpenFile,
+  depth = 0,
+}: {
+  nodes: TreeNode[];
+  activePath: string;
+  onOpenFile: (path: string) => void;
+  depth?: number;
+}) {
+  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
+  return (
+    <ul className="studio-file-tree" style={{ paddingLeft: depth ? 12 : 0 }}>
+      {nodes.map((n) =>
+        n.isFile ? (
+          <li key={n.path}>
+            <button
+              type="button"
+              className={n.path === activePath ? "active" : ""}
+              onClick={() => onOpenFile(n.path)}
+              title={n.path}
+            >
+              📄 {n.name}
+            </button>
+          </li>
+        ) : (
+          <li key={n.path}>
+            <button
+              type="button"
+              className="studio-tree-folder"
+              onClick={() => setCollapsed((c) => ({ ...c, [n.path]: !c[n.path] }))}
+            >
+              {collapsed[n.path] ? "📁" : "📂"} {n.name}
+            </button>
+            {!collapsed[n.path] && (
+              <FileTreeView nodes={n.children} activePath={activePath} onOpenFile={onOpenFile} depth={depth + 1} />
+            )}
+          </li>
+        ),
+      )}
+    </ul>
+  );
+}
+
 export function StudioWorkspace() {
   const [user, setUser] = useState<PublicUser | null>(null);
   const [authMode, setAuthMode] = useState<"login" | "register">("login");
@@ -500,15 +578,11 @@ export function StudioWorkspace() {
         {active && (
           <>
             <h3>Файлы</h3>
-            <ul className="studio-file-list">
-              {files.map((f) => (
-                <li key={f.path}>
-                  <button type="button" onClick={() => void openFile(f.path)}>
-                    {f.path}
-                  </button>
-                </li>
-              ))}
-            </ul>
+            {files.length === 0 ? (
+              <p className="hint">Пусто.</p>
+            ) : (
+              <FileTreeView nodes={buildFileTree(files)} activePath={currentPath} onOpenFile={(p) => void openFile(p)} />
+            )}
           </>
         )}
       </aside>
