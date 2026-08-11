@@ -20,6 +20,7 @@ const projC = require("../controllers/projectController");
 const learnC = require("../controllers/learnController");
 const leadC = require("../controllers/leadController");
 const reviewC = require("../controllers/reviewController");
+const subC = require("../controllers/subscriptionController");
 const reportC = require("../controllers/reportController");
 
 const { requireAuth } = require("../middleware/auth");
@@ -113,5 +114,8 @@ api.get("/reviews", reviewC.listApproved);
 
 // --- Личная история расходов (свои TokenLog) ---
 api.get("/reports/me", requireAuth, reportC.myUsage);
+
+// --- Подписка (статус для кабинета клиента) ---
+api.get("/subscription/me", requireAuth, subC.myStatus);
 
 module.exports = { pages: router, api };

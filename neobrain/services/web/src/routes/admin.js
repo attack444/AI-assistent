@@ -16,6 +16,7 @@ const adminC = require("../controllers/adminController");
 const cms = require("../controllers/cmsController");
 const leadC = require("../controllers/leadController");
 const reviewC = require("../controllers/reviewController");
+const subC = require("../controllers/subscriptionController");
 const { requireAuth, requireRole } = require("../middleware/auth");
 const { validate } = require("../middleware/validate");
 const { csrfCheck } = require("../middleware/security");
@@ -34,6 +35,9 @@ router.get("/neobrain/admin/leads", ...onlyAdmin, (req, res) =>
 );
 router.get("/neobrain/admin/reviews", ...onlyAdmin, (req, res) =>
   res.render("admin/reviews", { title: "Отзывы", user: req.user })
+);
+router.get("/neobrain/admin/subscriptions", ...onlyAdmin, (req, res) =>
+  res.render("admin/subscriptions", { title: "Подписки", user: req.user })
 );
 
 // --- API дашборда ---
@@ -57,5 +61,9 @@ router.post("/api/admin/leads/:id/status", ...onlyAdmin, csrfCheck, leadC.update
 // --- API отзывов (модерация) ---
 router.get("/api/admin/reviews", ...onlyAdmin, reviewC.list);
 router.post("/api/admin/reviews/:id/status", ...onlyAdmin, csrfCheck, reviewC.updateStatus);
+
+// --- API подписок: выдать/продлить вручную (платёжный шлюз не подключён) ---
+router.get("/api/admin/subscriptions", ...onlyAdmin, subC.list);
+router.post("/api/admin/subscriptions/grant", ...onlyAdmin, csrfCheck, validate(subC.grantSchema), subC.grant);
 
 module.exports = router;
