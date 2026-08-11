@@ -872,14 +872,16 @@ button {
 }
 
 .studio-site-list,
-.studio-file-list {
+.studio-file-list,
+.studio-file-tree {
   list-style: none;
   margin: 0 0 16px;
   padding: 0;
 }
 
 .studio-site-list button,
-.studio-file-list button {
+.studio-file-list button,
+.studio-file-tree button {
   width: 100%;
   text-align: left;
   border: none;
@@ -889,12 +891,26 @@ button {
   cursor: pointer;
   font-family: var(--font-mono);
   font-size: 0.85rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .studio-site-list button.active,
 .studio-site-list button:hover,
-.studio-file-list button:hover {
+.studio-file-list button:hover,
+.studio-file-tree button:hover {
   background: var(--accent-soft);
+}
+
+.studio-file-tree button.active {
+  background: var(--accent-soft);
+  font-weight: 600;
+}
+
+.studio-file-tree .studio-tree-folder {
+  font-weight: 600;
+  color: var(--muted);
 }
 
 .studio-add-site input {
