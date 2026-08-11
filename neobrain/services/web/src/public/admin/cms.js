@@ -1,25 +1,54 @@
 // Админ-CMS студии: создание игр/релизов/страниц + публикация через очередь.
 // Использует nbFetch (общий помощник с CSRF из common.js).
 
+// Загрузка файла (обложка / APK) → /api/admin/upload, возвращает /uploads/<file>.
+// multipart/form-data — не через nbFetch (тот всегда шлёт JSON), но с тем же
+// CSRF-заголовком, который csrfCheck читает из заголовка, а не из тела.
+async function uploadFile(fileInput, msgEl) {
+  if (!fileInput.files?.[0]) return null;
+  const fd = new FormData();
+  fd.append("file", fileInput.files[0]);
+  const csrf = document.cookie.split("; ").find((c) => c.startsWith("csrf="))?.split("=")[1] || "";
+  if (msgEl) msgEl.textContent = "Загружаем файл…";
+  const res = await fetch("/api/admin/upload", {
+    method: "POST",
+    headers: { "X-CSRF-Token": csrf },
+    body: fd,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    if (msgEl) msgEl.textContent = data.error || "Не удалось загрузить файл";
+    throw new Error(data.error || "upload failed");
+  }
+  return data.url;
+}
+
 // --- Создать игру ---
 document.getElementById("gameForm")?.addEventListener("submit", async (e) => {
   e.preventDefault();
   const f = e.target;
-  const body = {
-    slug: f.slug.value.trim(),
-    title: f.title.value.trim(),
-    tagline: f.tagline.value || undefined,
-    coverUrl: f.coverUrl.value || undefined,
-    playUrl: f.playUrl.value || undefined,
-    accent: f.accent.value || undefined,
-    status: f.status.value,
-    featured: f.featured.checked,
-    description: f.description.value || undefined,
-  };
-  const res = await nbFetch("/api/admin/games", { method: "POST", body: JSON.stringify(body) });
-  const d = await res.json();
-  document.getElementById("gameMsg").textContent = res.ok ? "Игра создана ✓" : (d.error || JSON.stringify(d.details));
-  if (res.ok) f.reset();
+  const msg = document.getElementById("gameMsg");
+  try {
+    const coverUpload = await uploadFile(f.coverFile, msg);
+    const playUpload = await uploadFile(f.playFile, msg);
+    const body = {
+      slug: f.slug.value.trim(),
+      title: f.title.value.trim(),
+      tagline: f.tagline.value || undefined,
+      coverUrl: coverUpload || f.coverUrl.value || undefined,
+      playUrl: playUpload || f.playUrl.value || undefined,
+      accent: f.accent.value || undefined,
+      status: f.status.value,
+      featured: f.featured.checked,
+      description: f.description.value || undefined,
+    };
+    const res = await nbFetch("/api/admin/games", { method: "POST", body: JSON.stringify(body) });
+    const d = await res.json();
+    msg.textContent = res.ok ? "Игра создана ✓" : (d.error || JSON.stringify(d.details));
+    if (res.ok) f.reset();
+  } catch {
+    /* сообщение об ошибке уже показал uploadFile */
+  }
 });
 
 // --- Создать черновик релиза ---
@@ -47,7 +76,7 @@ async function loadReleases() {
   if (!releases || releases.length === 0) { box.innerHTML = '<p class="hint">Пока нет записей.</p>'; return; }
   box.innerHTML = releases
     .map((r) => `<div class="card" style="margin-bottom:10px">
-      <b>${r.title}</b> <span class="hint">[${r.kind}${r.version ? " v" + r.version : ""}] · игра ${r.gameSlug} · ${r.published ? "опубликовано" : "черновик"}</span>
+      <b>${escapeHtml(r.title)}</b> <span class="hint">[${escapeHtml(r.kind)}${r.version ? " v" + escapeHtml(r.version) : ""}] · игра ${escapeHtml(r.gameSlug)} · ${r.published ? "опубликовано" : "черновик"}</span>
       ${r.published ? "" : `<div><button class="btn-ghost" data-id="${r.id}">Опубликовать</button> <span class="msg" id="pub-${r.id}"></span></div>`}
     </div>`)
     .join("");

@@ -12,8 +12,14 @@
     <input name="slug" placeholder="slug (напр. pixel-quest)" required>
     <input name="title" placeholder="Название" required>
     <input name="tagline" placeholder="Короткий слоган">
-    <input name="coverUrl" placeholder="URL обложки (необязательно)">
-    <input name="playUrl" placeholder="URL «играть/скачать» (необязательно)">
+    <label>Обложка: файл (или URL ниже)
+      <input type="file" name="coverFile" accept="image/*">
+    </label>
+    <input name="coverUrl" placeholder="…или вставь URL обложки">
+    <label>Билд игры: APK/IPA (или URL ниже)
+      <input type="file" name="playFile" accept=".apk,.ipa">
+    </label>
+    <input name="playUrl" placeholder="…или вставь URL «играть/скачать»">
     <input name="accent" placeholder="Акцент #76b900 (необязательно)">
     <label>Статус
       <select name="status"><option value="dev">в разработке</option>

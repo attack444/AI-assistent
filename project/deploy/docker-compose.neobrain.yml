@@ -44,6 +44,7 @@ services:
       SESSION_SECRET: ${NEOBRAIN_SESSION_SECRET:-${SECRET_KEY:-dev-insecure-change-me}}
       HOSTS_GAMES: ${HOSTS_GAMES:-5mb2.ru,www.5mb2.ru,5mb2.local}
       SITES_ROOT: /data/sites
+      UPLOADS_ROOT: /data/uploads
     depends_on:
       db:
         condition: service_healthy
@@ -61,6 +62,8 @@ services:
       # Общий том с neobrain-worker: сюда worker публикует проекты (очередь
       # "deploy" — git clone статики), а web отдаёт их по /p/<id>/.
       - neobrain_deployed_sites:/data/sites
+      # Обложки игр / APK-билды, загруженные админом через CMS (multer).
+      - neobrain_uploads:/data/uploads
     networks:
       - ai-net
 
@@ -91,6 +94,7 @@ services:
 
 volumes:
   neobrain_deployed_sites:
+  neobrain_uploads:
 
 networks:
   ai-net:
