@@ -18,6 +18,7 @@ const leadC = require("../controllers/leadController");
 const reviewC = require("../controllers/reviewController");
 const subC = require("../controllers/subscriptionController");
 const uploadC = require("../controllers/uploadController");
+const supportC = require("../controllers/supportController");
 const { requireAuth, requireRole } = require("../middleware/auth");
 const { validate } = require("../middleware/validate");
 const { csrfCheck } = require("../middleware/security");
@@ -43,6 +44,9 @@ router.get("/neobrain/admin/subscriptions", ...onlyAdmin, (req, res) =>
 router.get("/neobrain/admin/vps", ...onlyAdmin, (req, res) =>
   res.render("admin/vps", { title: "Мониторинг VPS", user: req.user })
 );
+router.get("/neobrain/admin/support", ...onlyAdmin, (req, res) =>
+  res.render("admin/support", { title: "Техподдержка", user: req.user })
+);
 
 // --- API дашборда ---
 router.get("/api/admin/billing", ...onlyAdmin, adminC.billing);
@@ -56,6 +60,7 @@ router.post("/api/admin/games/:id", ...onlyAdmin, csrfCheck, validate(cms.gamePa
 router.get("/api/admin/releases", ...onlyAdmin, cms.listReleases);
 router.post("/api/admin/releases", ...onlyAdmin, csrfCheck, validate(cms.releaseSchema), cms.createRelease);
 router.post("/api/admin/releases/:id/publish", ...onlyAdmin, csrfCheck, cms.publishRelease);
+router.post("/api/admin/releases/announcement", ...onlyAdmin, csrfCheck, validate(cms.announcementSchema), cms.generateAnnouncement);
 
 router.post("/api/admin/pages", ...onlyAdmin, csrfCheck, validate(cms.pageSchema), cms.upsertPage);
 
@@ -73,5 +78,11 @@ router.post("/api/admin/reviews/:id/status", ...onlyAdmin, csrfCheck, reviewC.up
 // --- API подписок: выдать/продлить вручную (платёжный шлюз не подключён) ---
 router.get("/api/admin/subscriptions", ...onlyAdmin, subC.list);
 router.post("/api/admin/subscriptions/grant", ...onlyAdmin, csrfCheck, validate(subC.grantSchema), subC.grant);
+
+// --- API техподдержки: тикеты + FAQ ---
+router.get("/api/admin/support/tickets", ...onlyAdmin, supportC.listTickets);
+router.get("/api/admin/support/faq", ...onlyAdmin, supportC.listFaq);
+router.post("/api/admin/support/faq", ...onlyAdmin, csrfCheck, validate(supportC.faqSchema), supportC.createFaq);
+router.delete("/api/admin/support/faq/:id", ...onlyAdmin, csrfCheck, supportC.deleteFaq);
 
 module.exports = router;

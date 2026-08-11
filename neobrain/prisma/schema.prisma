@@ -44,10 +44,11 @@ model User {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  projects     Project[]
-  tokenLogs    TokenLog[]
-  sessions     Session[]
-  subscription Subscription?
+  projects       Project[]
+  tokenLogs      TokenLog[]
+  sessions       Session[]
+  subscription   Subscription?
+  supportTickets SupportTicket[]
 
   @@map("users")
 }
@@ -312,6 +313,39 @@ model Payment {
   @@index([subscriptionId])
   @@index([status])
   @@map("payments")
+}
+
+// -----------------------------------------------------------------------------
+//  ИИ-ТЕХПОДДЕРЖКА. FAQ — база знаний, которую читает модель перед ответом;
+//  Ticket — каждый диалог с клиентом с итоговым статусом.
+// -----------------------------------------------------------------------------
+model SupportFaq {
+  id        String   @id @default(uuid())
+  question  String
+  answer    String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("support_faq")
+}
+
+enum SupportStatus {
+  resolved // ИИ ответил сам, эскалация не нужна
+  pending_admin // критичный вопрос (напр. оплата) — нужен админ, отправлен алерт в Telegram
+}
+
+model SupportTicket {
+  id         String        @id @default(uuid())
+  userId     String?
+  user       User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+  message    String
+  aiResponse String
+  status     SupportStatus @default(resolved)
+  createdAt  DateTime      @default(now())
+
+  @@index([status])
+  @@index([createdAt])
+  @@map("support_tickets")
 }
 
 // -----------------------------------------------------------------------------
