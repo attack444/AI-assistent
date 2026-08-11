@@ -18,6 +18,10 @@ process.env.DATABASE_URL =
 // Отдельная Redis-БД (индекс 15), чтобы тесты не трогали данные dev-приложения.
 process.env.REDIS_URL = process.env.TEST_REDIS_URL || "redis://127.0.0.1:6379/15";
 process.env.LLM_GATEWAY_URL = "http://gateway.mock"; // всё равно замокаем fetch
+// Тестовые Telegram-креды: реальный запрос не уйдёт (fetch замокан),
+// но модуль telegram.js должен реально попытаться дёрнуть Bot API.
+process.env.TELEGRAM_BOT_TOKEN = "test-bot-token";
+process.env.TELEGRAM_ADMIN_CHAT_ID = "12345";
 
 const bcrypt = require("bcryptjs");
 const request = require("supertest");
@@ -53,6 +57,8 @@ beforeEach(async () => {
   await prisma.gameRelease.deleteMany();
   await prisma.game.deleteMany();
   await prisma.pageStatic.deleteMany();
+  await prisma.supportTicket.deleteMany();
+  await prisma.supportFaq.deleteMany();
   await prisma.user.deleteMany();
   // Чистим тестовую Redis-БД (кэш ответов, сессии, rate-limit) — только db 15.
   await redis.flushdb();
@@ -249,6 +255,126 @@ describe("Заявки с лендинга услуг", () => {
     await agent.post("/api/auth/register").set("X-CSRF-Token", csrf)
       .send({ email: "c3@test.local", password: "password123" });
     const res = await agent.get("/api/admin/leads");
+    expect(res.status).toBe(403);
+  });
+});
+
+describe("ИИ-техподдержка (/api/support/ask)", () => {
+  beforeEach(() => {
+    jest.spyOn(global, "fetch").mockImplementation(async (url) => {
+      const u = String(url);
+      if (u.endsWith("/complete")) {
+        return { ok: true, status: 200, json: async () => ({ ok: true, model: "mock", tier: "cheap", text: "Спасибо за вопрос! Вот ответ поддержки.", promptTokens: 10, outputTokens: 5, costRub: 0.01 }) };
+      }
+      if (u.includes("api.telegram.org")) {
+        return { ok: true, status: 200, json: async () => ({ ok: true, result: {} }) };
+      }
+      return { ok: false, status: 404, json: async () => ({}), text: async () => "" };
+    });
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  test("гость может спросить поддержку без входа, тикет = resolved", async () => {
+    const agent = request.agent(app);
+    const csrf = await getCsrf(agent);
+    const res = await agent.post("/api/support/ask").set("X-CSRF-Token", csrf)
+      .send({ message: "Как подключить свой домен к проекту?" });
+    expect(res.status).toBe(200);
+    expect(res.body.status).toBe("resolved");
+    expect(res.body.response).toContain("ответ поддержки");
+
+    const ticket = await prisma.supportTicket.findUnique({ where: { id: res.body.ticketId } });
+    expect(ticket).toBeTruthy();
+    expect(ticket.status).toBe("resolved");
+    expect(ticket.userId).toBeNull();
+  });
+
+  test("вопрос про оплату эскалируется (pending_admin) и шлёт Telegram-алерт", async () => {
+    const agent = request.agent(app);
+    const csrf = await getCsrf(agent);
+    const res = await agent.post("/api/support/ask").set("X-CSRF-Token", csrf)
+      .send({ message: "У меня списали деньги, но подписка не активировалась, помогите с оплатой" });
+    expect(res.status).toBe(200);
+    expect(res.body.status).toBe("pending_admin");
+
+    const ticket = await prisma.supportTicket.findUnique({ where: { id: res.body.ticketId } });
+    expect(ticket.status).toBe("pending_admin");
+
+    // Проверяем, что был вызван fetch на Telegram Bot API (алерт админу).
+    const telegramCalls = global.fetch.mock.calls.filter(([u]) => String(u).includes("api.telegram.org"));
+    expect(telegramCalls.length).toBeGreaterThan(0);
+  });
+
+  test("слишком короткое сообщение — 400 (zod)", async () => {
+    const agent = request.agent(app);
+    const csrf = await getCsrf(agent);
+    const res = await agent.post("/api/support/ask").set("X-CSRF-Token", csrf).send({ message: "ой" });
+    expect(res.status).toBe(400);
+  });
+
+  test("админ видит тикеты и может управлять FAQ", async () => {
+    await makeAdmin();
+    const agent = request.agent(app);
+    const csrf = await getCsrf(agent);
+    await agent.post("/api/auth/login").set("X-CSRF-Token", csrf)
+      .send({ email: "admin@test.local", password: "password123" });
+
+    const create = await agent.post("/api/admin/support/faq").set("X-CSRF-Token", csrf)
+      .send({ question: "Как оплатить подписку?", answer: "Напишите на почту, оплата пока ручная." });
+    expect(create.status).toBe(200);
+
+    const faqList = await agent.get("/api/admin/support/faq");
+    expect(faqList.body.faq.some((f) => f.question.includes("оплатить"))).toBe(true);
+
+    await agent.post("/api/support/ask").set("X-CSRF-Token", csrf).send({ message: "Расскажи про проекты" });
+    const tickets = await agent.get("/api/admin/support/tickets");
+    expect(tickets.status).toBe(200);
+    expect(tickets.body.tickets.length).toBeGreaterThan(0);
+  });
+
+  test("клиент без роли admin не имеет доступа к тикетам (403)", async () => {
+    const agent = request.agent(app);
+    const csrf = await getCsrf(agent);
+    await agent.post("/api/auth/register").set("X-CSRF-Token", csrf)
+      .send({ email: "supportclient@test.local", password: "password123" });
+    const res = await agent.get("/api/admin/support/tickets");
+    expect(res.status).toBe(403);
+  });
+});
+
+describe("Генератор анонса обновления игры (/api/admin/releases/announcement)", () => {
+  beforeEach(() => {
+    jest.spyOn(global, "fetch").mockImplementation(async (url) => {
+      if (String(url).endsWith("/complete")) {
+        return { ok: true, status: 200, json: async () => ({ ok: true, model: "mock", tier: "cheap", text: "🎮 Новое обновление уже здесь!", promptTokens: 20, outputTokens: 10, costRub: 0.02 }) };
+      }
+      return { ok: false, status: 404, json: async () => ({}), text: async () => "" };
+    });
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  test("админ получает сгенерированный анонс из тезисов", async () => {
+    await makeAdmin();
+    const agent = request.agent(app);
+    const csrf = await getCsrf(agent);
+    await agent.post("/api/auth/login").set("X-CSRF-Token", csrf)
+      .send({ email: "admin@test.local", password: "password123" });
+    await agent.post("/api/admin/games").set("X-CSRF-Token", csrf)
+      .send({ slug: "test-game", title: "Test Game", status: "dev" });
+
+    const res = await agent.post("/api/admin/releases/announcement").set("X-CSRF-Token", csrf)
+      .send({ gameSlug: "test-game", bullets: "- добавили уровень 5\n- починили баг с прыжком" });
+    expect(res.status).toBe(200);
+    expect(res.body.text).toContain("обновление");
+  });
+
+  test("клиент не имеет доступа к генератору анонсов (403)", async () => {
+    const agent = request.agent(app);
+    const csrf = await getCsrf(agent);
+    await agent.post("/api/auth/register").set("X-CSRF-Token", csrf)
+      .send({ email: "announceclient@test.local", password: "password123" });
+    const res = await agent.post("/api/admin/releases/announcement").set("X-CSRF-Token", csrf)
+      .send({ gameSlug: "test-game", bullets: "что-то поменялось" });
     expect(res.status).toBe(403);
   });
 });
