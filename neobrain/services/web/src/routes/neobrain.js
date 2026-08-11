@@ -40,7 +40,7 @@ router.get("/plans", (req, res) => res.render("neobrain/plans", {
 }));
 router.get("/uslugi", (req, res) => res.render("neobrain/uslugi", {
   title: "SEO-продвижение сайтов — 5MB2 Digital",
-  description: "SEO-аудит, продвижение и Local SEO для бизнеса. Фикс-цены от 29 000 ₽, оплата картой, кабинет с отчётом.",
+  description: "SEO-аудит, продвижение и Local SEO для бизнеса. Фикс-цены от 29 000 ₽, отчёт по итогам работы.",
   user: req.user,
 }));
 router.get("/login", (req, res) => res.render("neobrain/login", { title: "Вход в NeoBrain", user: req.user }));
