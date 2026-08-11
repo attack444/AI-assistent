@@ -9,10 +9,10 @@
     <% course.lessons.forEach(function(l) { %>
       <li>
         <a href="/neobrain/learn/<%= course.slug %>/<%= l.slug %>"><strong><%= l.title %></strong></a>
-        · <a href="/studio?course=<%= course.slug %>&lesson=<%= l.slug %>">Studio</a>
+        · <a href="/console/studio?course=<%= course.slug %>&lesson=<%= l.slug %>">Studio</a>
       </li>
     <% }) %>
   </ol>
-  <p class="muted">Интерактивные задания — в <a href="/studio">Studio</a>: шаблон файлов, проверка, AI-наставник.</p>
+  <p class="muted">Интерактивные задания — в <a href="/console/studio">Studio</a>: шаблон файлов, проверка, AI-наставник.</p>
 </section>
 <%- include('../partials/foot') %>
