@@ -36,4 +36,57 @@ async function complete({ messages }) {
   };
 }
 
-module.exports = { complete };
+// Потоковая версия. Ollama со stream:true отдаёт НЕ SSE, а построчный NDJSON:
+// каждая строка — отдельный JSON-объект {"message":{"content":"..."},"done":false},
+// последняя строка {"done":true, prompt_eval_count, eval_count} несёт итоги.
+async function* completeStream({ messages }) {
+  const res = await fetch(`${OLLAMA_HOST}/api/chat`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: OLLAMA_MODEL,
+      messages,
+      stream: true,
+      options: { num_predict: 2048 },
+    }),
+    signal: AbortSignal.timeout(Number(process.env.OLLAMA_TIMEOUT_MS || 120000)),
+  });
+  if (!res.ok || !res.body) {
+    const text = await res.text().catch(() => "");
+    throw new Error(`Ollama ${res.status}: ${text.slice(0, 200)}`);
+  }
+
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let fullText = "";
+  let promptTokens = 0;
+  let outputTokens = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    const lines = buffer.split("\n");
+    buffer = lines.pop() || "";
+    for (const line of lines) {
+      if (!line.trim()) continue;
+      try {
+        const obj = JSON.parse(line);
+        const delta = obj.message?.content || "";
+        if (delta) {
+          fullText += delta;
+          yield { delta };
+        }
+        if (obj.done) {
+          promptTokens = obj.prompt_eval_count || 0;
+          outputTokens = obj.eval_count || 0;
+        }
+      } catch {
+        /* skip malformed line */
+      }
+    }
+  }
+  yield { done: true, text: fullText, promptTokens, outputTokens };
+}
+
+module.exports = { complete, completeStream };

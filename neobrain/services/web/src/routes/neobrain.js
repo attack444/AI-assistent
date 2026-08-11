@@ -95,6 +95,17 @@ api.post(
   validate(agentC.runSchema),
   agentC.run
 );
+// Потоковая версия (SSE) — тот же контракт с requireBalance/rateLimit,
+// но валидация схемы отдельно (тело не JSON-content-type проверяется так же,
+// а стрим-ответу нужен ранний заголовок text/event-stream).
+api.post(
+  "/agent/run/stream",
+  requireAuth,
+  requireBalance(0.01),
+  rateLimit({ windowSec: 60, max: 20 }),
+  validate(agentC.runSchema),
+  agentC.runStream
+);
 
 // --- SEO ---
 api.post("/seo/audit", requireAuth, enforceQuota(), validate(seoC.auditSchema), seoC.enqueueAudit);
