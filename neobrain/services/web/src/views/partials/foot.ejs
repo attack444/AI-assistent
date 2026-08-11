@@ -7,7 +7,26 @@
       <span>© <%= new Date().getFullYear() %> NeoBrain · деплой, SEO и AI-агент</span>
     <% } %>
   </footer>
+  <!-- Плавающий виджет техподдержки — на всех страницах обоих сайтов. -->
+  <div id="supportWidget">
+    <button id="supportToggle" type="button" aria-label="Техподдержка">💬</button>
+    <div id="supportPanel" hidden>
+      <div class="support-head">
+        <span>Поддержка NeoBrain</span>
+        <button id="supportClose" type="button" aria-label="Закрыть">✕</button>
+      </div>
+      <div id="supportMessages" class="support-messages">
+        <div class="support-msg support-msg-ai">Привет! Спроси что угодно про NeoBrain, 5MB2 или вашу подписку.</div>
+      </div>
+      <div id="supportTyping" class="support-typing" hidden>ИИ отвечает…</div>
+      <form id="supportForm" class="support-form">
+        <input id="supportInput" placeholder="Напишите сообщение…" autocomplete="off" maxlength="2000" required>
+        <button type="submit" aria-label="Отправить">➤</button>
+      </form>
+    </div>
+  </div>
   <!-- Общий JS: логаут через API с CSRF-токеном из куки. -->
   <script src="/static/neobrain/js/common.js"></script>
+  <script src="/static/neobrain/js/support-widget.js"></script>
 </body>
 </html>
