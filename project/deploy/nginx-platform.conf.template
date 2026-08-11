@@ -12,15 +12,15 @@
 #  создаём — только путаница от двух почти одинаковых доменов.
 #
 #  Studio IDE (project/web, Next.js, полноценный агент с write_file/
-#  apply_edits) НЕ смонтирован ни на одном из двух доменов выше — его
-#  next.config.ts не поддерживает basePath, поэтому проксировать его на
-#  поддиректорию домена, где уже висит другое приложение на "/" и "/api/",
-#  нельзя без конфликтов. Studio по-прежнему доступен напрямую по IP сервера
-#  (ai-helper vhost, location /) — см. блок PANEL_HOST ниже.
+#  apply_edits/git_run — реальные правки файлов задеплоенных сайтов) собран с
+#  basePath=/console (project/web/Dockerfile ARG BASE_PATH) и смонтирован под
+#  /console/* И на neobrain.site (ниже), И по IP сервера (см. PANEL_HOST) —
+#  один и тот же образ, без конфликтов с SaaS-приложением на :8080, которое
+#  владеет "/" и "/api/" на своих доменах.
 # =============================================================================
 
-# ── Панель + Studio IDE + API (по IP или отдельному panel.*, НЕ по двум
-#    доменам выше — там уже стоят SaaS/игры) ─────────────────────────────────
+# ── Панель (файлы/сайты/чат) + Studio IDE под /console + API (по IP или
+#    отдельному panel.*) ──────────────────────────────────────────────────────
 server {
     listen 80;
     server_name PANEL_HOST;   # например IP сервера или отдельный panel.example.com
@@ -40,13 +40,19 @@ server {
         try_files $uri $uri/ =404;
     }
 
-    location / {
-        proxy_pass http://127.0.0.1:3000;
+    location /console/ {
+        proxy_pass http://127.0.0.1:3000/console/;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
         proxy_http_version 1.1;
         proxy_set_header Upgrade $http_upgrade;
         proxy_set_header Connection "upgrade";
+        proxy_read_timeout 600s;
+    }
+
+    # Совместимость со старыми прямыми ссылками (/studio, /login, /chat, ...)
+    location / {
+        return 302 /console$request_uri;
     }
 }
 
@@ -71,12 +77,23 @@ server {
     }
 }
 
-# ── neobrain.site — NeoBrain SaaS целиком (деплой + IDE-чат-агент + SEO) ────
+# ── neobrain.site — NeoBrain SaaS (деплой + чат-агент + SEO) на "/", плюс
+#    настоящая Studio IDE (write_file/apply_edits) под /console/* ──────────
 server {
     listen 80;
     server_name neobrain.site www.neobrain.site;
 
     client_max_body_size 64m;
+
+    location /console/ {
+        proxy_pass http://127.0.0.1:3000/console/;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_read_timeout 600s;
+    }
 
     location / {
         proxy_pass http://127.0.0.1:8080;
