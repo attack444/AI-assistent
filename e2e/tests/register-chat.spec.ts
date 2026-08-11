@@ -1,0 +1,46 @@
+import { test, expect } from "@playwright/test";
+
+// Критический путь клиента NeoBrain: регистрация → кабинет → чат с
+// AI-агентом → реальный ответ модели.
+//
+// ВАЖНО (честно, без фейков): оплата подписки здесь НЕ имитируется — на
+// момент написания теста платёжный шлюз не подключён (провайдер не выбран),
+// поэтому "оплата" не является настоящим шагом продукта и тест её не
+// изображает. Free-тариф уже даёт доступ к чату (100 ₽ пробного баланса на
+// регистрации), так что путь до реального ответа AI проверяется полностью
+// реальными действиями — не заглушками.
+//
+// Тест создаёт настоящий аккаунт на реальном сайте — используй уникальный
+// email на каждый прогон (иначе будет "пользователь уже существует").
+
+test("клиент регистрируется и получает реальный ответ AI-агента в чате", async ({ page }) => {
+  const email = `e2e-${Date.now()}@example.com`;
+  const password = "TestPass123!";
+
+  await page.goto("/neobrain/login");
+  await expect(page.locator("#registerForm")).toBeVisible();
+
+  await page.locator('#registerForm input[name="displayName"]').fill("E2E Test");
+  await page.locator('#registerForm input[name="email"]').fill(email);
+  await page.locator('#registerForm input[name="password"]').fill(password);
+  await page.locator('#registerForm button[type="submit"]').click();
+
+  // auth.js делает location.href="/neobrain/cabinet" при успехе.
+  await page.waitForURL(/\/neobrain\/cabinet/, { timeout: 15_000 });
+  await expect(page.locator("h1")).toContainText("Личный кабинет");
+
+  // Реальный баланс на пробу — подтверждает, что аккаунт реально создан в БД,
+  // а не просто "успешный" ответ формы.
+  await expect(page.locator(".card:has-text('Баланс') .price")).toBeVisible();
+
+  await page.goto("/neobrain/chat");
+  await page.locator("#instruction").fill("Ответь одним словом: сколько будет 2+2?");
+  await page.locator("#runBtn").click();
+
+  // Ждём реальный потоковый ответ модели (не мгновенный — модель отвечает
+  // по-настоящему, через SSE). answerMeta показывает конкретную модель и
+  // стоимость, когда стрим завершён.
+  await expect(page.locator("#answerMeta")).toContainText("Модель:", { timeout: 30_000 });
+  const answerText = await page.locator("#answerText").textContent();
+  expect(answerText?.trim().length).toBeGreaterThan(0);
+});
