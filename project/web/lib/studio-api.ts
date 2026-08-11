@@ -128,6 +128,20 @@ export async function githubDisconnect() {
   });
 }
 
+export type GitHubRepo = {
+  name: string;
+  full_name: string;
+  private: boolean;
+  clone_url: string;
+  default_branch: string;
+  updated_at: string;
+  description?: string | null;
+};
+
+export async function githubRepos(page = 1): Promise<{ ok: boolean; repos: GitHubRepo[]; error?: string }> {
+  return publicRequest(`/public/github/repos?page=${page}`);
+}
+
 export async function listPublicFiles(name: string, token: string) {
   return publicRequest<{ files: { path: string; size: number }[] }>("/public/files", {
     method: "POST",
