@@ -43,7 +43,18 @@ router.get("/uslugi", (req, res) => res.render("neobrain/uslugi", {
   description: "SEO-аудит, продвижение и Local SEO для бизнеса. Фикс-цены от 29 000 ₽, отчёт по итогам работы.",
   user: req.user,
 }));
-router.get("/login", (req, res) => res.render("neobrain/login", { title: "Вход в NeoBrain", user: req.user }));
+// Один общий аккаунт на оба продукта — но кнопка «Вход» на 5mb2.ru раньше
+// вела на эту же страницу с брендингом NeoBrain (светлая тема, чужой логотип)
+// поверх тёмно-зелёной игровой темы, что выглядело как переход на другой
+// сайт. ?from=games сохраняет визуальный контекст, откуда пришёл пользователь.
+router.get("/login", (req, res) => {
+  const fromGames = req.query.from === "games";
+  res.render("neobrain/login", {
+    title: fromGames ? "Вход — 5MB2 GAMES" : "Вход в NeoBrain",
+    site: fromGames ? "games" : "neobrain",
+    user: req.user,
+  });
+});
 
 // --- Страницы личного кабинета (нужен вход) ---------------------------------
 router.get("/cabinet", requireAuth, (req, res) => res.render("neobrain/cabinet", { title: "Кабинет", user: req.user }));
