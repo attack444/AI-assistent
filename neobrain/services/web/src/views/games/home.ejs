@@ -18,7 +18,7 @@
         <% if (g.coverUrl) { %><img src="<%= g.coverUrl %>" alt="<%= g.title %>"><% } else { %><%= g.title %><% } %>
       </div>
       <div class="body">
-        <span class="status status-<%= g.status %>"><%= g.status %></span>
+        <span class="status status-<%= g.status %>"><%= gameStatusLabel(g.status) %></span>
         <h3 style="margin:8px 0 4px"><%= g.title %></h3>
         <p class="hint"><%= g.tagline || '' %></p>
       </div>
@@ -30,7 +30,7 @@
 <h2>Свежее</h2>
 <div class="feed">
   <% if (!items || items.length === 0) { %>
-    <p class="hint">Пока пусто — добавь контент в админ-CMS или запусти seed.</p>
+    <p class="hint">Свежих новостей пока нет — загляни чуть позже.</p>
   <% } %>
   <% (items||[]).forEach(function(it){ %>
     <article class="feed-card reveal">

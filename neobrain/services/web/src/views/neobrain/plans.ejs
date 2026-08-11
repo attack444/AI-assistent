@@ -10,6 +10,7 @@
       <li>50 тяжёлых задач/мес</li>
       <li>Дешёвая модель (DeepSeek)</li>
     </ul>
+    <% if (!user) { %><a class="btn" href="/neobrain/login">Начать бесплатно</a><% } %>
   </div>
   <div class="card featured">
     <h3>Starter</h3>
@@ -19,6 +20,7 @@
       <li>200 задач/мес</li>
       <li>Кэш ответов</li>
     </ul>
+    <a class="btn" href="mailto:hello@5mb2.ru?subject=Тариф%20Starter%20NeoBrain">Подключить</a>
   </div>
   <div class="card">
     <h3>Pro</h3>
@@ -26,8 +28,13 @@
     <ul>
       <li>Мощная модель (Claude) для сложной логики</li>
       <li>1000 задач/мес</li>
-      <li>Автодеплой и приоритет очереди</li>
+      <li>Деплой сайтов из git, агент с правками файлов (Studio)</li>
     </ul>
+    <a class="btn" href="mailto:hello@5mb2.ru?subject=Тариф%20Pro%20NeoBrain">Подключить</a>
   </div>
 </section>
+<p class="hint">
+  Автоматической оплаты картой пока нет — напиши на
+  <a href="mailto:hello@5mb2.ru">hello@5mb2.ru</a>, подключим тариф вручную и пришлём реквизиты.
+</p>
 <%- include('../partials/foot') %>

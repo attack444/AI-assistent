@@ -6,6 +6,12 @@
 // =============================================================================
 const express = require("express");
 const router = express.Router();
+
+// res.locals.site — доступен во всех инклюдах (напр. foot.ejs).
+router.use((req, res, next) => {
+  res.locals.site = "neobrain";
+  next();
+});
 const adminC = require("../controllers/adminController");
 const cms = require("../controllers/cmsController");
 const leadC = require("../controllers/leadController");

@@ -5,6 +5,7 @@
     <h3>Баланс</h3>
     <p class="price"><%= Number(user.balanceRub).toFixed(2) %> ₽</p>
     <p class="hint">Списывается за каждую оплачиваемую задачу.</p>
+    <a class="btn-ghost" href="mailto:hello@5mb2.ru?subject=Пополнение%20баланса%20NeoBrain&body=Email%20аккаунта:%20<%= encodeURIComponent(user.email) %>">Пополнить баланс</a>
   </div>
   <div class="card">
     <h3>Квота</h3>

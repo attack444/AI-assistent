@@ -7,6 +7,12 @@
 const express = require("express");
 const router = express.Router();
 
+// res.locals.site — доступен во всех инклюдах (см. games.js для контекста).
+router.use((req, res, next) => {
+  res.locals.site = "neobrain";
+  next();
+});
+
 const authC = require("../controllers/authController");
 const agentC = require("../controllers/agentController");
 const seoC = require("../controllers/seoController");
