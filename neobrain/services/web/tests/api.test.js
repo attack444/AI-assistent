@@ -59,6 +59,7 @@ beforeEach(async () => {
   await prisma.pageStatic.deleteMany();
   await prisma.supportTicket.deleteMany();
   await prisma.supportFaq.deleteMany();
+  await prisma.aiCache.deleteMany();
   await prisma.user.deleteMany();
   // Чистим тестовую Redis-БД (кэш ответов, сессии, rate-limit) — только db 15.
   await redis.flushdb();
@@ -339,6 +340,58 @@ describe("ИИ-техподдержка (/api/support/ask)", () => {
       .send({ email: "supportclient@test.local", password: "password123" });
     const res = await agent.get("/api/admin/support/tickets");
     expect(res.status).toBe(403);
+  });
+});
+
+describe("ai_cache: дедуп одинаковых промптов перед вызовом платного API", () => {
+  beforeEach(async () => {
+    await prisma.aiCache.deleteMany();
+    jest.spyOn(global, "fetch").mockImplementation(async (url) => {
+      const u = String(url);
+      if (u.endsWith("/complete")) {
+        return { ok: true, status: 200, json: async () => ({ ok: true, model: "mock", tier: "cheap", text: "Кэшируемый ответ поддержки.", promptTokens: 10, outputTokens: 5, costRub: 0.01 }) };
+      }
+      if (u.includes("api.telegram.org")) {
+        return { ok: true, status: 200, json: async () => ({ ok: true, result: {} }) };
+      }
+      return { ok: false, status: 404, json: async () => ({}), text: async () => "" };
+    });
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  test("второй одинаковый (даже с другими пробелами) вопрос НЕ бьёт по /complete — отдаётся из ai_cache", async () => {
+    const agent = request.agent(app);
+    const csrf = await getCsrf(agent);
+
+    const first = await agent.post("/api/support/ask").set("X-CSRF-Token", csrf)
+      .send({ message: "Как подключить свой домен к проекту?" });
+    expect(first.status).toBe(200);
+    expect(first.body.response).toBe("Кэшируемый ответ поддержки.");
+
+    const completeCallsAfterFirst = global.fetch.mock.calls.filter(([u]) => String(u).endsWith("/complete")).length;
+    expect(completeCallsAfterFirst).toBe(1);
+
+    // Тот же смысл, но с лишними пробелами/переносами — нормализация должна схлопнуть в тот же MD5.
+    const second = await agent.post("/api/support/ask").set("X-CSRF-Token", csrf)
+      .send({ message: "  Как   подключить\nсвой домен к проекту?  " });
+    expect(second.status).toBe(200);
+    expect(second.body.response).toBe("Кэшируемый ответ поддержки.");
+
+    const completeCallsAfterSecond = global.fetch.mock.calls.filter(([u]) => String(u).endsWith("/complete")).length;
+    expect(completeCallsAfterSecond).toBe(1); // не вырос — второй раз в /complete не ходили
+
+    const cached = await prisma.aiCache.findFirst();
+    expect(cached).toBeTruthy();
+    expect(cached.response).toBe("Кэшируемый ответ поддержки.");
+  });
+
+  test("хэш детерминирован и учитывает нормализацию пробелов (llm.promptHash)", () => {
+    const llm = require("../src/llm");
+    const a = llm.promptHash("support", [{ role: "user", content: "Привет   мир" }]);
+    const b = llm.promptHash("support", [{ role: "user", content: "  Привет мир  " }]);
+    const c = llm.promptHash("support", [{ role: "user", content: "Другой текст" }]);
+    expect(a).toBe(b);
+    expect(a).not.toBe(c);
   });
 });
 
