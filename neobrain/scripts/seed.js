@@ -38,8 +38,9 @@ async function main() {
   // --- Каталог игр студии 5MB2 (фирменный тёмно-зелёный стиль) ---
   const now = new Date();
   const games = [
-    { slug: "pixel-quest", title: "Pixel Quest", tagline: "Пиксельное приключение на 20 уровней", status: "released", featured: true, accent: "#76b900",
-      description: "<p>Ретро-платформер про храброго пикселя. 20 уровней, секреты, боссы и честная сложность.</p>" },
+    { slug: "pixel-quest", title: "Pixel Quest", tagline: "Ретро-платформер: собери монеты, добеги до флага", status: "released", featured: true, accent: "#76b900",
+      description: "<p>Ретро-платформер про храброго пикселя: беги, прыгай по платформам, собирай монеты и не свались в пропасть. Первый уровень уже играбелен прямо в браузере — новые уровни в разработке.</p>",
+      playUrl: "/static/games/play/pixel-quest/index.html" },
     { slug: "neon-racer", title: "Neon Racer", tagline: "Синтвейв-гонки по неоновым трассам", status: "soon", featured: true, accent: "#b6f000",
       description: "<p>Аркадные гонки с процедурными трассами и драйвовым саундтреком. Скоро.</p>" },
     { slug: "cube-lab", title: "Cube Lab", tagline: "Головоломки с кубами и физикой", status: "dev", featured: false, accent: "#38bdf8",
@@ -51,8 +52,7 @@ async function main() {
 
   // --- Релизы/патчи/новости (опубликованные) ---
   const releases = [
-    { gameSlug: "pixel-quest", kind: "release", title: "Pixel Quest — релиз!", version: "1.0.0", body: "Наша первая игра вышла! Пиксельные приключения, 20 уровней." },
-    { gameSlug: "pixel-quest", kind: "patch", title: "Патч баланса", version: "1.0.1", body: "Поправили сложность босса, добавили автосейв." },
+    { gameSlug: "pixel-quest", kind: "release", title: "Pixel Quest — первый уровень вышел!", version: "0.1.0", body: "Наша первая игра играбельна прямо в браузере: беги, прыгай, собирай монеты, добеги до флага. Новые уровни — в разработке." },
     { gameSlug: "neon-racer", kind: "announce", title: "Анонс Neon Racer", body: "Скоро — неоновые гонки с синтвейв-саундтреком." },
     { gameSlug: "cube-lab", kind: "news", title: "Девлог: физика кубов", body: "Небольшой рассказ, как мы делали «сочную» физику кубов." },
   ];
