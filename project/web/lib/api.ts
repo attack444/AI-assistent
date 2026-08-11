@@ -1,3 +1,5 @@
+import { BASE_PATH } from "./basePath";
+
 const TOKEN_KEY = "ai-helper-token";
 
 /** HTTP headers must be Latin-1 — Cyrillic filenames crash upload. */
@@ -60,7 +62,7 @@ export type SiteInfo = {
 
 const API_BASE = typeof window === "undefined"
   ? process.env.API_INTERNAL_URL || "http://127.0.0.1:8502"
-  : "/api";
+  : `${BASE_PATH}/api`;
 
 function authHeaders(): Record<string, string> {
   const token = getToken();
@@ -80,8 +82,8 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const data = await res.json().catch(() => ({}));
   if (res.status === 401) {
     clearToken();
-    if (typeof window !== "undefined" && !window.location.pathname.startsWith("/login")) {
-      window.location.href = "/login";
+    if (typeof window !== "undefined" && !window.location.pathname.startsWith(`${BASE_PATH}/login`)) {
+      window.location.href = `${BASE_PATH}/login`;
     }
     throw new Error((data as { error?: string }).error || "Нужен вход");
   }
@@ -623,7 +625,7 @@ async function uploadBinary<T>(path: string, file: File): Promise<T> {
   const data = await res.json().catch(() => ({}));
   if (res.status === 401) {
     clearToken();
-    if (typeof window !== "undefined") window.location.href = "/login";
+    if (typeof window !== "undefined") window.location.href = `${BASE_PATH}/login`;
     throw new Error("Нужен вход");
   }
   if (!res.ok) {
@@ -746,7 +748,7 @@ export async function streamChat(
   });
   if (res.status === 401) {
     clearToken();
-    if (typeof window !== "undefined") window.location.href = "/login";
+    if (typeof window !== "undefined") window.location.href = `${BASE_PATH}/login`;
     throw new Error("Нужен вход");
   }
   if (!res.ok || !res.body) {

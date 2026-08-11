@@ -1,3 +1,5 @@
+import { BASE_PATH } from "./basePath";
+
 const PUBLIC_AUTH_KEY = "studio-auth-token";
 
 export type PublicUser = {
@@ -14,7 +16,7 @@ export type StudioSite = {
 
 const API_BASE = typeof window === "undefined"
   ? process.env.API_INTERNAL_URL || "http://127.0.0.1:8502"
-  : "/api";
+  : `${BASE_PATH}/api`;
 
 function publicHeaders(): Record<string, string> {
   if (typeof window === "undefined") return {};

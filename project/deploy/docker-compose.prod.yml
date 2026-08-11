@@ -58,7 +58,11 @@ services:
     networks:
       - ai-net
 
-  # ── Next.js control panel (файлы / сайты / чат) ─────────────
+  # ── Next.js control panel (файлы / сайты / чат / Studio IDE) ─
+  # basePath=/console собран прямо в образ (Dockerfile ARG BASE_PATH,
+  # default "/console") — это build-time значение, менять через
+  # `environment:` здесь бесполезно, нужен `docker compose build --build-arg
+  # BASE_PATH=...`. Так же смонтирован под /console/* на neobrain.site.
   web:
     build:
       context: ../web
