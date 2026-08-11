@@ -429,6 +429,9 @@ def _run_agent_sync(
         deepseek_api_key=settings.deepseek_api_key,
         deepseek_model=settings.deepseek_model,
         http_proxy=settings.http_proxy,
+        # Main panel = owner-only tool (password auth, no per-request email) —
+        # GitHub tools use whatever PAT the owner connected under OWNER_EMAIL.
+        user_email=os.environ.get("OWNER_EMAIL", ""),
     ):
         if ev.type == "text":
             text_parts.append(ev.content)
@@ -2531,6 +2534,8 @@ class APIHandler(BaseHTTPRequestHandler):
                 deepseek_api_key=settings.deepseek_api_key,
                 deepseek_model=settings.deepseek_model,
                 http_proxy=settings.http_proxy,
+                # Main panel = owner-only tool — see _run_agent_sync comment above.
+                user_email=os.environ.get("OWNER_EMAIL", ""),
             ):
                 if ev.type == "text":
                     assistant_parts.append(ev.content)
