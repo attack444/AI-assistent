@@ -50,7 +50,12 @@ services:
         condition: service_started
       neobrain-gateway:
         condition: service_started
-    command: sh -c "npx prisma migrate deploy && node src/index.js"
+    # --schema указан явно: package.json объявляет prisma.schema как
+    # "../../prisma/schema.prisma" (верно для монорепо на хосте, где
+    # services/web -> ../../prisma), но образ собирается плоским (/app/prisma),
+    # поэтому относительный путь из package.json ломается и migrate deploy
+    # падает с "Could not load schema ... file or directory not found".
+    command: sh -c "npx prisma migrate deploy --schema=prisma/schema.prisma && node src/index.js"
     networks:
       - ai-net
 
