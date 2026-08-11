@@ -41,7 +41,7 @@
     <div class="auth">
       <% if (user) { %>
         <a href="/neobrain/cabinet"><%= user.displayName || user.email %></a>
-        <% if (user.role === 'admin') { %><a href="/neobrain/admin">Дашборд</a><a href="/neobrain/admin/cms">CMS</a><a href="/neobrain/admin/leads">Заявки</a><% } %>
+        <% if (user.role === 'admin') { %><a href="/neobrain/admin">Дашборд</a><a href="/neobrain/admin/cms">CMS</a><a href="/neobrain/admin/leads">Заявки</a><a href="/neobrain/admin/reviews">Отзывы</a><% } %>
         <button id="logoutBtn" class="btn-ghost">Выйти</button>
       <% } else { %>
         <a class="btn-ghost" href="/neobrain/login">Вход</a>

@@ -51,6 +51,40 @@
 </section>
 
 <section class="card">
+  <h2>Отзывы клиентов</h2>
+  <div id="reviewsList" data-source="uslugi">Загрузка отзывов…</div>
+</section>
+
+<section class="card">
+  <h2>Оставить отзыв</h2>
+  <form id="reviewForm" class="stack" autocomplete="off">
+    <label>
+      Имя
+      <input name="name" required maxlength="120">
+    </label>
+    <label>
+      Оценка
+      <select name="rating">
+        <option value="5">★★★★★ отлично</option>
+        <option value="4">★★★★☆ хорошо</option>
+        <option value="3">★★★☆☆ нормально</option>
+        <option value="2">★★☆☆☆ так себе</option>
+        <option value="1">★☆☆☆☆ плохо</option>
+      </select>
+    </label>
+    <label>
+      Отзыв
+      <textarea name="text" rows="3" maxlength="2000" required placeholder="Что понравилось, что можно улучшить"></textarea>
+    </label>
+    <input type="hidden" name="source" value="uslugi">
+    <!-- honeypot: скрыто CSS, боты часто заполняют -->
+    <input name="website" class="hp-field" tabindex="-1" autocomplete="off">
+    <button type="submit" class="btn primary">Отправить отзыв</button>
+    <p class="msg" id="reviewMsg"></p>
+  </form>
+</section>
+
+<section class="card">
   <h2>О нас и контакты</h2>
   <p>
     5MB2 Digital — SEO-агентство (самозанятый, НПД). Основатель — Вячеслав Сундуков.
@@ -97,4 +131,5 @@
 </section>
 
 <script src="/static/neobrain/js/leads.js"></script>
+<script src="/static/neobrain/js/reviews.js"></script>
 <%- include('../partials/foot') %>

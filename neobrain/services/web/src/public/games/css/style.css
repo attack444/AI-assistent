@@ -89,3 +89,9 @@ canvas{max-width:100%;background:#060806;border-radius:8px;margin-top:8px}
 .msg{color:var(--muted);font-size:14px;min-height:18px}
 .prose{max-width:760px}
 .prose h2{margin-top:24px}
+.muted{color:var(--muted)}
+.tiny{font-size:12px}
+.stack{display:flex;flex-direction:column}
+.hp-field{position:absolute;left:-9999px;width:1px;height:1px;opacity:0;pointer-events:none}
+.review-stars{color:#ffd54a;font-size:18px;letter-spacing:2px;margin:0 0 6px}
+#reviewsList{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:16px}

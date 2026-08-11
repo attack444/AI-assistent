@@ -230,6 +230,25 @@ model Lead {
 }
 
 // -----------------------------------------------------------------------------
+//  ОТЗЫВЫ клиентов. Публично отправляют без входа (как Lead), но на сайте
+//  показываются только те, что админ одобрил (status=approved) — защита от
+//  спама и фейковых отзывов от ботов/конкурентов.
+// -----------------------------------------------------------------------------
+model Review {
+  id        String   @id @default(uuid())
+  name      String
+  rating    Int      @default(5) // 1..5
+  text      String
+  source    String   @default("uslugi") // uslugi | games — какой продукт хвалят
+  status    String   @default("pending") // pending | approved | rejected
+  createdAt DateTime @default(now())
+
+  @@index([source, status])
+  @@index([createdAt])
+  @@map("reviews")
+}
+
+// -----------------------------------------------------------------------------
 //  ОБУЧЕНИЕ (NeoBrain Learn) — курсы программирования.
 // -----------------------------------------------------------------------------
 model Course {
