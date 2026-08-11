@@ -2,6 +2,9 @@
 FROM node:22-alpine
 WORKDIR /app
 
+# git — нужен для реального автодеплоя проектов (очередь "deploy", git clone).
+RUN apk add --no-cache git
+
 COPY services/worker/package.json ./package.json
 RUN npm install
 

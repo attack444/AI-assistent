@@ -8,12 +8,17 @@
 const { Worker } = require("bullmq");
 const IORedis = require("ioredis");
 const { PrismaClient } = require("@prisma/client");
+const { execFile } = require("child_process");
+const fs = require("fs/promises");
+const path = require("path");
+const os = require("os");
 
 const prisma = new PrismaClient();
 const connection = new IORedis(process.env.REDIS_URL || "redis://127.0.0.1:6379", {
   maxRetriesPerRequest: null,
 });
 const GATEWAY = process.env.LLM_GATEWAY_URL || "http://127.0.0.1:8090";
+const SITES_ROOT = process.env.SITES_ROOT || "/data/sites";
 
 // ---------------------------------------------------------------------------
 //  1) SEO-АУДИТ: качаем каждый URL, вытаскиваем базовые SEO-сигналы.
@@ -85,19 +90,103 @@ new Worker(
 ).on("failed", (job, err) => console.error("[game-release] упала", job?.id, err.message));
 
 // ---------------------------------------------------------------------------
-//  3) ДЕПЛОЙ ПРОЕКТА (демо-заглушка): в проде здесь git pull + docker build + up.
-//     Показываем идею: тяжёлая операция идёт в фоне, статус — через task_id.
+//  3) ДЕПЛОЙ ПРОЕКТА: git clone --depth 1 публичного https-репозитория,
+//     поиск готовой статики (index.html в корне/public/dist/build) и
+//     публикация в SITES_ROOT/<projectId> — web отдаёт её по /p/<projectId>/.
+//     MVP сознательно НЕ выполняет npm install/build из чужого репозитория
+//     (RCE-риск на неизолированном воркере) — только готовая статика.
 // ---------------------------------------------------------------------------
+function run(cmd, args, opts = {}) {
+  return new Promise((resolve, reject) => {
+    execFile(
+      cmd,
+      args,
+      { timeout: 120_000, maxBuffer: 10 * 1024 * 1024, ...opts },
+      (err, stdout, stderr) => {
+        if (err) return reject(new Error((stderr || err.message || "").toString().slice(0, 500)));
+        resolve(stdout);
+      }
+    );
+  });
+}
+
+// Разрешаем только https:// — блокирует file:// (чтение локальных файлов
+// воркера) и ssh:// (нет ключей, но и не даём пытаться).
+function isSafeRepoUrl(repoUrl) {
+  try {
+    return new URL(repoUrl).protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+async function findSiteRoot(dir) {
+  for (const sub of ["", "public", "dist", "build"]) {
+    const candidate = sub ? path.join(dir, sub) : dir;
+    try {
+      await fs.access(path.join(candidate, "index.html"));
+      return candidate;
+    } catch {
+      /* пробуем следующую папку */
+    }
+  }
+  return null;
+}
+
+async function setProjectStatus(projectId, data) {
+  await prisma.project.update({ where: { id: projectId }, data }).catch((err) => {
+    console.error("[deploy] не удалось обновить статус проекта", projectId, err.message);
+  });
+}
+
 new Worker(
   "deploy",
   async (job) => {
     const { projectId, repoUrl } = job.data;
-    const steps = ["git pull", "docker build", "docker compose up -d", "healthcheck"];
-    for (let i = 0; i < steps.length; i++) {
-      await new Promise((r) => setTimeout(r, 300)); // имитация работы
-      await job.updateProgress(Math.round(((i + 1) / steps.length) * 100));
+
+    if (!repoUrl || !isSafeRepoUrl(repoUrl)) {
+      const lastError = !repoUrl
+        ? "у проекта не указан repoUrl — нечего клонировать"
+        : "поддерживаются только https:// git-репозитории";
+      await setProjectStatus(projectId, { status: "error", lastError });
+      throw new Error(lastError);
     }
-    return { deployed: true, projectId, repoUrl, steps };
+
+    await job.updateProgress(10);
+    const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "deploy-"));
+    try {
+      await run("git", ["clone", "--depth", "1", "--single-branch", repoUrl, tmpDir]);
+      await job.updateProgress(50);
+
+      const siteRoot = await findSiteRoot(tmpDir);
+      if (!siteRoot) {
+        throw new Error(
+          "в репозитории не найден index.html (корень, public/, dist/ или build/) — " +
+            "MVP публикует только готовую статику, автосборка (npm run build) пока не поддерживается"
+        );
+      }
+
+      const destDir = path.join(SITES_ROOT, projectId);
+      await fs.rm(destDir, { recursive: true, force: true });
+      await fs.mkdir(SITES_ROOT, { recursive: true });
+      await fs.cp(siteRoot, destDir, { recursive: true });
+      await job.updateProgress(90);
+
+      const deployUrl = `/p/${projectId}/`;
+      await setProjectStatus(projectId, {
+        status: "live",
+        deployUrl,
+        lastDeployedAt: new Date(),
+        lastError: null,
+      });
+      await job.updateProgress(100);
+      return { deployed: true, projectId, repoUrl, deployUrl };
+    } catch (err) {
+      await setProjectStatus(projectId, { status: "error", lastError: String(err.message || err).slice(0, 500) });
+      throw err;
+    } finally {
+      await fs.rm(tmpDir, { recursive: true, force: true });
+    }
   },
   { connection, concurrency: 1 }
 ).on("failed", (job, err) => console.error("[deploy] упала", job?.id, err.message));

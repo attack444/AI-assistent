@@ -38,6 +38,10 @@ app.use("/static/neobrain", express.static(path.join(__dirname, "public/neobrain
 app.use("/static/games", express.static(path.join(__dirname, "public/games")));
 app.use("/static/admin", express.static(path.join(__dirname, "public/admin")));
 
+// Опубликованные клиентские проекты (см. очередь "deploy" в services/worker) —
+// статика, склонированная воркером в SITES_ROOT/<projectId>, отдаётся отсюда.
+app.use("/p", express.static(process.env.SITES_ROOT || "/data/sites", { redirect: true }));
+
 // Проверка живости для healthcheck/nginx.
 app.get("/health", (_req, res) => res.json({ ok: true, service: "web" }));
 

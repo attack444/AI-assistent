@@ -6,6 +6,10 @@
   <input name="domain" placeholder="домен (example.com)">
   <button class="btn" type="submit">Добавить</button>
 </form>
+<p class="hint">
+  Деплой публикует готовую статику из репозитория (index.html в корне, public/, dist/ или build/).
+  Поддерживаются только публичные https:// репозитории; автосборка (npm run build) пока не входит в MVP.
+</p>
 <div id="projectList" class="list">Загрузка…</div>
 <script src="/static/neobrain/js/projects.js"></script>
 <%- include('../partials/foot') %>

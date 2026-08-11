@@ -62,6 +62,7 @@ services:
       DATABASE_URL: postgresql://neobrain:${POSTGRES_PASSWORD:-neobrain}@postgres:5432/neobrain?schema=public
       REDIS_URL: redis://redis:6379
       LLM_GATEWAY_URL: http://llm-gateway:8090
+      SITES_ROOT: /data/sites
     depends_on:
       postgres: { condition: service_healthy }
       redis: { condition: service_healthy }
@@ -71,6 +72,10 @@ services:
     # структура плоская (/app/prisma), поэтому относительный путь из package.json
     # не работает и migrate deploy падает с "file or directory not found".
     command: sh -c "npx prisma migrate deploy --schema=prisma/schema.prisma && node src/index.js"
+    volumes:
+      # Общий том с worker: сюда worker кладёт склонированные/опубликованные
+      # проекты (очередь "deploy"), а web отдаёт их статикой по /p/<id>/.
+      - deployed_sites:/data/sites
     networks: [neobrain-net]
 
   worker:
@@ -83,10 +88,13 @@ services:
       DATABASE_URL: postgresql://neobrain:${POSTGRES_PASSWORD:-neobrain}@postgres:5432/neobrain?schema=public
       REDIS_URL: redis://redis:6379
       LLM_GATEWAY_URL: http://llm-gateway:8090
+      SITES_ROOT: /data/sites
     depends_on:
       postgres: { condition: service_healthy }
       redis: { condition: service_healthy }
       llm-gateway: { condition: service_started }
+    volumes:
+      - deployed_sites:/data/sites
     networks: [neobrain-net]
 
   nginx:
@@ -103,6 +111,7 @@ services:
 volumes:
   pg_data:
   redis_data:
+  deployed_sites:
 
 networks:
   neobrain-net:
