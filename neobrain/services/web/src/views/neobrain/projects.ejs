@@ -11,5 +11,20 @@
   Поддерживаются только публичные https:// репозитории; автосборка (npm run build) пока не входит в MVP.
 </p>
 <div id="projectList" class="list">Загрузка…</div>
+
+<!-- Модалка "Поделиться" — показывает реальную рабочую ссылку опубликованного сайта. -->
+<div id="shareModal" class="modal-overlay" hidden>
+  <div class="modal-card">
+    <h3>🔗 Поделиться сайтом</h3>
+    <p class="hint">Ссылка ведёт на реально опубликованную версию — на самом сайте уже стоит фирменная плашка Neobrain.</p>
+    <div class="share-link-row">
+      <input id="shareLinkInput" readonly>
+      <button class="btn" id="shareCopyBtn">Копировать</button>
+    </div>
+    <p class="msg" id="shareCopyMsg"></p>
+    <button class="btn-ghost" id="shareCloseBtn">Закрыть</button>
+  </div>
+</div>
+
 <script src="/static/neobrain/js/projects.js"></script>
 <%- include('../partials/foot') %>

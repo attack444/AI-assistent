@@ -25,9 +25,16 @@ async function loadProjects() {
         <h3>${p.name}</h3>
         <p class="hint">${p.repoUrl || "без репозитория"} · ${p.domain || "без домена"}</p>
         <p class="msg">${statusLabel(p)}</p>
-        <button class="btn-ghost" data-id="${p.id}" ${p.status === "deploying" ? "disabled" : ""}>
-          ${p.status === "live" ? "Передеплоить" : "Деплой"}
-        </button>
+        <div class="stack" style="flex-direction:row;gap:8px;">
+          <button class="btn-ghost" data-id="${p.id}" ${p.status === "deploying" ? "disabled" : ""}>
+            ${p.status === "live" ? "Передеплоить" : "Деплой"}
+          </button>
+          ${
+            p.status === "live" && p.deployUrl
+              ? `<button class="btn-ghost share-btn" data-url="${p.deployUrl}">🔗 Поделиться</button>`
+              : ""
+          }
+        </div>
       </div>`
     )
     .join("");
@@ -45,6 +52,9 @@ async function loadProjects() {
       startPolling();
     })
   );
+  box.querySelectorAll(".share-btn").forEach((b) =>
+    b.addEventListener("click", () => openShareModal(b.dataset.url))
+  );
   // Пока есть проекты в статусе "deploying" — продолжаем опрос.
   if (projects.some((p) => p.status === "deploying")) startPolling();
   else stopPolling();
@@ -60,6 +70,35 @@ function stopPolling() {
     pollTimer = null;
   }
 }
+
+// --- Модалка "Поделиться" (реальная рабочая ссылка опубликованного сайта) ---
+function openShareModal(deployUrl) {
+  const fullUrl = new URL(deployUrl, window.location.origin).toString();
+  const modal = document.getElementById("shareModal");
+  const input = document.getElementById("shareLinkInput");
+  document.getElementById("shareCopyMsg").textContent = "";
+  input.value = fullUrl;
+  modal.hidden = false;
+  input.select();
+}
+document.getElementById("shareCloseBtn")?.addEventListener("click", () => {
+  document.getElementById("shareModal").hidden = true;
+});
+document.getElementById("shareModal")?.addEventListener("click", (e) => {
+  if (e.target.id === "shareModal") document.getElementById("shareModal").hidden = true;
+});
+document.getElementById("shareCopyBtn")?.addEventListener("click", async () => {
+  const input = document.getElementById("shareLinkInput");
+  const msg = document.getElementById("shareCopyMsg");
+  try {
+    await navigator.clipboard.writeText(input.value);
+    msg.textContent = "Скопировано ✓";
+  } catch {
+    input.select();
+    document.execCommand("copy");
+    msg.textContent = "Скопировано ✓";
+  }
+});
 
 document.getElementById("projectForm")?.addEventListener("submit", async (e) => {
   e.preventDefault();
