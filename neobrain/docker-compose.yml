@@ -62,6 +62,11 @@ services:
       DATABASE_URL: postgresql://neobrain:${POSTGRES_PASSWORD:-neobrain}@postgres:5432/neobrain?schema=public
       REDIS_URL: redis://redis:6379
       LLM_GATEWAY_URL: http://llm-gateway:8090
+      SITES_ROOT: /data/sites
+    volumes:
+      # Общий с worker том: IDE (web) читает/пишет файлы, worker кладёт сюда
+      # git clone/pull при деплое — оба видят одни и те же файлы проекта.
+      - sites_data:/data/sites
     depends_on:
       postgres: { condition: service_healthy }
       redis: { condition: service_healthy }
@@ -79,6 +84,9 @@ services:
       DATABASE_URL: postgresql://neobrain:${POSTGRES_PASSWORD:-neobrain}@postgres:5432/neobrain?schema=public
       REDIS_URL: redis://redis:6379
       LLM_GATEWAY_URL: http://llm-gateway:8090
+      SITES_ROOT: /data/sites
+    volumes:
+      - sites_data:/data/sites
     depends_on:
       postgres: { condition: service_healthy }
       redis: { condition: service_healthy }
@@ -99,6 +107,7 @@ services:
 volumes:
   pg_data:
   redis_data:
+  sites_data:
 
 networks:
   neobrain-net:

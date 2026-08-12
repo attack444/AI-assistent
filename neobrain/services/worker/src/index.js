@@ -5,6 +5,9 @@
 //
 //  Очереди: seo-audit, game-release, deploy.
 // =============================================================================
+const fs = require("fs/promises");
+const path = require("path");
+const { execFile } = require("child_process");
 const { Worker } = require("bullmq");
 const IORedis = require("ioredis");
 const { PrismaClient } = require("@prisma/client");
@@ -13,7 +16,10 @@ const prisma = new PrismaClient();
 const connection = new IORedis(process.env.REDIS_URL || "redis://127.0.0.1:6379", {
   maxRetriesPerRequest: null,
 });
-const GATEWAY = process.env.LLM_GATEWAY_URL || "http://127.0.0.1:8090";
+
+// Тот же корень, что и у web-сервиса (config.sitesRoot) — общий volume в Docker,
+// чтобы IDE (web) сразу видело файлы, которые синхронизировал деплой (worker).
+const SITES_ROOT = process.env.SITES_ROOT || path.join(__dirname, "..", "data", "sites");
 
 // ---------------------------------------------------------------------------
 //  1) SEO-АУДИТ: качаем каждый URL, вытаскиваем базовые SEO-сигналы.
@@ -81,32 +87,82 @@ new Worker(
 ).on("failed", (job, err) => console.error("[game-release] упала", job?.id, err.message));
 
 // ---------------------------------------------------------------------------
-//  3) ДЕПЛОЙ ПРОЕКТА (демо-заглушка): в проде здесь git pull + docker build + up.
-//     Показываем идею: тяжёлая операция идёт в фоне, статус — через task_id.
+//  3) ДЕПЛОЙ ПРОЕКТА: git clone/pull в SITES_ROOT/<projectId> — та же папка,
+//     которую читает/пишет IDE (см. projectFilesController.js в web-сервисе).
+//
+//     Сборка Docker-образа и запуск сайта клиента НЕ выполняются здесь
+//     автоматически: это исполнение чужого кода на хосте воркера, и без
+//     песочницы (отдельная сеть, лимиты CPU/RAM — см. бизнес-документацию
+//     по sandboxed-деплою) это небезопасно. Возвращаем честный статус вместо
+//     фейкового "deployed: true".
 // ---------------------------------------------------------------------------
+function git(args, cwd) {
+  return new Promise((resolve, reject) => {
+    execFile("git", args, { cwd, maxBuffer: 10 * 1024 * 1024 }, (err, stdout, stderr) => {
+      if (err) return reject(new Error(stderr?.toString().trim() || err.message));
+      resolve(stdout);
+    });
+  });
+}
+
+async function isGitRepo(dir) {
+  try {
+    const stat = await fs.stat(path.join(dir, ".git"));
+    return stat.isDirectory();
+  } catch {
+    return false;
+  }
+}
+
+// Клонирует репозиторий (первый деплой) или подтягивает изменения (повторный).
+async function syncRepo(projectId, repoUrl) {
+  const dir = path.join(SITES_ROOT, projectId);
+  await fs.mkdir(SITES_ROOT, { recursive: true });
+
+  if (await isGitRepo(dir)) {
+    await git(["fetch", "--depth", "1", "origin"], dir);
+    await git(["reset", "--hard", "origin/HEAD"], dir);
+    return { action: "pulled", dir };
+  }
+
+  await fs.rm(dir, { recursive: true, force: true }); // на случай пустой/битой папки
+  await git(["clone", "--depth", "1", repoUrl, dir], SITES_ROOT);
+  return { action: "cloned", dir };
+}
+
 new Worker(
   "deploy",
   async (job) => {
     const { projectId, repoUrl } = job.data;
-    const steps = ["git pull", "docker build", "docker compose up -d", "healthcheck"];
-    for (let i = 0; i < steps.length; i++) {
-      await new Promise((r) => setTimeout(r, 300)); // имитация работы
-      await job.updateProgress(Math.round(((i + 1) / steps.length) * 100));
+    if (!repoUrl) {
+      return {
+        deployed: false,
+        projectId,
+        error: "у проекта не указан repoUrl — нечего синхронизировать",
+      };
     }
-    return { deployed: true, projectId, repoUrl, steps };
+
+    await job.updateProgress(10);
+    const sync = await syncRepo(projectId, repoUrl);
+    await job.updateProgress(80);
+
+    const result = {
+      deployed: false, // код синхронизирован, но НЕ собран/запущен — см. note
+      projectId,
+      repoUrl,
+      sync,
+      note:
+        "Код синхронизирован в " +
+        sync.dir +
+        ". Автосборка Docker-образа и запуск сайта пока не включены — " +
+        "нужен sandboxed-раннер (изолированная сеть, лимиты CPU/RAM).",
+    };
+    await job.updateProgress(100);
+    return result;
   },
   { connection, concurrency: 1 }
 ).on("failed", (job, err) => console.error("[deploy] упала", job?.id, err.message));
 
 console.log("[worker] запущен, слушаю очереди: seo-audit, game-release, deploy");
 
-// Вспомогательная функция обращения к LLM-gateway (если задаче нужна модель).
-async function callGateway(taskType, messages) {
-  const resp = await fetch(`${GATEWAY}/complete`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ taskType, messages }),
-  });
-  return resp.json();
-}
-module.exports = { extractSeo, auditOne, callGateway };
+module.exports = { extractSeo, auditOne, syncRepo };

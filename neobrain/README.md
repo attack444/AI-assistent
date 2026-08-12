@@ -175,7 +175,11 @@ neobrain/
 
 - **seo-audit** — качает каждый URL, вытаскивает title/description/H1, ищет ошибки, шлёт прогресс.
 - **game-release** — помечает релиз опубликованным (`published=true`).
-- **deploy** — демо-заглушка автодеплоя (в проде: git pull → docker build → up → healthcheck).
+- **deploy** — реальный `git clone`/`pull` проекта в `SITES_ROOT/<projectId>` (общий volume
+  с web). Сборка Docker-образа и запуск сайта клиента **намеренно не выполняются** —
+  это исполнение чужого кода на хосте воркера и требует sandboxed-раннера (изолированная
+  сеть, лимиты CPU/RAM). Задача возвращает честный статус (`deployed: false` + `note`)
+  вместо фейкового успеха.
 
 Статус задачи: `GET /api/tasks/:queue/:id` (см.
 [`seoController.taskStatus`](./services/web/src/controllers/seoController.js)).
@@ -195,8 +199,9 @@ neobrain/
 
 **neobrain** ([`routes/neobrain.js`](./services/web/src/routes/neobrain.js)):
 `/neobrain` (главная), `/plans` (тарифы), `/login`, `/cabinet`, `/projects`, `/chat` (агент),
-`/seo`, `/reports`. API: `/api/auth/*`, `/api/projects`, `/api/agent/quote|run`, `/api/seo/audit|meta`,
-`/api/tasks/:queue/:id`.
+`/seo`, `/reports`. API: `/api/auth/*`, `/api/projects`, `/api/projects/:id/files|file` (дерево/чтение/
+запись файлов проекта — см. [`projectFilesController.js`](./services/web/src/controllers/projectFilesController.js)),
+`/api/agent/quote|run`, `/api/seo/audit|meta`, `/api/tasks/:queue/:id`.
 
 **5mb2** ([`routes/games.js`](./services/web/src/routes/games.js)):
 `/games` (анонсы), `/games/game/:slug`, `/games/releases`, `/games/blog`, `/games/gallery`,
