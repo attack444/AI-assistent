@@ -49,6 +49,11 @@ const NAV_ITEMS: {
     label: "Настройки",
     icon: Settings,
   },
+  {
+    href: "/neobrain/admin",
+    label: "Биллинг (legacy)",
+    icon: Activity,
+  },
 ];
 
 function NavLinks({
@@ -67,18 +72,34 @@ function NavLinks({
           ? pathname === item.href
           : pathname === item.href || pathname.startsWith(`${item.href}/`);
         const Icon = item.icon;
+        const isExternal = item.href.startsWith("/neobrain");
+        const className = cn(
+          "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+          active
+            ? "bg-sidebar-accent text-sidebar-accent-foreground"
+            : "text-muted-foreground hover:bg-sidebar-accent/60 hover:text-foreground"
+        );
+
+        if (isExternal) {
+          return (
+            <a
+              key={item.href}
+              href={item.href}
+              onClick={onNavigate}
+              className={className}
+            >
+              <Icon className="h-4 w-4 shrink-0" />
+              <span className="truncate">{item.label}</span>
+            </a>
+          );
+        }
 
         return (
           <Link
             key={item.href}
             href={item.href}
             onClick={onNavigate}
-            className={cn(
-              "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
-              active
-                ? "bg-sidebar-accent text-sidebar-accent-foreground"
-                : "text-muted-foreground hover:bg-sidebar-accent/60 hover:text-foreground"
-            )}
+            className={className}
           >
             <Icon className="h-4 w-4 shrink-0" />
             <span className="truncate">{item.label}</span>

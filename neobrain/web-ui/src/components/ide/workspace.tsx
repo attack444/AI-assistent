@@ -35,7 +35,6 @@ export function IdeWorkspace() {
   const [mobilePane, setMobilePane] = React.useState<"files" | "editor" | "chat">(
     "editor"
   );
-  const dockerOnline = true;
 
   React.useEffect(() => {
     let cancelled = false;
@@ -85,7 +84,7 @@ export function IdeWorkspace() {
 
   return (
     <div className="flex h-dvh min-h-0 flex-col overflow-hidden bg-background">
-      <IdeNavbar dockerOnline={dockerOnline} />
+      <IdeNavbar />
 
       {/* Mobile pane switcher — iPhone 14 friendly */}
       <div className="flex shrink-0 border-b border-border lg:hidden">

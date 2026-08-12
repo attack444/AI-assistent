@@ -1,19 +1,38 @@
 "use client";
 
+import * as React from "react";
 import { ExternalLink } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { useAsyncAction } from "@/hooks/use-async-action";
+import { fetchDockerStatus } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
-export function IdeNavbar({
-  dockerOnline,
-}: {
-  dockerOnline: boolean;
-}) {
+export function IdeNavbar() {
+  const [dockerOnline, setDockerOnline] = React.useState(false);
+  const [statusLoaded, setStatusLoaded] = React.useState(false);
+
+  React.useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const s = await fetchDockerStatus();
+        if (!cancelled) setDockerOnline(Boolean(s.online));
+      } catch {
+        // Без admin-сессии /api/admin/docker недоступен — считаем offline.
+        if (!cancelled) setDockerOnline(false);
+      } finally {
+        if (!cancelled) setStatusLoaded(true);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const { run: preview, pending } = useAsyncAction(async () => {
-    await new Promise((r) => setTimeout(r, 800));
+    await new Promise((r) => setTimeout(r, 500));
     if (!dockerOnline) {
       toast.error("Ошибка: Docker-контейнер недоступен");
       return;
@@ -43,13 +62,17 @@ export function IdeNavbar({
           <span
             className={cn(
               "h-2 w-2 rounded-full",
-              dockerOnline ? "bg-success" : "bg-destructive"
+              !statusLoaded
+                ? "bg-muted-foreground animate-pulse"
+                : dockerOnline
+                  ? "bg-success"
+                  : "bg-destructive"
             )}
             aria-hidden
           />
           <span className="hidden text-muted-foreground sm:inline">Docker</span>
           <span className="font-medium">
-            {dockerOnline ? "Online" : "Offline"}
+            {!statusLoaded ? "…" : dockerOnline ? "Online" : "Offline"}
           </span>
         </div>
 

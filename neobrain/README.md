@@ -60,12 +60,13 @@ flowchart TB
 
 ```text
 neobrain/
-├─ docker-compose.yml           # web · worker · llm-gateway · redis · postgres · nginx
+├─ docker-compose.yml           # web · web-ui · worker · llm-gateway · redis · postgres · nginx
 ├─ .env.example                 # шаблон переменных окружения (секреты сюда НЕ коммитим)
 ├─ prisma/
 │  └─ schema.prisma             # общая схема БД для обоих сайтов
 ├─ nginx/
-│  └─ neobrain.conf             # два server{} → один web-контейнер
+│  └─ neobrain.conf             # neobrain.* / 5mb2.* → web + web-ui
+├─ web-ui/                      # React UI: /admin + /ide (Next.js + Tailwind + shadcn)
 ├─ scripts/
 │  ├─ seed.js                   # демо-данные (админ, клиент, релизы, логи токенов)
 │  ├─ test-gateway.js           # юнит-проверки логики шлюза (цена/выбор модели)
@@ -73,21 +74,12 @@ neobrain/
 ├─ .github/workflows/deploy.yml # CI/CD: пуш в main → деплой на VPS по SSH
 └─ services/
    ├─ llm-gateway/              # единый вход к моделям
-   │  └─ src/{index,gateway,models,pricing}.js, providers/{deepseek,claude,mock}.js
    ├─ worker/                   # фоновые задачи (BullMQ)
-   │  └─ src/index.js
-   └─ web/                      # общий API + страницы обоих сайтов
-      └─ src/
-         ├─ index.js  app.js  config.js  db.js  redis.js  queue.js  llm.js
-         ├─ middleware/{auth,cache,quota,security,validate}.js
-         ├─ controllers/{auth,agent,seo,project,admin,games}Controller.js
-         ├─ routes/{neobrain,games,admin}.js
-         ├─ utils/diff.js       # git diff → JSON для агента
-         ├─ views/              # EJS-шаблоны: neobrain/*, games/*, admin/*, partials/*
-         └─ public/             # CSS/JS: neobrain/*, games/*, admin/*
+   └─ web/                      # Express API + EJS страницы обоих сайтов
 ```
 
 Где что искать:
+- **React UI** → `web-ui/` (`/admin`, `/ide`)
 - **роуты** → `services/web/src/routes/`
 - **контроллеры** (логика) → `services/web/src/controllers/`
 - **утилиты** (diff и т.п.) → `services/web/src/utils/`
@@ -95,18 +87,19 @@ neobrain/
 
 ---
 
-## 3. docker-compose (4 сервиса + БД)
+## 3. docker-compose (сервисы + БД)
 
 Файл: [`docker-compose.yml`](./docker-compose.yml). Сервисы:
 
 | Сервис        | Роль                                                        | Порт |
 | ------------- | ----------------------------------------------------------- | ---- |
 | `web`         | общий Express API + рендер страниц neobrain и 5mb2          | 8080 |
+| `web-ui`      | React UI: `/admin` (хостинг) + `/ide` (ИИ-среда)            | 3000 |
 | `worker`      | очереди BullMQ (SEO-аудит, деплой, публикация релиза)       | —    |
 | `llm-gateway` | единый вход к моделям (выбор, токены, цена, fallback)       | 8090 |
 | `redis`       | кэш, rate-limit, очереди, сессии                            | 6379 |
 | `postgres`    | **общая** БД для обоих сайтов                               | 5432 |
-| `nginx`       | маршрутизация двух доменов на один web                      | 80   |
+| `nginx`       | маршрутизация доменов: UI `/admin|/ide` → web-ui, остальное → web | 80 |
 
 Запуск: `docker compose up -d --build`. Миграции применяются автоматически (команда `web`).
 
@@ -232,11 +225,15 @@ CORS: если API вызывается кросс-доменно — разре
 
 ## 13. Дашборд администратора
 
-Роут `GET /api/admin/billing` ([`adminController.js`](./services/web/src/controllers/adminController.js))
-агрегирует `token_logs` по дням/моделям/проектам и считает итоги (₽, число задач, доля кэша).
-Страница `/neobrain/admin` рисует графики Chart.js
-([`views/admin/billing.ejs`](./services/web/src/views/admin/billing.ejs) +
-[`public/admin/billing.js`](./services/web/src/public/admin/billing.js)).
+**Новый UI (React):** `/admin` — мониторинг VPS, пользователи, разделы экосистемы
+(сервис `web-ui`, см. [`web-ui/README.md`](./web-ui/README.md)).
+
+**Legacy EJS:** роут `GET /api/admin/billing` агрегирует `token_logs`; страница
+`/neobrain/admin` рисует графики Chart.js
+([`views/admin/billing.ejs`](./services/web/src/views/admin/billing.ejs)).
+
+API для React-админки: `GET /api/admin/health|users|docker` (роль `admin`).
+IDE: `/ide` + `GET /api/ide/status`, чат → `POST /api/agent/run`.
 
 ---
 

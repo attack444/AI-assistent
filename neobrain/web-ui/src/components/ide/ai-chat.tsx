@@ -8,6 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAsyncAction } from "@/hooks/use-async-action";
 import { cn } from "@/lib/utils";
+import { runAgent, ApiError } from "@/lib/api";
 import type { ChatMessage } from "@/lib/mock-data";
 
 export function ChatSkeleton() {
@@ -17,6 +18,23 @@ export function ChatSkeleton() {
       <Skeleton className="h-10 w-2/3 self-end rounded-lg" />
       <Skeleton className="h-16 w-4/5 self-start rounded-lg" />
     </div>
+  );
+}
+
+function extractReply(data: {
+  content?: string;
+  text?: string;
+  output?: string;
+  message?: string;
+  choices?: { message?: { content?: string } }[];
+}): string {
+  return (
+    data.content ||
+    data.text ||
+    data.output ||
+    data.message ||
+    data.choices?.[0]?.message?.content ||
+    "Готово. Проверьте diff / ответ модели в логах."
   );
 }
 
@@ -55,18 +73,35 @@ export function AiChat({
     setMessages((prev) => [...prev, userMsg]);
     setInput("");
 
-    // Имитация ответа ИИ
-    await new Promise((r) => setTimeout(r, 1100));
+    let reply: string;
+    try {
+      const data = await runAgent(text);
+      reply = extractReply(data);
+      toast.success("Ответ ИИ получен");
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) {
+        reply =
+          "Нужен вход в NeoBrain, чтобы вызывать агента. Пока локальный ответ: опишите правку в файле — я подскажу diff-подход.";
+        toast.error("Нужен вход для /api/agent/run");
+      } else if (err instanceof ApiError && err.status === 402) {
+        reply = "Недостаточно баланса для запуска агента. Пополните счёт в кабинете.";
+        toast.error("Недостаточно средств");
+      } else {
+        // Fallback без бэкенда
+        await new Promise((r) => setTimeout(r, 600));
+        reply =
+          "API агента недоступен. Локально: правьте активный файл через diff и проверьте превью контейнера.";
+        toast.message("Офлайн-ответ (API недоступен)");
+      }
+    }
 
     const aiMsg: ChatMessage = {
       id: `a-${Date.now()}`,
       role: "assistant",
-      content:
-        "Понял задачу. Предлагаю править активный файл через diff и проверить сборку перед деплоем. Если нужно — откройте превью сайта.",
+      content: reply,
       createdAt: new Date().toISOString(),
     };
     setMessages((prev) => [...prev, aiMsg]);
-    toast.success("Ответ ИИ получен");
   }, [input]);
 
   const { run: send, pending } = useAsyncAction(sendAction);

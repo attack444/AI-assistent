@@ -9,8 +9,9 @@
 #    redis        — кэш, rate-limit, очереди (BullMQ), хранилище сессий
 #    llm-gateway  — единый вход к LLM: выбор модели, подсчёт токенов, лог, fallback
 #    web          — общий Express API + рендер страниц обоих сайтов
+#    web-ui       — React UI: /admin (хостинг) + /ide (ИИ-среда)
 #    worker       — фоновые тяжёлые задачи (SEO-аудит, деплой, публикация релиза)
-#    nginx        — маршрутизация двух доменов на один web-контейнер
+#    nginx        — маршрутизация доменов: UI → web-ui, API/сайты → web
 # =============================================================================
 services:
   postgres:
@@ -69,6 +70,20 @@ services:
     command: sh -c "npx prisma migrate deploy && node src/index.js"
     networks: [neobrain-net]
 
+  # React UI: /admin (хостинг-админка) и /ide (ИИ-среда). API — через web.
+  web-ui:
+    build:
+      context: .
+      dockerfile: web-ui/Dockerfile
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      # В контейнере rewrite /api → Express web (на случай прямого доступа к :3000)
+      API_PROXY_TARGET: http://web:8080
+    depends_on: [web]
+    networks: [neobrain-net]
+
   worker:
     build:
       context: .
@@ -93,7 +108,7 @@ services:
       # - "443:443"   # включи после установки SSL-сертификатов (см. README)
     volumes:
       - ./nginx:/etc/nginx/conf.d:ro
-    depends_on: [web]
+    depends_on: [web, web-ui]
     networks: [neobrain-net]
 
 volumes:

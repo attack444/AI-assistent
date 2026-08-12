@@ -8,35 +8,59 @@ import { HealthCards, HealthCardsSkeleton } from "@/components/admin/health-card
 import { UsersTable, UsersTableSkeleton } from "@/components/admin/users-table";
 import { useAsyncAction } from "@/hooks/use-async-action";
 import {
-  MOCK_HEALTH,
-  MOCK_USERS,
+  fetchAdminUsers,
+  fetchHealth,
   type AdminUser,
   type ServerHealth,
-} from "@/lib/mock-data";
+} from "@/lib/api";
+import { isUnauthorized } from "@/components/admin/auth-gate";
+import { MOCK_HEALTH, MOCK_USERS } from "@/lib/mock-data";
 
-async function loadDashboard(): Promise<{
+async function loadDashboard(useMockFallback: boolean): Promise<{
   health: ServerHealth;
   users: AdminUser[];
+  fromMock: boolean;
 }> {
-  // Имитация загрузки из БД — скелетоны видны минимум ~700мс
-  await new Promise((r) => setTimeout(r, 900));
-  return { health: MOCK_HEALTH, users: MOCK_USERS };
+  try {
+    const [health, users] = await Promise.all([
+      fetchHealth(),
+      fetchAdminUsers(20),
+    ]);
+    return { health, users, fromMock: false };
+  } catch (err) {
+    if (!useMockFallback || isUnauthorized(err)) throw err;
+    // Сеть/БД недоступны локально без docker — показываем моки.
+    await new Promise((r) => setTimeout(r, 400));
+    return { health: MOCK_HEALTH, users: MOCK_USERS, fromMock: true };
+  }
 }
 
 export function AdminDashboard() {
   const [loading, setLoading] = React.useState(true);
   const [health, setHealth] = React.useState<ServerHealth | null>(null);
   const [users, setUsers] = React.useState<AdminUser[]>([]);
+  const [fromMock, setFromMock] = React.useState(false);
 
   const fetchData = React.useCallback(async (showToast = false) => {
     setLoading(true);
     try {
-      const data = await loadDashboard();
+      const data = await loadDashboard(true);
       setHealth(data.health);
       setUsers(data.users);
-      if (showToast) toast.success("Данные сервера обновлены");
-    } catch {
-      toast.error("Ошибка: не удалось загрузить данные");
+      setFromMock(data.fromMock);
+      if (showToast) {
+        toast.success(
+          data.fromMock
+            ? "Показаны демо-данные (API недоступен)"
+            : "Данные сервера обновлены"
+        );
+      } else if (data.fromMock) {
+        toast.message("API недоступен — демо-данные");
+      }
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Ошибка: не удалось загрузить данные"
+      );
     } finally {
       setLoading(false);
     }
@@ -59,6 +83,7 @@ export function AdminDashboard() {
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
             Здоровье сервера и последние регистрации экосистемы
+            {fromMock ? " · демо" : ""}
           </p>
         </div>
         <Button
@@ -72,7 +97,11 @@ export function AdminDashboard() {
         </Button>
       </div>
 
-      {loading || !health ? <HealthCardsSkeleton /> : <HealthCards health={health} />}
+      {loading || !health ? (
+        <HealthCardsSkeleton />
+      ) : (
+        <HealthCards health={health} />
+      )}
 
       {loading ? <UsersTableSkeleton /> : <UsersTable users={users} />}
     </div>
