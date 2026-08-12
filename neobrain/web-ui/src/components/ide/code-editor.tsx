@@ -2,9 +2,12 @@
 
 import * as React from "react";
 import dynamic from "next/dynamic";
-import { X } from "lucide-react";
+import { Save, X } from "lucide-react";
+import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Button } from "@/components/ui/button";
+import { useAsyncAction } from "@/hooks/use-async-action";
 import type { IdeFileNode } from "@/lib/mock-data";
 
 const MonacoEditor = dynamic(() => import("@monaco-editor/react"), {
@@ -17,6 +20,7 @@ export type OpenTab = {
   name: string;
   language: string;
   content: string;
+  savedContent?: string;
 };
 
 function languageFromFile(node: IdeFileNode) {
@@ -58,15 +62,27 @@ export function CodeEditor({
   onSelectTab,
   onCloseTab,
   onChange,
+  onSave,
 }: {
   tabs: OpenTab[];
   activeId: string | null;
   onSelectTab: (id: string) => void;
   onCloseTab: (id: string) => void;
   onChange: (id: string, value: string) => void;
+  onSave?: (id: string) => Promise<void>;
 }) {
   const active = tabs.find((t) => t.id === activeId) ?? null;
+  const isDirty = !!active && active.content !== (active.savedContent ?? active.content);
   const [theme, setTheme] = React.useState<"vs-dark" | "light">("vs-dark");
+
+  const { run: save, pending: saving } = useAsyncAction(async () => {
+    if (!active || !onSave) return;
+    try {
+      await onSave(active.id);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Ошибка: не удалось сохранить файл");
+    }
+  });
 
   React.useEffect(() => {
     const root = document.documentElement;
@@ -122,6 +138,33 @@ export function CodeEditor({
           })
         )}
       </div>
+
+      {/* Toolbar: активный файл + сохранение */}
+      {active ? (
+        <div className="flex shrink-0 items-center justify-between gap-2 border-b border-editor-line px-3 py-1.5">
+          <span className="flex items-center gap-1.5 truncate text-[11px] text-muted-foreground">
+            {isDirty ? (
+              <span
+                className="h-1.5 w-1.5 shrink-0 rounded-full bg-warning"
+                title="Есть несохранённые изменения"
+              />
+            ) : null}
+            {active.id}
+          </span>
+          {onSave ? (
+            <Button
+              size="sm"
+              variant="outline"
+              loading={saving}
+              disabled={saving || !isDirty}
+              onClick={() => void save()}
+            >
+              {!saving ? <Save className="h-3.5 w-3.5" /> : null}
+              Сохранить
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
 
       {/* Editor body */}
       <div className="min-h-0 flex-1">

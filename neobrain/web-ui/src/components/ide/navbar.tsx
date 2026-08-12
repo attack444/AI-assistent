@@ -6,10 +6,19 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { useAsyncAction } from "@/hooks/use-async-action";
-import { fetchDockerStatus } from "@/lib/api";
+import { deployProject, fetchDockerStatus, fetchTaskStatus } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
-export function IdeNavbar() {
+async function waitForTask(queue: string, taskId: string, maxTries = 15) {
+  for (let i = 0; i < maxTries; i++) {
+    const status = await fetchTaskStatus(queue, taskId);
+    if (status.state === "completed" || status.state === "failed") return status;
+    await new Promise((r) => setTimeout(r, 800));
+  }
+  return null;
+}
+
+export function IdeNavbar({ projectId }: { projectId?: string }) {
   const [dockerOnline, setDockerOnline] = React.useState(false);
   const [statusLoaded, setStatusLoaded] = React.useState(false);
 
@@ -32,13 +41,32 @@ export function IdeNavbar() {
   }, []);
 
   const { run: preview, pending } = useAsyncAction(async () => {
-    await new Promise((r) => setTimeout(r, 500));
-    if (!dockerOnline) {
-      toast.error("Ошибка: Docker-контейнер недоступен");
+    if (!projectId) {
+      toast.message("Сначала откройте или создайте проект", {
+        description: "Демо-режим не деплоит на сервер",
+      });
       return;
     }
-    toast.success("Сайт развёрнут для проверки");
-    window.open("/ide/preview", "_blank", "noopener,noreferrer");
+    try {
+      const { task_id, queue } = await deployProject(projectId);
+      toast.message("Деплой запущен…", { description: `Задача ${task_id}` });
+      const status = await waitForTask(queue, task_id);
+      if (!status) {
+        toast.message("Деплой ещё выполняется", {
+          description: "Проверьте статус позже — задача не завершилась за отведённое время",
+        });
+        return;
+      }
+      if (status.state === "failed" || status.result?.error) {
+        toast.error(status.result?.error || status.failedReason || "Деплой не удался");
+        return;
+      }
+      toast.success("Синхронизация завершена", {
+        description: status.result?.note || "Код проекта обновлён на сервере",
+      });
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Ошибка деплоя");
+    }
   });
 
   return (

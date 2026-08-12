@@ -160,6 +160,88 @@ export async function fetchDockerStatus(): Promise<DockerStatus> {
   }
 }
 
+export type Project = {
+  id: string;
+  name: string;
+  repoUrl?: string | null;
+  domain?: string | null;
+  createdAt: string;
+};
+
+export async function fetchProjects(): Promise<Project[]> {
+  const data = await apiFetch<{ projects: Project[] }>("/api/projects");
+  return data.projects;
+}
+
+export async function createProject(name: string): Promise<Project> {
+  const data = await apiFetch<{ ok: boolean; project: Project }>("/api/projects", {
+    method: "POST",
+    body: JSON.stringify({ name }),
+  });
+  return data.project;
+}
+
+export type ProjectFileNode = {
+  id: string;
+  name: string;
+  type: "file" | "folder";
+  children?: ProjectFileNode[];
+};
+
+export async function fetchProjectFiles(
+  projectId: string
+): Promise<{ tree: ProjectFileNode[]; empty: boolean; name: string }> {
+  return apiFetch(`/api/projects/${projectId}/files`);
+}
+
+export async function fetchProjectFile(
+  projectId: string,
+  path: string
+): Promise<{ path: string; content: string }> {
+  return apiFetch(
+    `/api/projects/${projectId}/file?path=${encodeURIComponent(path)}`
+  );
+}
+
+export async function saveProjectFile(
+  projectId: string,
+  path: string,
+  content: string
+): Promise<{ ok: boolean; path: string; bytes: number }> {
+  return apiFetch(`/api/projects/${projectId}/file`, {
+    method: "PUT",
+    body: JSON.stringify({ path, content }),
+  });
+}
+
+export type DeployTask = {
+  id: string;
+  state: string;
+  progress?: number;
+  result?: {
+    deployed?: boolean;
+    error?: string;
+    note?: string;
+    sync?: { action: string; dir: string };
+  } | null;
+  failedReason?: string | null;
+};
+
+export async function deployProject(projectId: string): Promise<{
+  ok: boolean;
+  task_id: string;
+  queue: string;
+}> {
+  return apiFetch(`/api/projects/${projectId}/deploy`, { method: "POST" });
+}
+
+export async function fetchTaskStatus(
+  queue: string,
+  taskId: string
+): Promise<DeployTask> {
+  return apiFetch(`/api/tasks/${queue}/${taskId}`);
+}
+
 export async function runAgent(instruction: string): Promise<{
   content?: string;
   text?: string;
