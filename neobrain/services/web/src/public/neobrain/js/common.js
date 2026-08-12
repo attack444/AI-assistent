@@ -110,3 +110,27 @@ function initThemeSwitch() {
   });
 }
 initThemeSwitch();
+
+// =============================================================================
+//  Кнопка "наверх" — на длинных страницах (каталог, релизы, обучение) неудобно
+//  тянуться скроллом обратно к шапке/фильтрам. Показываем после прокрутки на
+//  600px+, скрываем у самого верха.
+// =============================================================================
+(function initScrollTop() {
+  const btn = document.getElementById("scrollTopBtn");
+  if (!btn) return;
+
+  let ticking = false;
+  function update() {
+    btn.hidden = window.scrollY < 600;
+    ticking = false;
+  }
+  window.addEventListener("scroll", () => {
+    if (!ticking) {
+      requestAnimationFrame(update);
+      ticking = true;
+    }
+  }, { passive: true });
+
+  btn.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+})();
