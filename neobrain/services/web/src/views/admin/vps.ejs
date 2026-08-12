@@ -1,4 +1,4 @@
-<%- include('../partials/head', { title: title, user: user, site: 'neobrain' }) %>
+<%- include('../partials/head', { title: title, user: user, site: 'neobrain', description: (typeof description !== 'undefined' ? description : undefined) }) %>
 <h1>Мониторинг VPS</h1>
 <p class="lead">Реальные показатели сервера, где крутится сама платформа (не эмуляция).</p>
 

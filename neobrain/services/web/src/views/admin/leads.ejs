@@ -1,4 +1,4 @@
-<%- include('../partials/head', { title: title, user: user, site: 'neobrain' }) %>
+<%- include('../partials/head', { title: title, user: user, site: 'neobrain', description: (typeof description !== 'undefined' ? description : undefined) }) %>
 <h1>Заявки с лендинга услуг</h1>
 <p class="lead">Форма <a href="/neobrain/uslugi">/neobrain/uslugi</a>. Обновляй статус по мере обработки.</p>
 <div id="leadsBox" class="list">Загрузка…</div>

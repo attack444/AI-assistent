@@ -46,8 +46,19 @@ app.use(loadUser); // прикрепляет req.user (SSO)
 // SEO-аудит (/neobrain/seo) нашёл, что ни одна страница его не отдавала.
 app.use((req, res, next) => {
   res.locals.canonicalUrl = `${req.protocol}://${req.get("host")}${req.originalUrl.split("?")[0]}`;
+  res.locals.currentPath = req.path; // для подсветки активного пункта меню
   next();
 });
+
+// Подсветка активного пункта меню: точное совпадение ИЛИ вложенный путь
+// (напр. /neobrain/learn/js-basics подсвечивает пункт «Обучение» с href
+// /neobrain/learn). Доступно во всех EJS-шаблонах как navActive(href).
+app.locals.navActive = (currentPath, href) => {
+  if (!currentPath) return "";
+  if (currentPath === href) return "active";
+  if (href !== "/neobrain" && href !== "/games" && currentPath.startsWith(href + "/")) return "active";
+  return "";
+};
 
 // Доступно во всех EJS-шаблонах: русский лейбл статуса игры вместо сырого
 // enum-значения ("released"/"soon"/"dev" по-английски на русскоязычном сайте).

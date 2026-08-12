@@ -1,4 +1,4 @@
-<%- include('../partials/head', { title: title, user: user, site: 'neobrain' }) %>
+<%- include('../partials/head', { title: title, user: user, site: 'neobrain', description: (typeof description !== 'undefined' ? description : undefined) }) %>
 <h1>Отчёты и расходы</h1>
 <p class="lead">История ваших задач и трат — всё, за что вы платили и когда.</p>
 <div id="reportBox" class="list">Загрузка…</div>

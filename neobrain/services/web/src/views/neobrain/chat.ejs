@@ -1,4 +1,4 @@
-<%- include('../partials/head', { title: title, user: user, site: 'neobrain' }) %>
+<%- include('../partials/head', { title: title, user: user, site: 'neobrain', description: (typeof description !== 'undefined' ? description : undefined) }) %>
 <h1>ИИ-агент для правок сайта</h1>
 <p class="lead">Опишите задачу простыми словами — агент внесёт правку в код. Если уже умеете
    пользоваться git — можете вставить diff, чтобы агент правил именно ваши последние изменения.

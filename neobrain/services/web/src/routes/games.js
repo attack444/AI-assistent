@@ -42,6 +42,7 @@ router.get("/game/:slug", async (req, res) => {
   res.render("games/game", {
     title: `${game.title} — 5MB2 GAMES`,
     description: game.tagline || game.description?.replace(/<[^>]+>/g, "").slice(0, 160) || `${game.title} — игра студии 5MB2.`,
+    ogImage: game.coverUrl || undefined,
     user: req.user, game, releases,
   });
 });

@@ -48,8 +48,10 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:3px;backgroun
 .brand{font-weight:800;font-size:20px;color:var(--ink);white-space:nowrap}
 .topbar-menu{display:flex;align-items:center;gap:16px;flex:1;min-width:0}
 .topbar-menu nav{display:flex;gap:16px;flex:1;flex-wrap:wrap;min-width:0}
-.topbar-menu nav a{color:var(--muted)}
+.topbar-menu nav a{color:var(--muted);position:relative}
 .topbar-menu nav a:hover{color:var(--ink)}
+.topbar-menu nav a.active{color:var(--ink);font-weight:600}
+.topbar-menu nav a.active::after{content:"";position:absolute;left:0;right:0;bottom:-6px;height:2px;border-radius:2px;background:var(--accent-bar)}
 .topbar-menu .auth{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 
 /* Бургер — скрыт на десктопе, см. media query ниже. */
@@ -80,6 +82,8 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:3px;backgroun
   .topbar-menu nav{flex-direction:column;gap:2px}
   .topbar-menu nav a{padding:9px 6px;border-radius:8px}
   .topbar-menu nav a:hover{background:var(--badge-bg)}
+  .topbar-menu nav a.active{background:var(--badge-bg)}
+  .topbar-menu nav a.active::after{display:none}
   .topbar-menu .auth{flex-direction:column;align-items:stretch;gap:8px;margin-top:6px;padding-top:10px;border-top:1px solid var(--line)}
   .admin-menu-list{position:static;box-shadow:none;border:none;padding:2px 0 2px 14px;margin-top:2px}
 }
@@ -146,6 +150,24 @@ canvas{max-width:100%}
 .share-link-row input{flex:1;margin:0;font-family:monospace;font-size:.85rem;color:var(--ink);background:var(--input-bg)}
 
 /* Плавающий виджет техподдержки */
+.breadcrumbs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px;color:var(--muted);margin:0 0 14px}
+.breadcrumbs a{color:var(--muted)}
+.breadcrumbs a:hover{color:var(--brand)}
+.breadcrumbs .crumb-current{color:var(--ink);font-weight:600}
+.breadcrumbs .crumb-sep{opacity:.5}
+
+.share-buttons{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:14px 0}
+.share-label{color:var(--muted);font-size:14px}
+.share-btn{padding:7px 14px;border-radius:var(--radius);font-weight:600;font-size:13px;border:1px solid var(--line);color:var(--ink);background:transparent;transition:border-color .15s,transform .15s}
+.share-btn:hover{border-color:var(--brand);transform:translateY(-1px)}
+
+/* Кнопка "наверх" — левый нижний угол (правый занят виджетом поддержки). */
+.scroll-top{position:fixed;left:20px;bottom:20px;z-index:90;width:44px;height:44px;border-radius:50%;
+  border:1px solid var(--line);background:var(--panel);color:var(--ink);font-size:18px;cursor:pointer;
+  box-shadow:0 6px 20px rgba(0,0,0,.18);transition:opacity .2s,transform .2s;opacity:.9}
+.scroll-top:hover{opacity:1;transform:translateY(-2px)}
+.scroll-top[hidden]{display:none}
+
 #supportWidget{position:fixed;right:20px;bottom:20px;z-index:100;font-family:inherit}
 #supportToggle{width:56px;height:56px;border-radius:50%;border:none;background:var(--brand);color:#fff;
   font-size:24px;cursor:pointer;box-shadow:0 6px 20px rgba(129,140,248,.35)}
