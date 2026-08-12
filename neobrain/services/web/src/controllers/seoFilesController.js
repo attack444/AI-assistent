@@ -50,18 +50,24 @@ async function neobrainUrls(base) {
 }
 
 async function gamesUrls(base) {
+  // Внимание: сама студия внутри всегда линкует через префикс /games/* (см.
+  // head.ejs, catalog.ejs) — ДАЖЕ на боевом домене 5mb2.ru, где отдельного
+  // host-based роута без префикса нет нигде, кроме корня "/" (см. app.js).
+  // Т.е. https://5mb2.ru/catalog реально отдаёт 404 — рабочий адрес только
+  // https://5mb2.ru/games/catalog. Раньше карта сайта генерировала как раз
+  // нерабочие ссылки без префикса.
   const entries = [
     urlEntry(`${base}/`, { changefreq: "daily", priority: "1.0" }),
-    urlEntry(`${base}/catalog`, { changefreq: "weekly", priority: "0.9" }),
-    urlEntry(`${base}/releases`, { changefreq: "weekly", priority: "0.7" }),
-    urlEntry(`${base}/blog`, { changefreq: "weekly", priority: "0.7" }),
-    urlEntry(`${base}/gallery`, { changefreq: "monthly", priority: "0.4" }),
-    urlEntry(`${base}/fun`, { changefreq: "monthly", priority: "0.4" }),
-    urlEntry(`${base}/about`, { changefreq: "monthly", priority: "0.6" }),
+    urlEntry(`${base}/games/catalog`, { changefreq: "weekly", priority: "0.9" }),
+    urlEntry(`${base}/games/releases`, { changefreq: "weekly", priority: "0.7" }),
+    urlEntry(`${base}/games/blog`, { changefreq: "weekly", priority: "0.7" }),
+    urlEntry(`${base}/games/gallery`, { changefreq: "monthly", priority: "0.4" }),
+    urlEntry(`${base}/games/fun`, { changefreq: "monthly", priority: "0.4" }),
+    urlEntry(`${base}/games/about`, { changefreq: "monthly", priority: "0.6" }),
   ];
   const gamesList = await prisma.game.findMany({ select: { slug: true, updatedAt: true } });
   for (const g of gamesList) {
-    entries.push(urlEntry(`${base}/game/${g.slug}`, { lastmod: g.updatedAt, changefreq: "monthly", priority: "0.7" }));
+    entries.push(urlEntry(`${base}/games/game/${g.slug}`, { lastmod: g.updatedAt, changefreq: "monthly", priority: "0.7" }));
   }
   return entries;
 }
