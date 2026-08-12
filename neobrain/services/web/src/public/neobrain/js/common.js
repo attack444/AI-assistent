@@ -32,6 +32,32 @@ document.getElementById("logoutBtn")?.addEventListener("click", async () => {
 window.nbFetch = nbFetch;
 
 // =============================================================================
+//  Бургер-меню (мобильные). До этого пункты навигации просто переносились на
+//  новую строку flex-wrap'ом — у залогиненного admin в шапке 7 доп. ссылок,
+//  и на узких экранах это «выступало» за пределы экрана. Теперь на мобильных
+//  весь .topbar-menu скрыт и открывается по кнопке-бургеру.
+// =============================================================================
+(function initNavToggle() {
+  const toggle = document.getElementById("navToggle");
+  const menu = document.getElementById("topbarMenu");
+  if (!toggle || !menu) return;
+
+  toggle.addEventListener("click", () => {
+    const isOpen = menu.classList.toggle("open");
+    toggle.setAttribute("aria-expanded", String(isOpen));
+  });
+
+  // Закрыть меню, если экран расширили обратно до десктопа (иначе останется
+  // "открытым" и подмешается в обычный ряд после ресайза).
+  window.addEventListener("resize", () => {
+    if (window.innerWidth > 880 && menu.classList.contains("open")) {
+      menu.classList.remove("open");
+      toggle.setAttribute("aria-expanded", "false");
+    }
+  });
+})();
+
+// =============================================================================
 //  Переключатель тем. "default" = без атрибута data-theme (берутся значения
 //  :root из style.css сайта). Выбор хранится в куки на год — переживает визиты.
 //  neobrain (в т.ч. страницы /neobrain/admin/*) и games — разные наборы тем.
