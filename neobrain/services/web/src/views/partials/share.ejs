@@ -1,0 +1,8 @@
+<!-- Кнопки "поделиться". Параметры: shareTitle (опц., иначе title текущей страницы). -->
+<% var _shareUrl = encodeURIComponent((typeof canonicalUrl !== 'undefined' && canonicalUrl) || ''); %>
+<% var _shareTitle = encodeURIComponent((typeof shareTitle !== 'undefined' && shareTitle) ? shareTitle : ((typeof title !== 'undefined' && title) || '')); %>
+<div class="share-buttons">
+  <span class="share-label">Поделиться:</span>
+  <a class="share-btn share-vk" href="https://vk.com/share.php?url=<%= _shareUrl %>&title=<%= _shareTitle %>" target="_blank" rel="noopener" aria-label="Поделиться ВКонтакте">VK</a>
+  <a class="share-btn share-tg" href="https://t.me/share/url?url=<%= _shareUrl %>&text=<%= _shareTitle %>" target="_blank" rel="noopener" aria-label="Поделиться в Telegram">Telegram</a>
+</div>
