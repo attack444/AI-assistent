@@ -54,10 +54,15 @@ app.use((req, res, next) => {
 app.locals.gameStatusLabel = (status) =>
   ({ released: "вышла", soon: "скоро", dev: "в разработке" }[status] || status);
 
-// Статика: у каждого сайта своя папка.
-app.use("/static/neobrain", express.static(path.join(__dirname, "public/neobrain")));
-app.use("/static/games", express.static(path.join(__dirname, "public/games")));
-app.use("/static/admin", express.static(path.join(__dirname, "public/admin")));
+// Статика: у каждого сайта своя папка. Nginx проксирует всё на этот процесс
+// (в проде нет отдельного location для /static/), поэтому кеширование настраиваем
+// здесь: браузер день не перезапрашивает файл, а после — сверяется по ETag
+// (must-revalidate), так что правки CSS/JS долетают до пользователей без
+// версионирования путей.
+const staticOpts = { maxAge: "1d", etag: true, setHeaders: (res) => res.set("Cache-Control", "public, max-age=86400, must-revalidate") };
+app.use("/static/neobrain", express.static(path.join(__dirname, "public/neobrain"), staticOpts));
+app.use("/static/games", express.static(path.join(__dirname, "public/games"), staticOpts));
+app.use("/static/admin", express.static(path.join(__dirname, "public/admin"), staticOpts));
 
 // Опубликованные клиентские проекты (см. очередь "deploy" в services/worker).
 // В проде (DEPLOY_SANDBOX_MODE=container) — это ПРОКСИ в изолированный
@@ -66,7 +71,7 @@ app.use("/static/admin", express.static(path.join(__dirname, "public/admin")));
 app.use("/p", require("./deployProxy"));
 
 // Загруженные админом файлы (обложки игр, APK/IPA билды) — см. uploadController.js.
-app.use("/uploads", express.static(process.env.UPLOADS_ROOT || "/data/uploads"));
+app.use("/uploads", express.static(process.env.UPLOADS_ROOT || "/data/uploads", staticOpts));
 
 // Проверка живости для healthcheck/nginx.
 app.get("/health", (_req, res) => res.json({ ok: true, service: "web" }));
