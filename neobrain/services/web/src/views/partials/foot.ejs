@@ -7,6 +7,8 @@
       <span>© <%= new Date().getFullYear() %> NeoBrain · деплой, SEO и AI-агент</span>
     <% } %>
   </footer>
+  <!-- Кнопка "наверх" — появляется после прокрутки, см. initScrollTop() в common.js. -->
+  <button id="scrollTopBtn" type="button" class="scroll-top" aria-label="Наверх" hidden>↑</button>
   <!-- Плавающий виджет техподдержки — на всех страницах обоих сайтов. -->
   <% var _supportTitle = (_footSite === 'games') ? 'Поддержка 5MB2' : 'Поддержка NeoBrain'; %>
   <% var _supportGreeting = (_footSite === 'games')
