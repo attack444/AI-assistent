@@ -7,8 +7,9 @@
   <button class="btn" type="submit">Добавить</button>
 </form>
 <p class="hint">
-  Деплой публикует готовую статику из репозитория (index.html в корне, public/, dist/ или build/).
-  Поддерживаются только публичные https:// репозитории; автосборка (npm run build) пока не входит в MVP.
+  Деплой публикует готовую статику из репозитория (файл <code>index.html</code> в корне,
+  папка <code>public/</code>, <code>dist/</code> или <code>build/</code>). Пока поддерживаются
+  только публичные репозитории по https:// — автоматическую сборку (npm run build) добавим позже.
 </p>
 <div id="projectList" class="list">Загрузка…</div>
 
@@ -16,7 +17,7 @@
 <div id="shareModal" class="modal-overlay" hidden>
   <div class="modal-card">
     <h3>🔗 Поделиться сайтом</h3>
-    <p class="hint">Ссылка ведёт на реально опубликованную версию — на самом сайте уже стоит фирменная плашка Neobrain.</p>
+    <p class="hint">Ссылка ведёт на реально опубликованную версию сайта.</p>
     <div class="share-link-row">
       <input id="shareLinkInput" readonly>
       <button class="btn" id="shareCopyBtn">Копировать</button>

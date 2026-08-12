@@ -14,11 +14,24 @@
   <title><%= title %></title>
   <meta name="description" content="<%= _desc %>">
   <% if (typeof canonicalUrl !== 'undefined' && canonicalUrl) { %><link rel="canonical" href="<%= canonicalUrl %>"><% } %>
-  <% if (_site === 'games') { %>
-  <!-- Фирменные шрифты студии: Manrope (текст) + Unbounded (заголовки). -->
+  <!-- Тема применяется ДО отрисовки CSS, чтобы не мигало дефолтной темой при загрузке. -->
+  <script>
+    (function () {
+      var site = "<%= _site %>";
+      var m = document.cookie.match(new RegExp("(?:^|; )nb_theme_" + site + "=([^;]*)"));
+      var value = m ? decodeURIComponent(m[1]) : "default";
+      document.documentElement.dataset.themeSite = site;
+      if (value && value !== "default") document.documentElement.setAttribute("data-theme", value);
+    })();
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <% if (_site === 'games') { %>
+  <!-- Фирменные шрифты студии: Manrope (текст) + Unbounded (заголовки). -->
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&family=Unbounded:wght@600;800&display=swap" rel="stylesheet">
+  <% } else { %>
+  <!-- NeoBrain + панель: Inter — тот же шрифт, что в React-админке /admin. -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <% } %>
   <link rel="stylesheet" href="/static/<%= _site %>/css/style.css">
 </head>
@@ -47,6 +60,7 @@
       <% } %>
     </nav>
     <div class="auth">
+      <div class="theme-switch" id="themeSwitch" role="group" aria-label="Выбор темы оформления"></div>
       <% if (user) { %>
         <a href="/neobrain/cabinet"><%= user.displayName || user.email %></a>
         <% if (user.role === 'admin') { %><a href="/neobrain/admin">Дашборд</a><a href="/neobrain/admin/cms">CMS</a><a href="/neobrain/admin/leads">Заявки</a><a href="/neobrain/admin/reviews">Отзывы</a><a href="/neobrain/admin/subscriptions">Подписки</a><a href="/neobrain/admin/support">Поддержка</a><a href="/neobrain/admin/vps">VPS</a><% } %>
