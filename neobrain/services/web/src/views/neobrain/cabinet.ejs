@@ -10,18 +10,18 @@
   <div class="card">
     <h3>Баланс</h3>
     <p class="price"><%= Number(user.balanceRub).toFixed(2) %> ₽</p>
-    <p class="hint">Списывается за каждую оплачиваемую задачу.</p>
+    <p class="hint">Списывается только за выполненные задачи — без ежемесячных списаний «на всякий случай».</p>
     <a class="btn-ghost" href="mailto:hello@5mb2.ru?subject=Пополнение%20баланса%20NeoBrain&body=Email%20аккаунта:%20<%= encodeURIComponent(user.email) %>">Пополнить баланс</a>
   </div>
   <div class="card">
-    <h3>Квота</h3>
-    <p class="price"><%= user.monthlyQuota %> / мес</p>
-    <p class="hint">Тяжёлые задачи: SEO-аудит, деплой.</p>
+    <h3>Лимит задач в месяц</h3>
+    <p class="price"><%= user.monthlyQuota %></p>
+    <p class="hint">SEO-аудит и деплой сайта считаются как отдельные задачи.</p>
   </div>
   <div class="card">
-    <h3>Роль</h3>
-    <p class="price"><%= user.role %></p>
-    <p class="hint">client — доступ к SaaS. admin — дашборд расходов.</p>
+    <h3>Доступ</h3>
+    <p class="price"><%= user.role === 'admin' ? 'Владелец' : 'Клиент' %></p>
+    <p class="hint"><%= user.role === 'admin' ? 'Видите дашборд расходов и управляете платформой.' : 'Полный доступ к агенту, SEO-аудиту и проектам.' %></p>
   </div>
 </section>
 <div class="cta">
@@ -37,7 +37,7 @@
       `${PLAN_LABEL[s.plan] || s.plan} · ${STATUS_LABEL[s.status] || s.status}`;
     document.getElementById("subExpiry").textContent = s.expiresAt
       ? `До ${new Date(s.expiresAt).toLocaleDateString("ru-RU")}`
-      : "Оплата вручную — напиши hello@5mb2.ru, чтобы подключить тариф.";
+      : "Оплата вручную — напишите hello@5mb2.ru, чтобы подключить тариф.";
   }).catch(() => {
     document.getElementById("subPlan").textContent = "—";
   });
