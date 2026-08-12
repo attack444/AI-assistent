@@ -12,6 +12,7 @@ const { execFile } = require("child_process");
 const fs = require("fs/promises");
 const path = require("path");
 const os = require("os");
+const codeValidator = require("./codeValidator");
 
 const prisma = new PrismaClient();
 const connection = new IORedis(process.env.REDIS_URL || "redis://127.0.0.1:6379", {
@@ -242,6 +243,52 @@ async function launchSandboxContainer(projectId) {
   return containerName;
 }
 
+// Перед тем как сайт уедет в изолированный Sandbox-контейнер — базовый
+// линтинг каждого JS/HTML/CSS файла (см. codeValidator.js). Если файл
+// невалиден, до 3 раз просим LLM-gateway исправить ("В коде ошибка [...],
+// исправь её"); если так и не починили — деплой считается неуспешным и
+// Sandbox-контейнер НЕ запускается (см. вызов в самом деплой-job'е).
+async function walkFiles(dir) {
+  const out = [];
+  const entries = await fs.readdir(dir, { withFileTypes: true }).catch(() => []);
+  for (const entry of entries) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) out.push(...(await walkFiles(full)));
+    else if (entry.isFile()) out.push(full);
+  }
+  return out;
+}
+
+async function validateSiteFiles(destDir) {
+  const askAi = async (prompt) => {
+    const r = await callGateway("code-fix", [
+      { role: "system", content: "Ты опытный веб-разработчик. В ответ пришли ТОЛЬКО код целиком, без пояснений и markdown-обрамления." },
+      { role: "user", content: prompt },
+    ]);
+    if (!r || r.ok === false) throw new Error((r && r.error) || "LLM-gateway недоступен");
+    return r.text || "";
+  };
+
+  const files = await walkFiles(destDir);
+  const fixedFiles = [];
+  const failedFiles = [];
+  for (const file of files) {
+    if (!codeValidator.isLintable(file)) continue;
+    const content = await fs.readFile(file, "utf8").catch(() => null);
+    if (content == null) continue;
+    const result = await codeValidator.validateAndFix(file, content, askAi, 3);
+    if (!result.ok) {
+      failedFiles.push({ file: path.relative(destDir, file), error: result.error, attempts: result.attempts });
+      continue;
+    }
+    if (result.attempts > 0) {
+      await fs.writeFile(file, result.content, "utf8");
+      fixedFiles.push({ file: path.relative(destDir, file), attempts: result.attempts });
+    }
+  }
+  return { ok: failedFiles.length === 0, fixedFiles, failedFiles };
+}
+
 new Worker(
   "deploy",
   async (job) => {
@@ -274,7 +321,16 @@ new Worker(
       await fs.mkdir(SITES_ROOT, { recursive: true });
       await fs.cp(siteRoot, destDir, { recursive: true });
       await injectWatermark(destDir);
-      await job.updateProgress(75);
+      await job.updateProgress(65);
+
+      const validation = await validateSiteFiles(destDir);
+      await job.updateProgress(80);
+      if (!validation.ok) {
+        const details = validation.failedFiles
+          .map((f) => `${f.file}: ${f.error} (после ${f.attempts} попыт. исправления ИИ)`)
+          .join("; ");
+        throw new Error(`code_validator: сайт НЕ задеплоен — критическая ошибка в файлах: ${details}`);
+      }
 
       let containerName = null;
       if (SANDBOX_MODE === "container") {
@@ -290,7 +346,10 @@ new Worker(
         lastError: null,
       });
       await job.updateProgress(100);
-      return { deployed: true, projectId, repoUrl, deployUrl, sandboxMode: SANDBOX_MODE, containerName };
+      return {
+        deployed: true, projectId, repoUrl, deployUrl, sandboxMode: SANDBOX_MODE, containerName,
+        codeValidator: validation.fixedFiles,
+      };
     } catch (err) {
       await setProjectStatus(projectId, { status: "error", lastError: String(err.message || err).slice(0, 500) });
       throw err;
@@ -320,4 +379,5 @@ module.exports = {
   findSiteRoot,
   launchSandboxContainer,
   injectWatermark,
+  validateSiteFiles,
 };
