@@ -51,7 +51,16 @@ document.getElementById("gameForm")?.addEventListener("submit", async (e) => {
   }
 });
 
-// --- Сгенерировать анонс из тезисов (LLM-журналист) ---
+// --- Сгенерировать анонс + Telegram-пост + видео-сценарий из тезисов ---
+async function copyToClipboard(text, msgEl, label) {
+  try {
+    await navigator.clipboard.writeText(text);
+    msgEl.textContent = `${label} скопирован ✓`;
+  } catch {
+    msgEl.textContent = "Не удалось скопировать — выдели и скопируй вручную";
+  }
+}
+
 document.getElementById("generateBtn")?.addEventListener("click", async () => {
   const f = document.getElementById("releaseForm");
   const msg = document.getElementById("generateMsg");
@@ -59,15 +68,44 @@ document.getElementById("generateBtn")?.addEventListener("click", async () => {
   const bullets = f.bullets.value.trim();
   if (!gameSlug) { msg.textContent = "Сначала укажи slug игры"; return; }
   if (!bullets) { msg.textContent = "Впиши хотя бы пару тезисов"; return; }
-  msg.textContent = "Пишем анонс…";
+  msg.textContent = "Пишем анонс, пост для Telegram и сценарий видео…";
   const res = await nbFetch("/api/admin/releases/announcement", {
     method: "POST",
     body: JSON.stringify({ gameSlug, bullets }),
   });
   const d = await res.json();
   if (!res.ok) { msg.textContent = d.error || "Не получилось сгенерировать"; return; }
-  f.body.value = d.text;
+  f.body.value = d.siteText || d.text;
+  document.getElementById("releaseTelegramPost").value = d.telegramPost || "";
+  document.getElementById("releaseVideoScript").value = d.videoScript || "";
+  document.getElementById("releaseExtraContent").hidden = false;
   msg.textContent = "Готово — проверь текст перед публикацией ✓";
+});
+document.getElementById("copyTelegramBtn")?.addEventListener("click", () =>
+  copyToClipboard(document.getElementById("releaseTelegramPost").value, document.getElementById("generateMsg"), "Пост для Telegram")
+);
+document.getElementById("copyVideoBtn")?.addEventListener("click", () =>
+  copyToClipboard(document.getElementById("releaseVideoScript").value, document.getElementById("generateMsg"), "Сценарий видео")
+);
+
+// --- Тот же генератор, но для новостей без привязки к игре (Studio IDE) ---
+document.getElementById("ideGenerateBtn")?.addEventListener("click", async () => {
+  const msg = document.getElementById("ideGenerateMsg");
+  const topic = document.getElementById("ideTopic").value.trim();
+  const bullets = document.getElementById("ideBullets").value.trim();
+  if (!bullets) { msg.textContent = "Впиши хотя бы пару тезисов"; return; }
+  msg.textContent = "Пишем анонс, пост для Telegram и сценарий видео…";
+  const res = await nbFetch("/api/admin/releases/announcement", {
+    method: "POST",
+    body: JSON.stringify({ topic: topic || undefined, bullets }),
+  });
+  const d = await res.json();
+  if (!res.ok) { msg.textContent = d.error || "Не получилось сгенерировать"; return; }
+  document.getElementById("ideSiteText").value = d.siteText || d.text;
+  document.getElementById("ideTelegramPost").value = d.telegramPost || "";
+  document.getElementById("ideVideoScript").value = d.videoScript || "";
+  document.getElementById("ideResultBox").hidden = false;
+  msg.textContent = "Готово ✓";
 });
 
 // --- Создать черновик релиза ---

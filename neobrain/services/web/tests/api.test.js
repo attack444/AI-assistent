@@ -436,6 +436,91 @@ describe("Генератор анонса обновления игры (/api/ad
       .send({ gameSlug: "test-game", bullets: "что-то поменялось" });
     expect(res.status).toBe(403);
   });
+
+  test("возвращает site-текст + Telegram-пост + видео-сценарий одним вызовом (для игры)", async () => {
+    global.fetch.mockImplementation(async (url) => {
+      if (String(url).endsWith("/complete")) {
+        return {
+          ok: true, status: 200,
+          json: async () => ({
+            ok: true, model: "mock", tier: "cheap", promptTokens: 20, outputTokens: 40, costRub: 0.02,
+            text:
+              "===SITE===\n🎮 Новый уровень уже здесь!\n\n" +
+              "===TELEGRAM===\n🔥 Обновление! #игры #5mb2\n\n" +
+              "===VIDEO===\n0-6с: логотип — голос: \"Привет!\"\n6-12с: геймплей — голос: \"Новый уровень\"",
+          }),
+        };
+      }
+      return { ok: false, status: 404, json: async () => ({}), text: async () => "" };
+    });
+    await makeAdmin();
+    const agent = request.agent(app);
+    const csrf = await getCsrf(agent);
+    await agent.post("/api/auth/login").set("X-CSRF-Token", csrf)
+      .send({ email: "admin@test.local", password: "password123" });
+    await agent.post("/api/admin/games").set("X-CSRF-Token", csrf)
+      .send({ slug: "test-game-2", title: "Test Game 2", status: "dev" });
+
+    const res = await agent.post("/api/admin/releases/announcement").set("X-CSRF-Token", csrf)
+      .send({ gameSlug: "test-game-2", bullets: "- добавили уровень 5" });
+    expect(res.status).toBe(200);
+    expect(res.body.siteText).toContain("Новый уровень");
+    expect(res.body.text).toBe(res.body.siteText); // обратная совместимость
+    expect(res.body.telegramPost).toContain("#5mb2");
+    expect(res.body.videoScript).toContain("0-6с");
+    expect(res.body.videoScript).toContain("голос:");
+  });
+
+  test("работает и БЕЗ gameSlug — для новостей платформы/Studio IDE (topic вместо игры)", async () => {
+    global.fetch.mockImplementation(async (url, opts) => {
+      if (String(url).endsWith("/complete")) {
+        const body = JSON.parse(opts.body);
+        // Убеждаемся, что тема ушла в промпт моделью корректно.
+        expect(body.messages.some((m) => m.content.includes("Neobrain Studio IDE"))).toBe(true);
+        return {
+          ok: true, status: 200,
+          json: async () => ({
+            ok: true, model: "mock", tier: "cheap", promptTokens: 20, outputTokens: 40, costRub: 0.02,
+            text: "===SITE===\nНовый редактор кода\n\n===TELEGRAM===\n#neobrain #ide\n\n===VIDEO===\n0-6с: экран редактора — голос: \"Смотри\"",
+          }),
+        };
+      }
+      return { ok: false, status: 404, json: async () => ({}), text: async () => "" };
+    });
+    await makeAdmin();
+    const agent = request.agent(app);
+    const csrf = await getCsrf(agent);
+    await agent.post("/api/auth/login").set("X-CSRF-Token", csrf)
+      .send({ email: "admin@test.local", password: "password123" });
+
+    const res = await agent.post("/api/admin/releases/announcement").set("X-CSRF-Token", csrf)
+      .send({ topic: "Neobrain Studio IDE", bullets: "- добавили Monaco-редактор" });
+    expect(res.status).toBe(200);
+    expect(res.body.siteText).toContain("редактор");
+    expect(res.body.telegramPost).toContain("#neobrain");
+    expect(res.body.videoScript).toContain("экран редактора");
+  });
+
+  test("если модель не соблюла формат меток — деградирует честно (весь текст в siteText, остальное пусто)", async () => {
+    global.fetch.mockImplementation(async (url) => {
+      if (String(url).endsWith("/complete")) {
+        return { ok: true, status: 200, json: async () => ({ ok: true, model: "mock", tier: "cheap", text: "просто текст без меток формата", promptTokens: 5, outputTokens: 5, costRub: 0.001 }) };
+      }
+      return { ok: false, status: 404, json: async () => ({}), text: async () => "" };
+    });
+    await makeAdmin();
+    const agent = request.agent(app);
+    const csrf = await getCsrf(agent);
+    await agent.post("/api/auth/login").set("X-CSRF-Token", csrf)
+      .send({ email: "admin@test.local", password: "password123" });
+
+    const res = await agent.post("/api/admin/releases/announcement").set("X-CSRF-Token", csrf)
+      .send({ topic: "Что-то новое", bullets: "тезис" });
+    expect(res.status).toBe(200);
+    expect(res.body.siteText).toBe("просто текст без меток формата");
+    expect(res.body.telegramPost).toBe("");
+    expect(res.body.videoScript).toBe("");
+  });
 });
 
 describe("Трёхуровневый лимит ИИ-чата (/api/agent/run)", () => {
