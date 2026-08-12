@@ -1,0 +1,231 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+/* ---------------------------------------------------------------------- */
+/*  Глобальная тема экосистемы NeoBrain / 5mb2                            */
+/*  Стиль: минимализм в духе Vercel / Linear. Токены ниже управляют       */
+/*  всеми shadcn/ui-компонентами через утилиты `bg-background`,           */
+/*  `text-foreground`, `border-border`, `rounded-*` и т.д.                */
+/* ---------------------------------------------------------------------- */
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-sans: "Inter", "Geist", ui-sans-serif, system-ui, -apple-system,
+    "Segoe UI", Roboto, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, "SF Mono", "Cascadia Code",
+    Consolas, monospace;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-brand-neobrain: var(--brand-neobrain);
+  --color-brand-neobrain-foreground: var(--brand-neobrain-foreground);
+  --color-brand-5mb2: var(--brand-5mb2);
+  --color-brand-5mb2-foreground: var(--brand-5mb2-foreground);
+
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+:root {
+  /* Радиус скруглений — умеренный, строгий интерфейс (~8px = rounded-lg) */
+  --radius: 0.5rem;
+
+  /* Светлая тема: чистый белый фон / тёмно-серый текст */
+  --background: #ffffff;
+  --foreground: #18181b;
+
+  --card: #ffffff;
+  --card-foreground: #18181b;
+  --popover: #ffffff;
+  --popover-foreground: #18181b;
+
+  /* Primary — футуристичный фиолетовый (акцент экосистемы NeoBrain) */
+  --primary: #7c3aed;
+  --primary-foreground: #ffffff;
+
+  --secondary: #f4f4f5;
+  --secondary-foreground: #18181b;
+
+  --muted: #f4f4f5;
+  --muted-foreground: #71717a;
+
+  --accent: #f4f4f5;
+  --accent-foreground: #18181b;
+
+  --destructive: #e7000b;
+  --destructive-foreground: #ffffff;
+
+  --success: #16a34a;
+  --success-foreground: #ffffff;
+
+  --warning: #d97706;
+  --warning-foreground: #ffffff;
+
+  --border: #e4e4e7;
+  --input: #e4e4e7;
+  --ring: #7c3aed;
+
+  /* Брендовые акценты (используются точечно, независимо от dark/light) */
+  --brand-neobrain: #7c3aed; /* фиолетовый / неоново-синий — SaaS NeoBrain */
+  --brand-neobrain-foreground: #ffffff;
+  --brand-5mb2: #f5730b; /* игровой, драйвовый оранжево-неоновый — 5mb2.ru */
+  --brand-5mb2-foreground: #ffffff;
+
+  --sidebar: #fafafa;
+  --sidebar-foreground: #18181b;
+  --sidebar-border: #e4e4e7;
+  --sidebar-accent: #f4f4f5;
+  --sidebar-accent-foreground: #18181b;
+}
+
+.dark {
+  /* Тёмная тема: глубокий тёмный фон / белый текст, как у Vercel/Linear */
+  --background: #09090b;
+  --foreground: #fafafa;
+
+  --card: #111113;
+  --card-foreground: #fafafa;
+  --popover: #111113;
+  --popover-foreground: #fafafa;
+
+  /* Primary — неоновый фиолетово-синий, светится на тёмном фоне */
+  --primary: #a78bfa;
+  --primary-foreground: #09090b;
+
+  --secondary: #1c1c1f;
+  --secondary-foreground: #fafafa;
+
+  --muted: #1c1c1f;
+  --muted-foreground: #a1a1aa;
+
+  --accent: #1c1c1f;
+  --accent-foreground: #fafafa;
+
+  --destructive: #ff6467;
+  --destructive-foreground: #09090b;
+
+  --success: #4ade80;
+  --success-foreground: #09090b;
+
+  --warning: #fbbf24;
+  --warning-foreground: #09090b;
+
+  --border: #ffffff14;
+  --input: #ffffff1a;
+  --ring: #a78bfa;
+
+  --brand-neobrain: #a78bfa;
+  --brand-neobrain-foreground: #09090b;
+  --brand-5mb2: #ff8a3d;
+  --brand-5mb2-foreground: #09090b;
+
+  --sidebar: #0d0d0f;
+  --sidebar-foreground: #fafafa;
+  --sidebar-border: #ffffff14;
+  --sidebar-accent: #1c1c1f;
+  --sidebar-accent-foreground: #fafafa;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+    font-feature-settings: "cv11", "ss01";
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* На мобильных экранах ничего не должно уезжать за пределы вьюпорта */
+  html,
+  body,
+  #root {
+    max-width: 100vw;
+    overflow-x: hidden;
+  }
+
+  ::selection {
+    background: color-mix(in srgb, var(--primary) 30%, transparent);
+  }
+
+  /* Аккуратный тонкий скроллбар в духе Linear */
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--border);
+    border-radius: 8px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--muted-foreground);
+  }
+}
+
+@layer utilities {
+  /* Точечное использование брендовых цветов, не завязанное на primary */
+  .text-brand-neobrain {
+    color: var(--brand-neobrain);
+  }
+  .text-brand-5mb2 {
+    color: var(--brand-5mb2);
+  }
+  .bg-brand-neobrain {
+    background-color: var(--brand-neobrain);
+  }
+  .bg-brand-5mb2 {
+    background-color: var(--brand-5mb2);
+  }
+
+  /* Мягкое неоновое свечение для акцентных CTA (в стиле "futuristic") */
+  .glow-primary {
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--primary) 40%, transparent),
+      0 8px 24px -8px color-mix(in srgb, var(--primary) 55%, transparent);
+  }
+  .glow-brand-5mb2 {
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--brand-5mb2) 45%, transparent),
+      0 8px 24px -8px color-mix(in srgb, var(--brand-5mb2) 60%, transparent);
+  }
+}

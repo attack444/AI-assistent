@@ -7,8 +7,10 @@
   прозрачный биллинг токенов в рублях.
 - **5mb2.ru** — студия игр: анонсы, релизы, патчи, блог, галерея анимаций, «приколюшки».
 
-> Код намеренно простой и с подробными комментариями «что это и зачем». Тяжёлых фронт-фреймворков
-> нет: страницы рендерятся на сервере (EJS), интерактив — на чистом JS.
+> Код намеренно простой и с подробными комментариями «что это и зачем». Публичные страницы
+> `neobrain`/`games` рендерятся на сервере (EJS), интерактив — на чистом JS. Для новых
+> продуктовых интерфейсов (главная хостинг-админка и AI IDE на `neobrain.site`) используется
+> отдельный React + Tailwind CSS + shadcn/ui слой — см. [`services/web-ui`](./services/web-ui).
 
 ---
 
@@ -76,15 +78,21 @@ neobrain/
    │  └─ src/{index,gateway,models,pricing}.js, providers/{deepseek,claude,mock}.js
    ├─ worker/                   # фоновые задачи (BullMQ)
    │  └─ src/index.js
-   └─ web/                      # общий API + страницы обоих сайтов
+   ├─ web/                      # общий API + страницы обоих сайтов (Express + EJS)
+   │  └─ src/
+   │     ├─ index.js  app.js  config.js  db.js  redis.js  queue.js  llm.js
+   │     ├─ middleware/{auth,cache,quota,security,validate}.js
+   │     ├─ controllers/{auth,agent,seo,project,admin,games}Controller.js
+   │     ├─ routes/{neobrain,games,admin}.js
+   │     ├─ utils/diff.js       # git diff → JSON для агента
+   │     ├─ views/              # EJS-шаблоны: neobrain/*, games/*, admin/*, partials/*
+   │     └─ public/             # CSS/JS: neobrain/*, games/*, admin/*
+   └─ web-ui/                   # React + Tailwind + shadcn/ui: /admin (хостинг-админка), /ide (AI IDE)
       └─ src/
-         ├─ index.js  app.js  config.js  db.js  redis.js  queue.js  llm.js
-         ├─ middleware/{auth,cache,quota,security,validate}.js
-         ├─ controllers/{auth,agent,seo,project,admin,games}Controller.js
-         ├─ routes/{neobrain,games,admin}.js
-         ├─ utils/diff.js       # git diff → JSON для агента
-         ├─ views/              # EJS-шаблоны: neobrain/*, games/*, admin/*, partials/*
-         └─ public/             # CSS/JS: neobrain/*, games/*, admin/*
+         ├─ index.css           # глобальная тема (dark/light, цвета, радиус, шрифт)
+         ├─ components/{ui,admin,ide}/...
+         ├─ layouts/admin-layout.tsx
+         └─ pages/{admin,ide,home}...
 ```
 
 Где что искать:
