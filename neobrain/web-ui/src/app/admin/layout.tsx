@@ -1,0 +1,14 @@
+import { AdminSidebar } from "@/components/admin/sidebar";
+
+export default function AdminLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="flex min-h-dvh flex-col bg-background md:flex-row">
+      <AdminSidebar />
+      <main className="min-w-0 flex-1 overflow-x-hidden">{children}</main>
+    </div>
+  );
+}
