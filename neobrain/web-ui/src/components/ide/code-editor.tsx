@@ -20,11 +20,13 @@ export type OpenTab = {
 };
 
 function languageFromFile(node: IdeFileNode) {
-  if (node.language) return node.language;
-  if (node.name.endsWith(".tsx") || node.name.endsWith(".ts")) return "typescript";
+  if (node.name.endsWith(".tsx") || node.name.endsWith(".jsx")) return "typescript";
+  if (node.language === "typescript") return "typescript";
+  if (node.name.endsWith(".ts")) return "typescript";
   if (node.name.endsWith(".json")) return "json";
   if (node.name.endsWith(".md")) return "markdown";
   if (node.name.endsWith(".css")) return "css";
+  if (node.language) return node.language;
   return "plaintext";
 }
 
@@ -129,7 +131,22 @@ export function CodeEditor({
             language={active.language}
             theme={theme}
             value={active.content}
+            path={active.id}
             onChange={(value) => onChange(active.id, value ?? "")}
+            beforeMount={(monaco) => {
+              monaco.languages.typescript.typescriptDefaults.setCompilerOptions({
+                jsx: monaco.languages.typescript.JsxEmit.ReactJSX,
+                allowNonTsExtensions: true,
+                target: monaco.languages.typescript.ScriptTarget.ESNext,
+                moduleResolution:
+                  monaco.languages.typescript.ModuleResolutionKind.NodeJs,
+                esModuleInterop: true,
+              });
+              monaco.languages.typescript.typescriptDefaults.setDiagnosticsOptions({
+                noSemanticValidation: true,
+                noSyntaxValidation: false,
+              });
+            }}
             options={{
               fontSize: 13,
               fontFamily: "var(--font-geist-mono), ui-monospace, monospace",
