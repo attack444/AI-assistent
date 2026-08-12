@@ -1,0 +1,19 @@
+<!-- Хлебные крошки. Параметр: breadcrumbs = [{ label, href? }] (последний пункт — текущая страница, без href). -->
+<% var _crumbs = (typeof breadcrumbs !== 'undefined' && breadcrumbs) ? breadcrumbs : []; %>
+<% if (_crumbs.length) { %>
+<% var _origin = (typeof canonicalUrl !== 'undefined' && canonicalUrl) ? canonicalUrl.split('/').slice(0, 3).join('/') : ''; %>
+<nav class="breadcrumbs" aria-label="Хлебные крошки">
+  <% _crumbs.forEach(function(c, i) { %>
+    <% if (i > 0) { %><span class="crumb-sep">/</span><% } %>
+    <% if (c.href && i < _crumbs.length - 1) { %><a href="<%= c.href %>"><%= c.label %></a>
+    <% } else { %><span class="crumb-current"><%= c.label %></span><% } %>
+  <% }) %>
+</nav>
+<script type="application/ld+json"><%- JSON.stringify({
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  itemListElement: _crumbs.map(function (c, i) {
+    return { "@type": "ListItem", position: i + 1, name: c.label, item: c.href ? _origin + c.href : undefined };
+  }),
+}) %></script>
+<% } %>
