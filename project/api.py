@@ -38,6 +38,7 @@ import io
 import json
 import os
 import re
+import secrets
 import shutil
 import sys
 import tempfile
@@ -72,6 +73,10 @@ SITES_ROOT = Path(os.environ.get("SITES_ROOT", "/opt/sites")).resolve()
 NGINX_SITES_DIR = Path(os.environ.get("NGINX_SITES_DIR", "/etc/nginx/sites-available"))
 PANEL_PASSWORD = os.environ.get("PANEL_PASSWORD", "").strip()
 SECRET_KEY = os.environ.get("SECRET_KEY", "dev-insecure-change-me").strip()
+# Fail closed when PANEL_PASSWORD is empty unless explicitly opted in for local/dev.
+ALLOW_INSECURE_NO_AUTH = os.environ.get("ALLOW_INSECURE_NO_AUTH", "").strip().lower() in {
+    "1", "true", "yes", "on",
+}
 # Chunked uploads support up to 2 GB by default (WordPress backups)
 MAX_UPLOAD_BYTES = int(os.environ.get("MAX_UPLOAD_BYTES", str(2 * 1024 * 1024 * 1024)))
 MAX_JSON_BODY = int(os.environ.get("MAX_JSON_BODY", str(20 * 1024 * 1024)))
@@ -85,6 +90,7 @@ _PUBLIC_PATHS = {
     "/auth/check",
     "/public/chat",
     "/public/chat/stream",
+    "/public/studio/agent/stream",
     "/public/deploy",
     "/public/redeploy",
     "/public/files",
@@ -98,6 +104,14 @@ _PUBLIC_PATHS = {
     "/public/plans",
     "/public/admin/set-plan",
     "/public/feedback",
+    "/public/github/status",
+    "/public/github/repos",
+    "/public/github/connect",
+    "/public/github/disconnect",
+    "/public/learn/courses",
+    "/public/learn/lesson",
+    "/public/learn/bootstrap",
+    "/public/learn/check",
 }
 
 
@@ -110,7 +124,15 @@ def _token_for(password: str) -> str:
 
 
 def _auth_enabled() -> bool:
-    return bool(PANEL_PASSWORD)
+    """Whether privileged routes require a panel bearer token.
+
+    Empty PANEL_PASSWORD used to disable auth (fail-open). That is now only
+    allowed when ALLOW_INSECURE_NO_AUTH=1. Otherwise auth stays required and
+    requests are rejected until a password is configured.
+    """
+    if not PANEL_PASSWORD and ALLOW_INSECURE_NO_AUTH:
+        return False
+    return True
 
 
 def _default_roots() -> List[Path]:
@@ -156,6 +178,13 @@ def _is_under(path: Path, root: Path) -> bool:
         return True
     except ValueError:
         return False
+
+
+def _temp_file(suffix: str = ".bin") -> Path:
+    """Create a temp file path without leaking the mkstemp file descriptor."""
+    fd, name = tempfile.mkstemp(suffix=suffix)
+    os.close(fd)
+    return Path(name)
 
 
 def _resolve_safe(path_str: str, *, must_exist: bool = False) -> Path:
@@ -401,6 +430,9 @@ def _run_agent_sync(
         deepseek_api_key=settings.deepseek_api_key,
         deepseek_model=settings.deepseek_model,
         http_proxy=settings.http_proxy,
+        # Main panel = owner-only tool (password auth, no per-request email) —
+        # GitHub tools use whatever PAT the owner connected under OWNER_EMAIL.
+        user_email=os.environ.get("OWNER_EMAIL", ""),
     ):
         if ev.type == "text":
             text_parts.append(ev.content)
@@ -531,17 +563,55 @@ class APIHandler(BaseHTTPRequestHandler):
                 out.write(data)
                 written += len(data)
                 remaining -= len(data)
+        if written != length:
+            raise ValueError(
+                f"Файл получен не полностью: {written} из {length} байт"
+            )
         return written
 
     def _extract_zip_file(self, zip_path: Path, root: Path) -> None:
-        with zipfile.ZipFile(zip_path, "r") as zf:
-            for member in zf.infolist():
-                target = (root / member.filename).resolve()
-                if not _is_under(target, root) and target != root.resolve():
-                    raise PermissionError(f"Небезопасный путь в ZIP: {member.filename}")
-            zf.extractall(root)
-        _flatten_hosting_layout(root)
-        _fix_site_perms(root)
+        """Extract ZIP into root via staging so a failed extract cannot half-overwrite a live site."""
+        if not zipfile.is_zipfile(zip_path):
+            raise ValueError("Нужен ZIP-архив")
+        root = root.resolve()
+        parent = root.parent
+        parent.mkdir(parents=True, exist_ok=True)
+        staging = parent / f".staging-{root.name}-{secrets.token_hex(8)}"
+        if staging.exists():
+            shutil.rmtree(staging)
+        staging.mkdir(parents=True, exist_ok=True)
+        backup: Optional[Path] = None
+        try:
+            with zipfile.ZipFile(zip_path, "r") as zf:
+                for member in zf.infolist():
+                    target = (staging / member.filename).resolve()
+                    if not _is_under(target, staging) and target != staging.resolve():
+                        raise PermissionError(f"Небезопасный путь в ZIP: {member.filename}")
+                zf.extractall(staging)
+            _flatten_hosting_layout(staging)
+            _fix_site_perms(staging)
+            if root.exists():
+                backup = parent / f".backup-{root.name}-{secrets.token_hex(8)}"
+                root.rename(backup)
+                try:
+                    staging.rename(root)
+                except Exception:
+                    if not root.exists() and backup.exists():
+                        backup.rename(root)
+                    raise
+                shutil.rmtree(backup, ignore_errors=True)
+                backup = None
+            else:
+                staging.rename(root)
+        except Exception:
+            if staging.exists():
+                shutil.rmtree(staging, ignore_errors=True)
+            if backup is not None and backup.exists() and not root.exists():
+                try:
+                    backup.rename(root)
+                except OSError:
+                    pass
+            raise
 
     def _qs(self) -> Dict[str, str]:
         return {k: v[0] for k, v in parse_qs(urlparse(self.path).query).items() if v}
@@ -594,6 +664,8 @@ class APIHandler(BaseHTTPRequestHandler):
     def _authorized(self) -> bool:
         if not _auth_enabled():
             return True
+        if not PANEL_PASSWORD:
+            return False
         auth = self.headers.get("Authorization", "")
         if not auth.startswith("Bearer "):
             return False
@@ -604,6 +676,13 @@ class APIHandler(BaseHTTPRequestHandler):
     def _require_auth(self) -> bool:
         if self._authorized():
             return True
+        if _auth_enabled() and not PANEL_PASSWORD:
+            self._send(503, _json({
+                "error": "PANEL_PASSWORD не задан — панель заблокирована",
+                "auth_required": True,
+                "misconfigured": True,
+            }))
+            return False
         self._send(401, _json({
             "error": "Нужен вход",
             "auth_required": True,
@@ -618,7 +697,14 @@ class APIHandler(BaseHTTPRequestHandler):
                 "ok": True,
                 "auth_required": False,
                 "token": "",
-                "message": "Пароль панели не задан (PANEL_PASSWORD)",
+                "message": "Пароль панели не задан (ALLOW_INSECURE_NO_AUTH)",
+            }))
+            return
+        if not PANEL_PASSWORD:
+            self._send(503, _json({
+                "ok": False,
+                "error": "PANEL_PASSWORD не задан на сервере",
+                "misconfigured": True,
             }))
             return
         if not password or not hmac.compare_digest(password, PANEL_PASSWORD):
@@ -964,7 +1050,7 @@ class APIHandler(BaseHTTPRequestHandler):
                 raw = base64.b64decode(body.get("content_b64", ""))
                 if len(raw) > MAX_UPLOAD_BYTES:
                     raise ValueError("Файл слишком большой")
-                tmp = Path(tempfile.mkstemp(suffix=".zip")[1])
+                tmp = _temp_file(".zip")
                 tmp.write_bytes(raw)
             else:
                 if not _SAFE_NAME.match(name):
@@ -972,7 +1058,7 @@ class APIHandler(BaseHTTPRequestHandler):
                     return
                 root = _ensure_sites_root() / name
                 root.mkdir(parents=True, exist_ok=True)
-                tmp = Path(tempfile.mkstemp(suffix=".zip")[1])
+                tmp = _temp_file(".zip")
                 self._stream_body_to_file(tmp)
 
             if str(filename).lower().endswith(".zip") or zipfile.is_zipfile(tmp):
@@ -1016,13 +1102,13 @@ class APIHandler(BaseHTTPRequestHandler):
                     raise ValueError(
                         f"Файл слишком большой (лимит {MAX_UPLOAD_BYTES // (1024 * 1024)} МБ)"
                     )
-                tmp = Path(tempfile.mkstemp(suffix=".zip")[1])
+                tmp = _temp_file(".zip")
                 tmp.write_bytes(raw)
             else:
                 if not _SAFE_NAME.match(name):
                     self._send(400, _json({"error": "Имя: латиница, цифры, _ и - (?name=)"}))
                     return
-                tmp = Path(tempfile.mkstemp(suffix=".zip")[1])
+                tmp = _temp_file(".zip")
                 self._stream_body_to_file(tmp)
 
             root = _ensure_sites_root() / name
@@ -1168,6 +1254,18 @@ class APIHandler(BaseHTTPRequestHandler):
                 self._send(400, _json({"error": "Чанк слишком большой"}))
                 return
             data = self.rfile.read(length)
+            if len(data) != length:
+                self._send(
+                    400,
+                    _json(
+                        {
+                            "error": (
+                                f"Неполный чанк: получено {len(data)} из {length} байт"
+                            )
+                        }
+                    ),
+                )
+                return
             result = pup.save_chunk(SITES_ROOT, upload_id, index, data)
             self._send(200, _json(result))
         except Exception as exc:
@@ -1523,8 +1621,9 @@ class APIHandler(BaseHTTPRequestHandler):
             return user
         if not pu.AUTH_REQUIRED:
             return {"id": "", "email": "", "name": "guest", "guest": True}
-        # Guest widget chat (5mb2.ru etc.) — no platform login
-        if allow_widget_guest and getattr(pu, "WIDGET_GUEST", True):
+        # Guest widget chat — only when Origin/Referer is allowlisted.
+        # Body field source=widget|guest alone must NOT bypass login.
+        if allow_widget_guest and pu.widget_guest_allowed(self):
             return {"id": "", "email": "", "name": "widget-guest", "guest": True}
         self._send(401, _json({
             "error": "Нужен вход",
@@ -1603,6 +1702,87 @@ class APIHandler(BaseHTTPRequestHandler):
         import public_plans as pp
         self._send(200, _json({"ok": True, "plans": pp.list_public_plans()}))
 
+    def _get_public_learn_courses(self):
+        import learn_catalog as lc
+        self._send(200, _json(lc.list_courses()))
+
+    def _get_public_learn_lesson(self):
+        import learn_catalog as lc
+        from urllib.parse import parse_qs, urlparse
+
+        qs = parse_qs(urlparse(self.path).query)
+        course = (qs.get("course") or [""])[0]
+        lesson = (qs.get("lesson") or [""])[0]
+        result = lc.get_lesson(course, lesson)
+        code = 200 if result.get("ok") else 404
+        self._send(code, _json(result))
+
+    def _post_public_learn_bootstrap(self):
+        import learn_catalog as lc
+        import public_deploy as pd
+
+        user = self._require_public_user()
+        if user is None:
+            return
+        body = self._read_body()
+        course = (body.get("course") or "").strip()
+        lesson = (body.get("lesson") or "").strip()
+        name = (body.get("name") or body.get("site") or "").strip()
+        token = (body.get("token") or "").strip()
+        if not course or not lesson or not name or not token:
+            self._send(400, _json({"error": "Нужны course, lesson, name, token"}))
+            return
+        starters = lc.lesson_starter_files(course, lesson)
+        if not starters:
+            self._send(404, _json({"error": "Урок не найден или без шаблона"}))
+            return
+        written = []
+        try:
+            for item in starters:
+                pd.write_file(name, token, item["path"], item["content"])
+                written.append(item["path"])
+        except Exception as exc:
+            code = 403 if "token" in str(exc).lower() or "Неверный" in str(exc) else 400
+            self._send(code, _json({"error": str(exc)}))
+            return
+        self._send(200, _json({"ok": True, "written": written, "count": len(written)}))
+
+    def _post_public_learn_check(self):
+        import learn_catalog as lc
+        import learn_checks as lchk
+        import public_deploy as pd
+
+        user = self._require_public_user()
+        if user is None:
+            return
+        body = self._read_body()
+        course = (body.get("course") or "").strip()
+        lesson = (body.get("lesson") or "").strip()
+        name = (body.get("name") or body.get("site") or "").strip()
+        token = (body.get("token") or "").strip()
+        if not course or not lesson or not name or not token:
+            self._send(400, _json({"error": "Нужны course, lesson, name, token"}))
+            return
+        checks = lc.lesson_checks(course, lesson)
+        if not checks:
+            self._send(404, _json({"error": "Урок не найден или без проверок"}))
+            return
+        paths = sorted({str(c.get("path") or "").strip() for c in checks if c.get("path")})
+        files: Dict[str, str] = {}
+        try:
+            for rel in paths:
+                try:
+                    data = pd.read_file(name, token, rel)
+                    files[rel] = data.get("content") or ""
+                except FileNotFoundError:
+                    files[rel] = ""
+        except Exception as exc:
+            code = 403 if "token" in str(exc).lower() or "Неверный" in str(exc) else 400
+            self._send(code, _json({"error": str(exc)}))
+            return
+        result = lchk.run_checks(checks, files)
+        self._send(200, _json(result))
+
     def _post_public_admin_set_plan(self):
         """Owner/panel: set user plan. Requires panel Bearer token."""
         import public_users as pu
@@ -1614,6 +1794,8 @@ class APIHandler(BaseHTTPRequestHandler):
         try:
             result = pu.set_plan(body.get("email") or "", body.get("plan") or "")
             self._send(200, _json(result))
+        except PermissionError as exc:
+            self._send(403, _json({"error": str(exc)}))
         except Exception as exc:
             self._send(400, _json({"error": str(exc)}))
 
@@ -1629,22 +1811,28 @@ class APIHandler(BaseHTTPRequestHandler):
         message = (body.get("message") or "").strip()
         history = body.get("history") or []
         site_hint = str(body.get("site") or body.get("site_hint") or "").strip()[:120]
+        lesson_hint = str(body.get("lesson_hint") or body.get("lesson") or "").strip()[:160]
         if not message:
             self._send(400, _json({"error": "Нужно поле message"}))
+            return
+        # Rate limit first — do not burn daily plan quota on IP 429
+        ok, why = pch.check_rate_limit(pch.client_ip(self), guest=bool(user.get("guest")))
+        if not ok:
+            self._send(429, _json({"error": why}))
             return
         if user.get("email"):
             ok_q, why_q, _ = pu.consume_quota(user["email"], "chat")
             if not ok_q:
                 self._send(429, _json({"error": why_q, "upgrade": True}))
                 return
-        ok, why = pch.check_rate_limit(pch.client_ip(self), guest=bool(user.get("guest")))
-        if not ok:
-            self._send(429, _json({"error": why}))
-            return
         parts: List[str] = []
         err = ""
         for ev in pch.stream_public_chat(
-            message, history, widget=is_widget or bool(user.get("guest")), site_hint=site_hint
+            message,
+            history,
+            widget=is_widget or bool(user.get("guest")),
+            site_hint=site_hint,
+            lesson_hint=lesson_hint,
         ):
             if ev["type"] == "text":
                 parts.append(ev["content"])
@@ -1674,18 +1862,19 @@ class APIHandler(BaseHTTPRequestHandler):
         message = (body.get("message") or "").strip()
         history = body.get("history") or []
         site_hint = str(body.get("site") or body.get("site_hint") or "").strip()[:120]
+        lesson_hint = str(body.get("lesson_hint") or body.get("lesson") or "").strip()[:160]
         if not message:
             self._send(400, _json({"error": "Нужно поле message"}))
+            return
+        ok, why = pch.check_rate_limit(pch.client_ip(self), guest=bool(user.get("guest")))
+        if not ok:
+            self._send(429, _json({"error": why}))
             return
         if user.get("email"):
             ok_q, why_q, _ = pu.consume_quota(user["email"], "chat")
             if not ok_q:
                 self._send(429, _json({"error": why_q, "upgrade": True}))
                 return
-        ok, why = pch.check_rate_limit(pch.client_ip(self), guest=bool(user.get("guest")))
-        if not ok:
-            self._send(429, _json({"error": why}))
-            return
 
         self.close_connection = True
         self.send_response(200)
@@ -1703,9 +1892,105 @@ class APIHandler(BaseHTTPRequestHandler):
                 pass
 
         for ev in pch.stream_public_chat(
-            message, history, widget=is_widget or bool(user.get("guest")), site_hint=site_hint
+            message,
+            history,
+            widget=is_widget or bool(user.get("guest")),
+            site_hint=site_hint,
+            lesson_hint=lesson_hint,
         ):
             _sse(ev)
+
+    def _post_public_studio_agent_stream(self):
+        import public_chat as pch
+        import public_users as pu
+        import studio_agent as sa
+        from core import load_settings
+
+        user = self._require_public_user()
+        if user is None:
+            return
+        if user.get("guest") or not user.get("email"):
+            self._send(401, _json({"error": "Нужен аккаунт", "auth_required": True}))
+            return
+
+        body = self._read_body()
+        message = (body.get("message") or "").strip()
+        history = body.get("history") or []
+        site_name = str(body.get("site") or body.get("name") or "").strip()
+        site_token = str(body.get("token") or "").strip()
+        if not message:
+            self._send(400, _json({"error": "Нужно поле message"}))
+            return
+
+        ok, why = pch.check_rate_limit(pch.client_ip(self), guest=False)
+        if not ok:
+            self._send(429, _json({"error": why}))
+            return
+
+        plan_id = user.get("plan") or ""
+        if not sa.can_use_agent(plan_id):
+            self._send(403, _json({
+                "error": "Агент с правками доступен на тарифе Pro",
+                "upgrade": True,
+                "plan": plan_id,
+            }))
+            return
+
+        ok_q, why_q, _ = pu.consume_quota(user["email"], "chat")
+        if not ok_q:
+            self._send(429, _json({"error": why_q, "upgrade": True}))
+            return
+
+        settings = load_settings()
+
+        self.close_connection = True
+        self.send_response(200)
+        self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+        self.send_header("Cache-Control", "no-cache")
+        self.send_header("Connection", "close")
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.end_headers()
+
+        def _sse(obj: dict) -> None:
+            try:
+                self.wfile.write(f"data: {json.dumps(obj, ensure_ascii=False)}\n\n".encode("utf-8"))
+                self.wfile.flush()
+            except (BrokenPipeError, ConnectionResetError):
+                pass
+
+        try:
+            for ev in sa.stream_studio_agent(
+                message,
+                history,
+                site_name=site_name,
+                site_token=site_token,
+                plan_id=plan_id,
+                user_email=user.get("email") or "",
+                user_name=user.get("name") or "",
+                settings=settings,
+            ):
+                if ev.type == "text":
+                    _sse({"type": "text", "content": ev.content})
+                elif ev.type == "tool_call":
+                    _sse({"type": "tool_call", "name": ev.tool_name, "args": ev.tool_args})
+                elif ev.type == "tool_result":
+                    tr = ev.tool_result or {}
+                    summary = {
+                        "ok": tr.get("ok", True),
+                        "error": tr.get("error", ""),
+                        "path": tr.get("path", ""),
+                    }
+                    _sse({"type": "tool_result", "name": ev.tool_name, "result": summary})
+                elif ev.type == "info":
+                    _sse({"type": "info", "content": ev.content})
+                elif ev.type == "error":
+                    _sse({"type": "error", "content": ev.content})
+                elif ev.type == "done":
+                    _sse({"type": "done"})
+                    return
+        except Exception as exc:
+            _sse({"type": "error", "content": str(exc)})
+            _sse({"type": "done"})
 
     def _post_public_deploy(self):
         import public_deploy as pd
@@ -1715,33 +2000,39 @@ class APIHandler(BaseHTTPRequestHandler):
         if user is None:
             return
         tmp: Optional[Path] = None
+        reservation_id = ""
+        deploy_bumped = False
+        email = (user.get("email") or "").strip()
         try:
-            if user.get("email"):
-                ok_s, why_s, _ = pu.consume_quota(user["email"], "site")
-                if not ok_s:
-                    self._send(429, _json({"error": why_s, "upgrade": True}))
-                    return
             ok, why = pd.check_rate_limit(self._public_ip())
             if not ok:
                 self._send(429, _json({"error": why}))
                 return
+            if email:
+                ok_s, why_s, reservation_id = pu.reserve_site_slot(email)
+                if not ok_s:
+                    self._send(429, _json({"error": why_s, "upgrade": True}))
+                    return
+                ok_d, why_d, _ = pu.consume_quota(email, "deploy")
+                if not ok_d:
+                    self._send(429, _json({"error": why_d, "upgrade": True}))
+                    return
+                deploy_bumped = True
             ctype = (self.headers.get("Content-Type") or "").lower()
             filename = (
                 self.headers.get("X-Filename")
                 or self._qs().get("filename")
                 or "site.zip"
             )
-            tmp = Path(tempfile.mkstemp(suffix=".bin")[1])
+            tmp = _temp_file(".bin")
             if "json" in ctype:
                 body = self._read_body()
                 filename = body.get("filename") or filename
                 raw = base64.b64decode(body.get("content_b64") or "")
                 if not raw:
-                    self._send(400, _json({"error": "Нужен файл (content_b64): ZIP / tar.gz / HTML"}))
-                    return
+                    raise ValueError("Нужен файл (content_b64): ZIP / tar.gz / HTML")
                 if len(raw) > pd.MAX_ZIP:
-                    self._send(400, _json({"error": f"Файл > {pd.MAX_ZIP // (1024*1024)} МБ"}))
-                    return
+                    raise ValueError(f"Файл > {pd.MAX_ZIP // (1024*1024)} МБ")
                 tmp.write_bytes(raw)
             else:
                 self._stream_body_to_file(tmp, max_bytes=pd.MAX_ZIP)
@@ -1749,26 +2040,43 @@ class APIHandler(BaseHTTPRequestHandler):
                 tmp,
                 ip=self._public_ip(),
                 user_id=user.get("id") or "",
-                user_email=user.get("email") or "",
+                user_email=email,
                 filename=str(filename),
+                attach=not bool(reservation_id),
             )
-            if user.get("email"):
-                pu.consume_quota(user["email"], "deploy")
+            if email and reservation_id:
+                pu.commit_site_slot(email, reservation_id, result.get("name") or "")
+                reservation_id = ""
             self._send(200, _json(result))
         except Exception as exc:
-            self._send(400, _json({"error": str(exc)}))
+            if email and deploy_bumped:
+                try:
+                    pu.refund_quota(email, "deploy")
+                except Exception:
+                    pass
+            code = 429 if "лимит" in str(exc).lower() else 400
+            self._send(code, _json({"error": str(exc), "upgrade": code == 429}))
         finally:
+            if email and reservation_id:
+                try:
+                    pu.release_site_slot(email, reservation_id)
+                except Exception:
+                    pass
             if tmp and tmp.exists():
                 tmp.unlink(missing_ok=True)
 
     def _post_public_redeploy(self):
         import public_deploy as pd
+        import public_users as pu
 
         tmp: Optional[Path] = None
+        deploy_bumped = False
+        owner_email = ""
         try:
             qs = self._qs()
             name = (qs.get("name") or "").strip()
-            token = (qs.get("token") or self.headers.get("X-Public-Token") or "").strip()
+            # Token must not travel in query string (nginx/access logs / Referer leaks).
+            token = (self.headers.get("X-Public-Token") or "").strip()
             ctype = (self.headers.get("Content-Type") or "").lower()
             filename = self.headers.get("X-Filename") or qs.get("filename") or "site.zip"
             if "json" in ctype:
@@ -1778,16 +2086,45 @@ class APIHandler(BaseHTTPRequestHandler):
                 filename = body.get("filename") or filename
                 raw = base64.b64decode(body.get("content_b64") or "")
                 if not raw:
-                    self._send(400, _json({"error": "Нужен файл (ZIP / tar.gz / HTML)"}))
-                    return
-                tmp = Path(tempfile.mkstemp(suffix=".bin")[1])
+                    raise ValueError("Нужен файл (ZIP / tar.gz / HTML)")
+                if len(raw) > pd.MAX_ZIP:
+                    raise ValueError(f"Файл > {pd.MAX_ZIP // (1024*1024)} МБ")
+                tmp = _temp_file(".bin")
                 tmp.write_bytes(raw)
             else:
-                tmp = Path(tempfile.mkstemp(suffix=".bin")[1])
+                tmp = _temp_file(".bin")
                 self._stream_body_to_file(tmp, max_bytes=pd.MAX_ZIP)
+            if not token:
+                raise PermissionError(
+                    "Нужен token в JSON body или заголовке X-Public-Token (не в URL)"
+                )
+            ok, why = pd.check_rate_limit(self._public_ip())
+            if not ok:
+                self._send(429, _json({"error": why}))
+                return
+            meta = pd.load_meta(name) or {}
+            owner_email = (meta.get("user_email") or "").strip().lower()
+            if owner_email:
+                ok_d, why_d, _ = pu.consume_quota(owner_email, "deploy")
+                if not ok_d:
+                    self._send(429, _json({"error": why_d, "upgrade": True}))
+                    return
+                deploy_bumped = True
             result = pd.redeploy(name, token, tmp, filename=str(filename))
             self._send(200, _json(result))
+        except PermissionError as exc:
+            if owner_email and deploy_bumped:
+                try:
+                    pu.refund_quota(owner_email, "deploy")
+                except Exception:
+                    pass
+            self._send(403, _json({"error": str(exc)}))
         except Exception as exc:
+            if owner_email and deploy_bumped:
+                try:
+                    pu.refund_quota(owner_email, "deploy")
+                except Exception:
+                    pass
             code = 403 if "token" in str(exc).lower() or "Неверный" in str(exc) else 400
             self._send(code, _json({"error": str(exc)}))
         finally:
@@ -1835,6 +2172,60 @@ class APIHandler(BaseHTTPRequestHandler):
         except Exception as exc:
             code = 403 if "token" in str(exc).lower() or "Неверный" in str(exc) else 400
             self._send(code, _json({"error": str(exc)}))
+
+    def _get_public_github_status(self):
+        import github_link as gh
+
+        user = self._require_public_user()
+        if not user:
+            return
+        email = user.get("email") or ""
+        if not email:
+            self._send(200, _json({"connected": False}))
+            return
+        self._send(200, _json(gh.github_status(email)))
+
+    def _post_public_github_connect(self):
+        import github_link as gh
+
+        user = self._require_public_user()
+        if not user:
+            return
+        email = user.get("email") or ""
+        if not email:
+            self._send(400, _json({"error": "Нужен аккаунт"}))
+            return
+        body = self._read_body()
+        try:
+            result = gh.set_github_token(email, body.get("token") or "")
+            self._send(200, _json(result))
+        except ValueError as exc:
+            self._send(400, _json({"error": str(exc)}))
+        except PermissionError as exc:
+            self._send(403, _json({"error": str(exc)}))
+
+    def _post_public_github_disconnect(self):
+        import github_link as gh
+
+        user = self._require_public_user()
+        if not user:
+            return
+        email = user.get("email") or ""
+        self._send(200, _json(gh.clear_github_token(email)))
+
+    def _get_public_github_repos(self):
+        import github_link as gh
+
+        user = self._require_public_user()
+        if not user:
+            return
+        email = user.get("email") or ""
+        if not email:
+            self._send(200, _json({"ok": False, "error": "Нужен аккаунт"}))
+            return
+        qs = self._qs()
+        result = gh.list_repos(email, page=qs.get("page", 1), per_page=qs.get("per_page", 30))
+        self._send(200 if result.get("ok") else 400, _json(result))
 
     def _post_public_feedback(self):
         import public_feedback as pf
@@ -2158,6 +2549,8 @@ class APIHandler(BaseHTTPRequestHandler):
                 deepseek_api_key=settings.deepseek_api_key,
                 deepseek_model=settings.deepseek_model,
                 http_proxy=settings.http_proxy,
+                # Main panel = owner-only tool — see _run_agent_sync comment above.
+                user_email=os.environ.get("OWNER_EMAIL", ""),
             ):
                 if ev.type == "text":
                     assistant_parts.append(ev.content)
@@ -2279,6 +2672,18 @@ class APIHandler(BaseHTTPRequestHandler):
         if path == "/public/plans":
             self._get_public_plans()
             return
+        if path == "/public/learn/courses":
+            self._get_public_learn_courses()
+            return
+        if path == "/public/learn/lesson":
+            self._get_public_learn_lesson()
+            return
+        if path == "/public/github/status":
+            self._get_public_github_status()
+            return
+        if path == "/public/github/repos":
+            self._get_public_github_repos()
+            return
         if path not in _PUBLIC_PATHS and not self._require_auth():
             return
         if path == "/project/files":
@@ -2343,6 +2748,9 @@ class APIHandler(BaseHTTPRequestHandler):
         if path == "/public/chat/stream":
             self._post_public_chat_stream()
             return
+        if path == "/public/studio/agent/stream":
+            self._post_public_studio_agent_stream()
+            return
         if path == "/public/deploy":
             self._post_public_deploy()
             return
@@ -2360,6 +2768,18 @@ class APIHandler(BaseHTTPRequestHandler):
             return
         if path == "/public/feedback":
             self._post_public_feedback()
+            return
+        if path == "/public/github/connect":
+            self._post_public_github_connect()
+            return
+        if path == "/public/github/disconnect":
+            self._post_public_github_disconnect()
+            return
+        if path == "/public/learn/bootstrap":
+            self._post_public_learn_bootstrap()
+            return
+        if path == "/public/learn/check":
+            self._post_public_learn_check()
             return
         if path == "/system/watchdog":
             if self._local_watchdog_ok() or self._require_auth():
@@ -2417,8 +2837,27 @@ class APIHandler(BaseHTTPRequestHandler):
             self._send(404, _json({"error": f"Unknown endpoint: {path}"}))
 
 
+_INSECURE_SECRET_KEY_DEFAULT = "dev-insecure-change-me"
+
+
+def _warn_if_insecure_secret_key() -> None:
+    """SECRET_KEY подписывает auth-токен (см. _token_for) — если оставлен
+    дефолт из кода, любой, кто читает исходники (этот же репозиторий),
+    может подделать токен для угаданного/известного PANEL_PASSWORD.
+    Не падаем (чтобы не сломать уже поднятые деплои без SECRET_KEY в .env),
+    но громко предупреждаем — задай SECRET_KEY в .env (см. deploy/.env.example)."""
+    if _auth_enabled() and SECRET_KEY == _INSECURE_SECRET_KEY_DEFAULT:
+        print(
+            "!!! ВНИМАНИЕ: SECRET_KEY не задан (используется небезопасный дефолт "
+            "из кода). Установи SECRET_KEY в .env — см. deploy/.env.example. "
+            "Пока auth включён, auth-токен подделываем предсказуемо.",
+            flush=True,
+        )
+
+
 def main():
     _ensure_sites_root()
+    _warn_if_insecure_secret_key()
     try:
         heal = wpt.ensure_mysql_user(force=False)
         print(f"[mysql] {heal.get('message') or heal.get('error') or heal}", flush=True)

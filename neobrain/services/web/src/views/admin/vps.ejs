@@ -1,0 +1,44 @@
+<%- include('../partials/head', { title: title, user: user, site: 'neobrain' }) %>
+<h1>Мониторинг VPS</h1>
+<p class="lead">Реальные показатели сервера, где крутится сама платформа (не эмуляция).</p>
+
+<section class="cards" id="resBox">
+  <div class="card"><h3>CPU</h3><p class="price">…</p></div>
+  <div class="card"><h3>RAM</h3><p class="price">…</p></div>
+  <div class="card"><h3>Диск (/)</h3><p class="price">…</p></div>
+</section>
+<p class="hint" id="resMeta"></p>
+
+<script>
+  async function loadResources() {
+    try {
+      const res = await fetch("/api/admin/resources");
+      const d = await res.json();
+      const cards = document.querySelectorAll("#resBox .card");
+
+      cards[0].innerHTML = `<h3>CPU</h3>
+        <p class="price">${d.cpu.approxPercent}%</p>
+        <p class="hint">${d.cpu.cores} ядер · load avg ${d.cpu.loadAvg1m} / ${d.cpu.loadAvg5m} / ${d.cpu.loadAvg15m}</p>`;
+
+      cards[1].innerHTML = `<h3>RAM</h3>
+        <p class="price">${d.memory.usedPercent}%</p>
+        <p class="hint">${d.memory.usedGb} / ${d.memory.totalGb} ГБ занято (${d.memory.freeGb} ГБ свободно)</p>`;
+
+      if (d.disk) {
+        cards[2].innerHTML = `<h3>Диск (/)</h3>
+          <p class="price">${d.disk.usedPercent}%</p>
+          <p class="hint">${d.disk.usedGb} / ${d.disk.totalGb} ГБ занято (${d.disk.availGb} ГБ свободно)</p>`;
+      } else {
+        cards[2].innerHTML = `<h3>Диск (/)</h3><p class="hint">Не удалось получить (df недоступен в контейнере)</p>`;
+      }
+
+      document.getElementById("resMeta").textContent =
+        `Аптайм сервера: ${d.uptimeHours} ч · обновлено ${new Date().toLocaleTimeString("ru-RU")}`;
+    } catch {
+      document.getElementById("resMeta").textContent = "Не удалось загрузить показатели.";
+    }
+  }
+  loadResources();
+  setInterval(loadResources, 10000);
+</script>
+<%- include('../partials/foot') %>

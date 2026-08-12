@@ -23,6 +23,13 @@ const MODELS = {
     usdPer1MInput: 3.0,
     usdPer1MOutput: 15.0,
   },
+  // Локальная Ollama на VPS — $0, приоритет для рутины.
+  "ollama-qwen3b": {
+    provider: "ollama",
+    tier: "cheap",
+    usdPer1MInput: 0,
+    usdPer1MOutput: 0,
+  },
   // MOCK — виртуальная модель для локальной разработки без ключей и без денег.
   // Считает «токены» и возвращает предсказуемый ответ.
   mock: {
@@ -37,13 +44,13 @@ const MODELS = {
 // routine → дешёвая; сложная логика → мощная.
 // Если ключей провайдера нет — gateway сам подставит "mock" (см. gateway.js).
 const TASK_MODEL = {
-  "meta-gen": "deepseek-chat", // генерация мета-тегов — рутина
-  "seo-audit": "deepseek-chat", // разбор SEO — рутина, но объёмная
-  agent: "claude-3-5-sonnet", // правки кода агентом — сложная логика
-  default: "deepseek-chat",
+  "meta-gen": "ollama-qwen3b", // генерация мета — локально
+  "seo-audit": "ollama-qwen3b", // SEO разбор — локально
+  agent: "claude-3-5-sonnet", // правки кода — мощная (или deepseek при отсутствии Claude)
+  default: "ollama-qwen3b",
 };
 
-// Порядок fallback: если основная модель упала — пробуем следующую.
-const FALLBACK_ORDER = ["deepseek-chat", "claude-3-5-sonnet", "mock"];
+// Порядок fallback: local → cloud → mock.
+const FALLBACK_ORDER = ["ollama-qwen3b", "deepseek-chat", "claude-3-5-sonnet", "mock"];
 
 module.exports = { MODELS, TASK_MODEL, FALLBACK_ORDER };

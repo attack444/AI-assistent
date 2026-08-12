@@ -10,6 +10,7 @@ const { z } = require("zod");
 const llm = require("../llm");
 const cache = require("../middleware/cache");
 const { collectDiff, diffToPrompt } = require("../utils/diff");
+const { forceModelForTier } = require("../middleware/chatQuota");
 
 const runSchema = z.object({
   projectId: z.string().uuid().optional(),
@@ -47,26 +48,32 @@ async function quote(req, res) {
   res.json(q);
 }
 
-// Запуск агента.
+// Запуск агента. req.user может быть null (гость в демо-режиме — см.
+// middleware/chatQuota.js): демо/бесплатные уровни принудительно используют
+// FREE_TIER_MODEL (0 ₽), поэтому userId=null просто не на что списывать.
 async function run(req, res) {
   try {
     const { projectId, instruction, repoDir, diffText } = req.body;
+    const userId = req.user?.id || null;
+    const forceModel = forceModelForTier(req);
     const messages = await buildMessages({ instruction, repoDir, diffText });
 
     // 1) Кэш: одинаковый запрос не оплачиваем повторно.
     const cacheKey = cache.key("agent", messages);
     const cached = await cache.get(cacheKey);
     if (cached) {
-      await llm.logCached({ taskType: "agent", model: cached.model, userId: req.user.id, projectId });
+      await llm.logCached({ taskType: "agent", model: cached.model, userId, projectId });
       return res.json({ ...cached, cached: true });
     }
 
-    // 2) Живой вызов модели (gateway сам выберет модель и посчитает цену).
+    // 2) Живой вызов модели (gateway сам выберет модель и посчитает цену,
+    // если forceModel не задан).
     const result = await llm.complete({
       taskType: "agent",
       messages,
-      userId: req.user.id,
+      userId,
       projectId,
+      forceModel,
     });
 
     // 3) Кладём в кэш на сутки.
@@ -77,4 +84,44 @@ async function run(req, res) {
   }
 }
 
-module.exports = { quote, run, runSchema, buildMessages };
+// Потоковый запуск — та же логика, что в run(), но ответ модели льётся на
+// фронтенд по мере генерации (SSE), а не единым JSON после полного ответа.
+// Кэш-хиты по-прежнему отдаём одним куском — нет смысла "стримить" то, что
+// уже есть целиком и бесплатно.
+async function runStream(req, res) {
+  const { projectId, instruction, repoDir, diffText } = req.body;
+  const userId = req.user?.id || null;
+  const forceModel = forceModelForTier(req);
+  res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
+  res.setHeader("Cache-Control", "no-cache");
+  res.setHeader("Connection", "keep-alive");
+  res.flushHeaders?.();
+  const send = (obj) => res.write(`data: ${JSON.stringify(obj)}\n\n`);
+
+  try {
+    const messages = await buildMessages({ instruction, repoDir, diffText });
+    const cacheKey = cache.key("agent", messages);
+    const cached = await cache.get(cacheKey);
+    if (cached) {
+      await llm.logCached({ taskType: "agent", model: cached.model, userId, projectId });
+      send({ type: "delta", delta: cached.text });
+      send({ type: "done", ...cached, cached: true });
+      return res.end();
+    }
+
+    let fullText = "";
+    for await (const event of llm.completeStream({ taskType: "agent", messages, userId, projectId, forceModel })) {
+      if (event.type === "delta") fullText += event.delta;
+      send(event);
+      if (event.type === "done") {
+        await cache.set(cacheKey, { text: fullText, model: event.model, promptTokens: event.promptTokens, outputTokens: event.outputTokens, costRub: event.costRub });
+      }
+    }
+  } catch (err) {
+    send({ type: "error", error: err.message });
+  } finally {
+    res.end();
+  }
+}
+
+module.exports = { quote, run, runStream, runSchema, buildMessages };

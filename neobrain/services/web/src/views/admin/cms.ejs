@@ -1,0 +1,109 @@
+<%- include('../partials/head', { title: title, user: user, site: 'neobrain' }) %>
+<h1>CMS студии 5MB2</h1>
+<p class="lead">Добавляй игры, релизы/патчи/новости и страницы — <b>без правки кода</b>.
+   Публикация релиза идёт через очередь (worker).</p>
+<div class="row"><a class="btn-ghost" href="/neobrain/admin">← Дашборд расходов</a>
+  <a class="btn-ghost" href="/games/catalog" target="_blank">Открыть каталог игр ↗</a></div>
+
+<section class="cards">
+  <!-- Новая игра -->
+  <form class="card" id="gameForm">
+    <h3>➕ Новая игра</h3>
+    <input name="slug" placeholder="slug (напр. pixel-quest)" required>
+    <input name="title" placeholder="Название" required>
+    <input name="tagline" placeholder="Короткий слоган">
+    <label>Обложка: файл (или URL ниже)
+      <input type="file" name="coverFile" accept="image/*">
+    </label>
+    <input name="coverUrl" placeholder="…или вставь URL обложки">
+    <label>Билд игры: APK/IPA (или URL ниже)
+      <input type="file" name="playFile" accept=".apk,.ipa">
+    </label>
+    <input name="playUrl" placeholder="…или вставь URL «играть/скачать»">
+    <input name="accent" placeholder="Акцент #76b900 (необязательно)">
+    <label>Статус
+      <select name="status"><option value="dev">в разработке</option>
+        <option value="soon">скоро</option><option value="released">вышла</option></select>
+    </label>
+    <label><input type="checkbox" name="featured" style="width:auto"> в «Избранное» на главной</label>
+    <textarea name="description" rows="3" placeholder="Описание (HTML можно)"></textarea>
+    <button class="btn" type="submit">Создать игру</button>
+    <p class="msg" id="gameMsg"></p>
+  </form>
+
+  <!-- Новый релиз/патч/новость -->
+  <form class="card" id="releaseForm">
+    <h3>📰 Релиз / патч / новость</h3>
+    <input name="gameSlug" placeholder="slug игры (напр. pixel-quest)" required>
+    <label>Тип
+      <select name="kind"><option value="news">новость</option><option value="announce">анонс</option>
+        <option value="release">релиз</option><option value="patch">патч</option></select>
+    </label>
+    <input name="title" placeholder="Заголовок" required>
+    <input name="version" placeholder="Версия (для патча, напр. 1.0.1)">
+    <label>Что изменилось в игре (кратко, тезисами)
+      <textarea name="bullets" rows="3" placeholder="- добавили уровень 5&#10;- починили баг с прыжком&#10;- ускорили загрузку"></textarea>
+    </label>
+    <button class="btn-ghost" type="button" id="generateBtn">✨ Сгенерировать анонс + Telegram + видео-сценарий</button>
+    <span class="msg" id="generateMsg"></span>
+    <textarea name="body" rows="4" placeholder="Текст анонса (HTML можно) — заполнится автоматически или впиши сам" required></textarea>
+
+    <div id="releaseExtraContent" class="stack" hidden>
+      <label>📱 Пост для Telegram-канала
+        <textarea id="releaseTelegramPost" rows="4" readonly></textarea>
+      </label>
+      <button class="btn-ghost" type="button" id="copyTelegramBtn">Копировать пост</button>
+
+      <label>🎬 Сценарий 30-сек видео (Shorts/Reels)
+        <textarea id="releaseVideoScript" rows="6" readonly></textarea>
+      </label>
+      <button class="btn-ghost" type="button" id="copyVideoBtn">Копировать сценарий</button>
+    </div>
+
+    <button class="btn" type="submit">Создать черновик</button>
+    <p class="msg" id="releaseMsg"></p>
+  </form>
+</section>
+
+<!-- Отдельный генератор — для новостей, не привязанных к конкретной игре
+     (например, обновление Neobrain Studio IDE): тот же ИИ-пакет из трёх
+     материалов, но без обязательного slug игры. -->
+<div class="card" id="ideAnnouncementCard">
+  <h3>🧠 Анонс обновления Studio IDE / платформы</h3>
+  <p class="hint">Для новостей, которые не привязаны к конкретной игре — например, новая функция Studio IDE.</p>
+  <input id="ideTopic" placeholder="Тема (напр. «Neobrain Studio IDE — обновление редактора»)">
+  <textarea id="ideBullets" rows="3" placeholder="- добавили Monaco-редактор с подсветкой синтаксиса&#10;- дерево файлов вместо плоского списка&#10;- подключение GitHub одной кнопкой"></textarea>
+  <button class="btn-ghost" type="button" id="ideGenerateBtn">✨ Сгенерировать анонс + Telegram + видео-сценарий</button>
+  <span class="msg" id="ideGenerateMsg"></span>
+
+  <div id="ideResultBox" class="stack" hidden>
+    <label>📰 Текст анонса (для сайта/блога)
+      <textarea id="ideSiteText" rows="4" readonly></textarea>
+    </label>
+    <label>📱 Пост для Telegram-канала
+      <textarea id="ideTelegramPost" rows="4" readonly></textarea>
+    </label>
+    <label>🎬 Сценарий 30-сек видео (Shorts/Reels)
+      <textarea id="ideVideoScript" rows="6" readonly></textarea>
+    </label>
+  </div>
+</div>
+
+<!-- Черновики релизов + публикация через очередь -->
+<div class="card">
+  <h3>Черновики и публикация</h3>
+  <p class="hint">Нажми «Опубликовать» — задача уйдёт в очередь game-release, worker выставит published.</p>
+  <div id="releaseList" class="list">Загрузка…</div>
+</div>
+
+<!-- Редактор страницы «О студии» -->
+<form class="card" id="pageForm">
+  <h3>Страница «О студии»</h3>
+  <input name="title" placeholder="Заголовок страницы" value="О студии 5MB2" required>
+  <textarea name="html" rows="5" placeholder="HTML контента страницы" required></textarea>
+  <button class="btn" type="submit">Сохранить страницу</button>
+  <p class="msg" id="pageMsg"></p>
+</form>
+
+<script src="/static/admin/cms.js"></script>
+<%- include('../partials/foot') %>

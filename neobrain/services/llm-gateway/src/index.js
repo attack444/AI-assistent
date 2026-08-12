@@ -5,6 +5,7 @@
 //    GET  /models          — список моделей и цен (для UI/дашборда)
 //    POST /quote           — предварительная смета цены ДО запуска задачи
 //    POST /complete        — выполнить запрос к модели (с fallback)
+//    POST /complete/stream — то же самое, но потоково (SSE)
 // =============================================================================
 const express = require("express");
 const gateway = require("./gateway");
@@ -38,6 +39,32 @@ app.post("/complete", async (req, res) => {
     res.json(result);
   } catch (err) {
     res.status(502).json({ ok: false, error: err.message });
+  }
+});
+
+// Потоковая версия /complete — Server-Sent Events. Каждое событие:
+//   {type:"delta", model, delta}  — очередной кусок текста
+//   {type:"done", model, tier, promptTokens, outputTokens, costRub, usedFallback}
+//   {type:"error", error}
+app.post("/complete/stream", async (req, res) => {
+  const { taskType, messages, forceModel } = req.body || {};
+  if (!Array.isArray(messages) || messages.length === 0) {
+    return res.status(400).json({ ok: false, error: "messages[] обязателен" });
+  }
+  res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
+  res.setHeader("Cache-Control", "no-cache");
+  res.setHeader("Connection", "keep-alive");
+  res.flushHeaders?.();
+
+  try {
+    for await (const event of gateway.completeStream({ taskType, messages, forceModel })) {
+      res.write(`data: ${JSON.stringify(event)}\n\n`);
+      if (event.type === "done" || event.type === "error") break;
+    }
+  } catch (err) {
+    res.write(`data: ${JSON.stringify({ type: "error", error: err.message })}\n\n`);
+  } finally {
+    res.end();
   }
 });
 

@@ -1,8 +1,36 @@
   </main>
+  <% var _footSite = (typeof site !== 'undefined') ? site : 'neobrain'; %>
   <footer class="footer">
-    <span>© <%= new Date().getFullYear() %> NeoBrain · экосистема neobrain + 5mb2</span>
+    <% if (_footSite === 'games') { %>
+      <span>© <%= new Date().getFullYear() %> 5MB2 GAMES · игровая студия</span>
+    <% } else { %>
+      <span>© <%= new Date().getFullYear() %> NeoBrain · деплой, SEO и AI-агент</span>
+    <% } %>
   </footer>
+  <!-- Плавающий виджет техподдержки — на всех страницах обоих сайтов. -->
+  <% var _supportTitle = (_footSite === 'games') ? 'Поддержка 5MB2' : 'Поддержка NeoBrain'; %>
+  <% var _supportGreeting = (_footSite === 'games')
+       ? 'Привет! Помогу с играми 5MB2: где скачать, баги, аккаунт. Спрашивай!'
+       : 'Привет! Помогу с NeoBrain: тарифы, деплой, SEO-аудит, подписка. Спрашивай!'; %>
+  <div id="supportWidget">
+    <button id="supportToggle" type="button" aria-label="Техподдержка">💬</button>
+    <div id="supportPanel" hidden>
+      <div class="support-head">
+        <span><%= _supportTitle %></span>
+        <button id="supportClose" type="button" aria-label="Закрыть">✕</button>
+      </div>
+      <div id="supportMessages" class="support-messages">
+        <div class="support-msg support-msg-ai"><%= _supportGreeting %></div>
+      </div>
+      <div id="supportTyping" class="support-typing" hidden>ИИ отвечает…</div>
+      <form id="supportForm" class="support-form">
+        <input id="supportInput" placeholder="Напишите сообщение…" autocomplete="off" maxlength="2000" required>
+        <button type="submit" aria-label="Отправить">➤</button>
+      </form>
+    </div>
+  </div>
   <!-- Общий JS: логаут через API с CSRF-токеном из куки. -->
   <script src="/static/neobrain/js/common.js"></script>
+  <script src="/static/neobrain/js/support-widget.js"></script>
 </body>
 </html>

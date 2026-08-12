@@ -2,6 +2,9 @@
 <h1>Релизы и патчи</h1>
 <h2>Релизы</h2>
 <div class="feed">
+  <% if (!releases || !releases.length) { %>
+    <p class="hint">Релизов пока нет — загляни чуть позже.</p>
+  <% } %>
   <% releases.forEach(function(it){ %>
     <article class="feed-card reveal">
       <span class="tag tag-release">release</span>
@@ -12,6 +15,9 @@
 </div>
 <h2>Патчи</h2>
 <div class="feed">
+  <% if (!patches || !patches.length) { %>
+    <p class="hint">Патчей пока нет.</p>
+  <% } %>
   <% patches.forEach(function(it){ %>
     <article class="feed-card reveal">
       <span class="tag tag-patch">patch</span> <span class="ver">v<%= it.version %></span>

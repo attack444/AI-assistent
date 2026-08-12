@@ -33,10 +33,31 @@ app.use(securityHeaders);
 app.use(csrfIssue);
 app.use(loadUser); // прикрепляет req.user (SSO)
 
+// SEO: canonical на КАЖДОЙ странице без правки каждого route — собственный же
+// SEO-аудит (/neobrain/seo) нашёл, что ни одна страница его не отдавала.
+app.use((req, res, next) => {
+  res.locals.canonicalUrl = `${req.protocol}://${req.get("host")}${req.originalUrl.split("?")[0]}`;
+  next();
+});
+
+// Доступно во всех EJS-шаблонах: русский лейбл статуса игры вместо сырого
+// enum-значения ("released"/"soon"/"dev" по-английски на русскоязычном сайте).
+app.locals.gameStatusLabel = (status) =>
+  ({ released: "вышла", soon: "скоро", dev: "в разработке" }[status] || status);
+
 // Статика: у каждого сайта своя папка.
 app.use("/static/neobrain", express.static(path.join(__dirname, "public/neobrain")));
 app.use("/static/games", express.static(path.join(__dirname, "public/games")));
 app.use("/static/admin", express.static(path.join(__dirname, "public/admin")));
+
+// Опубликованные клиентские проекты (см. очередь "deploy" в services/worker).
+// В проде (DEPLOY_SANDBOX_MODE=container) — это ПРОКСИ в изолированный
+// Docker-контейнер сайта, не прямая раздача файлов процессом web. См.
+// deployProxy.js и neobrain/DEPLOY_SANDBOX.md.
+app.use("/p", require("./deployProxy"));
+
+// Загруженные админом файлы (обложки игр, APK/IPA билды) — см. uploadController.js.
+app.use("/uploads", express.static(process.env.UPLOADS_ROOT || "/data/uploads"));
 
 // Проверка живости для healthcheck/nginx.
 app.get("/health", (_req, res) => res.json({ ok: true, service: "web" }));

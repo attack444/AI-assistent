@@ -3,8 +3,59 @@
 //  Всё общение web-сервиса с моделями идёт ТОЛЬКО через эту функцию,
 //  чтобы каждая задача автоматически логировалась (экономика/биллинг).
 // =============================================================================
+const crypto = require("crypto");
 const config = require("./config");
 const prisma = require("./db");
+
+// -----------------------------------------------------------------------------
+//  Дедупликация одинаковых промптов (ai_cache, PostgreSQL) — ПЕРЕД тем как
+//  дёргать платный API Claude/DeepSeek: нормализуем пробелы, считаем MD5,
+//  ищем такой же хэш за последние 48 часов. Если нашли — отдаём готовый
+//  ответ без обращения к провайдеру (и без списания с баланса клиента).
+//
+//  Не кэшируем taskType "agent": там промпт включает diff/контекст чужого
+//  кода, и подсунуть клиенту A чужой закэшированный "отредактированный
+//  файл" от клиента B — это не экономия, а баг с реальными последствиями.
+// -----------------------------------------------------------------------------
+const CACHE_WINDOW_HOURS = 48;
+const CACHE_EXCLUDED_TASK_TYPES = new Set(["agent"]);
+
+function normalizePromptForHash(messages) {
+  return (messages || [])
+    .map((m) => `${m.role}:${String(m.content || "").replace(/\s+/g, " ").trim()}`)
+    .join("\n");
+}
+
+function promptHash(taskType, messages) {
+  const normalized = normalizePromptForHash(messages);
+  return crypto.createHash("md5").update(`${taskType}|${normalized}`).digest("hex");
+}
+
+async function findCachedResponse(taskType, messages) {
+  const hash = promptHash(taskType, messages);
+  const since = new Date(Date.now() - CACHE_WINDOW_HOURS * 60 * 60 * 1000);
+  return prisma.aiCache.findFirst({
+    where: { promptHash: hash, createdAt: { gte: since } },
+  });
+}
+
+async function saveCachedResponse(taskType, messages, model, responseText) {
+  const hash = promptHash(taskType, messages);
+  await prisma.aiCache
+    .upsert({
+      where: { promptHash: hash },
+      update: { model, response: responseText, taskType, createdAt: new Date() },
+      create: { promptHash: hash, taskType, model, response: responseText },
+    })
+    .catch((err) => console.error("[ai_cache] не удалось сохранить:", err.message));
+
+  // Дешёвая ленивая уборка вместо отдельного cron: раз на ~50 сохранений
+  // подчищаем записи старше окна дедупликации, чтобы таблица не росла вечно.
+  if (Math.random() < 0.02) {
+    const staleBefore = new Date(Date.now() - CACHE_WINDOW_HOURS * 60 * 60 * 1000);
+    prisma.aiCache.deleteMany({ where: { createdAt: { lt: staleBefore } } }).catch(() => {});
+  }
+}
 
 // Предварительная смета (цена ДО запуска задачи) — для показа клиенту.
 async function quote({ taskType, inputText, expectedOutputTokens }) {
@@ -17,8 +68,26 @@ async function quote({ taskType, inputText, expectedOutputTokens }) {
 }
 
 // Выполнить задачу через gateway и записать расход в token_logs.
-// cached-результат (см. middleware/cache.js) логируем с costRub=0.
+// cached-результат (см. middleware/cache.js И ai_cache ниже) логируем costRub=0.
 async function complete({ taskType, messages, userId, projectId, forceModel }) {
+  const cacheEligible = !forceModel && !CACHE_EXCLUDED_TASK_TYPES.has(taskType);
+  if (cacheEligible) {
+    const hit = await findCachedResponse(taskType, messages);
+    if (hit) {
+      await logCached({ taskType, model: hit.model, userId, projectId });
+      return {
+        ok: true,
+        model: hit.model,
+        tier: "cache",
+        text: hit.response,
+        promptTokens: 0,
+        outputTokens: 0,
+        costRub: 0,
+        cached: true,
+      };
+    }
+  }
+
   const resp = await fetch(`${config.llmGatewayUrl}/complete`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -54,7 +123,101 @@ async function complete({ taskType, messages, userId, projectId, forceModel }) {
       : []),
   ]);
 
+  if (cacheEligible && r.text) {
+    await saveCachedResponse(taskType, messages, r.model, r.text);
+  }
+
   return r;
+}
+
+// Потоковая версия complete(): отдаёт async-generator событий
+// {type:"delta"|"done"|"error", ...} — тот же контракт, что и у gateway,
+// плюс запись биллинга в token_logs/balanceRub после получения финального
+// события "done" (сумма токенов известна только когда ответ модели завершён).
+async function* completeStream({ taskType, messages, userId, projectId, forceModel }) {
+  const cacheEligible = !forceModel && !CACHE_EXCLUDED_TASK_TYPES.has(taskType);
+  if (cacheEligible) {
+    const hit = await findCachedResponse(taskType, messages);
+    if (hit) {
+      await logCached({ taskType, model: hit.model, userId, projectId });
+      yield { type: "delta", model: hit.model, delta: hit.response };
+      yield {
+        type: "done",
+        model: hit.model,
+        tier: "cache",
+        promptTokens: 0,
+        outputTokens: 0,
+        costRub: 0,
+        usedFallback: false,
+      };
+      return;
+    }
+  }
+
+  const resp = await fetch(`${config.llmGatewayUrl}/complete/stream`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ taskType, messages, forceModel }),
+  });
+  if (!resp.ok || !resp.body) {
+    const body = await resp.text().catch(() => "");
+    throw new Error(`gateway ${resp.status}: ${body.slice(0, 200)}`);
+  }
+
+  const reader = resp.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let finalEvent = null;
+  let fullText = "";
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    const parts = buffer.split("\n\n");
+    buffer = parts.pop() || "";
+    for (const part of parts) {
+      const line = part.split("\n").find((l) => l.startsWith("data: "));
+      if (!line) continue;
+      let event;
+      try {
+        event = JSON.parse(line.slice(6));
+      } catch {
+        continue;
+      }
+      if (event.type === "error") throw new Error(event.error);
+      if (event.type === "delta") fullText += event.delta || "";
+      if (event.type === "done") finalEvent = event;
+      yield event;
+    }
+  }
+
+  if (finalEvent) {
+    await prisma.$transaction([
+      prisma.tokenLog.create({
+        data: {
+          userId: userId || null,
+          projectId: projectId || null,
+          taskType: taskType || "default",
+          model: finalEvent.model,
+          promptTokens: finalEvent.promptTokens,
+          outputTokens: finalEvent.outputTokens,
+          costRub: finalEvent.costRub,
+          cached: false,
+        },
+      }),
+      ...(userId
+        ? [
+            prisma.user.update({
+              where: { id: userId },
+              data: { balanceRub: { decrement: finalEvent.costRub } },
+            }),
+          ]
+        : []),
+    ]);
+    if (cacheEligible && fullText) {
+      await saveCachedResponse(taskType, messages, finalEvent.model, fullText);
+    }
+  }
 }
 
 // Записать «бесплатный» лог для ответа, отданного из кэша (стоимость 0).
@@ -73,4 +236,4 @@ async function logCached({ taskType, model, userId, projectId }) {
   });
 }
 
-module.exports = { quote, complete, logCached };
+module.exports = { quote, complete, completeStream, logCached, promptHash, normalizePromptForHash };

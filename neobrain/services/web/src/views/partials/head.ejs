@@ -1,11 +1,38 @@
 <!DOCTYPE html>
 <!-- Общая «шапка» страниц. Параметры: title, user, site ('neobrain'|'games') -->
 <% var _site = (typeof site !== 'undefined') ? site : 'neobrain'; %>
+<%
+  var _defaultDesc = _site === 'games'
+    ? '5MB2 GAMES — инди-игры прямо в браузере: платформеры, гонки, головоломки. Играй бесплатно, без скачивания.'
+    : 'NeoBrain — SEO-продвижение сайтов, автодеплой и AI-агент для правок кода. Прозрачные цены, оплата за действие.';
+  var _desc = (typeof description !== 'undefined' && description) ? description : _defaultDesc;
+%>
 <html lang="ru">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title><%= title %></title>
+  <meta name="description" content="<%= _desc %>">
+  <% if (typeof canonicalUrl !== 'undefined' && canonicalUrl) { %><link rel="canonical" href="<%= canonicalUrl %>"><% } %>
+  <!-- Тема применяется ДО отрисовки CSS, чтобы не мигало дефолтной темой при загрузке. -->
+  <script>
+    (function () {
+      var site = "<%= _site %>";
+      var m = document.cookie.match(new RegExp("(?:^|; )nb_theme_" + site + "=([^;]*)"));
+      var value = m ? decodeURIComponent(m[1]) : "default";
+      document.documentElement.dataset.themeSite = site;
+      if (value && value !== "default") document.documentElement.setAttribute("data-theme", value);
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <% if (_site === 'games') { %>
+  <!-- Фирменные шрифты студии: Manrope (текст) + Unbounded (заголовки). -->
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&family=Unbounded:wght@600;800&display=swap" rel="stylesheet">
+  <% } else { %>
+  <!-- NeoBrain + панель: Inter — тот же шрифт, что в React-админке /admin. -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <% } %>
   <link rel="stylesheet" href="/static/<%= _site %>/css/style.css">
 </head>
 <body class="<%= _site %>">
@@ -16,25 +43,30 @@
     <nav>
       <% if (_site === 'games') { %>
         <a href="/games">Главная</a>
+        <a href="/games/catalog">Игры</a>
         <a href="/games/releases">Релизы</a>
         <a href="/games/blog">Блог</a>
         <a href="/games/gallery">Галерея</a>
         <a href="/games/fun">Приколюшки</a>
+        <a href="/games/about">О студии</a>
       <% } else { %>
         <a href="/neobrain">Главная</a>
+        <a href="/neobrain/uslugi">Услуги</a>
         <a href="/neobrain/plans">Тарифы</a>
         <a href="/neobrain/chat">Агент</a>
         <a href="/neobrain/seo">SEO</a>
+        <a href="/neobrain/learn">Обучение</a>
         <a href="/neobrain/projects">Проекты</a>
       <% } %>
     </nav>
     <div class="auth">
+      <div class="theme-switch" id="themeSwitch" role="group" aria-label="Выбор темы оформления"></div>
       <% if (user) { %>
         <a href="/neobrain/cabinet"><%= user.displayName || user.email %></a>
-        <% if (user.role === 'admin') { %><a href="/neobrain/admin">Админ</a><% } %>
+        <% if (user.role === 'admin') { %><a href="/neobrain/admin">Дашборд</a><a href="/neobrain/admin/cms">CMS</a><a href="/neobrain/admin/leads">Заявки</a><a href="/neobrain/admin/reviews">Отзывы</a><a href="/neobrain/admin/subscriptions">Подписки</a><a href="/neobrain/admin/support">Поддержка</a><a href="/neobrain/admin/vps">VPS</a><% } %>
         <button id="logoutBtn" class="btn-ghost">Выйти</button>
       <% } else { %>
-        <a class="btn-ghost" href="/neobrain/login">Вход</a>
+        <a class="btn-ghost" href="/neobrain/login<%= _site === 'games' ? '?from=games' : '' %>">Вход</a>
       <% } %>
     </div>
   </header>

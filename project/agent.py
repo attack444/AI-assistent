@@ -9,6 +9,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, Generator, List, Optional
 
+import code_validator
 from memory import MemoryStore
 from profile import UserProfile
 from tools import TOOL_FUNCTIONS, TOOLS_SCHEMA, resolve_workspace_path
@@ -217,7 +218,12 @@ def prefetch_workspace(project_root: Optional[Path]) -> str:
     return "\n\n".join(parts)
 
 
-def _select_tools(text: str, *, force_workspace: bool = False) -> List[Dict[str, Any]]:
+def _select_tools(
+    text: str,
+    *,
+    force_workspace: bool = False,
+    tool_allowlist: Optional[frozenset[str]] = None,
+) -> List[Dict[str, Any]]:
     """Return only tools relevant to this query — fewer tokens = faster."""
     lower = text.lower()
     selected: set[str] = set()
@@ -240,6 +246,9 @@ def _select_tools(text: str, *, force_workspace: bool = False) -> List[Dict[str,
     # On Linux VPS / site workspace — drop Windows-only noise
     if _IS_LINUX or force_workspace:
         selected -= _TOOLS_WIN | _TOOLS_CLIP | _TOOLS_NOTIFY | {"run_powershell"}
+
+    if tool_allowlist is not None:
+        selected &= set(tool_allowlist)
 
     return [_SCHEMA_BY_NAME[n] for n in selected if n in _SCHEMA_BY_NAME]
 
@@ -754,13 +763,124 @@ _PATH_ARG_KEYS: Dict[str, tuple[str, ...]] = {
 }
 
 
+_GITHUB_TOOLS = frozenset({"github_create_pr", "github_pr_list", "github_issue_list"})
+
+# code_validator: перед сохранением проверяем базовый линтинг (см.
+# code_validator.py) и, если код невалиден, до 3 раз отправляем его обратно
+# в ту же модель с промптом "в коде ошибка [...], исправь её". write_file/
+# create_file дают полный текст файла — валидируем ДО записи. str_replace/
+# apply_edits работают через diff существующего файла — валидируем ПОСЛЕ
+# (снимок "до" в памяти, не через _backup() тула, чтобы не зависеть от его
+# формата), и при неудаче откатываем к снимку "до".
+_VALIDATED_WRITE_TOOLS = frozenset({"write_file", "create_file"})
+_VALIDATED_EDIT_TOOLS = frozenset({"str_replace", "apply_edits"})
+
+
+def _strip_code_fences(text: str) -> str:
+    """Модель иногда всё равно оборачивает ответ в ```lang ... ``` несмотря на
+    промпт "без markdown" — снимаем, иначе в файл попадут тройные кавычки."""
+    t = (text or "").strip()
+    if t.startswith("```"):
+        lines = t.split("\n")
+        if lines and lines[0].startswith("```"):
+            lines = lines[1:]
+        if lines and lines[-1].strip() == "```":
+            lines = lines[:-1]
+        t = "\n".join(lines)
+    return t.strip() or (text or "")
+
+
+def _make_ask_ai(
+    deepseek_api_key: str,
+    deepseek_model: str,
+    groq_api_key: str,
+    groq_model: str,
+    ollama_host: str,
+    agent_model: str,
+    http_proxy: str,
+):
+    """
+    ask_ai(prompt, error) -> str для code_validator.validate_and_fix.
+    Один короткий синхронный запрос (без streaming, без tools) к тому же
+    провайдеру, что уже настроен для этого запуска агента — тот же приоритет,
+    что и у основного ReAct-цикла: DeepSeek > Groq > локальный Ollama.
+    """
+    def ask_ai(prompt: str, _error: str) -> str:
+        messages = [
+            {
+                "role": "system",
+                "content": "Ты опытный разработчик. В ответ пришли ТОЛЬКО код целиком, "
+                           "без пояснений и без markdown-обрамления в ```.",
+            },
+            {"role": "user", "content": prompt},
+        ]
+        if deepseek_api_key.strip():
+            resp = _groq_chat(
+                deepseek_api_key, deepseek_model, messages,
+                proxy=http_proxy, _api_url=DEEPSEEK_API_URL,
+            )
+        elif groq_api_key.strip():
+            resp = _groq_chat(groq_api_key, groq_model, messages, proxy=http_proxy)
+        else:
+            resp = _raw_chat(host=ollama_host, model=agent_model, messages=messages, tools=None)
+        text = ((resp or {}).get("message", {}) or {}).get("content", "") or ""
+        return _strip_code_fences(text)
+    return ask_ai
+
+
+def _validate_before_write(
+    path: str, content: str, ask_ai,
+) -> Dict[str, Any]:
+    """Возвращает либо {"ok": True, "content": <возможно исправленный>}, либо
+    {"ok": False, "error": ...} — второе значит "НЕ вызывать реальный write"."""
+    if not path or not code_validator.is_lintable(path):
+        return {"ok": True, "content": content}
+    check = code_validator.validate_and_fix(path, content, ask_ai=ask_ai, max_attempts=3)
+    if not check["ok"]:
+        return {
+            "ok": False,
+            "error": (
+                f"code_validator: файл НЕ сохранён — синтаксическая ошибка не "
+                f"исправлена за {check['attempts']} попыток: {check['error']}"
+            ),
+            "validation_failed": True,
+            "path": path,
+        }
+    return {"ok": True, "content": check["content"]}
+
+
 def _dispatch(
     name: str,
     args: Dict[str, Any],
     project_root: Optional[Path],
     memory: MemoryStore,
+    user_email: str = "",
+    deepseek_api_key: str = "",
+    deepseek_model: str = "",
+    groq_api_key: str = "",
+    groq_model: str = "",
+    ollama_host: str = "",
+    agent_model: str = "",
+    http_proxy: str = "",
 ) -> Dict[str, Any]:
     args = dict(args or {})
+
+    # GitHub tools need the CALLER's own PAT (connected in Studio via
+    # github_link.py) — they must never fall back to a shared/global `gh`
+    # CLI session, or one user's action could run as a different user's
+    # GitHub identity. The LLM can't know this token, so it's injected here.
+    if name in _GITHUB_TOOLS and not args.get("github_token"):
+        try:
+            import github_link as _gh
+            token = _gh.get_token_for_user(user_email)
+        except Exception:
+            token = None
+        if not token:
+            return {
+                "ok": False,
+                "error": "GitHub не подключён. Подключи Personal Access Token в Studio.",
+            }
+        args["github_token"] = token
 
     _default_dot = {
         "list_dir", "site_status", "site_fix_perms", "flatten_site_layout",
@@ -845,7 +965,92 @@ def _dispatch(
 
     sig   = inspect.signature(fn)
     valid = set(sig.parameters.keys())
-    return fn(**{k: v for k, v in args.items() if k in valid})
+    call_kwargs = {k: v for k, v in args.items() if k in valid}
+
+    if name not in _VALIDATED_WRITE_TOOLS and name not in _VALIDATED_EDIT_TOOLS:
+        return fn(**call_kwargs)
+
+    ask_ai = _make_ask_ai(
+        deepseek_api_key, deepseek_model, groq_api_key, groq_model,
+        ollama_host, agent_model, http_proxy,
+    )
+
+    if name in _VALIDATED_WRITE_TOOLS:
+        path = str(call_kwargs.get("path") or "")
+        content = str(call_kwargs.get("content") or "")
+        gate = _validate_before_write(path, content, ask_ai)
+        if not gate["ok"]:
+            return {"ok": False, "error": gate["error"], "tool": name, "path": path,
+                    "validation_failed": True}
+        call_kwargs["content"] = gate["content"]
+        return fn(**call_kwargs)
+
+    # str_replace / apply_edits: правят СУЩЕСТВУЮЩИЙ файл через diff, а не
+    # получают готовый content — валидируем результат постфактум, со своим
+    # снимком "до" в памяти (не полагаемся на формат бэкапа самого тула).
+    touched_paths: List[str] = []
+    if name == "str_replace":
+        touched_paths = [str(call_kwargs.get("path") or "")]
+    else:  # apply_edits
+        raw_edits = call_kwargs.get("edits")
+        if isinstance(raw_edits, str):
+            try:
+                raw_edits = json.loads(raw_edits)
+            except Exception:
+                raw_edits = []
+        if isinstance(raw_edits, list):
+            touched_paths = sorted({str(e.get("path")) for e in raw_edits
+                                     if isinstance(e, dict) and e.get("path")})
+
+    snapshots: Dict[str, Optional[str]] = {}
+    for p in touched_paths:
+        if code_validator.is_lintable(p):
+            try:
+                snapshots[p] = Path(p).read_text(encoding="utf-8", errors="ignore")
+            except Exception:
+                snapshots[p] = None
+
+    result = fn(**call_kwargs)
+    if not result.get("ok") or not snapshots:
+        return result
+
+    validation_notes: List[str] = []
+    for p, before in snapshots.items():
+        try:
+            after = Path(p).read_text(encoding="utf-8", errors="ignore")
+        except Exception:
+            continue
+        check = code_validator.lint_code(p, after)
+        if check["valid"]:
+            continue
+        fixed = code_validator.validate_and_fix(p, after, ask_ai=ask_ai, max_attempts=3)
+        if fixed["ok"]:
+            try:
+                Path(p).write_text(fixed["content"], encoding="utf-8")
+                validation_notes.append(f"{p}: синтаксическая ошибка исправлена автоматически ({fixed['attempts']} попыт.)")
+            except Exception as exc:
+                validation_notes.append(f"{p}: не удалось записать исправленную версию: {exc}")
+        else:
+            # Не смогли починить за 3 попытки — откатываем к состоянию ДО правки.
+            if before is not None:
+                try:
+                    Path(p).write_text(before, encoding="utf-8")
+                except Exception:
+                    pass
+            validation_notes.append(
+                f"{p}: правка ОТКАЧЕНА — синтаксическая ошибка не исправлена за "
+                f"{fixed['attempts']} попыток: {fixed['error']}"
+            )
+
+    if validation_notes:
+        result = dict(result)
+        result["code_validator"] = validation_notes
+        if any("ОТКАЧЕНА" in n for n in validation_notes):
+            # Правка физически отменена — сообщаем ok:False, иначе модель
+            # решит, что её изменение применилось, хотя файл откачен.
+            result["ok"] = False
+            result["validation_failed"] = True
+    return result
 
 
 # ---------------------------------------------------------------------------
@@ -867,6 +1072,9 @@ def run_agent(
     deepseek_api_key: str = "",
     deepseek_model: str = DEEPSEEK_DEFAULT_MODEL,
     http_proxy: str = "",
+    tool_allowlist: Optional[frozenset[str]] = None,
+    force_tools: bool = False,
+    user_email: str = "",
 ) -> Generator[AgentEvent, None, None]:
     """
     Routing (when LLM_PREFER_FREE=1, default):
@@ -883,7 +1091,7 @@ def run_agent(
     # Tools only for real actions. Site reviews use prefetched context (fast path).
     wants_action = _needs_tools(user_message)
     is_review = (not wants_action) and _is_site_review(user_message)
-    use_tools = wants_action
+    use_tools = wants_action or force_tools
 
     # Prefetch only when it helps (review / actions) — not on every "привет"
     prefetched = ""
@@ -1052,7 +1260,9 @@ def run_agent(
                 return
         else:
             # DeepSeek agent path — on failure fall through to Groq/local
-            relevant_tools = _select_tools(user_message, force_workspace=force_ws)
+            relevant_tools = _select_tools(
+                user_message, force_workspace=force_ws, tool_allowlist=tool_allowlist,
+            )
             system_prompt  = build_system_prompt(
                 profile, memory, project_root, user_message, prefetched
             )
@@ -1092,7 +1302,12 @@ def run_agent(
                     ]})
                     for tc in tool_calls:
                         yield AgentEvent(type="tool_call", tool_name=tc["name"], tool_args=tc["arguments"])
-                        result = _dispatch(tc["name"], dict(tc["arguments"]), project_root, memory)
+                        result = _dispatch(
+                            tc["name"], dict(tc["arguments"]), project_root, memory, user_email,
+                            deepseek_api_key=deepseek_api_key, deepseek_model=deepseek_model,
+                            groq_api_key=groq_api_key, groq_model=groq_model,
+                            ollama_host=ollama_host, agent_model=agent_model, http_proxy=http_proxy,
+                        )
                         yield AgentEvent(type="tool_result", tool_name=tc["name"], tool_result=result)
                         messages.append({"role": "tool", "tool_call_id": tc["id"],
                                          "content": json.dumps(result, ensure_ascii=False)[:6000]})
@@ -1157,7 +1372,9 @@ def run_agent(
 
     # ── GROQ AGENT PATH (Groq key set + tools needed) ────────────────────────
     if groq_api_key.strip() and use_tools and not skip_cloud:
-        relevant_tools = _select_tools(user_message, force_workspace=force_ws)
+        relevant_tools = _select_tools(
+            user_message, force_workspace=force_ws, tool_allowlist=tool_allowlist,
+        )
         system_prompt  = build_system_prompt(
             profile, memory, project_root, user_message, prefetched
         )
@@ -1199,7 +1416,12 @@ def run_agent(
                 })
                 for tc in tool_calls:
                     yield AgentEvent(type="tool_call", tool_name=tc["name"], tool_args=tc["arguments"])
-                    result = _dispatch(tc["name"], dict(tc["arguments"]), project_root, memory)
+                    result = _dispatch(
+                        tc["name"], dict(tc["arguments"]), project_root, memory, user_email,
+                        deepseek_api_key=deepseek_api_key, deepseek_model=deepseek_model,
+                        groq_api_key=groq_api_key, groq_model=groq_model,
+                        ollama_host=ollama_host, agent_model=agent_model, http_proxy=http_proxy,
+                    )
                     yield AgentEvent(type="tool_result", tool_name=tc["name"], tool_result=result)
                     messages.append({
                         "role": "tool", "tool_call_id": tc["id"],
@@ -1297,7 +1519,9 @@ def run_agent(
         "top_k":       40,
         "top_p":       0.95,
     }
-    relevant_tools = _select_tools(user_message, force_workspace=force_ws)
+    relevant_tools = _select_tools(
+        user_message, force_workspace=force_ws, tool_allowlist=tool_allowlist,
+    )
     if not local_can_tools:
         relevant_tools = []
 
@@ -1363,7 +1587,12 @@ def run_agent(
 
             for tc in tool_calls:
                 yield AgentEvent(type="tool_call", tool_name=tc["name"], tool_args=tc["arguments"])
-                result = _dispatch(tc["name"], dict(tc["arguments"]), project_root, memory)
+                result = _dispatch(
+                    tc["name"], dict(tc["arguments"]), project_root, memory, user_email,
+                    deepseek_api_key=deepseek_api_key, deepseek_model=deepseek_model,
+                    groq_api_key=groq_api_key, groq_model=groq_model,
+                    ollama_host=ollama_host, agent_model=agent_model, http_proxy=http_proxy,
+                )
                 yield AgentEvent(type="tool_result", tool_name=tc["name"], tool_result=result)
                 messages.append({
                     "role": "tool",

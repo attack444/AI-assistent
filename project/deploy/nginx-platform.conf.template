@@ -1,0 +1,124 @@
+# =============================================================================
+#  Актуальная схема доменов (2026-08-11) — ТОЛЬКО ДВА домена, без путаницы:
+#
+#    5mb2.ru        → 5MB2 GAMES, игровая студия целиком (корень "/" на :8080)
+#    neobrain.site  → NeoBrain SaaS целиком: деплой сайтов (/neobrain/projects),
+#                      SEO-услуги 5MB2 Digital (/neobrain/uslugi), чат с
+#                      AI-агентом (/neobrain/chat), обучение (/neobrain/learn)
+#
+#  neobrain.ru был запасным доменом под тот же SaaS, но DNS для него не
+#  указывает на этот VPS (регистратор — nic.ru/RU-CENTER, отдельный от
+#  reg.ru, где куплен 5mb2.ru). Пока DNS не переключат, конфиг для него не
+#  создаём — только путаница от двух почти одинаковых доменов.
+#
+#  Studio IDE (project/web, Next.js, полноценный агент с write_file/
+#  apply_edits/git_run — реальные правки файлов задеплоенных сайтов) собран с
+#  basePath=/console (project/web/Dockerfile ARG BASE_PATH) и смонтирован под
+#  /console/* И на neobrain.site (ниже), И по IP сервера (см. PANEL_HOST) —
+#  один и тот же образ, без конфликтов с SaaS-приложением на :8080, которое
+#  владеет "/" и "/api/" на своих доменах.
+# =============================================================================
+
+# ── Панель (файлы/сайты/чат) + Studio IDE под /console + API (по IP или
+#    отдельному panel.*) ──────────────────────────────────────────────────────
+server {
+    listen 80;
+    server_name PANEL_HOST;   # например IP сервера или отдельный panel.example.com
+
+    client_max_body_size 64m;
+
+    location /api/ {
+        proxy_pass http://127.0.0.1:8502/;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_read_timeout 300s;
+    }
+
+    location /sites/ {
+        alias /var/ai-helper/sites/;
+        try_files $uri $uri/ =404;
+    }
+
+    # ВАЖНО: паттерн БЕЗ конечного слэша ("/console", не "/console/") и
+    # proxy_pass БЕЗ пути после хоста. С "/console/" + "/console/" запрос без
+    # конечного слэша (просто /console) не матчится этим location'ом и падает
+    # в catch-all ниже → редирект на /console/console... а /console/ от
+    # Next.js редиректит обратно без слэша → бесконечный луп в браузере.
+    # (Реальный баг был найден и исправлен на проде 2026-08-12.)
+    location /console {
+        proxy_pass http://127.0.0.1:3000;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_read_timeout 600s;
+    }
+
+    # Совместимость со старыми прямыми ссылками (/studio, /login, /chat, ...)
+    location / {
+        return 302 /console$request_uri;
+    }
+}
+
+# ── 5mb2.ru — игровая студия целиком ─────────────────────────────────────────
+# WordPress (бывший SEO-агентство 5MB2 Digital) с этого домена убран — бизнес
+# переехал на neobrain.site/neobrain/uslugi. Файлы/БД WP не удалены (на диске
+# /var/ai-helper/sites/5mb2, контейнеры ai-helper-php/ai-helper-mysql) —
+# только отключена публичная маршрутизация, на случай отката.
+server {
+    listen 80;
+    server_name 5mb2.ru www.5mb2.ru;
+
+    client_max_body_size 64m;
+
+    location / {
+        proxy_pass http://127.0.0.1:8080;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 300s;
+    }
+}
+
+# ── neobrain.site — NeoBrain SaaS (деплой + чат-агент + SEO) на "/", плюс
+#    настоящая Studio IDE (write_file/apply_edits) под /console/* ──────────
+server {
+    listen 80;
+    server_name neobrain.site www.neobrain.site;
+
+    client_max_body_size 64m;
+
+    location /console {
+        proxy_pass http://127.0.0.1:3000;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_read_timeout 600s;
+    }
+
+    location / {
+        proxy_pass http://127.0.0.1:8080;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 300s;
+    }
+}
+
+# После certbot добавь listen 443 ssl (и http2 on;) + редирект с 80 на 443 —
+# см. фактические /etc/nginx/sites-available/5mb2.ru и neobrain-site.conf на
+# сервере для рабочего примера с уже выпущенными сертификатами.
+#
+# ВНИМАНИЕ (nginx + PCRE2 gotcha): если в regex location'е встречаются
+# фигурные скобки-квантификаторы вроде {7,15} (например именованные группы
+# (?<name>...)), ОБЯЗАТЕЛЬНО оборачивай весь regex в кавычки:
+#   location ~ "^/sites/(?<pubsite>p[a-z0-9]{7,15})(/.*)?$" { ... }
+# Без кавычек nginx обрывает аргумент на первой "{", считая её началом блока,
+# и pcre2_compile() падает с "missing closing parenthesis" — ошибка вводит в
+# заблуждение, т.к. выглядит как проблема самого regex, а не парсера nginx.

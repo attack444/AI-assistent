@@ -15,6 +15,7 @@ const providers = {
   mock: require("./providers/mock"),
   deepseek: require("./providers/deepseek"),
   claude: require("./providers/claude"),
+  ollama: require("./providers/ollama"),
 };
 
 // Есть ли у нас реальный ключ для провайдера этой модели?
@@ -22,6 +23,7 @@ function hasKey(modelId) {
   const p = MODELS[modelId]?.provider;
   if (p === "deepseek") return !!process.env.DEEPSEEK_API_KEY;
   if (p === "claude") return !!process.env.ANTHROPIC_API_KEY;
+  if (p === "ollama") return process.env.OLLAMA_ENABLED !== "0";
   return true; // mock всегда доступен
 }
 
@@ -73,4 +75,49 @@ async function complete({ taskType = "default", messages = [], forceModel } = {}
   throw new Error(`Все модели недоступны: ${lastError?.message}`);
 }
 
-module.exports = { complete, pickModel, buildChain, MODELS };
+// Потоковая версия complete(): те же выбор модели/fallback-цепочка, но
+// отдаёт кусочки текста по мере поступления (для чата в реальном времени).
+// Fallback на следующую модель работает ТОЛЬКО пока не отправлен ни один
+// кусок клиенту — если модель начала отвечать и упала посередине, стрим
+// просто завершается ошибкой (переиграть с другой моделью посреди уже
+// показанного клиенту текста было бы хуже, чем честно сообщить об ошибке).
+async function* completeStream({ taskType = "default", messages = [], forceModel } = {}) {
+  const primary = pickModel(taskType, forceModel);
+  const chain = buildChain(primary);
+
+  let lastError;
+  for (const modelId of chain) {
+    const provider = providers[MODELS[modelId].provider];
+    if (typeof provider.completeStream !== "function") continue;
+    let startedStreaming = false;
+    try {
+      for await (const chunk of provider.completeStream({ model: modelId, messages })) {
+        if (chunk.done) {
+          yield {
+            type: "done",
+            model: modelId,
+            tier: MODELS[modelId].tier,
+            promptTokens: chunk.promptTokens,
+            outputTokens: chunk.outputTokens,
+            costRub: pricing.costRub(modelId, chunk.promptTokens, chunk.outputTokens),
+            usedFallback: modelId !== primary,
+          };
+          return;
+        }
+        startedStreaming = true;
+        yield { type: "delta", model: modelId, delta: chunk.delta };
+      }
+      return;
+    } catch (err) {
+      lastError = err;
+      if (startedStreaming) {
+        yield { type: "error", error: err.message };
+        return;
+      }
+      // ничего не отправили клиенту — можно честно попробовать следующую модель
+    }
+  }
+  yield { type: "error", error: `Все модели недоступны: ${lastError?.message}` };
+}
+
+module.exports = { complete, completeStream, pickModel, buildChain, MODELS };
