@@ -39,7 +39,8 @@ async function coursePage(req, res) {
   });
   if (!course) return res.status(404).render("partials/404", { title: "404", user: req.user });
   res.render("neobrain/learn-course", {
-    title: course.title,
+    title: `${course.title} — обучение NeoBrain`,
+    description: course.description || `Курс «${course.title}»: практика в браузере, ИИ-наставник подсказывает и проверяет задания.`,
     user: req.user,
     course,
     site: "neobrain",
@@ -56,7 +57,8 @@ async function lessonPage(req, res) {
   });
   if (!lesson) return res.status(404).render("partials/404", { title: "404", user: req.user });
   res.render("neobrain/learn-lesson", {
-    title: lesson.title,
+    title: `${lesson.title} — ${course.title}`,
+    description: `Урок «${lesson.title}» курса «${course.title}»: практика в редакторе Studio с авто-проверкой задания.`,
     user: req.user,
     course,
     lesson,
@@ -70,7 +72,13 @@ async function learnHome(req, res) {
     orderBy: [{ sortOrder: "asc" }],
     include: { _count: { select: { lessons: true } } },
   });
-  res.render("neobrain/learn", { title: "Обучение", user: req.user, courses, site: "neobrain" });
+  res.render("neobrain/learn", {
+    title: "Обучение программированию с ИИ — NeoBrain",
+    description: "Курсы программирования с ИИ-наставником: практика прямо в браузере, базовые уроки бесплатны.",
+    user: req.user,
+    courses,
+    site: "neobrain",
+  });
 }
 
 async function lessonDetail(req, res) {

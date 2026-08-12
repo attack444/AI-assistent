@@ -1,4 +1,4 @@
-<%- include('../partials/head', { title: title, user: user, site: 'neobrain' }) %>
+<%- include('../partials/head', { title: title, user: user, site: 'neobrain', description: (typeof description !== 'undefined' ? description : undefined) }) %>
 <h1>Техподдержка</h1>
 <p class="lead">
   Виджет чата на сайте (внизу справа) шлёт вопросы сюда: ИИ отвечает сам по базе FAQ,

@@ -1,4 +1,5 @@
-<%- include('../partials/head', { title: title, user: user, site: 'neobrain' }) %>
+<%- include('../partials/head', { title: title, user: user, site: 'neobrain', description: (typeof description !== 'undefined' ? description : undefined) }) %>
+<%- include('../partials/breadcrumbs', { breadcrumbs: [{ label: 'Главная', href: '/neobrain' }, { label: 'Обучение', href: '/neobrain/learn' }, { label: course.title, href: '/neobrain/learn/' + course.slug }, { label: lesson.title }] }) %>
 <section class="hero">
   <h1><%= lesson.title %></h1>
   <p class="muted"><a href="/neobrain/learn/<%= course.slug %>"><%= course.title %></a></p>

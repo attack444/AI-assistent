@@ -6,6 +6,15 @@
     ? '5MB2 GAMES — инди-игры прямо в браузере: платформеры, гонки, головоломки. Играй бесплатно, без скачивания.'
     : 'NeoBrain — SEO-продвижение сайтов, автодеплой и AI-агент для правок кода. Прозрачные цены, оплата за действие.';
   var _desc = (typeof description !== 'undefined' && description) ? description : _defaultDesc;
+  var _siteName = _site === 'games' ? '5MB2 GAMES' : 'NeoBrain';
+  var _themeColor = _site === 'games' ? '#76b900' : '#6366f1';
+  var _ogImage = (typeof ogImage !== 'undefined' && ogImage) ? ogImage : '/static/' + _site + '/img/og-default.jpg';
+  // Абсолютный URL картинки: соцсети (VK/Telegram/OG-краулеры) не подтянут относительный путь.
+  var _ogImageAbs = /^https?:\/\//.test(_ogImage) ? _ogImage : (typeof canonicalUrl !== 'undefined' ? new URL(_ogImage, canonicalUrl).toString() : _ogImage);
+  var _pageUrl = (typeof canonicalUrl !== 'undefined' && canonicalUrl) ? canonicalUrl : '';
+  var _schema = _site === 'games'
+    ? { "@context": "https://schema.org", "@type": "Organization", name: "5MB2 GAMES", url: _pageUrl.split('/').slice(0, 3).join('/') || 'https://5mb2.ru', logo: _ogImageAbs, description: _defaultDesc, sameAs: ["https://vk.com/5mb2online"], email: "hello@5mb2.ru" }
+    : { "@context": "https://schema.org", "@type": "Organization", name: "NeoBrain", legalName: "5MB2 Digital", url: _pageUrl.split('/').slice(0, 3).join('/') || 'https://neobrain.site', logo: _ogImageAbs, description: _defaultDesc, sameAs: ["https://vk.com/5mb2online"], email: "hello@5mb2.ru" };
 %>
 <html lang="ru">
 <head>
@@ -13,7 +22,31 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title><%= title %></title>
   <meta name="description" content="<%= _desc %>">
+  <meta name="theme-color" content="<%= _themeColor %>">
   <% if (typeof canonicalUrl !== 'undefined' && canonicalUrl) { %><link rel="canonical" href="<%= canonicalUrl %>"><% } %>
+
+  <!-- Фавиконки: свои для NeoBrain и для 5MB2 GAMES. -->
+  <link rel="icon" href="/static/<%= _site %>/img/favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="/static/<%= _site %>/img/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/static/<%= _site %>/img/favicon-16.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/static/<%= _site %>/img/apple-touch-icon.png">
+  <link rel="manifest" href="/static/<%= _site %>/site.webmanifest">
+
+  <!-- Open Graph / Twitter Card — превью при расшаривании в VK/Telegram/соцсетях. -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="<%= _siteName %>">
+  <meta property="og:title" content="<%= title %>">
+  <meta property="og:description" content="<%= _desc %>">
+  <% if (_pageUrl) { %><meta property="og:url" content="<%= _pageUrl %>"><% } %>
+  <meta property="og:image" content="<%= _ogImageAbs %>">
+  <meta property="og:locale" content="ru_RU">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="<%= title %>">
+  <meta name="twitter:description" content="<%= _desc %>">
+  <meta name="twitter:image" content="<%= _ogImageAbs %>">
+
+  <!-- Schema.org: помогает поисковикам показать бренд/лого в выдаче (rich snippets). -->
+  <script type="application/ld+json"><%- JSON.stringify(_schema) %></script>
   <!-- Тема применяется ДО отрисовки CSS, чтобы не мигало дефолтной темой при загрузке. -->
   <script>
     (function () {
@@ -49,23 +82,28 @@
 
     <!-- На десктопе — обычная строка; на мобильных сворачивается в выпадающую панель. -->
     <div class="topbar-menu" id="topbarMenu">
+      <!-- На боевых доменах (5mb2.ru/neobrain.site) корень сайта — это "/", а не
+           "/games"/"/neobrain" (те пути — только для локальных тестов без домена).
+           Нормализуем, иначе пункт "Главная" никогда не подсвечивался бы в проде. -->
+      <% var _cp = (typeof currentPath !== 'undefined') ? currentPath : ''; %>
+      <% if (_cp === '/') { _cp = (_site === 'games') ? '/games' : '/neobrain'; } %>
       <nav>
         <% if (_site === 'games') { %>
-          <a href="/games">Главная</a>
-          <a href="/games/catalog">Игры</a>
-          <a href="/games/releases">Релизы</a>
-          <a href="/games/blog">Блог</a>
-          <a href="/games/gallery">Галерея</a>
-          <a href="/games/fun">Приколюшки</a>
-          <a href="/games/about">О студии</a>
+          <a href="/games" class="<%= navActive(_cp, '/games') %>">Главная</a>
+          <a href="/games/catalog" class="<%= navActive(_cp, '/games/catalog') %>">Игры</a>
+          <a href="/games/releases" class="<%= navActive(_cp, '/games/releases') %>">Релизы</a>
+          <a href="/games/blog" class="<%= navActive(_cp, '/games/blog') %>">Блог</a>
+          <a href="/games/gallery" class="<%= navActive(_cp, '/games/gallery') %>">Галерея</a>
+          <a href="/games/fun" class="<%= navActive(_cp, '/games/fun') %>">Приколюшки</a>
+          <a href="/games/about" class="<%= navActive(_cp, '/games/about') %>">О студии</a>
         <% } else { %>
-          <a href="/neobrain">Главная</a>
-          <a href="/neobrain/uslugi">Услуги</a>
-          <a href="/neobrain/plans">Тарифы</a>
-          <a href="/neobrain/chat">Агент</a>
-          <a href="/neobrain/seo">SEO</a>
-          <a href="/neobrain/learn">Обучение</a>
-          <a href="/neobrain/projects">Проекты</a>
+          <a href="/neobrain" class="<%= navActive(_cp, '/neobrain') %>">Главная</a>
+          <a href="/neobrain/uslugi" class="<%= navActive(_cp, '/neobrain/uslugi') %>">Услуги</a>
+          <a href="/neobrain/plans" class="<%= navActive(_cp, '/neobrain/plans') %>">Тарифы</a>
+          <a href="/neobrain/chat" class="<%= navActive(_cp, '/neobrain/chat') %>">Агент</a>
+          <a href="/neobrain/seo" class="<%= navActive(_cp, '/neobrain/seo') %>">SEO</a>
+          <a href="/neobrain/learn" class="<%= navActive(_cp, '/neobrain/learn') %>">Обучение</a>
+          <a href="/neobrain/projects" class="<%= navActive(_cp, '/neobrain/projects') %>">Проекты</a>
         <% } %>
       </nav>
       <div class="auth">

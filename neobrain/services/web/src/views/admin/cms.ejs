@@ -1,4 +1,4 @@
-<%- include('../partials/head', { title: title, user: user, site: 'neobrain' }) %>
+<%- include('../partials/head', { title: title, user: user, site: 'neobrain', description: (typeof description !== 'undefined' ? description : undefined) }) %>
 <h1>CMS студии 5MB2</h1>
 <p class="lead">Добавляй игры, релизы/патчи/новости и страницы — <b>без правки кода</b>.
    Публикация релиза идёт через очередь (worker).</p>
