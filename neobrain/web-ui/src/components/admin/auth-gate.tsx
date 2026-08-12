@@ -4,7 +4,7 @@ import * as React from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { fetchMe, type AuthUser } from "@/lib/api";
+import { fetchMe, type AuthUser, ApiError } from "@/lib/api";
 
 /**
  * Защита админки: ждём /api/auth/me, пускаем только role=admin.

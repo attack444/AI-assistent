@@ -106,8 +106,39 @@ export async function fetchMe(): Promise<AuthUser | null> {
   }
 }
 
+type ResourcesResponse = {
+  cpu?: { approxPercent?: number };
+  memory?: { totalGb?: number; freeGb?: number; usedPercent?: number };
+  disk?: { usedPercent?: number };
+};
+
+/** Нормализует ответ старого /api/admin/resources к ServerHealth. */
+function resourcesToHealth(r: ResourcesResponse): ServerHealth {
+  const ramTotalGb = r.memory?.totalGb ?? 0;
+  const ramFreeGb =
+    r.memory?.freeGb ??
+    (ramTotalGb && r.memory?.usedPercent != null
+      ? Math.round(ramTotalGb * (1 - r.memory.usedPercent / 100) * 10) / 10
+      : 0);
+  return {
+    cpuPercent: r.cpu?.approxPercent ?? 0,
+    ramFreeGb,
+    ramTotalGb,
+    diskUsedPercent: r.disk?.usedPercent ?? 0,
+  };
+}
+
 export async function fetchHealth(): Promise<ServerHealth> {
-  return apiFetch<ServerHealth>("/api/admin/health");
+  // Новый эндпоинт (main) → fallback на существующий серверный /resources.
+  try {
+    return await apiFetch<ServerHealth>("/api/admin/health");
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 404) {
+      const r = await apiFetch<ResourcesResponse>("/api/admin/resources");
+      return resourcesToHealth(r);
+    }
+    throw err;
+  }
 }
 
 export async function fetchAdminUsers(limit = 20): Promise<AdminUser[]> {

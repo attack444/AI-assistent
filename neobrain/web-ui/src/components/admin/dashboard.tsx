@@ -16,23 +16,32 @@ import {
 import { isUnauthorized } from "@/components/admin/auth-gate";
 import { MOCK_HEALTH, MOCK_USERS } from "@/lib/mock-data";
 
-async function loadDashboard(useMockFallback: boolean): Promise<{
+async function loadHealth(): Promise<{ health: ServerHealth; mock: boolean }> {
+  try {
+    return { health: await fetchHealth(), mock: false };
+  } catch (err) {
+    if (isUnauthorized(err)) throw err;
+    return { health: MOCK_HEALTH, mock: true };
+  }
+}
+
+async function loadUsers(): Promise<{ users: AdminUser[]; mock: boolean }> {
+  try {
+    return { users: await fetchAdminUsers(20), mock: false };
+  } catch (err) {
+    if (isUnauthorized(err)) throw err;
+    // Эндпоинта может не быть на сервере — показываем демо-таблицу.
+    return { users: MOCK_USERS, mock: true };
+  }
+}
+
+async function loadDashboard(): Promise<{
   health: ServerHealth;
   users: AdminUser[];
   fromMock: boolean;
 }> {
-  try {
-    const [health, users] = await Promise.all([
-      fetchHealth(),
-      fetchAdminUsers(20),
-    ]);
-    return { health, users, fromMock: false };
-  } catch (err) {
-    if (!useMockFallback || isUnauthorized(err)) throw err;
-    // Сеть/БД недоступны локально без docker — показываем моки.
-    await new Promise((r) => setTimeout(r, 400));
-    return { health: MOCK_HEALTH, users: MOCK_USERS, fromMock: true };
-  }
+  const [h, u] = await Promise.all([loadHealth(), loadUsers()]);
+  return { health: h.health, users: u.users, fromMock: h.mock || u.mock };
 }
 
 export function AdminDashboard() {
@@ -44,7 +53,7 @@ export function AdminDashboard() {
   const fetchData = React.useCallback(async (showToast = false) => {
     setLoading(true);
     try {
-      const data = await loadDashboard(true);
+      const data = await loadDashboard();
       setHealth(data.health);
       setUsers(data.users);
       setFromMock(data.fromMock);
