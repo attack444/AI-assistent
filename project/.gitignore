@@ -37,6 +37,10 @@ project/deploy/*.local.sh
 
 .ai-helper/
 
+# Node (code_validator's ESLint helper — see project/deploy/Dockerfile,
+# which runs its own `npm ci` at build time)
+code_validator/node_modules/
+
 # OS / IDE
 
 .DS_Store
