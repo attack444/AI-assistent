@@ -17,8 +17,17 @@ const { securityHeaders, csrfIssue } = require("./middleware/security");
 const neobrain = require("./routes/neobrain");
 const gamesRoutes = require("./routes/games");
 const adminRoutes = require("./routes/admin");
+const seoFiles = require("./controllers/seoFilesController");
 
 const app = express();
+
+// По какому Host отдаём игровую студию, а по какому — SaaS. Вынесено сюда
+// (было ниже, у корневого "/"), потому что теперь используется и для
+// sitemap.xml/robots.txt — им тоже нужно понимать, какой сайт открыт.
+function isGamesHost(req) {
+  const host = (req.hostname || "").toLowerCase();
+  return config.hostsGames.some((h) => host === h || host.endsWith("." + h));
+}
 
 // Шаблонизатор EJS (простой SSR, без тяжёлых фронт-фреймворков).
 app.set("view engine", "ejs");
@@ -62,6 +71,17 @@ app.use("/uploads", express.static(process.env.UPLOADS_ROOT || "/data/uploads"))
 // Проверка живости для healthcheck/nginx.
 app.get("/health", (_req, res) => res.json({ ok: true, service: "web" }));
 
+// sitemap.xml/robots.txt: контент зависит от того, с какого домена запрос
+// (5mb2 → каталог игр, neobrain → SaaS-страницы) — см. seoFilesController.
+app.get("/sitemap.xml", (req, res, next) => {
+  req.isGamesHost = isGamesHost(req);
+  seoFiles.sitemap(req, res, next);
+});
+app.get("/robots.txt", (req, res, next) => {
+  req.isGamesHost = isGamesHost(req);
+  seoFiles.robots(req, res, next);
+});
+
 // --- Общий REST API и админка (одинаковы для обоих доменов) ------------------
 app.use("/api", neobrain.api);
 app.use("/", adminRoutes);
@@ -71,10 +91,6 @@ app.use("/neobrain", neobrain.pages);
 app.use("/games", gamesRoutes);
 
 // --- Корень «/» отдаём по домену --------------------------------------------
-function isGamesHost(req) {
-  const host = (req.hostname || "").toLowerCase();
-  return config.hostsGames.some((h) => host === h || host.endsWith("." + h));
-}
 app.get("/", (req, res, next) => {
   if (isGamesHost(req)) return gamesRoutes.handle(req, res, next); // 5mb2 → игры
   return neobrain.pages.handle(req, res, next); // иначе → SaaS
