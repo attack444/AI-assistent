@@ -96,4 +96,14 @@ async function isActive(userId) {
   return true;
 }
 
-module.exports = { myStatus, grant, list, isActive, activate, grantSchema };
+// Для middleware/chatQuota.js: план активной ПЛАТНОЙ подписки ("starter"/
+// "pro") или null (гость/не подписан/просрочен/тариф free) — используется,
+// чтобы решить, к какому уровню лимита ИИ-чата отнести запрос.
+async function getActivePlan(userId) {
+  const sub = await prisma.subscription.findUnique({ where: { userId } });
+  if (!sub || sub.status !== "active" || sub.plan === "free") return null;
+  if (sub.expiresAt && sub.expiresAt.getTime() < Date.now()) return null;
+  return sub.plan;
+}
+
+module.exports = { myStatus, grant, list, isActive, getActivePlan, activate, grantSchema, PLAN_PRICE_RUB };

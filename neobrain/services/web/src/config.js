@@ -17,6 +17,11 @@ module.exports = {
 
   // Какой хост — какой сайт. Помогает одному web-контейнеру обслуживать 2 домена.
   hostsGames: (process.env.HOSTS_GAMES || "5mb2.local,5mb2.ru,localhost").split(","),
+
+  // Курс для перевода долларовой квоты ИИ-чата (см. middleware/chatQuota.js)
+  // в рубли — тот же курс, что и у llm-gateway при расчёте costRub, чтобы
+  // "эквивалент $10" сравнивался с уже накопленным costRub корректно.
+  usdRubRate: Number(process.env.USD_RUB_RATE || 95),
 };
 
 // -----------------------------------------------------------------------------

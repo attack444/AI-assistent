@@ -35,6 +35,13 @@ document.getElementById("runBtn")?.addEventListener("click", async () => {
     });
     if (!res.ok || !res.body) {
       const err = await res.json().catch(() => ({}));
+      if (res.status === 429 && err.code === "quota_exceeded") {
+        metaEl.textContent = "Лимит исчерпан";
+        textEl.innerHTML = `${escapeHtml(err.error)}<br><a class="btn" href="${err.upgradeUrl || "/neobrain/plans"}">Посмотреть тарифы</a>`;
+        btn.disabled = false;
+        btn.textContent = "Запустить";
+        return;
+      }
       throw new Error(err.error || `HTTP ${res.status}`);
     }
     const reader = res.body.getReader();

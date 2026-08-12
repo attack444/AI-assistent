@@ -28,6 +28,16 @@ const { requireAuth } = require("../middleware/auth");
 const { validate } = require("../middleware/validate");
 const { csrfCheck } = require("../middleware/security");
 const { rateLimit, enforceQuota, requireBalance } = require("../middleware/quota");
+const { chatTierGate, enforceTokenQuota } = require("../middleware/chatQuota");
+
+// Баланс проверяем ТОЛЬКО у платных подписчиков — гость и бесплатный
+// аккаунт используют принудительно бесплатную модель (chatQuota.js), для
+// них требовать пополненный баланс было бы противоречием самой идее
+// "N бесплатных запросов в день".
+function requireBalanceIfPaid(req, res, next) {
+  if (req.chatTier !== "paid") return next();
+  return requireBalance(0.01)(req, res, next);
+}
 
 // --- Публичные страницы -----------------------------------------------------
 router.get("/", (req, res) => res.render("neobrain/home", {
@@ -61,7 +71,11 @@ router.get("/login", (req, res) => {
 // --- Страницы личного кабинета (нужен вход) ---------------------------------
 router.get("/cabinet", requireAuth, (req, res) => res.render("neobrain/cabinet", { title: "Кабинет", user: req.user }));
 router.get("/projects", requireAuth, (req, res) => res.render("neobrain/projects", { title: "Проекты", user: req.user }));
-router.get("/chat", requireAuth, (req, res) => res.render("neobrain/chat", { title: "Чат с агентом", user: req.user }));
+// Доступен и гостю — демо-режим 3 запроса/день (см. middleware/chatQuota.js).
+router.get("/chat", async (req, res) => {
+  const chatPlan = req.user ? await subC.getActivePlan(req.user.id) : null;
+  res.render("neobrain/chat", { title: "Чат с агентом", user: req.user, chatPlan });
+});
 router.get("/seo", requireAuth, (req, res) => res.render("neobrain/seo", { title: "SEO-аудит", user: req.user }));
 router.get("/reports", requireAuth, (req, res) => res.render("neobrain/reports", { title: "Отчёты", user: req.user }));
 router.get("/learn", learnC.learnHome);
@@ -86,23 +100,29 @@ api.post("/projects", requireAuth, validate(projC.createSchema), projC.create);
 api.post("/projects/:id/deploy", requireAuth, enforceQuota(), projC.deploy);
 
 // --- AI-агент (diff-режим) ---
-// quote — бесплатная смета; run — платно (нужен баланс) + rate-limit.
-api.post("/agent/quote", requireAuth, agentC.quote);
+// Доступен и гостю (демо-режим) — уровень определяет chatTierGate:
+//   гость — 3 запроса/день · зарегистрирован без подписки — 5/день ·
+//   платный тариф — без счётчика запросов, но денежная квота в месяц
+//   (enforceTokenQuota) поверх обычного pay-per-action биллинга.
+// quote — бесплатная смета, НЕ считается в дневной лимит (не дёргает модель).
+api.post("/agent/quote", agentC.quote);
 api.post(
   "/agent/run",
-  requireAuth,
-  requireBalance(0.01),
+  chatTierGate,
+  requireBalanceIfPaid,
+  enforceTokenQuota,
   rateLimit({ windowSec: 60, max: 20 }),
   validate(agentC.runSchema),
   agentC.run
 );
-// Потоковая версия (SSE) — тот же контракт с requireBalance/rateLimit,
-// но валидация схемы отдельно (тело не JSON-content-type проверяется так же,
-// а стрим-ответу нужен ранний заголовок text/event-stream).
+// Потоковая версия (SSE) — тот же контракт, но валидация схемы отдельно
+// (тело не JSON-content-type проверяется так же, а стрим-ответу нужен
+// ранний заголовок text/event-stream).
 api.post(
   "/agent/run/stream",
-  requireAuth,
-  requireBalance(0.01),
+  chatTierGate,
+  requireBalanceIfPaid,
+  enforceTokenQuota,
   rateLimit({ windowSec: 60, max: 20 }),
   validate(agentC.runSchema),
   agentC.runStream
