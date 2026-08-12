@@ -122,8 +122,8 @@ export function IdeWorkspace() {
         {/* Left: 20% file tree */}
         <div
           className={cn(
-            "min-h-0 w-full shrink-0 lg:w-[20%] lg:block",
-            mobilePanel === "files" ? "block" : "hidden"
+            "h-full min-h-0 w-full shrink-0 flex-col lg:w-[20%]",
+            mobilePanel === "files" ? "flex" : "hidden lg:flex"
           )}
         >
           <FileTree
@@ -137,7 +137,7 @@ export function IdeWorkspace() {
         {/* Center: 50% editor */}
         <div
           className={cn(
-            "flex min-h-0 min-w-0 flex-1 flex-col lg:w-[50%] lg:block",
+            "min-h-0 min-w-0 flex-1 flex-col lg:w-[50%]",
             mobilePanel === "editor" ? "flex" : "hidden lg:flex"
           )}
         >
@@ -147,23 +147,25 @@ export function IdeWorkspace() {
             onSelect={setActiveId}
             onClose={closeTab}
           />
-          <div className="min-h-0 flex-1">
-            <CodeEditor
-              fileName={activeFile?.name ?? null}
-              value={activeId ? contents[activeId] ?? "" : ""}
-              onChange={(v) => {
-                if (!activeId) return;
-                setContents((prev) => ({ ...prev, [activeId]: v }));
-              }}
-            />
+          <div className="relative min-h-0 flex-1">
+            <div className="absolute inset-0">
+              <CodeEditor
+                fileName={activeFile?.name ?? null}
+                value={activeId ? contents[activeId] ?? "" : ""}
+                onChange={(v) => {
+                  if (!activeId) return;
+                  setContents((prev) => ({ ...prev, [activeId]: v }));
+                }}
+              />
+            </div>
           </div>
         </div>
 
         {/* Right: 30% chat */}
         <div
           className={cn(
-            "min-h-0 w-full shrink-0 lg:w-[30%] lg:block",
-            mobilePanel === "chat" ? "block" : "hidden"
+            "min-h-0 w-full shrink-0 flex-col lg:w-[30%]",
+            mobilePanel === "chat" ? "flex" : "hidden lg:flex"
           )}
         >
           <AiChat initialMessages={messages} loading={loading} />
