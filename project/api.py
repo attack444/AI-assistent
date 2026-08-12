@@ -2837,8 +2837,27 @@ class APIHandler(BaseHTTPRequestHandler):
             self._send(404, _json({"error": f"Unknown endpoint: {path}"}))
 
 
+_INSECURE_SECRET_KEY_DEFAULT = "dev-insecure-change-me"
+
+
+def _warn_if_insecure_secret_key() -> None:
+    """SECRET_KEY подписывает auth-токен (см. _token_for) — если оставлен
+    дефолт из кода, любой, кто читает исходники (этот же репозиторий),
+    может подделать токен для угаданного/известного PANEL_PASSWORD.
+    Не падаем (чтобы не сломать уже поднятые деплои без SECRET_KEY в .env),
+    но громко предупреждаем — задай SECRET_KEY в .env (см. deploy/.env.example)."""
+    if _auth_enabled() and SECRET_KEY == _INSECURE_SECRET_KEY_DEFAULT:
+        print(
+            "!!! ВНИМАНИЕ: SECRET_KEY не задан (используется небезопасный дефолт "
+            "из кода). Установи SECRET_KEY в .env — см. deploy/.env.example. "
+            "Пока auth включён, auth-токен подделываем предсказуемо.",
+            flush=True,
+        )
+
+
 def main():
     _ensure_sites_root()
+    _warn_if_insecure_secret_key()
     try:
         heal = wpt.ensure_mysql_user(force=False)
         print(f"[mysql] {heal.get('message') or heal.get('error') or heal}", flush=True)
