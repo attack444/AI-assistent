@@ -5,7 +5,7 @@
   "@type": "VideoGame",
   name: game.title,
   description: (game.tagline || (game.description || '').replace(/<[^>]+>/g, '').slice(0, 300)) || undefined,
-  image: game.coverUrl ? (/^https?:\/\//.test(game.coverUrl) ? game.coverUrl : new URL(game.coverUrl, canonicalUrl).toString()) : undefined,
+  image: toAbsUrl(game.coverUrl, typeof canonicalUrl !== 'undefined' ? canonicalUrl : undefined),
   url: (typeof canonicalUrl !== 'undefined') ? canonicalUrl : undefined,
   applicationCategory: "Game",
   operatingSystem: "Web",
