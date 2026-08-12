@@ -10,9 +10,27 @@
 //  Без токена/chat_id функция просто логирует в консоль и не бросает
 //  ошибку — интеграции (оплата/поддержка/мониторинг) не должны падать
 //  из-за отсутствующего Telegram.
+//
+//  Прокси: api.telegram.org недоступен с некоторых российских VPS напрямую
+//  (сеть блокирует, DNS резолвится, но TCP-подключение не проходит — не
+//  баг кода, проверяется `curl https://api.telegram.org`). fetch() в Node
+//  НЕ читает HTTPS_PROXY/HTTP_PROXY автоматически (в отличие от Python
+//  urllib, который используется в vps_monitor.py и уже работает через
+//  прокси без правок) — поэтому подключаем прокси явно через undici.
+//  Заведи TELEGRAM_PROXY_URL (или общий AI_HELPER_HTTP_PROXY/HTTPS_PROXY)
+//  в .env вида http://user:pass@host:port или socks5://host:port.
 // =============================================================================
+const { ProxyAgent } = require("undici");
+
 const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN || "";
 const ADMIN_CHAT_ID = process.env.TELEGRAM_ADMIN_CHAT_ID || "";
+const PROXY_URL =
+  process.env.TELEGRAM_PROXY_URL ||
+  process.env.AI_HELPER_HTTP_PROXY ||
+  process.env.HTTPS_PROXY ||
+  process.env.HTTP_PROXY ||
+  "";
+const dispatcher = PROXY_URL ? new ProxyAgent(PROXY_URL) : undefined;
 
 async function sendAdminAlert(message) {
   if (!BOT_TOKEN || !ADMIN_CHAT_ID) {
@@ -28,6 +46,7 @@ async function sendAdminAlert(message) {
         text: message,
         parse_mode: "HTML",
       }),
+      ...(dispatcher ? { dispatcher } : {}),
     });
     const data = await resp.json();
     if (!resp.ok || !data.ok) {
