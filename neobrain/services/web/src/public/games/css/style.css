@@ -103,6 +103,7 @@ canvas{max-width:100%;background:#060806;border-radius:8px;margin-top:8px}
 #supportToggle:hover{background:var(--accent2)}
 #supportPanel{position:absolute;right:0;bottom:70px;width:320px;max-height:70vh;display:flex;flex-direction:column;
   background:var(--bg2);border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 32px rgba(0,0,0,.5);overflow:hidden}
+#supportPanel[hidden]{display:none}
 .support-head{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;
   background:var(--accent);color:var(--accent-ink);font-weight:800}
 .support-head button{background:transparent;border:none;color:var(--accent-ink);font-size:16px;cursor:pointer}

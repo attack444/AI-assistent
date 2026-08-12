@@ -62,6 +62,7 @@ canvas{max-width:100%}
 #supportToggle:hover{filter:brightness(1.08)}
 #supportPanel{position:absolute;right:0;bottom:70px;width:320px;max-height:70vh;display:flex;flex-direction:column;
   background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 32px rgba(0,0,0,.18);overflow:hidden}
+#supportPanel[hidden]{display:none}
 .support-head{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;
   background:var(--brand);color:#fff;font-weight:700}
 .support-head button{background:transparent;border:none;color:#fff;font-size:16px;cursor:pointer}
