@@ -6,7 +6,7 @@
 // =============================================================================
 const { z } = require("zod");
 const prisma = require("../db");
-const { sendAdminAlert } = require("../telegram");
+const { sendAdminAlert } = require("../notify");
 
 const PLAN_DURATION_DAYS = { starter: 30, pro: 30 };
 const PLAN_LABEL_RU = { free: "Free", starter: "Starter", pro: "Pro" };

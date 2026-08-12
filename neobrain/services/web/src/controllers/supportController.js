@@ -10,7 +10,7 @@
 const { z } = require("zod");
 const prisma = require("../db");
 const llm = require("../llm");
-const { sendAdminAlert } = require("../telegram");
+const { sendAdminAlert } = require("../notify");
 
 const askSchema = z.object({
   message: z.string().min(3, "опишите вопрос подробнее").max(2000),
