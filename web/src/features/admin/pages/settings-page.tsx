@@ -57,7 +57,7 @@ export function SettingsPage() {
               value={mode}
               onValueChange={(value) => setMode(value as ThemeMode)}
             >
-              <TabsList className="w-full sm:w-auto">
+              <TabsList className="w-full sm:w-fit sm:self-start">
                 {modes.map((item) => (
                   <TabsTrigger key={item.value} value={item.value} className="flex-1 sm:flex-none">
                     {item.label}

@@ -107,7 +107,7 @@ export function UsersPage() {
       >
         <div className="flex flex-col gap-3 px-5 pb-4 lg:flex-row lg:items-center lg:justify-between">
           <Tabs value={filter} onValueChange={(value) => setFilter(value as Filter)}>
-            <TabsList className="scrollbar-thin w-full max-w-full overflow-x-auto lg:w-auto">
+            <TabsList className="scrollbar-thin w-full max-w-full overflow-x-auto lg:w-fit lg:self-start">
               {filters.map((item) => (
                 <TabsTrigger key={item.value} value={item.value} className="flex-none lg:flex-1">
                   {item.label}

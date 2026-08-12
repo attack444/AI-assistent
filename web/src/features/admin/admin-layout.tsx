@@ -26,11 +26,11 @@ export function AdminLayout() {
 
   return (
     <div className="bg-background min-h-svh">
-      <aside className="bg-surface fixed inset-y-0 left-0 z-40 hidden w-64 border-r md:block">
+      <aside className="bg-surface fixed inset-y-0 left-0 z-40 hidden w-72 border-r md:block">
         <AdminSidebarContent />
       </aside>
 
-      <div className="flex min-h-svh flex-col md:pl-64">
+      <div className="flex min-h-svh flex-col md:pl-72">
         <header className="bg-background/85 sticky top-0 z-30 border-b backdrop-blur-md">
           <div className="flex h-14 items-center gap-2 px-3 sm:px-4 md:px-6">
             <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>

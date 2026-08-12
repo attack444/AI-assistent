@@ -51,7 +51,7 @@ function NavItems({ onNavigate }: { onNavigate?: () => void }) {
 
 export function AdminSidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   return (
-    <div className="flex h-full flex-col gap-4 p-3">
+    <div className="scrollbar-thin flex h-full flex-col gap-4 overflow-y-auto p-3">
       <NavLink
         to="/"
         onClick={onNavigate}
