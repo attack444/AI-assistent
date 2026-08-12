@@ -23,6 +23,7 @@ const reviewC = require("../controllers/reviewController");
 const subC = require("../controllers/subscriptionController");
 const supportC = require("../controllers/supportController");
 const reportC = require("../controllers/reportController");
+const projFilesC = require("../controllers/projectFilesController");
 
 const { requireAuth } = require("../middleware/auth");
 const { validate } = require("../middleware/validate");
@@ -98,6 +99,11 @@ api.get("/auth/me", authC.me);
 api.get("/projects", requireAuth, projC.list);
 api.post("/projects", requireAuth, validate(projC.createSchema), projC.create);
 api.post("/projects/:id/deploy", requireAuth, enforceQuota(), projC.deploy);
+
+// --- Файлы проекта (IDE: дерево, чтение, сохранение) ---
+api.get("/projects/:id/files", requireAuth, projFilesC.listFiles);
+api.get("/projects/:id/file", requireAuth, projFilesC.readFile);
+api.put("/projects/:id/file", requireAuth, validate(projFilesC.writeSchema), projFilesC.writeFile);
 
 // --- AI-агент (diff-режим) ---
 // Доступен и гостю (демо-режим) — уровень определяет chatTierGate:

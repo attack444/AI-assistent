@@ -2,6 +2,8 @@
 //  Единая точка конфигурации web-сервиса. Всё берём из окружения (.env),
 //  чтобы секреты не попадали в код (требование безопасности).
 // =============================================================================
+const path = require("path");
+
 module.exports = {
   port: Number(process.env.WEB_PORT || 8080),
   nodeEnv: process.env.NODE_ENV || "development",
@@ -9,6 +11,11 @@ module.exports = {
   databaseUrl: process.env.DATABASE_URL,
   redisUrl: process.env.REDIS_URL || "redis://127.0.0.1:6379",
   llmGatewayUrl: process.env.LLM_GATEWAY_URL || "http://127.0.0.1:8090",
+
+  // Корень файлов проектов — та же папка, куда worker клонирует repoUrl при
+  // деплое (SITES_ROOT/<projectId>, см. services/worker/src/index.js). IDE
+  // читает/пишет файлы здесь через projectFilesController.js.
+  sitesRoot: process.env.SITES_ROOT || path.join(__dirname, "..", "data", "sites"),
 
   // SSO: куки ставим на общий родительский домен, чтобы её видели оба сайта.
   cookieDomain: process.env.COOKIE_DOMAIN || undefined,
