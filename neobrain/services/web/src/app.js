@@ -65,6 +65,17 @@ app.locals.navActive = (currentPath, href) => {
 app.locals.gameStatusLabel = (status) =>
   ({ released: "вышла", soon: "скоро", dev: "в разработке" }[status] || status);
 
+// Абсолютный URL для OG/Schema.org (соцсети и краулеры не подтянут относительный путь).
+// canonicalUrl строится из заголовка Host — у части сканеров/ботов он отсутствует или
+// содержит "абсолютный" request-target, из-за чего голый new URL() кидает Invalid URL и
+// рушит рендер всей страницы (500 на ровном месте). try/catch — просто отдаём path как есть.
+app.locals.toAbsUrl = (path, base) => {
+  if (!path) return path;
+  if (/^https?:\/\//.test(path)) return path;
+  if (!base) return path;
+  try { return new URL(path, base).toString(); } catch (e) { return path; }
+};
+
 // Статика: у каждого сайта своя папка. Nginx проксирует всё на этот процесс
 // (в проде нет отдельного location для /static/), поэтому кеширование настраиваем
 // здесь: браузер день не перезапрашивает файл, а после — сверяется по ETag

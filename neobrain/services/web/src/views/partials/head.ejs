@@ -10,7 +10,11 @@
   var _themeColor = _site === 'games' ? '#76b900' : '#6366f1';
   var _ogImage = (typeof ogImage !== 'undefined' && ogImage) ? ogImage : '/static/' + _site + '/img/og-default.jpg';
   // Абсолютный URL картинки: соцсети (VK/Telegram/OG-краулеры) не подтянут относительный путь.
-  var _ogImageAbs = /^https?:\/\//.test(_ogImage) ? _ogImage : (typeof canonicalUrl !== 'undefined' ? new URL(_ogImage, canonicalUrl).toString() : _ogImage);
+  // canonicalUrl строится из заголовка Host — у части сканеров/ботов он отсутствует или
+  // содержит "абсолютный" request-target, из-за чего new URL() кидает Invalid URL и рушит
+  // рендер всей страницы (TypeError: .../head.ejs). Оборачиваем в try/catch — в худшем
+  // случае просто отдаём относительный путь, а не 500 на ровном месте.
+  var _ogImageAbs = toAbsUrl(_ogImage, typeof canonicalUrl !== 'undefined' ? canonicalUrl : undefined);
   var _pageUrl = (typeof canonicalUrl !== 'undefined' && canonicalUrl) ? canonicalUrl : '';
   var _schema = _site === 'games'
     ? { "@context": "https://schema.org", "@type": "Organization", name: "5MB2 GAMES", url: _pageUrl.split('/').slice(0, 3).join('/') || 'https://5mb2.ru', logo: _ogImageAbs, description: _defaultDesc, sameAs: ["https://vk.com/5mb2online"], email: "hello@5mb2.ru" }
