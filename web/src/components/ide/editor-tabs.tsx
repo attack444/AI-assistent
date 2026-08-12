@@ -70,14 +70,15 @@ export function EditorTabs({
             <button
               type="button"
               onClick={handleClose}
+              onPointerDown={(event) => event.stopPropagation()}
               aria-label={`Закрыть ${file.name}`}
               className={cn(
-                "grid size-4.5 shrink-0 place-items-center rounded transition-colors",
+                "grid size-6 shrink-0 place-items-center rounded-md transition-colors",
                 "text-muted-foreground hover:bg-foreground/10 hover:text-foreground",
                 "focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
               )}
             >
-              <XIcon className="size-3" />
+              <XIcon className="size-3.5" />
             </button>
           </div>
         );

@@ -1,36 +1,110 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# NeoBrain — интерфейс экосистемы
 
-## Getting Started
+Фронтенд для трёх поверхностей экосистемы: главной хостинг-админки, SaaS
+`neobrain.site` и студии игр `5mb2.ru`.
 
-First, run the development server:
+Стек: **Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS v4 ·
+shadcn/ui (Radix) · lucide-react · sonner · next-themes**.
+
+## Запуск
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev          # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Прод-сборка:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+npm run build
+npm start
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Страницы
 
-## Learn More
+| Маршрут           | Что это                                                        |
+| ----------------- | -------------------------------------------------------------- |
+| `/`               | Витрина экосистемы со ссылками на обе панели                    |
+| `/admin`          | Мониторинг VPS: карточки здоровья сервера и последние регистрации |
+| `/admin/users`    | Пользователи Neobrain: поиск, фильтр по статусу, смена подписки  |
+| `/admin/5mb2`     | Управление 5mb2.ru: анонсы, релизы, патчи и публикация          |
+| `/admin/logs`     | Логи ИИ: модель, действие, токены, стоимость, задержка          |
+| `/admin/settings` | Настройки хоста, модели по умолчанию и уведомлений              |
+| `/ide`            | ИИ-среда разработки: дерево файлов, редактор, чат с агентом     |
 
-To learn more about Next.js, take a look at the following resources:
+## Тема оформления
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Вся палитра живёт в `src/app/globals.css` и раздаётся через CSS-переменные —
+менять цвета нужно только там.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- **Тёмный и светлый режим** через `next-themes` в духе Vercel/Linear: фон
+  `#09090b` и белый текст либо чистый белый фон и почти чёрный текст.
+- **Шрифт** — Geist Sans и Geist Mono (`next/font`, подключена кириллица).
+- **Радиус** — `--radius: 0.5rem`, то есть `rounded-lg` ровно 8 px; остальные
+  ступени (`rounded-md`, `rounded-xl`, …) считаются от этого же токена.
+- **Акценты брендов** переключаются атрибутом `data-brand`. Он работает и на
+  `<html>` для всего приложения, и на любой обёртке для отдельной секции:
 
-## Deploy on Vercel
+  ```tsx
+  <div data-brand="fivemb2">{/* здесь акцент — неоновая маджента 5mb2 */}</div>
+  ```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+  `neobrain` — футуристичный фиолетовый с переходом в неоново-синий,
+  `fivemb2` — неоновая маджента с циановым градиентом, как на существующем
+  сайте студии.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Общие правила интерфейса
+
+- **Скелетоны.** Пока данные едут, каждый блок показывает заглушку своей формы
+  и размера, поэтому вёрстка не прыгает. Компонент — `ui/skeleton`, состояние
+  загрузки приходит из хука `useApi`.
+- **Тосты.** Любое действие отвечает уведомлением в правом нижнем углу через
+  `sonner`.
+- **Защита от двойного клика.** Хук `useAsyncAction` не пускает второй вызов,
+  пока идёт первый: ref переключается синхронно, до того как React успеет
+  перерисоваться с новым состоянием. `ActionButton` пробрасывает этот флаг в
+  `disabled` и подменяет иконку спиннером.
+
+  ```tsx
+  const { run, isPending } = useAsyncAction(publish, {
+    pending: "Публикуем материал…",
+    success: "Новость успешно опубликована!",
+  });
+
+  <ActionButton isPending={isPending} pendingLabel="Публикуем…" onClick={() => run()}>
+    Опубликовать
+  </ActionButton>;
+  ```
+
+- **Mobile first.** Проверяется на 390 × 844 (iPhone 14): по горизонтали не
+  вылезает ничего, широкие таблицы скроллятся внутри своего
+  `overflow-x-auto`, сайдбар сворачивается в бургер, а три колонки IDE
+  становятся тремя вкладками.
+
+## Данные
+
+Роуты в `src/app/api/` отдают демо-данные из `src/server/` с искусственной
+задержкой — так видно скелетоны, спиннеры и обработку ошибок. Хранилище живёт
+в памяти процесса, поэтому изменения сбрасываются при перезапуске. Чтобы
+подключить настоящий Express API из `neobrain/services/web`, достаточно
+поменять URL в `useApi` и в обработчиках действий.
+
+## Тесты
+
+End-to-end проверки на Playwright: Chromium на десктопе (1440 × 900) и WebKit
+на iPhone 14.
+
+```bash
+npx playwright install chromium webkit   # один раз
+npm run test:e2e
+```
+
+Конфиг сам собирает прод-версию и поднимает её на порту 3100. Тесты идут
+последовательно в один воркер: демо-хранилище лежит в памяти сервера, и тест
+публикации меняет его состояние.
+
+Покрыты именно те требования, которые легко сломать незаметно: наличие
+скелетонов до прихода данных, один запрос на три быстрых клика, тексты тостов,
+подсветка кода и попиксельное совпадение слоёв редактора, отсутствие
+горизонтального переполнения на iPhone 14 и то, что из двух адаптивных
+раскладок IDE в DOM живёт ровно одна.

@@ -18,6 +18,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useApi } from "@/hooks/use-api";
 import { useAsyncAction } from "@/hooks/use-async-action";
+import { useMediaQuery } from "@/hooks/use-media-query";
 import { languageFromPath } from "@/lib/highlight";
 import type { DockerStatus, FileNode } from "@/lib/types";
 
@@ -30,6 +31,11 @@ interface WorkspacePayload {
 
 export function IdeWorkspace() {
   const { data, isLoading, error } = useApi<WorkspacePayload>("/api/ide/files");
+
+  // Only one of the two layouts may be mounted: the explorer, editor and chat
+  // each own local state, and duplicating them would also duplicate their
+  // landmarks for assistive technology.
+  const isDesktop = useMediaQuery("(min-width: 1024px)");
 
   const [openPaths, setOpenPaths] = useState<string[]>([]);
   const [activePath, setActivePath] = useState<string | null>(null);
@@ -65,15 +71,22 @@ export function IdeWorkspace() {
     setActivePath(node.path);
   }, []);
 
-  const closeFile = useCallback((path: string) => {
-    setOpenPaths((current) => {
-      const next = current.filter((item) => item !== path);
-      setActivePath((active) =>
-        active === path ? (next[next.length - 1] ?? null) : active
-      );
-      return next;
-    });
-  }, []);
+  const closeFile = useCallback(
+    (path: string) => {
+      const index = openPaths.indexOf(path);
+      if (index === -1) return;
+
+      const next = openPaths.filter((item) => item !== path);
+      setOpenPaths(next);
+
+      // Closing the focused tab hands focus to its right-hand neighbour, or to
+      // the left-hand one when it was last — the same rule as VS Code.
+      if (activePath === path) {
+        setActivePath(next[index] ?? next[index - 1] ?? null);
+      }
+    },
+    [activePath, openPaths]
+  );
 
   const deploy = useAsyncAction(
     async () => {
@@ -171,76 +184,80 @@ export function IdeWorkspace() {
       />
 
       {/* Desktop: three flexible columns at 20 / 50 / 30. */}
-      <div className="hidden min-h-0 flex-1 lg:block">
-        <ResizablePanelGroup orientation="horizontal">
-          <ResizablePanel defaultSize="20" minSize="14" className="min-w-0">
-            <div className="flex h-full min-h-0 flex-col bg-sidebar">
-              <header className="flex h-9 shrink-0 items-center gap-2 border-b px-3">
-                <span className="text-xs font-medium">Проводник</span>
-                <span className="ml-auto truncate font-mono text-[11px] text-muted-foreground">
-                  sunduk-studio
-                </span>
-              </header>
-              <div className="min-h-0 flex-1 overflow-y-auto">{explorer}</div>
-            </div>
-          </ResizablePanel>
+      {isDesktop !== false && (
+        <div className="hidden min-h-0 flex-1 lg:block">
+          <ResizablePanelGroup orientation="horizontal">
+            <ResizablePanel defaultSize="20" minSize="14" className="min-w-0">
+              <div className="flex h-full min-h-0 flex-col bg-sidebar">
+                <header className="flex h-9 shrink-0 items-center gap-2 border-b px-3">
+                  <span className="text-xs font-medium">Проводник</span>
+                  <span className="ml-auto truncate font-mono text-[11px] text-muted-foreground">
+                    sunduk-studio
+                  </span>
+                </header>
+                <div className="min-h-0 flex-1 overflow-y-auto">{explorer}</div>
+              </div>
+            </ResizablePanel>
 
-          <ResizableHandle withHandle />
+            <ResizableHandle withHandle />
 
-          <ResizablePanel defaultSize="50" minSize="28" className="min-w-0">
-            {editor}
-          </ResizablePanel>
+            <ResizablePanel defaultSize="50" minSize="28" className="min-w-0">
+              {editor}
+            </ResizablePanel>
 
-          <ResizableHandle withHandle />
+            <ResizableHandle withHandle />
 
-          <ResizablePanel defaultSize="30" minSize="20" className="min-w-0">
-            {chat}
-          </ResizablePanel>
-        </ResizablePanelGroup>
-      </div>
+            <ResizablePanel defaultSize="30" minSize="20" className="min-w-0">
+              {chat}
+            </ResizablePanel>
+          </ResizablePanelGroup>
+        </div>
+      )}
 
       {/* Mobile and tablet: the same three panes, one at a time. */}
-      <Tabs
-        defaultValue="editor"
-        className="flex min-h-0 flex-1 flex-col gap-0 lg:hidden"
-      >
-        <TabsList
-          variant="line"
-          className="h-10 w-full shrink-0 justify-stretch rounded-none border-b px-2"
+      {isDesktop !== true && (
+        <Tabs
+          defaultValue="editor"
+          className="flex min-h-0 flex-1 flex-col gap-0 lg:hidden"
         >
-          <TabsTrigger value="files">
-            <FilesIcon data-icon="inline-start" />
-            Файлы
-          </TabsTrigger>
-          <TabsTrigger value="editor">
-            <SquareCodeIcon data-icon="inline-start" />
-            Редактор
-          </TabsTrigger>
-          <TabsTrigger value="chat">
-            <MessagesSquareIcon data-icon="inline-start" />
-            Чат
-          </TabsTrigger>
-        </TabsList>
+          <TabsList
+            variant="line"
+            className="h-10 w-full shrink-0 justify-stretch rounded-none border-b px-2"
+          >
+            <TabsTrigger value="files">
+              <FilesIcon data-icon="inline-start" />
+              Файлы
+            </TabsTrigger>
+            <TabsTrigger value="editor">
+              <SquareCodeIcon data-icon="inline-start" />
+              Редактор
+            </TabsTrigger>
+            <TabsTrigger value="chat">
+              <MessagesSquareIcon data-icon="inline-start" />
+              Чат
+            </TabsTrigger>
+          </TabsList>
 
-        <TabsContent
-          value="files"
-          className="min-h-0 flex-1 overflow-y-auto bg-sidebar data-[state=inactive]:hidden"
-        >
-          {explorer}
-        </TabsContent>
-        <TabsContent
-          value="editor"
-          className="flex min-h-0 flex-1 flex-col data-[state=inactive]:hidden"
-        >
-          {editor}
-        </TabsContent>
-        <TabsContent
-          value="chat"
-          className="flex min-h-0 flex-1 flex-col data-[state=inactive]:hidden"
-        >
-          {chat}
-        </TabsContent>
-      </Tabs>
+          <TabsContent
+            value="files"
+            className="min-h-0 flex-1 overflow-y-auto bg-sidebar data-[state=inactive]:hidden"
+          >
+            {explorer}
+          </TabsContent>
+          <TabsContent
+            value="editor"
+            className="flex min-h-0 flex-1 flex-col data-[state=inactive]:hidden"
+          >
+            {editor}
+          </TabsContent>
+          <TabsContent
+            value="chat"
+            className="flex min-h-0 flex-1 flex-col data-[state=inactive]:hidden"
+          >
+            {chat}
+          </TabsContent>
+        </Tabs>
+      )}
     </div>
   );
 }
