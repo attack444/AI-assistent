@@ -96,6 +96,16 @@
   --chart-4: oklch(0.627 0.265 303.9);
   --chart-5: oklch(0.645 0.246 16.439);
 
+  /* Editor token palette — GitHub Light, tuned for long reading sessions. */
+  --code-comment: oklch(0.551 0.017 253.5);
+  --code-keyword: oklch(0.522 0.223 24.5);
+  --code-string: oklch(0.35 0.104 254.1);
+  --code-number: oklch(0.443 0.163 258.3);
+  --code-function: oklch(0.505 0.253 300.4);
+  --code-tag: oklch(0.435 0.113 152.9);
+  --code-property: oklch(0.443 0.163 258.3);
+  --code-punctuation: oklch(0.44 0.014 285.9);
+
   --sidebar: oklch(0.985 0 0);
   --sidebar-foreground: oklch(0.21 0.006 285.885);
   --sidebar-primary: var(--primary);
@@ -133,6 +143,16 @@
   --chart-3: oklch(0.828 0.189 84.429);
   --chart-4: oklch(0.702 0.263 303.9);
   --chart-5: oklch(0.712 0.235 16.439);
+
+  /* Editor token palette — GitHub Dark. */
+  --code-comment: oklch(0.61 0.017 253.5);
+  --code-keyword: oklch(0.72 0.183 3.4);
+  --code-string: oklch(0.85 0.166 148.6);
+  --code-number: oklch(0.76 0.128 246.7);
+  --code-function: oklch(0.78 0.147 305.4);
+  --code-tag: oklch(0.85 0.166 148.6);
+  --code-property: oklch(0.76 0.128 246.7);
+  --code-punctuation: oklch(0.69 0.014 264.4);
 
   --sidebar: oklch(0.166 0.005 285.9);
   --sidebar-foreground: oklch(0.985 0 0);
@@ -256,5 +276,76 @@
       var(--brand-from),
       var(--brand-to)
     );
+  }
+
+  /* Prism tokens. Scoped to `.code-surface` so nothing else picks them up. */
+  .code-surface {
+    color: var(--foreground);
+  }
+
+  .code-surface .token.comment,
+  .code-surface .token.prolog,
+  .code-surface .token.cdata,
+  .code-surface .token.doctype {
+    color: var(--code-comment);
+    font-style: italic;
+  }
+
+  .code-surface .token.keyword,
+  .code-surface .token.rule,
+  .code-surface .token.important,
+  .code-surface .token.atrule,
+  .code-surface .token.instruction {
+    color: var(--code-keyword);
+  }
+
+  .code-surface .token.string,
+  .code-surface .token.attr-value,
+  .code-surface .token.char,
+  .code-surface .token.regex,
+  .code-surface .token.template-string {
+    color: var(--code-string);
+  }
+
+  .code-surface .token.number,
+  .code-surface .token.boolean,
+  .code-surface .token.constant,
+  .code-surface .token.unit,
+  .code-surface .token.symbol {
+    color: var(--code-number);
+  }
+
+  .code-surface .token.function,
+  .code-surface .token.class-name,
+  .code-surface .token.maybe-class-name,
+  .code-surface .token.title {
+    color: var(--code-function);
+  }
+
+  .code-surface .token.tag,
+  .code-surface .token.selector,
+  .code-surface .token.builtin {
+    color: var(--code-tag);
+  }
+
+  .code-surface .token.attr-name,
+  .code-surface .token.property,
+  .code-surface .token.parameter,
+  .code-surface .token.variable {
+    color: var(--code-property);
+  }
+
+  .code-surface .token.punctuation,
+  .code-surface .token.operator,
+  .code-surface .token.script-punctuation {
+    color: var(--code-punctuation);
+  }
+
+  .code-surface .token.bold {
+    font-weight: 600;
+  }
+
+  .code-surface .token.italic {
+    font-style: italic;
   }
 }

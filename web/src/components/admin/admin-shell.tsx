@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { LogOutIcon, MenuIcon, TerminalIcon, UserIcon } from "lucide-react";
@@ -30,10 +30,15 @@ import {
 export function AdminShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [drawerPathname, setDrawerPathname] = useState(pathname);
 
-  // Navigating from anywhere else (back button, in-page link) must not leave a
-  // stale drawer covering the screen.
-  useEffect(() => setDrawerOpen(false), [pathname]);
+  // Any navigation — a link inside the drawer, the back button — must not leave
+  // a stale drawer covering the screen. Resetting during render rather than in
+  // an effect avoids a frame where the old drawer is still painted.
+  if (drawerPathname !== pathname) {
+    setDrawerPathname(pathname);
+    setDrawerOpen(false);
+  }
 
   const current = NAV_ITEMS.find((item) => isNavItemActive(item, pathname));
 

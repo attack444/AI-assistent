@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { useTheme } from "next-themes";
 import { MonitorIcon, MoonIcon, SunIcon } from "lucide-react";
 
@@ -19,12 +18,10 @@ const OPTIONS = [
 ] as const;
 
 export function ThemeToggle() {
+  // The trigger swaps icons through the `dark:` variant rather than JS, so the
+  // theme value is only read inside the menu, which Radix mounts on open —
+  // after hydration. No SSR mismatch to guard against.
   const { theme, setTheme } = useTheme();
-  const [mounted, setMounted] = useState(false);
-
-  // The resolved theme is unknown during SSR, so render a stable placeholder
-  // until hydration finishes instead of flashing the wrong icon.
-  useEffect(() => setMounted(true), []);
 
   return (
     <DropdownMenu>
@@ -39,7 +36,7 @@ export function ThemeToggle() {
           <DropdownMenuItem
             key={value}
             onSelect={() => setTheme(value)}
-            data-active={mounted && theme === value}
+            data-active={theme === value}
             className="data-[active=true]:text-primary"
           >
             <Icon />
