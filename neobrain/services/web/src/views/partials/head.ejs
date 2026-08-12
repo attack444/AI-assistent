@@ -27,8 +27,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <% if (_site === 'games') { %>
-  <!-- Фирменные шрифты студии: Manrope (текст) + Unbounded (заголовки). -->
-  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&family=Unbounded:wght@600;800&display=swap" rel="stylesheet">
+  <!-- Фирменные шрифты студии: Manrope (текст) + Unbounded (заголовки) +
+       JetBrains Mono (для темы CRT — переключается на клиенте, поэтому грузим всегда). -->
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&family=Unbounded:wght@600;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
   <% } else { %>
   <!-- NeoBrain + панель: Inter — тот же шрифт, что в React-админке /admin. -->
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -40,34 +41,56 @@
     <a class="brand" href="<%= _site === 'games' ? '/games' : '/neobrain' %>">
       <%= _site === 'games' ? '🎮 5mb2' : '🧠 NeoBrain' %>
     </a>
-    <nav>
-      <% if (_site === 'games') { %>
-        <a href="/games">Главная</a>
-        <a href="/games/catalog">Игры</a>
-        <a href="/games/releases">Релизы</a>
-        <a href="/games/blog">Блог</a>
-        <a href="/games/gallery">Галерея</a>
-        <a href="/games/fun">Приколюшки</a>
-        <a href="/games/about">О студии</a>
-      <% } else { %>
-        <a href="/neobrain">Главная</a>
-        <a href="/neobrain/uslugi">Услуги</a>
-        <a href="/neobrain/plans">Тарифы</a>
-        <a href="/neobrain/chat">Агент</a>
-        <a href="/neobrain/seo">SEO</a>
-        <a href="/neobrain/learn">Обучение</a>
-        <a href="/neobrain/projects">Проекты</a>
-      <% } %>
-    </nav>
-    <div class="auth">
-      <div class="theme-switch" id="themeSwitch" role="group" aria-label="Выбор темы оформления"></div>
-      <% if (user) { %>
-        <a href="/neobrain/cabinet"><%= user.displayName || user.email %></a>
-        <% if (user.role === 'admin') { %><a href="/neobrain/admin">Дашборд</a><a href="/neobrain/admin/cms">CMS</a><a href="/neobrain/admin/leads">Заявки</a><a href="/neobrain/admin/reviews">Отзывы</a><a href="/neobrain/admin/subscriptions">Подписки</a><a href="/neobrain/admin/support">Поддержка</a><a href="/neobrain/admin/vps">VPS</a><% } %>
-        <button id="logoutBtn" class="btn-ghost">Выйти</button>
-      <% } else { %>
-        <a class="btn-ghost" href="/neobrain/login<%= _site === 'games' ? '?from=games' : '' %>">Вход</a>
-      <% } %>
+
+    <!-- Бургер — виден только на мобильных (см. media query в style.css). -->
+    <button type="button" id="navToggle" class="nav-toggle" aria-expanded="false" aria-controls="topbarMenu" aria-label="Открыть меню">
+      <span></span><span></span><span></span>
+    </button>
+
+    <!-- На десктопе — обычная строка; на мобильных сворачивается в выпадающую панель. -->
+    <div class="topbar-menu" id="topbarMenu">
+      <nav>
+        <% if (_site === 'games') { %>
+          <a href="/games">Главная</a>
+          <a href="/games/catalog">Игры</a>
+          <a href="/games/releases">Релизы</a>
+          <a href="/games/blog">Блог</a>
+          <a href="/games/gallery">Галерея</a>
+          <a href="/games/fun">Приколюшки</a>
+          <a href="/games/about">О студии</a>
+        <% } else { %>
+          <a href="/neobrain">Главная</a>
+          <a href="/neobrain/uslugi">Услуги</a>
+          <a href="/neobrain/plans">Тарифы</a>
+          <a href="/neobrain/chat">Агент</a>
+          <a href="/neobrain/seo">SEO</a>
+          <a href="/neobrain/learn">Обучение</a>
+          <a href="/neobrain/projects">Проекты</a>
+        <% } %>
+      </nav>
+      <div class="auth">
+        <div class="theme-switch" id="themeSwitch" role="group" aria-label="Выбор темы оформления"></div>
+        <% if (user) { %>
+          <a href="/neobrain/cabinet"><%= user.displayName || user.email %></a>
+          <% if (user.role === 'admin') { %>
+            <details class="admin-menu">
+              <summary>Админка</summary>
+              <div class="admin-menu-list">
+                <a href="/neobrain/admin">Дашборд</a>
+                <a href="/neobrain/admin/cms">CMS</a>
+                <a href="/neobrain/admin/leads">Заявки</a>
+                <a href="/neobrain/admin/reviews">Отзывы</a>
+                <a href="/neobrain/admin/subscriptions">Подписки</a>
+                <a href="/neobrain/admin/support">Поддержка</a>
+                <a href="/neobrain/admin/vps">VPS</a>
+              </div>
+            </details>
+          <% } %>
+          <button id="logoutBtn" class="btn-ghost">Выйти</button>
+        <% } else { %>
+          <a class="btn-ghost" href="/neobrain/login<%= _site === 'games' ? '?from=games' : '' %>">Вход</a>
+        <% } %>
+      </div>
     </div>
   </header>
   <main class="container">
