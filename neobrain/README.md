@@ -76,6 +76,8 @@ neobrain/
    │  └─ src/{index,gateway,models,pricing}.js, providers/{deepseek,claude,mock}.js
    ├─ worker/                   # фоновые задачи (BullMQ)
    │  └─ src/index.js
+   ├─ ui/                       # React + Tailwind + shadcn: /admin и /ide
+   │  └─ src/{pages,components,layouts} …
    └─ web/                      # общий API + страницы обоих сайтов
       └─ src/
          ├─ index.js  app.js  config.js  db.js  redis.js  queue.js  llm.js
@@ -192,6 +194,10 @@ neobrain/
 ---
 
 ## 10. Многостраничность (роуты)
+
+**React UI** ([`services/ui`](./services/ui)):
+`/admin` (хостинг-админка), `/ide` (AI IDE). Стек: React + Tailwind + shadcn-компоненты.
+Сборка: `npm run ui:build` из корня `neobrain/`; Express отдаёт `services/ui/dist`.
 
 **neobrain** ([`routes/neobrain.js`](./services/web/src/routes/neobrain.js)):
 `/neobrain` (главная), `/plans` (тарифы), `/login`, `/cabinet`, `/projects`, `/chat` (агент),

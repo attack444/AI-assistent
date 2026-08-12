@@ -38,6 +38,19 @@ app.use("/static/neobrain", express.static(path.join(__dirname, "public/neobrain
 app.use("/static/games", express.static(path.join(__dirname, "public/games")));
 app.use("/static/admin", express.static(path.join(__dirname, "public/admin")));
 
+// React UI (Vite build): /admin, /ide — Tailwind + shadcn-компоненты.
+const uiDist = path.join(__dirname, "../../ui/dist");
+app.use("/assets", express.static(path.join(uiDist, "assets")));
+app.use("/favicon.svg", express.static(path.join(uiDist, "favicon.svg")));
+function sendUiSpa(_req, res) {
+  res.sendFile(path.join(uiDist, "index.html"), (err) => {
+    if (err) res.status(503).type("text").send("UI не собран. Запустите: cd services/ui && npm run build");
+  });
+}
+app.get(["/admin", "/ide"], sendUiSpa);
+app.get(/^\/admin\/.+/, sendUiSpa);
+app.get(/^\/ide\/.+/, sendUiSpa);
+
 // Проверка живости для healthcheck/nginx.
 app.get("/health", (_req, res) => res.json({ ok: true, service: "web" }));
 

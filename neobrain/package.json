@@ -4,5 +4,10 @@
   },
   "dependencies": {
     "@prisma/client": "^6.19.3"
+  },
+  "scripts": {
+    "ui:dev": "npm --prefix services/ui run dev",
+    "ui:build": "npm --prefix services/ui run build",
+    "ui:preview": "npm --prefix services/ui run preview"
   }
 }
