@@ -37,6 +37,7 @@ app.use(loadUser); // прикрепляет req.user (SSO)
 app.use("/static/neobrain", express.static(path.join(__dirname, "public/neobrain")));
 app.use("/static/games", express.static(path.join(__dirname, "public/games")));
 app.use("/static/admin", express.static(path.join(__dirname, "public/admin")));
+app.use("/static/app", express.static(path.join(__dirname, "public/app")));
 
 // Проверка живости для healthcheck/nginx.
 app.get("/health", (_req, res) => res.json({ ok: true, service: "web" }));

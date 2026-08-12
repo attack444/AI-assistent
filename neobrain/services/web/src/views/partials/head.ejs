@@ -26,12 +26,13 @@
         <a href="/neobrain/chat">Агент</a>
         <a href="/neobrain/seo">SEO</a>
         <a href="/neobrain/projects">Проекты</a>
+        <a href="/ide">IDE</a>
       <% } %>
     </nav>
     <div class="auth">
       <% if (user) { %>
         <a href="/neobrain/cabinet"><%= user.displayName || user.email %></a>
-        <% if (user.role === 'admin') { %><a href="/neobrain/admin">Админ</a><% } %>
+        <% if (user.role === 'admin') { %><a href="/admin">Админ</a><% } %>
         <button id="logoutBtn" class="btn-ghost">Выйти</button>
       <% } else { %>
         <a class="btn-ghost" href="/neobrain/login">Вход</a>
