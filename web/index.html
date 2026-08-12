@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ru" class="dark" data-brand="core">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark light" />
+    <meta
+      name="description"
+      content="Единый интерфейс экосистемы: хостинг-админка, Neobrain и 5mb2.ru"
+    />
+    <title>Neobrain Console</title>
+    <script>
+      // Applied before first paint so the page never flashes the wrong theme.
+      ;(() => {
+        try {
+          const stored = localStorage.getItem('nb-theme')
+          const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches
+          const dark = stored === 'dark' || (stored !== 'light' && prefersDark)
+          document.documentElement.classList.toggle('dark', dark)
+        } catch {
+          /* private mode: keep the default dark theme */
+        }
+      })()
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
