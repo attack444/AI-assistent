@@ -3,6 +3,10 @@
 FROM node:22-alpine
 WORKDIR /app
 
+# git — нужен utils/diff.js (агент в diff-режиме, execFile("git", ...)) и
+# чтение файлов проекта для IDE (см. controllers/projectFilesController.js).
+RUN apk add --no-cache git
+
 # 1) Зависимости (кэшируемый слой).
 COPY services/web/package.json ./package.json
 RUN npm install
