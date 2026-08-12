@@ -44,13 +44,50 @@
     <label>Что изменилось в игре (кратко, тезисами)
       <textarea name="bullets" rows="3" placeholder="- добавили уровень 5&#10;- починили баг с прыжком&#10;- ускорили загрузку"></textarea>
     </label>
-    <button class="btn-ghost" type="button" id="generateBtn">✨ Сгенерировать анонс из тезисов</button>
+    <button class="btn-ghost" type="button" id="generateBtn">✨ Сгенерировать анонс + Telegram + видео-сценарий</button>
     <span class="msg" id="generateMsg"></span>
     <textarea name="body" rows="4" placeholder="Текст анонса (HTML можно) — заполнится автоматически или впиши сам" required></textarea>
+
+    <div id="releaseExtraContent" class="stack" hidden>
+      <label>📱 Пост для Telegram-канала
+        <textarea id="releaseTelegramPost" rows="4" readonly></textarea>
+      </label>
+      <button class="btn-ghost" type="button" id="copyTelegramBtn">Копировать пост</button>
+
+      <label>🎬 Сценарий 30-сек видео (Shorts/Reels)
+        <textarea id="releaseVideoScript" rows="6" readonly></textarea>
+      </label>
+      <button class="btn-ghost" type="button" id="copyVideoBtn">Копировать сценарий</button>
+    </div>
+
     <button class="btn" type="submit">Создать черновик</button>
     <p class="msg" id="releaseMsg"></p>
   </form>
 </section>
+
+<!-- Отдельный генератор — для новостей, не привязанных к конкретной игре
+     (например, обновление Neobrain Studio IDE): тот же ИИ-пакет из трёх
+     материалов, но без обязательного slug игры. -->
+<div class="card" id="ideAnnouncementCard">
+  <h3>🧠 Анонс обновления Studio IDE / платформы</h3>
+  <p class="hint">Для новостей, которые не привязаны к конкретной игре — например, новая функция Studio IDE.</p>
+  <input id="ideTopic" placeholder="Тема (напр. «Neobrain Studio IDE — обновление редактора»)">
+  <textarea id="ideBullets" rows="3" placeholder="- добавили Monaco-редактор с подсветкой синтаксиса&#10;- дерево файлов вместо плоского списка&#10;- подключение GitHub одной кнопкой"></textarea>
+  <button class="btn-ghost" type="button" id="ideGenerateBtn">✨ Сгенерировать анонс + Telegram + видео-сценарий</button>
+  <span class="msg" id="ideGenerateMsg"></span>
+
+  <div id="ideResultBox" class="stack" hidden>
+    <label>📰 Текст анонса (для сайта/блога)
+      <textarea id="ideSiteText" rows="4" readonly></textarea>
+    </label>
+    <label>📱 Пост для Telegram-канала
+      <textarea id="ideTelegramPost" rows="4" readonly></textarea>
+    </label>
+    <label>🎬 Сценарий 30-сек видео (Shorts/Reels)
+      <textarea id="ideVideoScript" rows="6" readonly></textarea>
+    </label>
+  </div>
+</div>
 
 <!-- Черновики релизов + публикация через очередь -->
 <div class="card">

@@ -74,27 +74,88 @@ async function listReleases(_req, res) {
   res.json({ releases: await prisma.gameRelease.findMany({ orderBy: { createdAt: "desc" }, take: 100 }) });
 }
 
-// Тезисы админа → сочный анонс от "игрового журналиста" (LLM). Результат
-// НЕ публикуется сам — только заполняет поле body в форме релиза, админ
-// читает/правит и сам решает публиковать.
+// Тезисы админа → пакет из ТРЁХ материалов от LLM: анонс для сайта, пост
+// для Telegram-канала и посекундный сценарий видео Shorts/Reels. Ничего не
+// публикуется само — только заполняет поля/показывается для копирования,
+// админ читает/правит и сам решает, что и куда выкладывать.
+// gameSlug необязателен: если это апдейт студии/Studio IDE, а не игры,
+// gameSlug просто не передаём — тема берётся из bullets.
 const announcementSchema = z.object({
-  gameSlug: z.string().min(1).max(60),
+  gameSlug: z.string().min(1).max(60).optional(),
+  topic: z.string().max(160).optional(), // напр. "Neobrain Studio IDE" — если это не игра
   bullets: z.string().min(3, "опиши хотя бы вкратце, что изменилось").max(4000),
 });
-const ANNOUNCEMENT_SYSTEM = `Ты профессиональный игровой журналист и PR-менеджер студии 5mb2.ru.
-Напиши сочный, кликабельный анонс обновления игры для сайта на основе этих тезисов.
-Добавь эмодзи и структурируй по абзацам. Пиши по-русски, без воды и придуманных фактов —
-только то, что есть в тезисах, но живым увлекательным языком.`;
+const ANNOUNCEMENT_SYSTEM = `Ты — контент-маркетолог студии 5mb2.ru (игры) и платформы Neobrain.site
+(SaaS: деплой, SEO, AI-агент, Studio IDE). На основе тезисов ниже подготовь
+ТРИ материала для анонса обновления. Пиши по-русски, живо и по делу, БЕЗ
+выдуманных фактов — используй только то, что реально есть в тезисах.
+
+Верни ответ СТРОГО в этом формате — три раздела, метки писать буквально
+как показано (===ИМЯ===), без изменений и без текста до первой метки:
+
+===SITE===
+Кликабельный анонс для новостной ленты сайта: 2-4 абзаца, с эмодзи, без
+markdown-разметки (не используй **, ##, списки через "-").
+
+===TELEGRAM===
+Короткий пост для Telegram-канала, до 500 символов: цепляющая первая
+строка, 1-3 предложения по сути, эмодзи, и в конце 3-5 хэштегов через
+пробел (например #игры #5mb2 #обновление или #neobrain #ai #разработка).
+
+===VIDEO===
+Посекундный сценарий 30-секундного ВЕРТИКАЛЬНОГО видео (Shorts/Reels) —
+ровно 5 строк, одна на каждый отрезок времени, в формате:
+0-6с: [что показать на экране] — голос: "[текст закадрового голоса]"
+6-12с: [что показать на экране] — голос: "[текст закадрового голоса]"
+12-18с: [что показать на экране] — голос: "[текст закадрового голоса]"
+18-24с: [что показать на экране] — голос: "[текст закадрового голоса]"
+24-30с: [что показать на экране] — голос: "[текст закадрового голоса]"`;
+
+// Разбирает ответ модели по меткам ===SITE===/===TELEGRAM===/===VIDEO===.
+// Если модель (особенно локальная слабая) не соблюла формат — не роняем
+// запрос, а честно отдаём весь ответ в siteText и пустые telegram/video.
+function parseAnnouncementSections(raw) {
+  const text = String(raw || "").trim();
+  const sections = { siteText: "", telegramPost: "", videoScript: "" };
+  const marker = /===\s*(SITE|TELEGRAM|VIDEO)\s*===/gi;
+  const matches = [...text.matchAll(marker)];
+  if (!matches.length) {
+    sections.siteText = text;
+    return sections;
+  }
+  for (let i = 0; i < matches.length; i++) {
+    const name = matches[i][1].toUpperCase();
+    const start = matches[i].index + matches[i][0].length;
+    const end = i + 1 < matches.length ? matches[i + 1].index : text.length;
+    const content = text.slice(start, end).trim();
+    if (name === "SITE") sections.siteText = content;
+    else if (name === "TELEGRAM") sections.telegramPost = content;
+    else if (name === "VIDEO") sections.videoScript = content;
+  }
+  return sections;
+}
+
 async function generateAnnouncement(req, res) {
-  const { gameSlug, bullets } = req.body;
-  const game = await prisma.game.findUnique({ where: { slug: gameSlug } });
+  const { gameSlug, topic, bullets } = req.body;
+  let topicLine = topic ? `Тема: ${topic}` : "Тема: обновление платформы Neobrain (SaaS/Studio IDE)";
+  if (gameSlug) {
+    const game = await prisma.game.findUnique({ where: { slug: gameSlug } });
+    topicLine = `Игра: ${game?.title || gameSlug}`;
+  }
   const messages = [
     { role: "system", content: ANNOUNCEMENT_SYSTEM },
-    { role: "user", content: `Игра: ${game?.title || gameSlug}\n\nТезисы обновления:\n${bullets}` },
+    { role: "user", content: `${topicLine}\n\nТезисы обновления:\n${bullets}` },
   ];
   try {
     const result = await llm.complete({ taskType: "announcement", messages, userId: req.user.id });
-    res.json({ ok: true, text: result.text });
+    const sections = parseAnnouncementSections(result.text);
+    res.json({
+      ok: true,
+      text: sections.siteText, // обратная совместимость с текущим фронтом
+      siteText: sections.siteText,
+      telegramPost: sections.telegramPost,
+      videoScript: sections.videoScript,
+    });
   } catch (err) {
     res.status(502).json({ error: err.message });
   }
@@ -120,7 +181,7 @@ async function upsertPage(req, res) {
 module.exports = {
   listGames, createGame, updateGame,
   createRelease, publishRelease, listReleases,
-  generateAnnouncement, announcementSchema,
+  generateAnnouncement, announcementSchema, parseAnnouncementSections,
   upsertPage,
   gameSchema, gamePatchSchema, releaseSchema, pageSchema,
 };
