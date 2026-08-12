@@ -175,17 +175,23 @@ describe("AI-агент (gateway замокан)", () => {
     expect(after).toBeLessThan(before); // деньги списались
   });
 
-  test("нет баланса → 402 на запуск агента", async () => {
-    // создаём клиента и обнуляем баланс напрямую в БД
+  test("платный тариф без баланса → 402 на запуск агента", async () => {
+    // Баланс проверяем только у платных тарифов (см. middleware/chatQuota.js
+    // requireBalanceIfPaid) — бесплатный аккаунт использует принудительно
+    // бесплатную модель и в балансе не нуждается, поэтому здесь нужен именно
+    // подписчик с обнулённым балансом, а не просто клиент без подписки.
     const u = await prisma.user.create({
       data: { email: "poor@test.local", passwordHash: await bcrypt.hash("password123", 10), role: "client", balanceRub: 0 },
+    });
+    await prisma.subscription.create({
+      data: { userId: u.id, plan: "starter", status: "active", startedAt: new Date(), expiresAt: new Date(Date.now() + 30 * 86400000) },
     });
     const agent = request.agent(app);
     const csrf = await getCsrf(agent);
     await agent.post("/api/auth/login").set("X-CSRF-Token", csrf)
       .send({ email: "poor@test.local", password: "password123" });
     const run = await agent.post("/api/agent/run").set("X-CSRF-Token", csrf)
-      .send({ instruction: "x", diffText: "y" });
+      .send({ instruction: "почини баг", diffText: "y" });
     expect(run.status).toBe(402);
     expect(u.balanceRub).toBeDefined();
   });
@@ -429,6 +435,127 @@ describe("Генератор анонса обновления игры (/api/ad
     const res = await agent.post("/api/admin/releases/announcement").set("X-CSRF-Token", csrf)
       .send({ gameSlug: "test-game", bullets: "что-то поменялось" });
     expect(res.status).toBe(403);
+  });
+});
+
+describe("Трёхуровневый лимит ИИ-чата (/api/agent/run)", () => {
+  let fetchCalls;
+  beforeEach(() => {
+    fetchCalls = [];
+    jest.spyOn(global, "fetch").mockImplementation(async (url, opts) => {
+      const u = String(url);
+      if (u.endsWith("/complete")) {
+        fetchCalls.push(JSON.parse(opts.body));
+        return { ok: true, status: 200, json: async () => ({ ok: true, model: "mock", tier: "cheap", text: "ответ агента", promptTokens: 10, outputTokens: 5, costRub: 0.05 }) };
+      }
+      return { ok: false, status: 404, json: async () => ({}), text: async () => "" };
+    });
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  test("гость: 3 запроса проходят, 4-й — 429 quota_exceeded, дальше не бьёт по /complete", async () => {
+    const agent = request.agent(app);
+    const csrf = await getCsrf(agent);
+    for (let i = 0; i < 3; i++) {
+      const res = await agent.post("/api/agent/run").set("X-CSRF-Token", csrf)
+        .send({ instruction: `задача ${i}` });
+      expect(res.status).toBe(200);
+    }
+    const blocked = await agent.post("/api/agent/run").set("X-CSRF-Token", csrf)
+      .send({ instruction: "4-я задача" });
+    expect(blocked.status).toBe(429);
+    expect(blocked.body.code).toBe("quota_exceeded");
+    expect(blocked.body.upgradeUrl).toBe("/neobrain/plans");
+    expect(fetchCalls.length).toBe(3); // 4-й запрос не должен был дойти до gateway
+
+    // Гостю принудительно подставляется бесплатная модель.
+    expect(fetchCalls[0].forceModel).toBe("ollama-qwen3b");
+  });
+
+  test("гостя считаем по IP: другой agent (те же куки-сессии, но тот же IP в supertest) видит тот же счётчик", async () => {
+    const agent1 = request.agent(app);
+    const csrf1 = await getCsrf(agent1);
+    for (let i = 0; i < 3; i++) {
+      await agent1.post("/api/agent/run").set("X-CSRF-Token", csrf1).send({ instruction: `x${i}` });
+    }
+    // Второй "гость" (новый cookie-jar), но supertest бьёт с того же локального IP —
+    // лимит по IP должен уже быть исчерпан.
+    const agent2 = request.agent(app);
+    const csrf2 = await getCsrf(agent2);
+    const res = await agent2.post("/api/agent/run").set("X-CSRF-Token", csrf2).send({ instruction: "y" });
+    expect(res.status).toBe(429);
+  });
+
+  test("зарегистрирован без подписки: 5 запросов проходят, 6-й — 429", async () => {
+    const agent = request.agent(app);
+    const csrf = await getCsrf(agent);
+    await agent.post("/api/auth/register").set("X-CSRF-Token", csrf)
+      .send({ email: "freechat@test.local", password: "password123" });
+    for (let i = 0; i < 5; i++) {
+      const res = await agent.post("/api/agent/run").set("X-CSRF-Token", csrf).send({ instruction: `задача ${i}` });
+      expect(res.status).toBe(200);
+    }
+    const blocked = await agent.post("/api/agent/run").set("X-CSRF-Token", csrf).send({ instruction: "6-я" });
+    expect(blocked.status).toBe(429);
+    expect(blocked.body.code).toBe("quota_exceeded");
+    expect(fetchCalls.length).toBe(5);
+    expect(fetchCalls[0].forceModel).toBe("ollama-qwen3b"); // тоже бесплатная модель
+  });
+
+  test("платный тариф: количество запросов не ограничено (>5 подряд проходят)", async () => {
+    const agent = request.agent(app);
+    const csrf = await getCsrf(agent);
+    const reg = await agent.post("/api/auth/register").set("X-CSRF-Token", csrf)
+      .send({ email: "paidchat@test.local", password: "password123" });
+    const userId = reg.body.user.id;
+    await prisma.user.update({ where: { id: userId }, data: { balanceRub: 1000 } });
+    await prisma.subscription.create({
+      data: { userId, plan: "starter", status: "active", startedAt: new Date(), expiresAt: new Date(Date.now() + 30 * 86400000) },
+    });
+
+    for (let i = 0; i < 7; i++) {
+      const res = await agent.post("/api/agent/run").set("X-CSRF-Token", csrf).send({ instruction: `задача ${i}` });
+      expect(res.status).toBe(200);
+    }
+    expect(fetchCalls.length).toBe(7);
+    // Платному тарифу не подставляем бесплатную модель принудительно.
+    expect(fetchCalls[0].forceModel).toBeUndefined();
+  });
+
+  test("платный тариф: месячная денежная квота исчерпана -> 429, дальше не бьёт по /complete", async () => {
+    const agent = request.agent(app);
+    const csrf = await getCsrf(agent);
+    const reg = await agent.post("/api/auth/register").set("X-CSRF-Token", csrf)
+      .send({ email: "paidquota@test.local", password: "password123" });
+    const userId = reg.body.user.id;
+    await prisma.user.update({ where: { id: userId }, data: { balanceRub: 100000 } });
+    await prisma.subscription.create({
+      data: { userId, plan: "starter", status: "active", startedAt: new Date(), expiresAt: new Date(Date.now() + 30 * 86400000) },
+    });
+    // Starter = $10 * 95 ₽ = 950 ₽/мес — уже "потрачено" 950 ₽ в этом месяце.
+    await prisma.tokenLog.create({
+      data: { userId, taskType: "agent", model: "mock", costRub: 950, promptTokens: 1000, outputTokens: 1000 },
+    });
+
+    const res = await agent.post("/api/agent/run").set("X-CSRF-Token", csrf).send({ instruction: "ещё одна задача" });
+    expect(res.status).toBe(429);
+    expect(res.body.code).toBe("quota_exceeded");
+    expect(res.body.plan).toBe("starter");
+    expect(fetchCalls.length).toBe(0);
+  });
+
+  test("/api/agent/quote бесплатен и не считается в дневной лимит гостя", async () => {
+    const agent = request.agent(app);
+    const csrf = await getCsrf(agent);
+    for (let i = 0; i < 5; i++) {
+      const res = await agent.post("/api/agent/quote").set("X-CSRF-Token", csrf).send({ instruction: "x" });
+      expect(res.status).toBe(200);
+    }
+    // Все 3 демо-запроса на run всё ещё доступны — quote их не тратил.
+    for (let i = 0; i < 3; i++) {
+      const res = await agent.post("/api/agent/run").set("X-CSRF-Token", csrf).send({ instruction: `задача номер ${i}` });
+      expect(res.status).toBe(200);
+    }
   });
 });
 
