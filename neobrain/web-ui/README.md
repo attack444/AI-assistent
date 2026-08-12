@@ -48,3 +48,28 @@ docker compose up -d --build
 ```
 
 Демо-логин после seed: `admin@neobrain.local` / `password123`.
+
+## Продакшн (VPS neobrain.site)
+
+Платформа собирается overlay-файлами `project/deploy/`. UI подключён как
+отдельный сервис-контейнер, `/api` идёт в существующий `neobrain-web`:
+
+1. Сервис `neobrain-web-ui` в `project/deploy/docker-compose.neobrain.yml`
+   (build `../../neobrain` + `web-ui/Dockerfile`, порт `127.0.0.1:3001:3000`,
+   `API_PROXY_TARGET=http://neobrain-web:8080`, сеть `ai-net`).
+2. Host-nginx `sites-available/neobrain-site.conf` (443, `neobrain.site`):
+   `location /admin`, `/ide`, `/_next/` → `http://127.0.0.1:3001`;
+   `/` и `/api/` остаются на `neobrain-web:8080`, `/console/` — Studio.
+
+Деплой/обновление:
+```bash
+cd /opt/ai-helper/project/deploy
+docker compose -f docker-compose.prod.yml -f docker-compose.neobrain.yml \
+  up -d --build neobrain-web-ui
+nginx -t && systemctl reload nginx
+```
+
+`/admin` защищён: `AuthGate` пускает только `role=admin` (SSO-кука
+`nb_sess`). Карточки здоровья берут реальные данные из
+`/api/admin/resources`; список пользователей — демо, пока на сервере нет
+`/api/admin/users`.
