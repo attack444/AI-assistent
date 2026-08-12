@@ -51,12 +51,14 @@ def _backup(path: Path) -> Optional[str]:
 
 
 def _run(cmd: str | list, cwd: str | None = None, timeout: int = 60,
-         encoding: str = "utf-8", shell: bool = True) -> tuple[int, str]:
+         encoding: str = "utf-8", shell: bool = True,
+         env: Optional[Dict[str, str]] = None) -> tuple[int, str]:
     try:
         proc = subprocess.run(
             cmd, shell=shell, cwd=cwd,
             capture_output=True, text=True,
             timeout=timeout, encoding=encoding, errors="replace",
+            env=env,
         )
         out = ((proc.stdout or "") + ("\n" + proc.stderr if proc.stderr else "")).strip()
         return proc.returncode, out[:10_000]
@@ -947,27 +949,50 @@ def scan_for_projects(path: str, max_depth: int = 4) -> Dict[str, Any]:
     return r
 
 
+def _gh_env(github_token: str) -> Dict[str, str]:
+    """
+    gh CLI reads GH_TOKEN per-process — no `gh auth login` needed, and no
+    shared/global auth state that would leak one user's GitHub identity into
+    another user's request. Каждый вызов авторизуется ТЕМ токеном, который
+    клиент подключил у себя в Studio (github_link.py), а не общим сервером.
+    """
+    env = dict(os.environ)
+    env["GH_TOKEN"] = github_token
+    env["GH_PROMPT_DISABLED"] = "1"
+    return env
+
+
+def _gh_unavailable() -> Optional[Dict[str, Any]]:
+    import shutil as _shutil
+    if _shutil.which("gh"):
+        return None
+    return {"ok": False, "error": "gh CLI не найден на сервере. Обратитесь к владельцу платформы."}
+
+
 def github_create_pr(
     title: str,
     body: str = "",
     base: str = "main",
     repo_path: str = ".",
     draft: bool = False,
+    github_token: str = "",
 ) -> Dict[str, Any]:
     """
-    Создаёт Pull Request на GitHub через gh CLI.
-    Требует: gh CLI установлен и авторизован (gh auth login).
+    Создаёт Pull Request на GitHub через gh CLI, авторизуясь PAT-токеном
+    клиента (подключается в Studio → GitHub). Репозиторий должен быть git
+    репозиторием с настроенным remote на GitHub (напр. после git_run("remote
+    add origin ...") и git_run("push -u origin ...")).
     """
     args_d = {"title": title, "base": base, "repo_path": repo_path}
     try:
-        import shutil as _shutil
-        if not _shutil.which("gh"):
-            r: Dict[str, Any] = {
-                "ok": False,
-                "error": "gh CLI не найден. Установи: https://cli.github.com/",
-            }
+        if not github_token:
+            r: Dict[str, Any] = {"ok": False, "error": "GitHub не подключён. Подключи PAT в Studio."}
             _log("github_create_pr", args_d, r)
             return r
+        unavailable = _gh_unavailable()
+        if unavailable:
+            _log("github_create_pr", args_d, unavailable)
+            return unavailable
 
         p = Path(repo_path).expanduser().resolve()
         cmd = f'gh pr create --title "{title}" --base {base}'
@@ -977,7 +1002,7 @@ def github_create_pr(
         if draft:
             cmd += " --draft"
 
-        code, out = _run(cmd, cwd=str(p), timeout=30)
+        code, out = _run(cmd, cwd=str(p), timeout=30, env=_gh_env(github_token))
         r = {
             "ok": code == 0,
             "output": out,
@@ -989,12 +1014,21 @@ def github_create_pr(
     return r
 
 
-def github_pr_list(repo_path: str = ".") -> Dict[str, Any]:
-    """Список открытых Pull Requests через gh CLI."""
+def github_pr_list(repo_path: str = ".", github_token: str = "") -> Dict[str, Any]:
+    """Список открытых Pull Requests через gh CLI (авторизация PAT клиента)."""
     args_d = {"repo_path": repo_path}
     try:
+        if not github_token:
+            r: Dict[str, Any] = {"ok": False, "error": "GitHub не подключён. Подключи PAT в Studio."}
+            _log("github_pr_list", args_d, r)
+            return r
+        unavailable = _gh_unavailable()
+        if unavailable:
+            _log("github_pr_list", args_d, unavailable)
+            return unavailable
+
         p = Path(repo_path).expanduser().resolve()
-        code, out = _run("gh pr list", cwd=str(p), timeout=15)
+        code, out = _run("gh pr list", cwd=str(p), timeout=15, env=_gh_env(github_token))
         r: Dict[str, Any] = {"ok": code == 0, "output": out or "(нет открытых PR)"}
     except Exception as exc:
         r = {"ok": False, "error": str(exc)}
@@ -1002,12 +1036,21 @@ def github_pr_list(repo_path: str = ".") -> Dict[str, Any]:
     return r
 
 
-def github_issue_list(repo_path: str = ".") -> Dict[str, Any]:
-    """Список открытых Issues через gh CLI."""
+def github_issue_list(repo_path: str = ".", github_token: str = "") -> Dict[str, Any]:
+    """Список открытых Issues через gh CLI (авторизация PAT клиента)."""
     args_d = {"repo_path": repo_path}
     try:
+        if not github_token:
+            r: Dict[str, Any] = {"ok": False, "error": "GitHub не подключён. Подключи PAT в Studio."}
+            _log("github_issue_list", args_d, r)
+            return r
+        unavailable = _gh_unavailable()
+        if unavailable:
+            _log("github_issue_list", args_d, unavailable)
+            return unavailable
+
         p = Path(repo_path).expanduser().resolve()
-        code, out = _run("gh issue list", cwd=str(p), timeout=15)
+        code, out = _run("gh issue list", cwd=str(p), timeout=15, env=_gh_env(github_token))
         r: Dict[str, Any] = {"ok": code == 0, "output": out or "(нет открытых issues)"}
     except Exception as exc:
         r = {"ok": False, "error": str(exc)}
@@ -1028,9 +1071,11 @@ def save_memory(content: str, type: str = "fact", project: str = "") -> Dict[str
 
 def git_run(command: str, repo_path: str = ".") -> Dict[str, Any]:
     """
-    Выполняет git-команду в репозитории.
+    Выполняет git-команду в репозитории без shell=True.
     Примеры: 'status', 'diff', 'log --oneline -10', 'add .', 'commit -m "fix"', 'branch'
     """
+    import shlex
+
     args = {"command": command, "repo_path": repo_path}
     try:
         p = Path(repo_path).expanduser().resolve()
@@ -1045,8 +1090,27 @@ def git_run(command: str, repo_path: str = ".") -> Dict[str, Any]:
                 if cur.parent == cur:
                     break
                 cur = cur.parent
-        full_cmd = f"git {command}"
-        code, out = _run(full_cmd, cwd=str(p), timeout=30)
+        if isinstance(command, (list, tuple)):
+            git_args = [str(a) for a in command]
+        else:
+            raw = str(command or "").strip()
+            if not raw:
+                return {"ok": False, "error": "Пустая git-команда", "output": ""}
+            # Newlines would have enabled smuggling under shell=True; keep blocked.
+            if any(ch in raw for ch in ("\n", "\r", "\x00")):
+                return {
+                    "ok": False,
+                    "error": "Отклонены небезопасные символы в git-команде",
+                    "output": "",
+                }
+            try:
+                git_args = shlex.split(raw)
+            except ValueError as exc:
+                return {"ok": False, "error": f"Некорректные аргументы git: {exc}", "output": ""}
+        if not git_args:
+            return {"ok": False, "error": "Пустая git-команда", "output": ""}
+        # argv list + shell=False — `;`/`|`/… in args are literal, not shell operators.
+        code, out = _run(["git", *git_args], cwd=str(p), timeout=30, shell=False)
         r: Dict[str, Any] = {
             "ok": code == 0,
             "output": out[:8000],
@@ -1978,7 +2042,7 @@ TOOLS_SCHEMA: List[Dict[str, Any]] = [
         "type": "function",
         "function": {
             "name": "github_create_pr",
-            "description": "Создаёт Pull Request на GitHub через gh CLI. Требует gh auth login.",
+            "description": "Создаёт Pull Request на GitHub. Требует подключённый GitHub PAT (Studio → GitHub) и git-репозиторий с remote на GitHub.",
             "parameters": {
                 "type": "object",
                 "properties": {

@@ -1,8 +1,11 @@
-<%- include('../partials/head', { title: title, user: user, site: 'neobrain' }) %>
-<h1>Вход / Регистрация</h1>
+<%- include('../partials/head', { title: title, user: user, site: (typeof site !== 'undefined' ? site : 'neobrain') }) %>
+<h1>Вход в аккаунт</h1>
+<% if (typeof site !== 'undefined' && site === 'games') { %>
+  <p class="hint">Один аккаунт на всё: игры и отзывы 5MB2, а также сервисы NeoBrain (деплой, SEO, ИИ-агент).</p>
+<% } %>
 <div class="cards">
   <form class="card" id="loginForm">
-    <h3>Вход</h3>
+    <h3>Уже есть аккаунт</h3>
     <input name="email" type="email" placeholder="email" required>
     <input name="password" type="password" placeholder="пароль" required>
     <button class="btn" type="submit">Войти</button>
@@ -10,14 +13,13 @@
   </form>
 
   <form class="card" id="registerForm">
-    <h3>Регистрация</h3>
+    <h3>Впервые здесь</h3>
     <input name="displayName" placeholder="имя (необязательно)">
     <input name="email" type="email" placeholder="email" required>
-    <input name="password" type="password" placeholder="пароль (мин. 6)" required>
+    <input name="password" type="password" placeholder="пароль (мин. 6 символов)" required>
     <button class="btn" type="submit">Создать аккаунт</button>
     <p class="msg" id="regMsg"></p>
   </form>
 </div>
-<p class="hint">После входа сессия действует и на 5mb2 (единый вход, SSO).</p>
 <script src="/static/neobrain/js/auth.js"></script>
 <%- include('../partials/foot') %>

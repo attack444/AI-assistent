@@ -1,0 +1,19 @@
+<%- include('../partials/head', { title: title, user: user, site: 'neobrain' }) %>
+<section class="hero">
+  <h1>Учитесь программировать с ИИ-наставником</h1>
+  <p class="lead">Практика прямо в браузере, в редакторе Studio — ИИ подсказывает и проверяет
+     задания. Базовые уроки бесплатны.</p>
+</section>
+<section class="cards">
+  <% if (!courses || !courses.length) { %>
+    <p class="hint">Курсы скоро появятся — загляните чуть позже.</p>
+  <% } %>
+  <% courses.forEach(function(c) { %>
+    <a class="card" href="/neobrain/learn/<%= c.slug %>" style="text-decoration:none;color:inherit">
+      <h3><%= c.title %></h3>
+      <p><%= c.description %></p>
+      <span class="muted"><%= c.level %> · <%= c._count.lessons %> уроков</span>
+    </a>
+  <% }) %>
+</section>
+<%- include('../partials/foot') %>

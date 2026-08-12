@@ -6,6 +6,26 @@
   <input name="domain" placeholder="домен (example.com)">
   <button class="btn" type="submit">Добавить</button>
 </form>
+<p class="hint">
+  Деплой публикует готовую статику из репозитория (файл <code>index.html</code> в корне,
+  папка <code>public/</code>, <code>dist/</code> или <code>build/</code>). Пока поддерживаются
+  только публичные репозитории по https:// — автоматическую сборку (npm run build) добавим позже.
+</p>
 <div id="projectList" class="list">Загрузка…</div>
+
+<!-- Модалка "Поделиться" — показывает реальную рабочую ссылку опубликованного сайта. -->
+<div id="shareModal" class="modal-overlay" hidden>
+  <div class="modal-card">
+    <h3>🔗 Поделиться сайтом</h3>
+    <p class="hint">Ссылка ведёт на реально опубликованную версию сайта.</p>
+    <div class="share-link-row">
+      <input id="shareLinkInput" readonly>
+      <button class="btn" id="shareCopyBtn">Копировать</button>
+    </div>
+    <p class="msg" id="shareCopyMsg"></p>
+    <button class="btn-ghost" id="shareCloseBtn">Закрыть</button>
+  </div>
+</div>
+
 <script src="/static/neobrain/js/projects.js"></script>
 <%- include('../partials/foot') %>

@@ -109,6 +109,7 @@ def build_messages(
     *,
     widget: bool = False,
     site_hint: str = "",
+    lesson_hint: str = "",
 ) -> List[Dict[str, str]]:
     if widget and "5mb2" in (site_hint or "").lower():
         system = WIDGET_SYSTEM_5MB2
@@ -118,6 +119,11 @@ def build_messages(
         system = SYSTEM_PROMPT
     if site_hint:
         system += f"\nСайт: {site_hint[:120]}."
+    if lesson_hint:
+        system += (
+            f"\nУрок NeoBrain Learn: {lesson_hint[:160]}. "
+            "Помогай с заданием, не выходи за рамки урока."
+        )
     msgs: List[Dict[str, str]] = [{"role": "system", "content": system}]
     msgs.extend(_sanitize_history(history))
     msgs.append({"role": "user", "content": message[:_MAX_MSG]})
@@ -130,6 +136,7 @@ def stream_public_chat(
     *,
     widget: bool = False,
     site_hint: str = "",
+    lesson_hint: str = "",
 ) -> Generator[Dict[str, str], None, None]:
     message = (message or "").strip()
     if not message:
@@ -138,7 +145,9 @@ def stream_public_chat(
         return
 
     settings = load_settings()
-    messages = build_messages(message, history, widget=widget, site_hint=site_hint)
+    messages = build_messages(
+        message, history, widget=widget, site_hint=site_hint, lesson_hint=lesson_hint,
+    )
     host = free_llm.ollama_host(settings.ollama_host)
     model = free_llm.free_model(settings.fast_llm_model, settings.llm_model)
 
@@ -192,14 +201,33 @@ def stream_public_chat(
         yield {"type": "done", "content": ""}
 
 
+_TRUSTED_PROXIES = {
+    x.strip()
+    for x in os.environ.get("TRUSTED_PROXIES", "127.0.0.1,::1").split(",")
+    if x.strip()
+}
+
+
+def _peer_ip(handler) -> str:
+    remote = handler.client_address[0] if handler.client_address else ""
+    if remote.startswith("::ffff:"):
+        remote = remote[7:]
+    return remote or "unknown"
+
+
 def client_ip(handler) -> str:
-    # Prefer nginx X-Real-IP (set by trusted proxy). X-Forwarded-For is spoofable from clients.
-    xri = (handler.headers.get("X-Real-IP") or "").strip()
-    if xri:
-        return xri
-    xff = (handler.headers.get("X-Forwarded-For") or "").strip()
-    if xff:
-        # Last hop is usually the proxy-added value when clients cannot override chain end;
-        # still prefer first only as weak fallback behind simple reverse proxies.
-        return xff.split(",")[0].strip()
-    return handler.client_address[0] if handler.client_address else "unknown"
+    """Client IP for rate limits.
+
+    Trust X-Real-IP / X-Forwarded-For only when the TCP peer is a configured
+    reverse proxy (default: loopback). Direct callers can no longer rotate
+    spoofed X-Real-IP to bypass limits.
+    """
+    peer = _peer_ip(handler)
+    if peer in _TRUSTED_PROXIES:
+        xri = (handler.headers.get("X-Real-IP") or "").strip()
+        if xri and len(xri) < 128 and "\n" not in xri and "\r" not in xri:
+            return xri.split(",")[0].strip() or peer
+        xff = (handler.headers.get("X-Forwarded-For") or "").strip()
+        if xff:
+            return xff.split(",")[0].strip() or peer
+    return peer

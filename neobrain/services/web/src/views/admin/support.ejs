@@ -1,0 +1,85 @@
+<%- include('../partials/head', { title: title, user: user, site: 'neobrain' }) %>
+<h1>Техподдержка</h1>
+<p class="lead">
+  Виджет чата на сайте (внизу справа) шлёт вопросы сюда: ИИ отвечает сам по базе FAQ,
+  критичные вопросы (оплата, доступ) помечаются и уходят тебе в Telegram.
+</p>
+
+<section class="cards">
+  <div class="card">
+    <h3>➕ Добавить в FAQ</h3>
+    <form id="faqForm" class="stack">
+      <label>Вопрос
+        <input name="question" required maxlength="500">
+      </label>
+      <label>Ответ
+        <textarea name="answer" rows="3" required maxlength="4000"></textarea>
+      </label>
+      <button class="btn" type="submit">Добавить</button>
+      <p class="msg" id="faqMsg"></p>
+    </form>
+  </div>
+</section>
+
+<h2>База FAQ</h2>
+<div id="faqBox" class="list">Загрузка…</div>
+
+<h2>Тикеты</h2>
+<p class="hint">Статус <b>pending_admin</b> — ИИ решил, что вопрос критичный, и уже отправил тебе алерт в Telegram.</p>
+<div id="ticketBox" class="list">Загрузка…</div>
+
+<script>
+  const STATUS_LABEL = { resolved: "ИИ ответил", pending_admin: "⚠️ нужен админ" };
+
+  async function loadFaq() {
+    const res = await fetch("/api/admin/support/faq");
+    const { faq } = await res.json();
+    const box = document.getElementById("faqBox");
+    if (!faq || !faq.length) { box.innerHTML = '<p class="hint">FAQ пока пуст.</p>'; return; }
+    box.innerHTML = faq.map((f) => `
+      <div class="card" data-id="${f.id}">
+        <p><b>${escapeHtml(f.question)}</b></p>
+        <p class="muted">${escapeHtml(f.answer)}</p>
+        <button class="btn-ghost del-faq" data-id="${f.id}">Удалить</button>
+      </div>
+    `).join("");
+    box.querySelectorAll(".del-faq").forEach((b) =>
+      b.addEventListener("click", async () => {
+        await nbFetch(`/api/admin/support/faq/${b.dataset.id}`, { method: "DELETE" });
+        loadFaq();
+      })
+    );
+  }
+
+  document.getElementById("faqForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = e.target;
+    const msg = document.getElementById("faqMsg");
+    const res = await nbFetch("/api/admin/support/faq", {
+      method: "POST",
+      body: JSON.stringify({ question: f.question.value, answer: f.answer.value }),
+    });
+    const d = await res.json();
+    msg.textContent = res.ok ? "Добавлено ✓" : (d.error || "Ошибка");
+    if (res.ok) { f.reset(); loadFaq(); }
+  });
+
+  async function loadTickets() {
+    const res = await fetch("/api/admin/support/tickets");
+    const { tickets } = await res.json();
+    const box = document.getElementById("ticketBox");
+    if (!tickets || !tickets.length) { box.innerHTML = '<p class="hint">Пока нет обращений.</p>'; return; }
+    box.innerHTML = tickets.map((t) => `
+      <div class="card">
+        <p class="muted tiny">${new Date(t.createdAt).toLocaleString("ru-RU")} · ${escapeHtml(t.user?.email || "гость")}
+          · <span class="badge">${escapeHtml(STATUS_LABEL[t.status] || t.status)}</span></p>
+        <p><b>Вопрос:</b> ${escapeHtml(t.message)}</p>
+        <p><b>Ответ ИИ:</b> ${escapeHtml(t.aiResponse)}</p>
+      </div>
+    `).join("");
+  }
+
+  loadFaq();
+  loadTickets();
+</script>
+<%- include('../partials/foot') %>

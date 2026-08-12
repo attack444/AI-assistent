@@ -27,12 +27,21 @@ async function create(req, res) {
   res.json({ ok: true, project });
 }
 
-// Автодеплой: кладём задачу в очередь, worker выполнит git pull + build + up.
+// Автодеплой: клонируем https:// репозиторий и публикуем статику (см. worker).
+// MVP: только готовая статика (index.html), без npm install/build чужого кода.
 async function deploy(req, res) {
   const project = await prisma.project.findFirst({
     where: { id: req.params.id, ownerId: req.user.id },
   });
   if (!project) return res.status(404).json({ error: "проект не найден" });
+  if (!project.repoUrl) {
+    return res.status(400).json({ error: "у проекта не указан git-репозиторий (repoUrl)" });
+  }
+  // Сразу помечаем "в процессе", чтобы UI не ждал, пока воркер разберёт очередь.
+  await prisma.project.update({
+    where: { id: project.id },
+    data: { status: "deploying", lastError: null },
+  });
   const taskId = await addJob("deploy", { projectId: project.id, repoUrl: project.repoUrl });
   res.status(202).json({ ok: true, task_id: taskId, queue: "deploy" });
 }

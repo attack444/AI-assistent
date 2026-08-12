@@ -1,0 +1,9 @@
+{
+  "name": "code-validator-lint-helper",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Node-хелпер для code_validator.py: реальный ESLint-парсинг JS/JSX на критические синтаксические ошибки (без правил стиля).",
+  "dependencies": {
+    "eslint": "^9.17.0"
+  }
+}

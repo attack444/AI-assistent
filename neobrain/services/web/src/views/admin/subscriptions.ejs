@@ -1,0 +1,66 @@
+<%- include('../partials/head', { title: title, user: user, site: 'neobrain' }) %>
+<h1>Подписки</h1>
+<p class="lead">
+  Платёжный шлюз пока не подключён — выдавай и продлевай подписку клиенту здесь вручную
+  (после того как он оплатил вне сайта). Когда появится платёжка, это же место будет
+  дополнено вебхуком.
+</p>
+
+<div class="card inline">
+  <input id="grantEmail" placeholder="email клиента" required>
+  <select id="grantPlan">
+    <option value="starter">Starter</option>
+    <option value="pro">Pro</option>
+    <option value="free">Free (снять подписку)</option>
+  </select>
+  <input id="grantDays" type="number" min="1" max="365" placeholder="дней (по умолч. 30)">
+  <button class="btn" id="grantBtn">Выдать / продлить</button>
+  <span class="msg" id="grantMsg"></span>
+</div>
+
+<div id="subsBox" class="list">Загрузка…</div>
+
+<script>
+  const PLAN_LABEL = { free: "Free", starter: "Starter", pro: "Pro" };
+  const STATUS_LABEL = { inactive: "нет подписки", active: "активна", cancelled: "отменена" };
+
+  async function loadSubs() {
+    const res = await fetch("/api/admin/subscriptions");
+    const data = await res.json();
+    const box = document.getElementById("subsBox");
+    if (!data.subscriptions || !data.subscriptions.length) {
+      box.textContent = "Пока нет ни одной подписки.";
+      return;
+    }
+    box.innerHTML = data.subscriptions.map((s) => `
+      <div class="card">
+        <p><b>${escapeHtml(s.user?.displayName || s.user?.email || "—")}</b> · ${escapeHtml(s.user?.email || "")}</p>
+        <p>
+          Тариф: <span class="badge">${escapeHtml(PLAN_LABEL[s.plan] || s.plan)}</span>
+          · Статус: <span class="badge">${escapeHtml(STATUS_LABEL[s.status] || s.status)}</span>
+        </p>
+        ${s.expiresAt ? `<p class="muted tiny">Истекает: ${new Date(s.expiresAt).toLocaleString("ru-RU")}</p>` : ""}
+      </div>
+    `).join("");
+  }
+
+  document.getElementById("grantBtn").addEventListener("click", async () => {
+    const email = document.getElementById("grantEmail").value.trim();
+    const plan = document.getElementById("grantPlan").value;
+    const days = document.getElementById("grantDays").value;
+    const msg = document.getElementById("grantMsg");
+    if (!email) { msg.textContent = "Укажи email"; return; }
+    msg.textContent = "Выдаём…";
+    const res = await nbFetch("/api/admin/subscriptions/grant", {
+      method: "POST",
+      body: JSON.stringify({ email, plan, days: days || undefined }),
+    });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) { msg.textContent = body.error || "Ошибка"; return; }
+    msg.textContent = "Готово!";
+    loadSubs();
+  });
+
+  loadSubs();
+</script>
+<%- include('../partials/foot') %>

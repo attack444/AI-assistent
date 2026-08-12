@@ -1,0 +1,672 @@
+// =============================================================================
+//  Интеграционные тесты web-API (Jest + Supertest).
+//  Требуют запущенные Postgres (тестовая БД) и Redis. Обращения к llm-gateway
+//  замоканы (global.fetch), поэтому сам gateway для тестов не нужен.
+//
+//  Запуск:  npm test   (в services/web)
+//  Переменные: TEST_DATABASE_URL (по умолчанию neobrain_test), REDIS_URL.
+// =============================================================================
+const { execSync } = require("child_process");
+const path = require("path");
+
+// --- Окружение ДО импорта приложения ---------------------------------------
+process.env.NODE_ENV = "test";
+process.env.SESSION_SECRET = "test-secret-32-characters-minimum-len";
+process.env.DATABASE_URL =
+  process.env.TEST_DATABASE_URL ||
+  "postgresql://neobrain:neobrain@127.0.0.1:5432/neobrain_test?schema=public";
+// Отдельная Redis-БД (индекс 15), чтобы тесты не трогали данные dev-приложения.
+process.env.REDIS_URL = process.env.TEST_REDIS_URL || "redis://127.0.0.1:6379/15";
+process.env.LLM_GATEWAY_URL = "http://gateway.mock"; // всё равно замокаем fetch
+// Тестовые Telegram-креды: реальный запрос не уйдёт (fetch замокан),
+// но модуль telegram.js должен реально попытаться дёрнуть Bot API.
+process.env.TELEGRAM_BOT_TOKEN = "test-bot-token";
+process.env.TELEGRAM_ADMIN_CHAT_ID = "12345";
+
+const bcrypt = require("bcryptjs");
+const request = require("supertest");
+const prisma = require("../src/db");
+const redis = require("../src/redis");
+const app = require("../src/app");
+
+// Достаём CSRF-токен: делаем GET, читаем куку csrf из ответа.
+async function getCsrf(agent) {
+  const res = await agent.get("/neobrain/login");
+  const cookies = res.headers["set-cookie"] || [];
+  const csrf = cookies
+    .map((c) => c.split(";")[0])
+    .find((c) => c.startsWith("csrf="));
+  return csrf ? csrf.split("=")[1] : "";
+}
+
+beforeAll(() => {
+  // Применяем миграции к тестовой БД.
+  execSync("npx prisma migrate deploy --schema=../../prisma/schema.prisma", {
+    cwd: path.join(__dirname, ".."),
+    env: process.env,
+    stdio: "ignore",
+  });
+});
+
+beforeEach(async () => {
+  // Чистим таблицы в FK-безопасном порядке.
+  await prisma.tokenLog.deleteMany();
+  await prisma.session.deleteMany();
+  await prisma.project.deleteMany();
+  await prisma.lead.deleteMany();
+  await prisma.gameRelease.deleteMany();
+  await prisma.game.deleteMany();
+  await prisma.pageStatic.deleteMany();
+  await prisma.supportTicket.deleteMany();
+  await prisma.supportFaq.deleteMany();
+  await prisma.aiCache.deleteMany();
+  await prisma.user.deleteMany();
+  // Чистим тестовую Redis-БД (кэш ответов, сессии, rate-limit) — только db 15.
+  await redis.flushdb();
+});
+
+afterAll(async () => {
+  await prisma.$disconnect();
+  await redis.quit();
+});
+
+async function makeAdmin() {
+  return prisma.user.create({
+    data: {
+      email: "admin@test.local",
+      passwordHash: await bcrypt.hash("password123", 10),
+      role: "admin",
+      balanceRub: 1000,
+    },
+  });
+}
+
+// --- Тесты ------------------------------------------------------------------
+describe("Авторизация и SSO-сессия", () => {
+  test("регистрация создаёт клиента и сессию", async () => {
+    const agent = request.agent(app);
+    const csrf = await getCsrf(agent);
+    const res = await agent
+      .post("/api/auth/register")
+      .set("X-CSRF-Token", csrf)
+      .send({ email: "c@test.local", password: "password123", displayName: "C" });
+    expect(res.status).toBe(200);
+    expect(res.body.user.role).toBe("client");
+
+    const me = await agent.get("/api/auth/me");
+    expect(me.status).toBe(200);
+    expect(me.body.user.email).toBe("c@test.local");
+  });
+
+  test("без CSRF-токена изменяющий запрос отклоняется (403)", async () => {
+    const agent = request.agent(app);
+    await getCsrf(agent); // кука есть, но заголовок не пошлём
+    const res = await agent
+      .post("/api/auth/register")
+      .send({ email: "x@test.local", password: "password123" });
+    expect(res.status).toBe(403);
+  });
+
+  test("невалидный email — 400 (zod)", async () => {
+    const agent = request.agent(app);
+    const csrf = await getCsrf(agent);
+    const res = await agent
+      .post("/api/auth/register")
+      .set("X-CSRF-Token", csrf)
+      .send({ email: "not-an-email", password: "password123" });
+    expect(res.status).toBe(400);
+  });
+});
+
+describe("Права доступа (RBAC)", () => {
+  test("клиент НЕ имеет доступа к админ-биллингу (403)", async () => {
+    const agent = request.agent(app);
+    const csrf = await getCsrf(agent);
+    await agent.post("/api/auth/register").set("X-CSRF-Token", csrf)
+      .send({ email: "c2@test.local", password: "password123" });
+    const res = await agent.get("/api/admin/billing");
+    expect(res.status).toBe(403);
+  });
+
+  test("админ имеет доступ к биллингу (200)", async () => {
+    await makeAdmin();
+    const agent = request.agent(app);
+    const csrf = await getCsrf(agent);
+    await agent.post("/api/auth/login").set("X-CSRF-Token", csrf)
+      .send({ email: "admin@test.local", password: "password123" });
+    const res = await agent.get("/api/admin/billing");
+    expect(res.status).toBe(200);
+    expect(res.body.totals).toBeDefined();
+  });
+});
+
+describe("AI-агент (gateway замокан)", () => {
+  beforeEach(() => {
+    // Мокаем обращения web → llm-gateway.
+    jest.spyOn(global, "fetch").mockImplementation(async (url) => {
+      if (String(url).endsWith("/quote")) {
+        return { ok: true, status: 200, json: async () => ({ model: "mock", promptTokens: 10, costRub: 0.05 }) };
+      }
+      if (String(url).endsWith("/complete")) {
+        return { ok: true, status: 200, json: async () => ({ ok: true, model: "mock", tier: "cheap", text: "ответ", promptTokens: 10, outputTokens: 5, costRub: 0.02 }) };
+      }
+      return { ok: false, status: 404, json: async () => ({}), text: async () => "" };
+    });
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  test("quote → цена, run → списывает баланс", async () => {
+    const agent = request.agent(app);
+    const csrf = await getCsrf(agent);
+    await agent.post("/api/auth/register").set("X-CSRF-Token", csrf)
+      .send({ email: "agent@test.local", password: "password123" });
+
+    const quote = await agent.post("/api/agent/quote").set("X-CSRF-Token", csrf)
+      .send({ instruction: "почини баг", diffText: "- a\n+ b" });
+    expect(quote.status).toBe(200);
+    expect(quote.body.costRub).toBeGreaterThan(0);
+
+    const before = (await agent.get("/api/auth/me")).body.user.balanceRub;
+    const run = await agent.post("/api/agent/run").set("X-CSRF-Token", csrf)
+      .send({ instruction: "почини баг", diffText: "- a\n+ b" });
+    expect(run.status).toBe(200);
+    expect(run.body.text).toBe("ответ");
+    const after = (await agent.get("/api/auth/me")).body.user.balanceRub;
+    expect(after).toBeLessThan(before); // деньги списались
+  });
+
+  test("платный тариф без баланса → 402 на запуск агента", async () => {
+    // Баланс проверяем только у платных тарифов (см. middleware/chatQuota.js
+    // requireBalanceIfPaid) — бесплатный аккаунт использует принудительно
+    // бесплатную модель и в балансе не нуждается, поэтому здесь нужен именно
+    // подписчик с обнулённым балансом, а не просто клиент без подписки.
+    const u = await prisma.user.create({
+      data: { email: "poor@test.local", passwordHash: await bcrypt.hash("password123", 10), role: "client", balanceRub: 0 },
+    });
+    await prisma.subscription.create({
+      data: { userId: u.id, plan: "starter", status: "active", startedAt: new Date(), expiresAt: new Date(Date.now() + 30 * 86400000) },
+    });
+    const agent = request.agent(app);
+    const csrf = await getCsrf(agent);
+    await agent.post("/api/auth/login").set("X-CSRF-Token", csrf)
+      .send({ email: "poor@test.local", password: "password123" });
+    const run = await agent.post("/api/agent/run").set("X-CSRF-Token", csrf)
+      .send({ instruction: "почини баг", diffText: "y" });
+    expect(run.status).toBe(402);
+    expect(u.balanceRub).toBeDefined();
+  });
+});
+
+describe("CMS студии", () => {
+  test("админ создаёт игру, она появляется в списке", async () => {
+    await makeAdmin();
+    const agent = request.agent(app);
+    const csrf = await getCsrf(agent);
+    await agent.post("/api/auth/login").set("X-CSRF-Token", csrf)
+      .send({ email: "admin@test.local", password: "password123" });
+
+    const create = await agent.post("/api/admin/games").set("X-CSRF-Token", csrf)
+      .send({ slug: "test-game", title: "Test Game", status: "dev" });
+    expect(create.status).toBe(200);
+
+    const list = await agent.get("/api/admin/games");
+    expect(list.body.games.some((g) => g.slug === "test-game")).toBe(true);
+  });
+});
+
+describe("Заявки с лендинга услуг", () => {
+  test("публичная заявка сохраняется и видна админу", async () => {
+    const agent = request.agent(app);
+    const csrf = await getCsrf(agent);
+    const create = await agent.post("/api/leads").set("X-CSRF-Token", csrf).send({
+      name: "Иван",
+      contact: "ivan@example.com",
+      service: "seo-audit",
+      message: "Хочу аудит сайта",
+    });
+    expect(create.status).toBe(201);
+    expect(create.body.id).toBeDefined();
+
+    await makeAdmin();
+    const adminAgent = request.agent(app);
+    const adminCsrf = await getCsrf(adminAgent);
+    await adminAgent.post("/api/auth/login").set("X-CSRF-Token", adminCsrf)
+      .send({ email: "admin@test.local", password: "password123" });
+    const list = await adminAgent.get("/api/admin/leads");
+    expect(list.status).toBe(200);
+    expect(list.body.leads.some((l) => l.contact === "ivan@example.com")).toBe(true);
+  });
+
+  test("honeypot-поле website тихо игнорирует заявку", async () => {
+    const agent = request.agent(app);
+    const csrf = await getCsrf(agent);
+    const create = await agent.post("/api/leads").set("X-CSRF-Token", csrf).send({
+      name: "Бот",
+      contact: "bot@example.com",
+      website: "http://spam.example",
+    });
+    expect(create.status).toBe(201);
+
+    await makeAdmin();
+    const adminAgent = request.agent(app);
+    const adminCsrf = await getCsrf(adminAgent);
+    await adminAgent.post("/api/auth/login").set("X-CSRF-Token", adminCsrf)
+      .send({ email: "admin@test.local", password: "password123" });
+    const list = await adminAgent.get("/api/admin/leads");
+    expect(list.body.leads.some((l) => l.contact === "bot@example.com")).toBe(false);
+  });
+
+  test("клиент не имеет доступа к списку заявок (403)", async () => {
+    const agent = request.agent(app);
+    const csrf = await getCsrf(agent);
+    await agent.post("/api/auth/register").set("X-CSRF-Token", csrf)
+      .send({ email: "c3@test.local", password: "password123" });
+    const res = await agent.get("/api/admin/leads");
+    expect(res.status).toBe(403);
+  });
+});
+
+describe("ИИ-техподдержка (/api/support/ask)", () => {
+  beforeEach(() => {
+    jest.spyOn(global, "fetch").mockImplementation(async (url) => {
+      const u = String(url);
+      if (u.endsWith("/complete")) {
+        return { ok: true, status: 200, json: async () => ({ ok: true, model: "mock", tier: "cheap", text: "Спасибо за вопрос! Вот ответ поддержки.", promptTokens: 10, outputTokens: 5, costRub: 0.01 }) };
+      }
+      if (u.includes("api.telegram.org")) {
+        return { ok: true, status: 200, json: async () => ({ ok: true, result: {} }) };
+      }
+      return { ok: false, status: 404, json: async () => ({}), text: async () => "" };
+    });
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  test("гость может спросить поддержку без входа, тикет = resolved", async () => {
+    const agent = request.agent(app);
+    const csrf = await getCsrf(agent);
+    const res = await agent.post("/api/support/ask").set("X-CSRF-Token", csrf)
+      .send({ message: "Как подключить свой домен к проекту?" });
+    expect(res.status).toBe(200);
+    expect(res.body.status).toBe("resolved");
+    expect(res.body.response).toContain("ответ поддержки");
+
+    const ticket = await prisma.supportTicket.findUnique({ where: { id: res.body.ticketId } });
+    expect(ticket).toBeTruthy();
+    expect(ticket.status).toBe("resolved");
+    expect(ticket.userId).toBeNull();
+  });
+
+  test("вопрос про оплату эскалируется (pending_admin) и шлёт Telegram-алерт", async () => {
+    const agent = request.agent(app);
+    const csrf = await getCsrf(agent);
+    const res = await agent.post("/api/support/ask").set("X-CSRF-Token", csrf)
+      .send({ message: "У меня списали деньги, но подписка не активировалась, помогите с оплатой" });
+    expect(res.status).toBe(200);
+    expect(res.body.status).toBe("pending_admin");
+
+    const ticket = await prisma.supportTicket.findUnique({ where: { id: res.body.ticketId } });
+    expect(ticket.status).toBe("pending_admin");
+
+    // Проверяем, что был вызван fetch на Telegram Bot API (алерт админу).
+    const telegramCalls = global.fetch.mock.calls.filter(([u]) => String(u).includes("api.telegram.org"));
+    expect(telegramCalls.length).toBeGreaterThan(0);
+  });
+
+  test("слишком короткое сообщение — 400 (zod)", async () => {
+    const agent = request.agent(app);
+    const csrf = await getCsrf(agent);
+    const res = await agent.post("/api/support/ask").set("X-CSRF-Token", csrf).send({ message: "ой" });
+    expect(res.status).toBe(400);
+  });
+
+  test("админ видит тикеты и может управлять FAQ", async () => {
+    await makeAdmin();
+    const agent = request.agent(app);
+    const csrf = await getCsrf(agent);
+    await agent.post("/api/auth/login").set("X-CSRF-Token", csrf)
+      .send({ email: "admin@test.local", password: "password123" });
+
+    const create = await agent.post("/api/admin/support/faq").set("X-CSRF-Token", csrf)
+      .send({ question: "Как оплатить подписку?", answer: "Напишите на почту, оплата пока ручная." });
+    expect(create.status).toBe(200);
+
+    const faqList = await agent.get("/api/admin/support/faq");
+    expect(faqList.body.faq.some((f) => f.question.includes("оплатить"))).toBe(true);
+
+    await agent.post("/api/support/ask").set("X-CSRF-Token", csrf).send({ message: "Расскажи про проекты" });
+    const tickets = await agent.get("/api/admin/support/tickets");
+    expect(tickets.status).toBe(200);
+    expect(tickets.body.tickets.length).toBeGreaterThan(0);
+  });
+
+  test("клиент без роли admin не имеет доступа к тикетам (403)", async () => {
+    const agent = request.agent(app);
+    const csrf = await getCsrf(agent);
+    await agent.post("/api/auth/register").set("X-CSRF-Token", csrf)
+      .send({ email: "supportclient@test.local", password: "password123" });
+    const res = await agent.get("/api/admin/support/tickets");
+    expect(res.status).toBe(403);
+  });
+});
+
+describe("ai_cache: дедуп одинаковых промптов перед вызовом платного API", () => {
+  beforeEach(async () => {
+    await prisma.aiCache.deleteMany();
+    jest.spyOn(global, "fetch").mockImplementation(async (url) => {
+      const u = String(url);
+      if (u.endsWith("/complete")) {
+        return { ok: true, status: 200, json: async () => ({ ok: true, model: "mock", tier: "cheap", text: "Кэшируемый ответ поддержки.", promptTokens: 10, outputTokens: 5, costRub: 0.01 }) };
+      }
+      if (u.includes("api.telegram.org")) {
+        return { ok: true, status: 200, json: async () => ({ ok: true, result: {} }) };
+      }
+      return { ok: false, status: 404, json: async () => ({}), text: async () => "" };
+    });
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  test("второй одинаковый (даже с другими пробелами) вопрос НЕ бьёт по /complete — отдаётся из ai_cache", async () => {
+    const agent = request.agent(app);
+    const csrf = await getCsrf(agent);
+
+    const first = await agent.post("/api/support/ask").set("X-CSRF-Token", csrf)
+      .send({ message: "Как подключить свой домен к проекту?" });
+    expect(first.status).toBe(200);
+    expect(first.body.response).toBe("Кэшируемый ответ поддержки.");
+
+    const completeCallsAfterFirst = global.fetch.mock.calls.filter(([u]) => String(u).endsWith("/complete")).length;
+    expect(completeCallsAfterFirst).toBe(1);
+
+    // Тот же смысл, но с лишними пробелами/переносами — нормализация должна схлопнуть в тот же MD5.
+    const second = await agent.post("/api/support/ask").set("X-CSRF-Token", csrf)
+      .send({ message: "  Как   подключить\nсвой домен к проекту?  " });
+    expect(second.status).toBe(200);
+    expect(second.body.response).toBe("Кэшируемый ответ поддержки.");
+
+    const completeCallsAfterSecond = global.fetch.mock.calls.filter(([u]) => String(u).endsWith("/complete")).length;
+    expect(completeCallsAfterSecond).toBe(1); // не вырос — второй раз в /complete не ходили
+
+    const cached = await prisma.aiCache.findFirst();
+    expect(cached).toBeTruthy();
+    expect(cached.response).toBe("Кэшируемый ответ поддержки.");
+  });
+
+  test("хэш детерминирован и учитывает нормализацию пробелов (llm.promptHash)", () => {
+    const llm = require("../src/llm");
+    const a = llm.promptHash("support", [{ role: "user", content: "Привет   мир" }]);
+    const b = llm.promptHash("support", [{ role: "user", content: "  Привет мир  " }]);
+    const c = llm.promptHash("support", [{ role: "user", content: "Другой текст" }]);
+    expect(a).toBe(b);
+    expect(a).not.toBe(c);
+  });
+});
+
+describe("Генератор анонса обновления игры (/api/admin/releases/announcement)", () => {
+  beforeEach(() => {
+    jest.spyOn(global, "fetch").mockImplementation(async (url) => {
+      if (String(url).endsWith("/complete")) {
+        return { ok: true, status: 200, json: async () => ({ ok: true, model: "mock", tier: "cheap", text: "🎮 Новое обновление уже здесь!", promptTokens: 20, outputTokens: 10, costRub: 0.02 }) };
+      }
+      return { ok: false, status: 404, json: async () => ({}), text: async () => "" };
+    });
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  test("админ получает сгенерированный анонс из тезисов", async () => {
+    await makeAdmin();
+    const agent = request.agent(app);
+    const csrf = await getCsrf(agent);
+    await agent.post("/api/auth/login").set("X-CSRF-Token", csrf)
+      .send({ email: "admin@test.local", password: "password123" });
+    await agent.post("/api/admin/games").set("X-CSRF-Token", csrf)
+      .send({ slug: "test-game", title: "Test Game", status: "dev" });
+
+    const res = await agent.post("/api/admin/releases/announcement").set("X-CSRF-Token", csrf)
+      .send({ gameSlug: "test-game", bullets: "- добавили уровень 5\n- починили баг с прыжком" });
+    expect(res.status).toBe(200);
+    expect(res.body.text).toContain("обновление");
+  });
+
+  test("клиент не имеет доступа к генератору анонсов (403)", async () => {
+    const agent = request.agent(app);
+    const csrf = await getCsrf(agent);
+    await agent.post("/api/auth/register").set("X-CSRF-Token", csrf)
+      .send({ email: "announceclient@test.local", password: "password123" });
+    const res = await agent.post("/api/admin/releases/announcement").set("X-CSRF-Token", csrf)
+      .send({ gameSlug: "test-game", bullets: "что-то поменялось" });
+    expect(res.status).toBe(403);
+  });
+
+  test("возвращает site-текст + Telegram-пост + видео-сценарий одним вызовом (для игры)", async () => {
+    global.fetch.mockImplementation(async (url) => {
+      if (String(url).endsWith("/complete")) {
+        return {
+          ok: true, status: 200,
+          json: async () => ({
+            ok: true, model: "mock", tier: "cheap", promptTokens: 20, outputTokens: 40, costRub: 0.02,
+            text:
+              "===SITE===\n🎮 Новый уровень уже здесь!\n\n" +
+              "===TELEGRAM===\n🔥 Обновление! #игры #5mb2\n\n" +
+              "===VIDEO===\n0-6с: логотип — голос: \"Привет!\"\n6-12с: геймплей — голос: \"Новый уровень\"",
+          }),
+        };
+      }
+      return { ok: false, status: 404, json: async () => ({}), text: async () => "" };
+    });
+    await makeAdmin();
+    const agent = request.agent(app);
+    const csrf = await getCsrf(agent);
+    await agent.post("/api/auth/login").set("X-CSRF-Token", csrf)
+      .send({ email: "admin@test.local", password: "password123" });
+    await agent.post("/api/admin/games").set("X-CSRF-Token", csrf)
+      .send({ slug: "test-game-2", title: "Test Game 2", status: "dev" });
+
+    const res = await agent.post("/api/admin/releases/announcement").set("X-CSRF-Token", csrf)
+      .send({ gameSlug: "test-game-2", bullets: "- добавили уровень 5" });
+    expect(res.status).toBe(200);
+    expect(res.body.siteText).toContain("Новый уровень");
+    expect(res.body.text).toBe(res.body.siteText); // обратная совместимость
+    expect(res.body.telegramPost).toContain("#5mb2");
+    expect(res.body.videoScript).toContain("0-6с");
+    expect(res.body.videoScript).toContain("голос:");
+  });
+
+  test("работает и БЕЗ gameSlug — для новостей платформы/Studio IDE (topic вместо игры)", async () => {
+    global.fetch.mockImplementation(async (url, opts) => {
+      if (String(url).endsWith("/complete")) {
+        const body = JSON.parse(opts.body);
+        // Убеждаемся, что тема ушла в промпт моделью корректно.
+        expect(body.messages.some((m) => m.content.includes("Neobrain Studio IDE"))).toBe(true);
+        return {
+          ok: true, status: 200,
+          json: async () => ({
+            ok: true, model: "mock", tier: "cheap", promptTokens: 20, outputTokens: 40, costRub: 0.02,
+            text: "===SITE===\nНовый редактор кода\n\n===TELEGRAM===\n#neobrain #ide\n\n===VIDEO===\n0-6с: экран редактора — голос: \"Смотри\"",
+          }),
+        };
+      }
+      return { ok: false, status: 404, json: async () => ({}), text: async () => "" };
+    });
+    await makeAdmin();
+    const agent = request.agent(app);
+    const csrf = await getCsrf(agent);
+    await agent.post("/api/auth/login").set("X-CSRF-Token", csrf)
+      .send({ email: "admin@test.local", password: "password123" });
+
+    const res = await agent.post("/api/admin/releases/announcement").set("X-CSRF-Token", csrf)
+      .send({ topic: "Neobrain Studio IDE", bullets: "- добавили Monaco-редактор" });
+    expect(res.status).toBe(200);
+    expect(res.body.siteText).toContain("редактор");
+    expect(res.body.telegramPost).toContain("#neobrain");
+    expect(res.body.videoScript).toContain("экран редактора");
+  });
+
+  test("если модель не соблюла формат меток — деградирует честно (весь текст в siteText, остальное пусто)", async () => {
+    global.fetch.mockImplementation(async (url) => {
+      if (String(url).endsWith("/complete")) {
+        return { ok: true, status: 200, json: async () => ({ ok: true, model: "mock", tier: "cheap", text: "просто текст без меток формата", promptTokens: 5, outputTokens: 5, costRub: 0.001 }) };
+      }
+      return { ok: false, status: 404, json: async () => ({}), text: async () => "" };
+    });
+    await makeAdmin();
+    const agent = request.agent(app);
+    const csrf = await getCsrf(agent);
+    await agent.post("/api/auth/login").set("X-CSRF-Token", csrf)
+      .send({ email: "admin@test.local", password: "password123" });
+
+    const res = await agent.post("/api/admin/releases/announcement").set("X-CSRF-Token", csrf)
+      .send({ topic: "Что-то новое", bullets: "тезис" });
+    expect(res.status).toBe(200);
+    expect(res.body.siteText).toBe("просто текст без меток формата");
+    expect(res.body.telegramPost).toBe("");
+    expect(res.body.videoScript).toBe("");
+  });
+});
+
+describe("Трёхуровневый лимит ИИ-чата (/api/agent/run)", () => {
+  let fetchCalls;
+  beforeEach(() => {
+    fetchCalls = [];
+    jest.spyOn(global, "fetch").mockImplementation(async (url, opts) => {
+      const u = String(url);
+      if (u.endsWith("/complete")) {
+        fetchCalls.push(JSON.parse(opts.body));
+        return { ok: true, status: 200, json: async () => ({ ok: true, model: "mock", tier: "cheap", text: "ответ агента", promptTokens: 10, outputTokens: 5, costRub: 0.05 }) };
+      }
+      return { ok: false, status: 404, json: async () => ({}), text: async () => "" };
+    });
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  test("гость: 3 запроса проходят, 4-й — 429 quota_exceeded, дальше не бьёт по /complete", async () => {
+    const agent = request.agent(app);
+    const csrf = await getCsrf(agent);
+    for (let i = 0; i < 3; i++) {
+      const res = await agent.post("/api/agent/run").set("X-CSRF-Token", csrf)
+        .send({ instruction: `задача ${i}` });
+      expect(res.status).toBe(200);
+    }
+    const blocked = await agent.post("/api/agent/run").set("X-CSRF-Token", csrf)
+      .send({ instruction: "4-я задача" });
+    expect(blocked.status).toBe(429);
+    expect(blocked.body.code).toBe("quota_exceeded");
+    expect(blocked.body.upgradeUrl).toBe("/neobrain/plans");
+    expect(fetchCalls.length).toBe(3); // 4-й запрос не должен был дойти до gateway
+
+    // Гостю принудительно подставляется бесплатная модель.
+    expect(fetchCalls[0].forceModel).toBe("ollama-qwen3b");
+  });
+
+  test("гостя считаем по IP: другой agent (те же куки-сессии, но тот же IP в supertest) видит тот же счётчик", async () => {
+    const agent1 = request.agent(app);
+    const csrf1 = await getCsrf(agent1);
+    for (let i = 0; i < 3; i++) {
+      await agent1.post("/api/agent/run").set("X-CSRF-Token", csrf1).send({ instruction: `x${i}` });
+    }
+    // Второй "гость" (новый cookie-jar), но supertest бьёт с того же локального IP —
+    // лимит по IP должен уже быть исчерпан.
+    const agent2 = request.agent(app);
+    const csrf2 = await getCsrf(agent2);
+    const res = await agent2.post("/api/agent/run").set("X-CSRF-Token", csrf2).send({ instruction: "y" });
+    expect(res.status).toBe(429);
+  });
+
+  test("зарегистрирован без подписки: 5 запросов проходят, 6-й — 429", async () => {
+    const agent = request.agent(app);
+    const csrf = await getCsrf(agent);
+    await agent.post("/api/auth/register").set("X-CSRF-Token", csrf)
+      .send({ email: "freechat@test.local", password: "password123" });
+    for (let i = 0; i < 5; i++) {
+      const res = await agent.post("/api/agent/run").set("X-CSRF-Token", csrf).send({ instruction: `задача ${i}` });
+      expect(res.status).toBe(200);
+    }
+    const blocked = await agent.post("/api/agent/run").set("X-CSRF-Token", csrf).send({ instruction: "6-я" });
+    expect(blocked.status).toBe(429);
+    expect(blocked.body.code).toBe("quota_exceeded");
+    expect(fetchCalls.length).toBe(5);
+    expect(fetchCalls[0].forceModel).toBe("ollama-qwen3b"); // тоже бесплатная модель
+  });
+
+  test("платный тариф: количество запросов не ограничено (>5 подряд проходят)", async () => {
+    const agent = request.agent(app);
+    const csrf = await getCsrf(agent);
+    const reg = await agent.post("/api/auth/register").set("X-CSRF-Token", csrf)
+      .send({ email: "paidchat@test.local", password: "password123" });
+    const userId = reg.body.user.id;
+    await prisma.user.update({ where: { id: userId }, data: { balanceRub: 1000 } });
+    await prisma.subscription.create({
+      data: { userId, plan: "starter", status: "active", startedAt: new Date(), expiresAt: new Date(Date.now() + 30 * 86400000) },
+    });
+
+    for (let i = 0; i < 7; i++) {
+      const res = await agent.post("/api/agent/run").set("X-CSRF-Token", csrf).send({ instruction: `задача ${i}` });
+      expect(res.status).toBe(200);
+    }
+    expect(fetchCalls.length).toBe(7);
+    // Платному тарифу не подставляем бесплатную модель принудительно.
+    expect(fetchCalls[0].forceModel).toBeUndefined();
+  });
+
+  test("платный тариф: месячная денежная квота исчерпана -> 429, дальше не бьёт по /complete", async () => {
+    const agent = request.agent(app);
+    const csrf = await getCsrf(agent);
+    const reg = await agent.post("/api/auth/register").set("X-CSRF-Token", csrf)
+      .send({ email: "paidquota@test.local", password: "password123" });
+    const userId = reg.body.user.id;
+    await prisma.user.update({ where: { id: userId }, data: { balanceRub: 100000 } });
+    await prisma.subscription.create({
+      data: { userId, plan: "starter", status: "active", startedAt: new Date(), expiresAt: new Date(Date.now() + 30 * 86400000) },
+    });
+    // Starter = $10 * 95 ₽ = 950 ₽/мес — уже "потрачено" 950 ₽ в этом месяце.
+    await prisma.tokenLog.create({
+      data: { userId, taskType: "agent", model: "mock", costRub: 950, promptTokens: 1000, outputTokens: 1000 },
+    });
+
+    const res = await agent.post("/api/agent/run").set("X-CSRF-Token", csrf).send({ instruction: "ещё одна задача" });
+    expect(res.status).toBe(429);
+    expect(res.body.code).toBe("quota_exceeded");
+    expect(res.body.plan).toBe("starter");
+    expect(fetchCalls.length).toBe(0);
+  });
+
+  test("/api/agent/quote бесплатен и не считается в дневной лимит гостя", async () => {
+    const agent = request.agent(app);
+    const csrf = await getCsrf(agent);
+    for (let i = 0; i < 5; i++) {
+      const res = await agent.post("/api/agent/quote").set("X-CSRF-Token", csrf).send({ instruction: "x" });
+      expect(res.status).toBe(200);
+    }
+    // Все 3 демо-запроса на run всё ещё доступны — quote их не тратил.
+    for (let i = 0; i < 3; i++) {
+      const res = await agent.post("/api/agent/run").set("X-CSRF-Token", csrf).send({ instruction: `задача номер ${i}` });
+      expect(res.status).toBe(200);
+    }
+  });
+});
+
+describe("Личная история расходов (/api/reports/me)", () => {
+  test("клиент видит только свои TokenLog", async () => {
+    const agent = request.agent(app);
+    const csrf = await getCsrf(agent);
+    const reg = await agent.post("/api/auth/register").set("X-CSRF-Token", csrf)
+      .send({ email: "reporter@test.local", password: "password123" });
+    const userId = reg.body.user.id;
+
+    await prisma.tokenLog.create({
+      data: { userId, taskType: "agent", model: "mock", costRub: 1.23 },
+    });
+    await prisma.tokenLog.create({
+      data: { userId: null, taskType: "agent", model: "mock", costRub: 99 },
+    });
+
+    const res = await agent.get("/api/reports/me");
+    expect(res.status).toBe(200);
+    expect(res.body.totals.tasks).toBe(1);
+    expect(res.body.logs[0].costRub).toBeCloseTo(1.23);
+  });
+
+  test("без входа — 401", async () => {
+    const res = await request(app).get("/api/reports/me");
+    expect(res.status).toBe(401);
+  });
+});

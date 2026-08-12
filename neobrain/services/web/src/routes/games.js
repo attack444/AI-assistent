@@ -1,36 +1,60 @@
 // =============================================================================
-//  Роуты студии игр 5mb2. Контент тянется из БД (game_releases), поэтому
-//  новые игры/патчи добавляются без правки кода.
-//  Страницы: / (главная-анонсы), /game/:slug, /releases, /blog, /gallery, /fun
+//  Роуты студии игр 5mb2. Контент — из БД (каталог игр + релизы + страницы),
+//  поэтому новые игры/патчи/новости добавляются из админ-CMS без правки кода.
+//  Страницы: / (главная), /catalog, /game/:slug, /releases, /blog, /gallery,
+//            /fun, /about
 // =============================================================================
 const express = require("express");
 const router = express.Router();
 const games = require("../controllers/gamesController");
 
-// Главная: свежие анонсы/релизы.
-router.get("/", async (req, res) => {
-  const items = await games.feed(12);
-  res.render("games/home", { title: "5mb2 — инди-игры", user: req.user, items });
+// Делает res.locals.site доступным во ВСЕХ инклюдах (включая foot.ejs, куда
+// раньше site никогда не передавался — из-за этого подвал всегда писал
+// «© NeoBrain» даже на страницах игровой студии).
+router.use((req, res, next) => {
+  res.locals.site = "games";
+  next();
 });
 
-// Страница конкретной игры: анонс + список её патчей.
+// Главная: избранные игры + свежая лента.
+router.get("/", async (req, res) => {
+  const [featured, items] = await Promise.all([games.featured(3), games.feed(8)]);
+  res.render("games/home", {
+    title: "5MB2 GAMES — инди-студия",
+    description: "5MB2 GAMES — инди-студия: играй в браузерные игры бесплатно, следи за релизами и патчами.",
+    user: req.user, featured, items,
+  });
+});
+
+// Каталог всех игр.
+router.get("/catalog", async (req, res) => {
+  res.render("games/catalog", {
+    title: "Каталог игр — 5MB2 GAMES",
+    description: "Каталог игр студии 5MB2: платформеры, гонки, головоломки. Играй прямо в браузере.",
+    user: req.user, games: await games.catalog(),
+  });
+});
+
+// Страница конкретной игры: карточка игры + её патчи/релизы.
 router.get("/game/:slug", async (req, res) => {
-  const items = await games.byGame(req.params.slug);
-  if (items.length === 0) return res.status(404).render("games/404", { title: "Игра не найдена", user: req.user });
-  res.render("games/game", { title: items[0].title, user: req.user, slug: req.params.slug, items });
+  const { game, releases } = await games.gamePage(req.params.slug);
+  if (!game) return res.status(404).render("games/404", { title: "Игра не найдена", user: req.user });
+  res.render("games/game", {
+    title: `${game.title} — 5MB2 GAMES`,
+    description: game.tagline || game.description?.replace(/<[^>]+>/g, "").slice(0, 160) || `${game.title} — игра студии 5MB2.`,
+    user: req.user, game, releases,
+  });
 });
 
 // Релизы и патчи.
 router.get("/releases", async (req, res) => {
-  const releases = await games.byKind("release", 50);
-  const patches = await games.byKind("patch", 50);
+  const [releases, patches] = await Promise.all([games.byKind("release", 50), games.byKind("patch", 50)]);
   res.render("games/releases", { title: "Релизы и патчи", user: req.user, releases, patches });
 });
 
 // Блог/новости.
 router.get("/blog", async (req, res) => {
-  const news = await games.byKind("news", 50);
-  res.render("games/blog", { title: "Блог", user: req.user, news });
+  res.render("games/blog", { title: "Блог", user: req.user, news: await games.byKind("news", 50) });
 });
 
 // Галерея анимаций (CSS/JS-эффекты, без тяжёлых фреймворков).
@@ -38,5 +62,15 @@ router.get("/gallery", (req, res) => res.render("games/gallery", { title: "Га�
 
 // «Приколюшки» — мини-интерактив на чистом JS.
 router.get("/fun", (req, res) => res.render("games/fun", { title: "Приколюшки", user: req.user }));
+
+// «О студии» — статическая страница из БД (CMS). Если не заполнена — дефолт.
+router.get("/about", async (req, res) => {
+  const page = await games.staticPage("about");
+  res.render("games/about", {
+    title: page?.title || "О студии — 5MB2 GAMES",
+    description: "5MB2 GAMES — маленькая инди-студия. Контакты, отзывы игроков и то, что мы делаем.",
+    user: req.user, page,
+  });
+});
 
 module.exports = router;

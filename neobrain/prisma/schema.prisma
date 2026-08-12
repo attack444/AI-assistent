@@ -44,9 +44,11 @@ model User {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  projects  Project[]
-  tokenLogs TokenLog[]
-  sessions  Session[]
+  projects       Project[]
+  tokenLogs      TokenLog[]
+  sessions       Session[]
+  subscription   Subscription?
+  supportTickets SupportTicket[]
 
   @@map("users")
 }
@@ -56,6 +58,13 @@ model User {
 //  Нужны, чтобы привязывать задачи, расходы и git-репозиторий к конкретному
 //  проекту клиента и показывать статистику «по проектам».
 // -----------------------------------------------------------------------------
+enum DeployStatus {
+  idle // ещё не деплоили
+  deploying // воркер сейчас клонирует/публикует
+  live // опубликовано, deployUrl доступен
+  error // последний деплой упал, см. lastError
+}
+
 model Project {
   id        String   @id @default(uuid())
   ownerId   String
@@ -64,6 +73,12 @@ model Project {
   repoUrl   String? // git-репозиторий для автодеплоя и diff-режима
   domain    String? // домен, куда деплоим
   createdAt DateTime @default(now())
+
+  // Реальный статус автодеплоя (см. neobrain/services/worker — очередь "deploy").
+  status         DeployStatus @default(idle)
+  deployUrl      String? // относительный URL опубликованной статики, напр. "/p/<id>/"
+  lastDeployedAt DateTime?
+  lastError      String? // текст ошибки последнего неудачного деплоя
 
   tokenLogs TokenLog[]
 
@@ -101,9 +116,40 @@ model TokenLog {
 }
 
 // -----------------------------------------------------------------------------
+//  ИГРА (каталог студии 5mb2). Первый «класс» контента студии: карточка игры
+//  с обложкой, описанием, статусом и ссылкой «играть/скачать». Наполняется
+//  из админ-CMS без правки кода.
+// -----------------------------------------------------------------------------
+enum GameStatus {
+  soon // анонсирована, скоро
+  dev // в разработке
+  released // вышла
+}
+
+model Game {
+  id          String     @id @default(uuid())
+  slug        String     @unique // адрес: /games/game/<slug>
+  title       String
+  tagline     String? // короткий слоган для карточки
+  description String     @default("") // полное описание (html/markdown)
+  coverUrl    String? // обложка/скриншот
+  playUrl     String? // ссылка «играть» или «скачать»
+  status      GameStatus @default(dev)
+  featured    Boolean    @default(false) // показывать на главной в «избранном»
+  accent      String? // hex-акцент карточки (индивидуальный цвет игры)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  @@index([status])
+  @@index([featured])
+  @@map("games")
+}
+
+// -----------------------------------------------------------------------------
 //  РЕЛИЗЫ / ПАТЧИ ИГР для 5mb2.ru.
 //  Динамический контент студии: добавляем новый релиз без правки кода —
 //  просто новая строка (через админку или worker-задачу публикации).
+//  Связь с игрой — по gameSlug (см. Game.slug).
 // -----------------------------------------------------------------------------
 enum ReleaseKind {
   announce // анонс
@@ -164,4 +210,194 @@ model Session {
 
   @@index([userId])
   @@map("sessions")
+}
+
+// -----------------------------------------------------------------------------
+//  ЗАЯВКИ с публичного лендинга услуг (/neobrain/uslugi).
+//  Без оплаты и SSO — просто форма «имя + контакт + услуга» для менеджера.
+// -----------------------------------------------------------------------------
+model Lead {
+  id        String   @id @default(uuid())
+  name      String
+  contact   String // email или телефон
+  service   String   @default("") // slug услуги: seo-audit | seo-promo | local-seo | tech-seo | content | other
+  message   String   @default("")
+  source    String   @default("neobrain") // страница/источник заявки
+  status    String   @default("new") // new | contacted | closed
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([status])
+  @@map("leads")
+}
+
+// -----------------------------------------------------------------------------
+//  ОТЗЫВЫ клиентов. Публично отправляют без входа (как Lead), но на сайте
+//  показываются только те, что админ одобрил (status=approved) — защита от
+//  спама и фейковых отзывов от ботов/конкурентов.
+// -----------------------------------------------------------------------------
+model Review {
+  id        String   @id @default(uuid())
+  name      String
+  rating    Int      @default(5) // 1..5
+  text      String
+  source    String   @default("uslugi") // uslugi | games — какой продукт хвалят
+  status    String   @default("pending") // pending | approved | rejected
+  createdAt DateTime @default(now())
+
+  @@index([source, status])
+  @@index([createdAt])
+  @@map("reviews")
+}
+
+// -----------------------------------------------------------------------------
+//  ПОДПИСКИ клиентов neobrain.site.
+//  Отдельно от текущей экономики pay-per-action (User.balanceRub/monthlyQuota,
+//  которая продолжает работать как есть) — это модель для тарифов с фиксированным
+//  сроком действия (напр. Starter/Pro на 30 дней), которую попросил завести
+//  клиент. Платёжный шлюз НЕ подключён (провайдер не выбран) — статус меняется
+//  либо вручную админом, либо когда появится реальный вебхук оплаты.
+// -----------------------------------------------------------------------------
+enum SubscriptionPlan {
+  free
+  starter
+  pro
+}
+
+enum SubscriptionStatus {
+  inactive // нет активной подписки (гость/просрочена)
+  active // активна прямо сейчас, см. expiresAt
+  cancelled // отменена клиентом, донашивает текущий период до expiresAt
+}
+
+model Subscription {
+  id       String             @id @default(uuid())
+  userId   String             @unique // одна (текущая) подписка на пользователя
+  user     User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plan     SubscriptionPlan   @default(free)
+  status   SubscriptionStatus @default(inactive)
+
+  startedAt DateTime? // когда активировали текущий период
+  expiresAt DateTime? // когда истекает (обычно startedAt + 30 дней)
+  autoRenew Boolean   @default(false)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  payments Payment[]
+
+  @@index([status])
+  @@index([expiresAt])
+  @@map("subscriptions")
+}
+
+// -----------------------------------------------------------------------------
+//  ПЛАТЕЖИ. Одна запись = одна попытка оплаты подписки. provider/providerPaymentId
+//  — под конкретный будущий платёжный шлюз (сверка вебхука по providerPaymentId).
+//  Сейчас сюда ничего не пишет реальный код — таблица готова, интеграция ждёт
+//  выбора платёжной системы.
+// -----------------------------------------------------------------------------
+model Payment {
+  id             String        @id @default(uuid())
+  subscriptionId String
+  subscription   Subscription  @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+
+  provider          String // "yookassa" | "stripe" | "manual" ...
+  providerPaymentId String? @unique // id платежа у провайдера — для сверки вебхука
+  amountRub         Decimal @db.Decimal(12, 2)
+  status            String  @default("pending") // pending | succeeded | failed | refunded
+
+  createdAt   DateTime  @default(now())
+  confirmedAt DateTime?
+
+  @@index([subscriptionId])
+  @@index([status])
+  @@map("payments")
+}
+
+// -----------------------------------------------------------------------------
+//  КЭШ ОТВЕТОВ МОДЕЛЕЙ. Перед вызовом платного API (Claude/DeepSeek) считаем
+//  MD5 от нормализованного промпта; если такой же запрос уже был за последние
+//  48 часов — отдаём готовый ответ из этой таблицы, не тратя деньги на API.
+//  См. services/web/src/llm.js::complete().
+// -----------------------------------------------------------------------------
+model AiCache {
+  id         String   @id @default(uuid())
+  promptHash String   @unique
+  taskType   String
+  model      String
+  response   String
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
+  @@map("ai_cache")
+}
+
+// -----------------------------------------------------------------------------
+//  ИИ-ТЕХПОДДЕРЖКА. FAQ — база знаний, которую читает модель перед ответом;
+//  Ticket — каждый диалог с клиентом с итоговым статусом.
+// -----------------------------------------------------------------------------
+model SupportFaq {
+  id        String   @id @default(uuid())
+  question  String
+  answer    String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("support_faq")
+}
+
+enum SupportStatus {
+  resolved // ИИ ответил сам, эскалация не нужна
+  pending_admin // критичный вопрос (напр. оплата) — нужен админ, отправлен алерт в Telegram
+}
+
+model SupportTicket {
+  id         String        @id @default(uuid())
+  userId     String?
+  user       User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+  message    String
+  aiResponse String
+  status     SupportStatus @default(resolved)
+  createdAt  DateTime      @default(now())
+
+  @@index([status])
+  @@index([createdAt])
+  @@map("support_tickets")
+}
+
+// -----------------------------------------------------------------------------
+//  ОБУЧЕНИЕ (NeoBrain Learn) — курсы программирования.
+// -----------------------------------------------------------------------------
+model Course {
+  id          String   @id @default(uuid())
+  slug        String   @unique
+  title       String
+  description String   @default("")
+  level       String   @default("beginner") // beginner | intermediate
+  sortOrder   Int      @default(0)
+  published   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  lessons Lesson[]
+
+  @@map("courses")
+}
+
+model Lesson {
+  id        String   @id @default(uuid())
+  courseId  String
+  course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  slug      String
+  title     String
+  content       String   @default("") // markdown
+  starterFiles  Json?    // [{ "path": "index.html", "content": "..." }]
+  checks        Json?    // [{ "type": "file_contains", "path": "...", "value": "..." }]
+  sortOrder     Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@unique([courseId, slug])
+  @@index([courseId])
+  @@map("lessons")
 }

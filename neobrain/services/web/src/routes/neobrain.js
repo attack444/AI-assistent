@@ -7,27 +7,81 @@
 const express = require("express");
 const router = express.Router();
 
+// res.locals.site — доступен во всех инклюдах (см. games.js для контекста).
+router.use((req, res, next) => {
+  res.locals.site = "neobrain";
+  next();
+});
+
 const authC = require("../controllers/authController");
 const agentC = require("../controllers/agentController");
 const seoC = require("../controllers/seoController");
 const projC = require("../controllers/projectController");
+const learnC = require("../controllers/learnController");
+const leadC = require("../controllers/leadController");
+const reviewC = require("../controllers/reviewController");
+const subC = require("../controllers/subscriptionController");
+const supportC = require("../controllers/supportController");
+const reportC = require("../controllers/reportController");
+const projFilesC = require("../controllers/projectFilesController");
 
 const { requireAuth } = require("../middleware/auth");
 const { validate } = require("../middleware/validate");
 const { csrfCheck } = require("../middleware/security");
 const { rateLimit, enforceQuota, requireBalance } = require("../middleware/quota");
+const { chatTierGate, enforceTokenQuota } = require("../middleware/chatQuota");
+
+// Баланс проверяем ТОЛЬКО у платных подписчиков — гость и бесплатный
+// аккаунт используют принудительно бесплатную модель (chatQuota.js), для
+// них требовать пополненный баланс было бы противоречием самой идее
+// "N бесплатных запросов в день".
+function requireBalanceIfPaid(req, res, next) {
+  if (req.chatTier !== "paid") return next();
+  return requireBalance(0.01)(req, res, next);
+}
 
 // --- Публичные страницы -----------------------------------------------------
-router.get("/", (req, res) => res.render("neobrain/home", { title: "NeoBrain — AI для деплоя и SEO", user: req.user }));
-router.get("/plans", (req, res) => res.render("neobrain/plans", { title: "Тарифы", user: req.user }));
-router.get("/login", (req, res) => res.render("neobrain/login", { title: "Вход", user: req.user }));
+router.get("/", (req, res) => res.render("neobrain/home", {
+  title: "NeoBrain — AI для деплоя и SEO",
+  description: "AI-платформа NeoBrain: деплой сайтов из git, SEO-продвижение и AI-агент для правок кода. Цена видна заранее, платишь только за действие.",
+  user: req.user,
+}));
+router.get("/plans", (req, res) => res.render("neobrain/plans", {
+  title: "Тарифы NeoBrain",
+  description: "Тарифы NeoBrain: Free, Starter, Pro. Оплата за действие, без подписки «на всякий случай».",
+  user: req.user,
+}));
+router.get("/uslugi", (req, res) => res.render("neobrain/uslugi", {
+  title: "SEO-продвижение сайтов — 5MB2 Digital",
+  description: "SEO-аудит, продвижение и Local SEO для бизнеса. Фикс-цены от 29 000 ₽, отчёт по итогам работы.",
+  user: req.user,
+}));
+// Один общий аккаунт на оба продукта — но кнопка «Вход» на 5mb2.ru раньше
+// вела на эту же страницу с брендингом NeoBrain (светлая тема, чужой логотип)
+// поверх тёмно-зелёной игровой темы, что выглядело как переход на другой
+// сайт. ?from=games сохраняет визуальный контекст, откуда пришёл пользователь.
+router.get("/login", (req, res) => {
+  const fromGames = req.query.from === "games";
+  res.render("neobrain/login", {
+    title: fromGames ? "Вход — 5MB2 GAMES" : "Вход в NeoBrain",
+    site: fromGames ? "games" : "neobrain",
+    user: req.user,
+  });
+});
 
 // --- Страницы личного кабинета (нужен вход) ---------------------------------
 router.get("/cabinet", requireAuth, (req, res) => res.render("neobrain/cabinet", { title: "Кабинет", user: req.user }));
 router.get("/projects", requireAuth, (req, res) => res.render("neobrain/projects", { title: "Проекты", user: req.user }));
-router.get("/chat", requireAuth, (req, res) => res.render("neobrain/chat", { title: "Чат с агентом", user: req.user }));
+// Доступен и гостю — демо-режим 3 запроса/день (см. middleware/chatQuota.js).
+router.get("/chat", async (req, res) => {
+  const chatPlan = req.user ? await subC.getActivePlan(req.user.id) : null;
+  res.render("neobrain/chat", { title: "Чат с агентом", user: req.user, chatPlan });
+});
 router.get("/seo", requireAuth, (req, res) => res.render("neobrain/seo", { title: "SEO-аудит", user: req.user }));
 router.get("/reports", requireAuth, (req, res) => res.render("neobrain/reports", { title: "Отчёты", user: req.user }));
+router.get("/learn", learnC.learnHome);
+router.get("/learn/:slug/:lessonSlug", learnC.lessonPage);
+router.get("/learn/:slug", learnC.coursePage);
 
 // =============================================================================
 //  REST API. Всё изменяющее — под CSRF-проверкой и rate-limit.
@@ -46,21 +100,63 @@ api.get("/projects", requireAuth, projC.list);
 api.post("/projects", requireAuth, validate(projC.createSchema), projC.create);
 api.post("/projects/:id/deploy", requireAuth, enforceQuota(), projC.deploy);
 
+// --- Файлы проекта (IDE: дерево, чтение, сохранение) ---
+api.get("/projects/:id/files", requireAuth, projFilesC.listFiles);
+api.get("/projects/:id/file", requireAuth, projFilesC.readFile);
+api.put("/projects/:id/file", requireAuth, validate(projFilesC.writeSchema), projFilesC.writeFile);
+
 // --- AI-агент (diff-режим) ---
-// quote — бесплатная смета; run — платно (нужен баланс) + rate-limit.
-api.post("/agent/quote", requireAuth, agentC.quote);
+// Доступен и гостю (демо-режим) — уровень определяет chatTierGate:
+//   гость — 3 запроса/день · зарегистрирован без подписки — 5/день ·
+//   платный тариф — без счётчика запросов, но денежная квота в месяц
+//   (enforceTokenQuota) поверх обычного pay-per-action биллинга.
+// quote — бесплатная смета, НЕ считается в дневной лимит (не дёргает модель).
+api.post("/agent/quote", agentC.quote);
 api.post(
   "/agent/run",
-  requireAuth,
-  requireBalance(0.01),
+  chatTierGate,
+  requireBalanceIfPaid,
+  enforceTokenQuota,
   rateLimit({ windowSec: 60, max: 20 }),
   validate(agentC.runSchema),
   agentC.run
+);
+// Потоковая версия (SSE) — тот же контракт, но валидация схемы отдельно
+// (тело не JSON-content-type проверяется так же, а стрим-ответу нужен
+// ранний заголовок text/event-stream).
+api.post(
+  "/agent/run/stream",
+  chatTierGate,
+  requireBalanceIfPaid,
+  enforceTokenQuota,
+  rateLimit({ windowSec: 60, max: 20 }),
+  validate(agentC.runSchema),
+  agentC.runStream
 );
 
 // --- SEO ---
 api.post("/seo/audit", requireAuth, enforceQuota(), validate(seoC.auditSchema), seoC.enqueueAudit);
 api.post("/seo/meta", requireAuth, requireBalance(0.01), validate(seoC.metaSchema), seoC.generateMeta);
 api.get("/tasks/:queue/:id", requireAuth, seoC.taskStatus);
+
+// --- Learn (публичный каталог) ---
+api.get("/learn/courses", learnC.listCourses);
+api.get("/learn/courses/:courseSlug/lessons/:lessonSlug", learnC.lessonDetail);
+
+// --- Заявки с лендинга услуг (публично, без входа) ---
+api.post("/leads", rateLimit({ windowSec: 3600, max: 5 }), validate(leadC.leadSchema), leadC.create);
+
+// --- Отзывы (публично: отправка + список одобренных) ---
+api.post("/reviews", rateLimit({ windowSec: 3600, max: 5 }), validate(reviewC.createSchema), reviewC.create);
+api.get("/reviews", reviewC.listApproved);
+
+// --- Личная история расходов (свои TokenLog) ---
+api.get("/reports/me", requireAuth, reportC.myUsage);
+
+// --- Подписка (статус для кабинета клиента) ---
+api.get("/subscription/me", requireAuth, subC.myStatus);
+
+// --- ИИ-техподдержка (доступно и гостю, жёсткий rate-limit — тратит реальные токены) ---
+api.post("/support/ask", rateLimit({ windowSec: 3600, max: 15 }), validate(supportC.askSchema), supportC.ask);
 
 module.exports = { pages: router, api };

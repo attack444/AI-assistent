@@ -1,0 +1,19 @@
+<%- include('../partials/head', { title: title, user: user, site: 'neobrain' }) %>
+<section class="hero">
+  <h1><%= course.title %></h1>
+  <p class="lead"><%= course.description %></p>
+</section>
+<section>
+  <h2>Уроки</h2>
+  <ol>
+    <% course.lessons.forEach(function(l) { %>
+      <li>
+        <a href="/neobrain/learn/<%= course.slug %>/<%= l.slug %>"><strong><%= l.title %></strong></a>
+        · <a href="/console/studio?course=<%= course.slug %>&lesson=<%= l.slug %>">Практика в Studio</a>
+      </li>
+    <% }) %>
+  </ol>
+  <p class="muted">Каждый урок открывается в Studio с готовым шаблоном файлов, авто-проверкой
+     задания и ИИ-наставником рядом, если что-то не получается.</p>
+</section>
+<%- include('../partials/foot') %>

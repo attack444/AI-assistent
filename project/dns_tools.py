@@ -158,4 +158,7 @@ def detect_vps_ip() -> str:
                 return part
     except Exception:
         pass
-    return os.environ.get("WATCHDOG_EXPECTED_IP", "80.78.248.195").strip()
+    # Раньше здесь был захардкожен конкретный IP VPS — небезопасно распространять
+    # инфраструктурный адрес в коде. Без явной настройки — пусто; вызывающий код
+    # (lookup_domain/system_overview) уже трактует "" как «сравнение пропущено».
+    return os.environ.get("WATCHDOG_EXPECTED_IP", "").strip()
