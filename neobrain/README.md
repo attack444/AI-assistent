@@ -76,15 +76,17 @@ neobrain/
    │  └─ src/{index,gateway,models,pricing}.js, providers/{deepseek,claude,mock}.js
    ├─ worker/                   # фоновые задачи (BullMQ)
    │  └─ src/index.js
-   └─ web/                      # общий API + страницы обоих сайтов
-      └─ src/
-         ├─ index.js  app.js  config.js  db.js  redis.js  queue.js  llm.js
-         ├─ middleware/{auth,cache,quota,security,validate}.js
-         ├─ controllers/{auth,agent,seo,project,admin,games}Controller.js
-         ├─ routes/{neobrain,games,admin}.js
-         ├─ utils/diff.js       # git diff → JSON для агента
-         ├─ views/              # EJS-шаблоны: neobrain/*, games/*, admin/*, partials/*
-         └─ public/             # CSS/JS: neobrain/*, games/*, admin/*
+   ├─ web/                      # общий API + страницы обоих сайтов (EJS-рендер)
+   │  └─ src/
+   │     ├─ index.js  app.js  config.js  db.js  redis.js  queue.js  llm.js
+   │     ├─ middleware/{auth,cache,quota,security,validate}.js
+   │     ├─ controllers/{auth,agent,seo,project,admin,games}Controller.js
+   │     ├─ routes/{neobrain,games,admin}.js
+   │     ├─ utils/diff.js       # git diff → JSON для агента
+   │     ├─ views/              # EJS-шаблоны: neobrain/*, games/*, admin/*, partials/*
+   │     └─ public/             # CSS/JS: neobrain/*, games/*, admin/*
+   └─ frontend/                 # React + Tailwind + shadcn/ui UI-кит и новый интерфейс
+      └─ src/                   # см. services/frontend/README.md — темы, /admin, /ide
 ```
 
 Где что искать:
@@ -92,6 +94,9 @@ neobrain/
 - **контроллеры** (логика) → `services/web/src/controllers/`
 - **утилиты** (diff и т.п.) → `services/web/src/utils/`
 - **шаблоны страниц** → `services/web/src/views/` (neobrain и games раздельно)
+- **новый UI (React/Tailwind/shadcn)** → `services/frontend/` — дизайн-система,
+  хостинг-админка `/admin` и ИИ-IDE `/ide` (подробности в
+  [`services/frontend/README.md`](./services/frontend/README.md))
 
 ---
 
