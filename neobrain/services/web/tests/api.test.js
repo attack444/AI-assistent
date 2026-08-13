@@ -18,10 +18,21 @@ process.env.DATABASE_URL =
 // Отдельная Redis-БД (индекс 15), чтобы тесты не трогали данные dev-приложения.
 process.env.REDIS_URL = process.env.TEST_REDIS_URL || "redis://127.0.0.1:6379/15";
 process.env.LLM_GATEWAY_URL = "http://gateway.mock"; // всё равно замокаем fetch
-// Тестовые Telegram-креды: реальный запрос не уйдёт (fetch замокан),
-// но модуль telegram.js должен реально попытаться дёрнуть Bot API.
+// Тестовые креды каналов алертов: модули telegram.js/vk.js должны считать себя
+// настроенными и реально попытаться дёрнуть API (это проверяет тест поддержки),
+// но креды заведомо нерабочие. ВАЖНО: не наследовать настоящие ключи из
+// окружения — иначе прогон тестов шлёт админу живые сообщения, включая ссылки
+// восстановления пароля из тестов forgot-password (реально случилось).
 process.env.TELEGRAM_BOT_TOKEN = "test-bot-token";
 process.env.TELEGRAM_ADMIN_CHAT_ID = "12345";
+process.env.VK_COMMUNITY_TOKEN = "test-vk-token";
+process.env.VK_ADMIN_USER_ID = "1";
+// global.fetch мокается только внутри отдельных describe-блоков, поэтому
+// в остальных тестах алерт ушёл бы в настоящую сеть. Заворачиваем оба канала
+// в заведомо мёртвый прокси (см. PROXY_URL в telegram.js/vk.js): запрос
+// падает мгновенно на localhost и наружу не уходит вообще.
+process.env.TELEGRAM_PROXY_URL = "http://127.0.0.1:1";
+process.env.VK_PROXY_URL = "http://127.0.0.1:1";
 
 const bcrypt = require("bcryptjs");
 const request = require("supertest");
