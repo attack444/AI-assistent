@@ -27,9 +27,10 @@ const attachmentSchema = z.object({
 const runSchema = z.object({
   projectId: z.string().uuid().optional(),
   instruction: z.string().min(3, "опиши задачу"),
-  // Для diff-режима: либо путь к репозиторию на сервере (устаревший ручной
-  // способ, используйте projectId), либо готовый diff-текст, либо вложенные файлы.
-  repoDir: z.string().optional(),
+  // Для diff-режима: либо projectId СВОЕГО проекта (diff соберём на сервере),
+  // либо готовый diff-текст, либо вложенные файлы. Произвольный путь к
+  // каталогу на сервере от клиента НЕ принимаем — это позволило бы читать
+  // git diff любого репозитория на диске.
   diffText: z.string().optional(),
   attachments: z.array(attachmentSchema).max(5).optional(),
 });
@@ -56,8 +57,8 @@ function attachmentsToPrompt(attachments) {
 
 // Построить сообщения для модели из инструкции, diff (свой проект или ручной
 // текст) и приложенных файлов.
-async function buildMessages({ instruction, repoDir, diffText, attachments, userId, projectId }) {
-  const ownedRepoDir = repoDir || (await resolveOwnedRepoDir(projectId, userId));
+async function buildMessages({ instruction, diffText, attachments, userId, projectId }) {
+  const ownedRepoDir = await resolveOwnedRepoDir(projectId, userId);
   let userContent;
   if (ownedRepoDir) {
     const diff = await collectDiff(ownedRepoDir); // берём git diff из репозитория
@@ -91,10 +92,10 @@ async function quote(req, res) {
 // FREE_TIER_MODEL (0 ₽), поэтому userId=null просто не на что списывать.
 async function run(req, res) {
   try {
-    const { projectId, instruction, repoDir, diffText, attachments } = req.body;
+    const { projectId, instruction, diffText, attachments } = req.body;
     const userId = req.user?.id || null;
     const forceModel = forceModelForTier(req);
-    const messages = await buildMessages({ instruction, repoDir, diffText, attachments, userId, projectId });
+    const messages = await buildMessages({ instruction, diffText, attachments, userId, projectId });
 
     // 1) Кэш: одинаковый запрос не оплачиваем повторно.
     const cacheKey = cache.key("agent", messages);
@@ -127,7 +128,7 @@ async function run(req, res) {
 // Кэш-хиты по-прежнему отдаём одним куском — нет смысла "стримить" то, что
 // уже есть целиком и бесплатно.
 async function runStream(req, res) {
-  const { projectId, instruction, repoDir, diffText, attachments } = req.body;
+  const { projectId, instruction, diffText, attachments } = req.body;
   const userId = req.user?.id || null;
   const forceModel = forceModelForTier(req);
   res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
@@ -137,7 +138,7 @@ async function runStream(req, res) {
   const send = (obj) => res.write(`data: ${JSON.stringify(obj)}\n\n`);
 
   try {
-    const messages = await buildMessages({ instruction, repoDir, diffText, attachments, userId, projectId });
+    const messages = await buildMessages({ instruction, diffText, attachments, userId, projectId });
     const cacheKey = cache.key("agent", messages);
     const cached = await cache.get(cacheKey);
     if (cached) {
