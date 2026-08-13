@@ -210,9 +210,22 @@ api.post("/seo/audit", requireAuth, enforceQuota(), validate(seoC.auditSchema), 
 api.post("/seo/meta", requireAuth, requireBalance(0.01), validate(seoC.metaSchema), ah(seoC.generateMeta));
 api.get("/tasks/:queue/:id", requireAuth, ah(seoC.taskStatus));
 
-// --- Learn (публичный каталог) ---
+// --- Learn (публичный каталог + практика) ---
 api.get("/learn/courses", ah(learnC.listCourses));
 api.get("/learn/courses/:courseSlug/lessons/:lessonSlug", ah(learnC.lessonDetail));
+api.post(
+  "/learn/check",
+  rateLimit({ windowSec: 60, max: 40 }),
+  validate(learnC.checkSchema),
+  ah(learnC.checkLesson)
+);
+api.post(
+  "/learn/mentor",
+  rateLimit({ windowSec: 3600, max: 40 }),
+  validate(learnC.mentorSchema),
+  ah(learnC.askMentor)
+);
+api.get("/learn/progress", requireAuth, ah(learnC.myProgress));
 
 // --- Заявки с лендинга услуг (публично, без входа) ---
 api.post("/leads", rateLimit({ windowSec: 3600, max: 5 }), validate(leadC.leadSchema), ah(leadC.create));

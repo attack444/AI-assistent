@@ -61,6 +61,9 @@ beforeEach(async () => {
   await prisma.supportFaq.deleteMany();
   await prisma.aiCache.deleteMany();
   await prisma.passwordResetToken.deleteMany();
+  await prisma.lessonProgress.deleteMany();
+  await prisma.lesson.deleteMany();
+  await prisma.course.deleteMany();
   await prisma.user.deleteMany();
   // Чистим тестовую Redis-БД (кэш ответов, сессии, rate-limit) — только db 15.
   await redis.flushdb();
@@ -825,5 +828,113 @@ describe("Оплата Robokassa", () => {
     const res = await agent.post("/api/payments/checkout").set("X-CSRF-Token", csrf)
       .send({ product: "subscription_starter" });
     expect(res.status).toBe(503);
+  });
+});
+
+async function seedTestLearnCourse() {
+  return prisma.course.create({
+    data: {
+      slug: "test-learn",
+      title: "Test Learn",
+      description: "test",
+      level: "beginner",
+      track: "web",
+      published: true,
+      lessons: {
+        create: {
+          slug: "hello",
+          title: "Hello",
+          content: "# Test",
+          sortOrder: 1,
+          starterFiles: [{ path: "index.html", content: "<html><body></body></html>" }],
+          checks: [
+            { type: "file_contains", path: "index.html", value: "<h1" },
+            { type: "file_contains", path: "index.html", value: "<p" },
+          ],
+        },
+      },
+    },
+    include: { lessons: true },
+  });
+}
+
+describe("NeoBrain Learn API", () => {
+  test("GET /api/learn/courses — каталог", async () => {
+    await seedTestLearnCourse();
+    const res = await request(app).get("/api/learn/courses");
+    expect(res.status).toBe(200);
+    expect(res.body.courses.length).toBeGreaterThan(0);
+    expect(res.body.tracks.web).toBeTruthy();
+  });
+
+  test("POST /api/learn/check — успех и прогресс", async () => {
+    const course = await seedTestLearnCourse();
+    const lesson = course.lessons[0];
+    const agent = request.agent(app);
+    const csrf = await getCsrf(agent);
+    const reg = await agent.post("/api/auth/register").set("X-CSRF-Token", csrf)
+      .send({ email: "learner@test.local", password: "password123" });
+
+    const fail = await agent.post("/api/learn/check").set("X-CSRF-Token", csrf).send({
+      courseSlug: course.slug,
+      lessonSlug: lesson.slug,
+      files: [{ path: "index.html", content: "<html><body><h1>Hi</h1></body></html>" }],
+    });
+    expect(fail.status).toBe(200);
+    expect(fail.body.passed).toBe(false);
+
+    const ok = await agent.post("/api/learn/check").set("X-CSRF-Token", csrf).send({
+      courseSlug: course.slug,
+      lessonSlug: lesson.slug,
+      files: [{ path: "index.html", content: "<html><body><h1>Hi</h1><p>ok</p></body></html>" }],
+    });
+    expect(ok.status).toBe(200);
+    expect(ok.body.passed).toBe(true);
+
+    const prog = await agent.get("/api/learn/progress");
+    expect(prog.body.passedLessonIds).toContain(lesson.id);
+
+    const row = await prisma.lessonProgress.findUnique({
+      where: { userId_lessonId: { userId: reg.body.user.id, lessonId: lesson.id } },
+    });
+    expect(row?.passed).toBe(true);
+  });
+
+  test("POST /api/learn/mentor — ответ ИИ", async () => {
+    jest.spyOn(global, "fetch").mockImplementation(async (url) => {
+      if (String(url).endsWith("/complete")) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            ok: true,
+            model: "mock",
+            tier: "cheap",
+            text: "Попробуй добавить тег h1 в body.",
+            promptTokens: 5,
+            outputTokens: 5,
+            costRub: 0,
+          }),
+        };
+      }
+      return { ok: false, status: 404, json: async () => ({}), text: async () => "" };
+    });
+
+    const course = await seedTestLearnCourse();
+    const agent = request.agent(app);
+    const csrf = await getCsrf(agent);
+    const res = await agent.post("/api/learn/mentor").set("X-CSRF-Token", csrf).send({
+      courseSlug: course.slug,
+      lessonSlug: course.lessons[0].slug,
+      message: "Не понимаю задание",
+    });
+    expect(res.status).toBe(200);
+    expect(res.body.response).toContain("h1");
+    jest.restoreAllMocks();
+  });
+
+  test("GET /api/learn/progress без входа — 401", async () => {
+    const res = await request(app).get("/api/learn/progress");
+    expect(res.status).toBe(401);
   });
 });

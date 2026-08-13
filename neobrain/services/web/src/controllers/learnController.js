@@ -1,7 +1,59 @@
 // NeoBrain Learn — курсы программирования (публичные страницы + API).
-const { PrismaClient } = require("@prisma/client");
+const { z } = require("zod");
+const prisma = require("../db");
+const llm = require("../llm");
+const { runChecks } = require("../learnChecks");
 
-const prisma = new PrismaClient();
+const TRACKS = {
+  foundations: { title: "Основы программирования", hint: "Python, логика, алгоритмы" },
+  web: { title: "Веб-разработка", hint: "HTML, CSS, JavaScript, интерфейсы" },
+  backend: { title: "Бэкенд", hint: "Серверы, API, данные" },
+  patterns: { title: "Паттерны и практики", hint: "Чистый код, типовые решения" },
+  architecture: { title: "Архитектура", hint: "Структура систем, масштабирование" },
+};
+
+const LEVEL_LABELS = {
+  beginner: "Новичок",
+  intermediate: "Средний",
+  advanced: "Продвинутый",
+};
+
+const fileSchema = z.object({
+  path: z.string().min(1).max(200),
+  content: z.string().max(100000),
+});
+
+const checkSchema = z.object({
+  courseSlug: z.string().min(1).max(100),
+  lessonSlug: z.string().min(1).max(100),
+  files: z.array(fileSchema).min(1).max(20),
+});
+
+const mentorSchema = z.object({
+  courseSlug: z.string().min(1).max(100),
+  lessonSlug: z.string().min(1).max(100),
+  message: z.string().min(2).max(2000),
+  files: z.array(fileSchema).max(20).optional(),
+  checkResults: z
+    .array(z.object({ ok: z.boolean(), message: z.string().max(500) }))
+    .max(30)
+    .optional(),
+  history: z
+    .array(
+      z.object({
+        role: z.enum(["user", "assistant"]),
+        content: z.string().max(4000),
+      })
+    )
+    .max(12)
+    .optional(),
+});
+
+const MENTOR_SYSTEM = `Ты — доброжелательный ИИ-наставник NeoBrain Learn. Стиль как в Mimo:
+короткие шаги, один фокус на ответ, простые слова, примеры из задания ученика.
+Объясняй по-русски. Не выдавай готовое решение целиком — направляй подсказками и
+вопросами, чтобы ученик сам дописал код. Если ученик ошибился — объясни почему и
+что попробовать. Если задание выполнено — похвали и коротко резюмируй, что усвоили.`;
 
 function lessonPayload(lesson, course) {
   return {
@@ -12,10 +64,28 @@ function lessonPayload(lesson, course) {
     sortOrder: lesson.sortOrder,
     starterFiles: lesson.starterFiles || [],
     checks: lesson.checks || [],
-    course: course
-      ? { slug: course.slug, title: course.title }
-      : undefined,
+    course: course ? { slug: course.slug, title: course.title, track: course.track, level: course.level } : undefined,
   };
+}
+
+async function findLessonPair(courseSlug, lessonSlug) {
+  const course = await prisma.course.findFirst({
+    where: { slug: courseSlug, published: true },
+  });
+  if (!course) return null;
+  const lesson = await prisma.lesson.findFirst({
+    where: { courseId: course.id, slug: lessonSlug },
+  });
+  if (!lesson) return null;
+  return { course, lesson };
+}
+
+async function markPassed(userId, lessonId) {
+  await prisma.lessonProgress.upsert({
+    where: { userId_lessonId: { userId, lessonId } },
+    update: { passed: true, passedAt: new Date() },
+    create: { userId, lessonId, passed: true, passedAt: new Date() },
+  });
 }
 
 async function listCourses(_req, res) {
@@ -29,7 +99,7 @@ async function listCourses(_req, res) {
       },
     },
   });
-  res.json({ ok: true, courses });
+  res.json({ ok: true, courses, tracks: TRACKS });
 }
 
 async function coursePage(req, res) {
@@ -38,30 +108,61 @@ async function coursePage(req, res) {
     include: { lessons: { orderBy: { sortOrder: "asc" } } },
   });
   if (!course) return res.status(404).render("partials/404", { title: "404", user: req.user });
+
+  let passedIds = new Set();
+  if (req.user) {
+    const rows = await prisma.lessonProgress.findMany({
+      where: { userId: req.user.id, passed: true, lessonId: { in: course.lessons.map((l) => l.id) } },
+      select: { lessonId: true },
+    });
+    passedIds = new Set(rows.map((r) => r.lessonId));
+  }
+
   res.render("neobrain/learn-course", {
     title: `${course.title} — обучение NeoBrain`,
-    description: course.description || `Курс «${course.title}»: практика в браузере, ИИ-наставник подсказывает и проверяет задания.`,
+    description:
+      course.description || `Курс «${course.title}»: практика в браузере, ИИ-наставник подсказывает и проверяет задания.`,
     user: req.user,
     course,
+    passedIds: [...passedIds],
+    trackMeta: TRACKS[course.track] || null,
+    levelLabel: LEVEL_LABELS[course.level] || course.level,
     site: "neobrain",
   });
 }
 
 async function lessonPage(req, res) {
-  const course = await prisma.course.findFirst({
-    where: { slug: req.params.slug, published: true },
+  const pair = await findLessonPair(req.params.slug, req.params.lessonSlug);
+  if (!pair) return res.status(404).render("partials/404", { title: "404", user: req.user });
+  const { course, lesson } = pair;
+
+  let passed = false;
+  if (req.user) {
+    const row = await prisma.lessonProgress.findUnique({
+      where: { userId_lessonId: { userId: req.user.id, lessonId: lesson.id } },
+    });
+    passed = row?.passed || false;
+  }
+
+  const siblings = await prisma.lesson.findMany({
+    where: { courseId: course.id },
+    orderBy: { sortOrder: "asc" },
+    select: { slug: true, title: true, sortOrder: true },
   });
-  if (!course) return res.status(404).render("partials/404", { title: "404", user: req.user });
-  const lesson = await prisma.lesson.findFirst({
-    where: { courseId: course.id, slug: req.params.lessonSlug },
-  });
-  if (!lesson) return res.status(404).render("partials/404", { title: "404", user: req.user });
+  const idx = siblings.findIndex((s) => s.slug === lesson.slug);
+  const prevLesson = idx > 0 ? siblings[idx - 1] : null;
+  const nextLesson = idx >= 0 && idx < siblings.length - 1 ? siblings[idx + 1] : null;
+
   res.render("neobrain/learn-lesson", {
     title: `${lesson.title} — ${course.title}`,
-    description: `Урок «${lesson.title}» курса «${course.title}»: практика в редакторе Studio с авто-проверкой задания.`,
+    description: `Урок «${lesson.title}» курса «${course.title}»: практика в редакторе с авто-проверкой и ИИ-наставником.`,
     user: req.user,
     course,
     lesson,
+    passed,
+    prevLesson,
+    nextLesson,
+    lessonJson: JSON.stringify(lessonPayload(lesson, course)),
     site: "neobrain",
   });
 }
@@ -70,29 +171,147 @@ async function learnHome(req, res) {
   const courses = await prisma.course.findMany({
     where: { published: true },
     orderBy: [{ sortOrder: "asc" }],
-    include: { _count: { select: { lessons: true } } },
+    include: {
+      lessons: { orderBy: { sortOrder: "asc" }, select: { id: true } },
+      _count: { select: { lessons: true } },
+    },
   });
+
+  let passedByLesson = {};
+  if (req.user) {
+    const rows = await prisma.lessonProgress.findMany({
+      where: { userId: req.user.id, passed: true },
+      select: { lessonId: true },
+    });
+    passedByLesson = Object.fromEntries(rows.map((r) => [r.lessonId, true]));
+  }
+
+  const byTrack = {};
+  for (const c of courses) {
+    const track = c.track || "web";
+    if (!byTrack[track]) byTrack[track] = [];
+    const lessonIds = c.lessons.map((l) => l.id);
+    const done = lessonIds.filter((id) => passedByLesson[id]).length;
+    byTrack[track].push({
+      ...c,
+      progressDone: done,
+      progressTotal: lessonIds.length,
+    });
+  }
+
   const config = require("../config");
   res.render("neobrain/learn", {
     title: "Обучение программированию с ИИ — NeoBrain",
-    description: "Курсы программирования с ИИ-наставником: практика прямо в браузере, базовые уроки бесплатны.",
+    description:
+      "Курсы программирования с ИИ-наставником: практика прямо в браузере, от новичка до продвинутого.",
     user: req.user,
     courses,
+    byTrack,
+    tracks: TRACKS,
+    levelLabels: LEVEL_LABELS,
     site: "neobrain",
     educationAmountsRub: config.payments.educationAmountsRub,
   });
 }
 
 async function lessonDetail(req, res) {
-  const course = await prisma.course.findFirst({
-    where: { slug: req.params.courseSlug, published: true },
-  });
-  if (!course) return res.status(404).json({ ok: false, error: "Курс не найден" });
-  const lesson = await prisma.lesson.findFirst({
-    where: { courseId: course.id, slug: req.params.lessonSlug },
-  });
-  if (!lesson) return res.status(404).json({ ok: false, error: "Урок не найден" });
-  res.json({ ok: true, lesson: lessonPayload(lesson, course) });
+  const pair = await findLessonPair(req.params.courseSlug, req.params.lessonSlug);
+  if (!pair) return res.status(404).json({ ok: false, error: "Урок не найден" });
+  res.json({ ok: true, lesson: lessonPayload(pair.lesson, pair.course) });
 }
 
-module.exports = { listCourses, coursePage, lessonPage, learnHome, lessonDetail };
+async function checkLesson(req, res) {
+  const { courseSlug, lessonSlug, files } = req.body;
+  const pair = await findLessonPair(courseSlug, lessonSlug);
+  if (!pair) return res.status(404).json({ ok: false, error: "Урок не найден" });
+
+  const checks = pair.lesson.checks || [];
+  const result = runChecks(checks, files);
+
+  if (result.passed && req.user) {
+    await markPassed(req.user.id, pair.lesson.id);
+  }
+
+  res.json({
+    ok: true,
+    passed: result.passed,
+    results: result.results,
+    lessonId: pair.lesson.id,
+  });
+}
+
+async function askMentor(req, res) {
+  const { courseSlug, lessonSlug, message, files, checkResults, history } = req.body;
+  const pair = await findLessonPair(courseSlug, lessonSlug);
+  if (!pair) return res.status(404).json({ ok: false, error: "Урок не найден" });
+
+  const fileSummary = (files || [])
+    .slice(0, 8)
+    .map((f) => `--- ${f.path} ---\n${String(f.content || "").slice(0, 2500)}`)
+    .join("\n\n");
+
+  const checksSummary = (checkResults || [])
+    .filter((r) => !r.ok)
+    .map((r) => r.message)
+    .join("; ");
+
+  const context = [
+    `Курс: ${pair.course.title} (${pair.course.level}, трек ${pair.course.track})`,
+    `Урок: ${pair.lesson.title}`,
+    `Задание:\n${String(pair.lesson.content || "").slice(0, 3000)}`,
+    fileSummary ? `Код ученика:\n${fileSummary}` : "",
+    checksSummary ? `Не прошли проверки: ${checksSummary}` : "",
+  ]
+    .filter(Boolean)
+    .join("\n\n");
+
+  const messages = [
+    { role: "system", content: `${MENTOR_SYSTEM}\n\nКонтекст урока:\n${context}` },
+  ];
+  for (const h of history || []) {
+    messages.push({ role: h.role, content: h.content });
+  }
+  messages.push({ role: "user", content: message });
+
+  let response;
+  try {
+    const result = await llm.complete({
+      taskType: "learn_mentor",
+      messages,
+      userId: req.user?.id,
+    });
+    response = result.text;
+  } catch (err) {
+    response =
+      "Сейчас не могу ответить — попробуйте через минуту. Пока перечитайте задание и проверьте код по шагам из урока.";
+  }
+
+  res.json({ ok: true, response });
+}
+
+async function myProgress(req, res) {
+  const rows = await prisma.lessonProgress.findMany({
+    where: { userId: req.user.id, passed: true },
+    select: { lessonId: true, passedAt: true },
+  });
+  res.json({
+    ok: true,
+    passedLessonIds: rows.map((r) => r.lessonId),
+    items: rows,
+  });
+}
+
+module.exports = {
+  TRACKS,
+  LEVEL_LABELS,
+  listCourses,
+  coursePage,
+  lessonPage,
+  learnHome,
+  lessonDetail,
+  checkSchema,
+  mentorSchema,
+  checkLesson,
+  askMentor,
+  myProgress,
+};
