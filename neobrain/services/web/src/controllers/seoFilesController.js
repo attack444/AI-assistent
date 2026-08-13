@@ -62,8 +62,7 @@ async function gamesUrls(base) {
     urlEntry(`${base}/games/catalog`, { changefreq: "weekly", priority: "0.9" }),
     urlEntry(`${base}/games/releases`, { changefreq: "weekly", priority: "0.7" }),
     urlEntry(`${base}/games/blog`, { changefreq: "weekly", priority: "0.7" }),
-    urlEntry(`${base}/games/gallery`, { changefreq: "monthly", priority: "0.4" }),
-    urlEntry(`${base}/games/fun`, { changefreq: "monthly", priority: "0.4" }),
+    urlEntry(`${base}/games/assets`, { changefreq: "monthly", priority: "0.5" }),
     urlEntry(`${base}/games/about`, { changefreq: "monthly", priority: "0.6" }),
   ];
   const gamesList = await prisma.game.findMany({ select: { slug: true, updatedAt: true } });

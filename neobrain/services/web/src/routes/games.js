@@ -2,7 +2,7 @@
 //  Роуты студии игр 5mb2. Контент — из БД (каталог игр + релизы + страницы),
 //  поэтому новые игры/патчи/новости добавляются из админ-CMS без правки кода.
 //  Страницы: / (главная), /catalog, /game/:slug, /releases, /blog, /gallery,
-//            /fun, /about
+//            /about
 // =============================================================================
 const express = require("express");
 const router = express.Router();
@@ -76,11 +76,26 @@ router.get(
   })
 );
 
-// Галерея анимаций (CSS/JS-эффекты, без тяжёлых фреймворков).
-router.get("/gallery", (req, res) => res.render("games/gallery", { title: "Галерея анимаций", user: req.user }));
+// Галерея CSS-анимаций заменена на что-то с реальной пользой: продажа
+// исходников/ассетов вышедших игр (см. запрос "толку от галереи нет,
+// добавить продажу ассетов/исходников"). Старый адрес — 301, не 404.
+router.get("/gallery", (req, res) => res.redirect(301, "/games/assets"));
+router.get(
+  "/assets",
+  ah(async (req, res) => {
+    res.render("games/assets", {
+      title: "Ассеты и исходники — 5MB2 GAMES",
+      description: "Купите исходный код или ассеты игр студии 5MB2 — добавьте свою графику и звук, выпустите свою версию.",
+      user: req.user,
+      games: await games.released(),
+    });
+  })
+);
 
-// «Приколюшки» — мини-интерактив на чистом JS.
-router.get("/fun", (req, res) => res.render("games/fun", { title: "Приколюшки", user: req.user }));
+// «Приколюшки» убрали (низкая ценность — кликер/конфетти без геймплея,
+// см. запрос про что-то "посерьёзнее и масштабнее"). 301 — не 404, чтобы
+// старые ссылки/закладки не упирались в пустоту.
+router.get("/fun", (req, res) => res.redirect(301, "/games/catalog"));
 
 // «О студии» — статическая страница из БД (CMS). Если не заполнена — дефолт.
 router.get(
@@ -92,6 +107,14 @@ router.get(
       description: "5MB2 GAMES — маленькая инди-студия. Контакты, отзывы игроков и то, что мы делаем.",
       user: req.user, page,
     });
+  })
+);
+
+// --- Колокольчик уведомлений в шапке (см. common.js::initNotifBell) ---
+router.get(
+  "/api/updates",
+  ah(async (req, res) => {
+    res.json({ ok: true, updates: await games.recentUpdates(10) });
   })
 );
 
