@@ -76,18 +76,10 @@ a{color:var(--accent2);text-decoration:none}
 @keyframes brandSlide{0%{transform:translateX(-10px);opacity:0}100%{transform:translateX(0);opacity:1}}
 @media (prefers-reduced-motion: reduce){.brand-emoji,.brand-text{animation:none}}
 
-/* Колокольчик уведомлений — реальные данные из последних релизов/патчей/новостей. */
-.notif-bell-wrap{position:relative}
-.notif-bell{position:relative;background:transparent;border:none;color:#fff;font-size:18px;cursor:pointer;padding:4px;line-height:1}
+/* Колокольчик уведомлений — обычная ссылка на /games/updates (см. head.ejs);
+   бейдж со счётчиком — необязательное украшение поверх (common.js). */
+.notif-bell{position:relative;display:inline-flex;color:#fff;font-size:18px;text-decoration:none;padding:4px;line-height:1}
 .notif-badge{position:absolute;top:-4px;right:-6px;background:#ff2e97;color:#fff;font-size:10px;font-weight:800;border-radius:10px;min-width:16px;height:16px;display:flex;align-items:center;justify-content:center;padding:0 3px}
-.notif-panel{position:absolute;top:calc(100% + 8px);right:0;width:300px;max-height:360px;overflow-y:auto;background:var(--bg2);border:1px solid var(--line);border-radius:var(--radius);box-shadow:0 16px 32px rgba(0,0,0,.5);z-index:50}
-.notif-panel-head{padding:10px 14px;font-weight:700;border-bottom:1px solid var(--line)}
-.notif-panel-list{padding:6px}
-.notif-item{display:block;padding:8px 10px;border-radius:8px;text-decoration:none;color:var(--ink)}
-.notif-item:hover{background:rgba(255,255,255,.08)}
-.notif-item .notif-item-kind{font-size:11px;color:var(--muted);text-transform:uppercase}
-.notif-item .notif-item-title{font-size:13px;font-weight:600;margin:2px 0}
-.notif-item .notif-item-meta{font-size:11px;color:var(--muted)}
 .topbar-menu{display:flex;align-items:center;gap:16px;flex:1;min-width:0}
 .topbar-menu nav{display:flex;gap:14px;flex:1;flex-wrap:wrap;min-width:0}
 .topbar-menu nav a,.topbar-menu .auth a{color:var(--muted);position:relative}

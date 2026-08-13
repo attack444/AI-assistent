@@ -112,68 +112,34 @@ function initThemeSwitch() {
 initThemeSwitch();
 
 // =============================================================================
-//  Колокольчик уведомлений (пока только 5mb2 GAMES — реальные данные из
-//  последних опубликованных релизов/патчей/новостей, GET /games/api/updates).
-//  "Непрочитанные" считаем по времени последнего открытия панели, храним в
-//  localStorage — без сервера/аккаунта, но честно: до первого открытия
-//  показываем реальное количество последних обновлений, не выдумываем цифру.
+//  Бейдж-счётчик на колокольчике 🔔 (сам колокольчик — обычная ссылка на
+//  /games/updates, см. head.ejs, работает без единой строчки JS). Это —
+//  необязательное украшение: если fetch не выполнится (JS отключён,
+//  сеть моргнула) — колокольчик как ссылка всё равно откроет реальную
+//  страницу со всеми обновлениями, ничего не сломается.
 // =============================================================================
-(function initNotifBell() {
-  const btn = document.getElementById("notifBellBtn");
-  const panel = document.getElementById("notifPanel");
+(function initNotifBadge() {
   const badge = document.getElementById("notifBadge");
-  const list = document.getElementById("notifList");
-  if (!btn || !panel || !list) return;
-
+  if (!badge) return;
   const SEEN_KEY = "nb_updates_seen_at";
-  const KIND_LABEL = { announce: "Анонс", release: "Релиз", patch: "Патч", news: "Новость" };
-
-  function fmtDate(iso) {
-    if (!iso) return "";
-    return new Date(iso).toLocaleDateString("ru-RU", { day: "numeric", month: "short" });
-  }
 
   fetch("/games/api/updates")
     .then((r) => r.json())
     .then(({ updates }) => {
-      if (!updates || !updates.length) {
-        list.innerHTML = '<p class="hint" style="padding:8px">Обновлений пока нет.</p>';
-        return;
-      }
+      if (!updates || !updates.length) return;
       const seenAt = Number(localStorage.getItem(SEEN_KEY) || 0);
       const unseenCount = updates.filter((u) => new Date(u.publishedAt).getTime() > seenAt).length;
       if (unseenCount > 0) {
         badge.textContent = String(unseenCount);
         badge.hidden = false;
       }
-      list.innerHTML = updates
-        .map(
-          (u) => `<a class="notif-item" href="/games/game/${encodeURIComponent(u.gameSlug)}">
-            <span class="notif-item-kind">${KIND_LABEL[u.kind] || u.kind} · ${escapeHtml(u.gameTitle)}</span>
-            <div class="notif-item-title">${escapeHtml(u.title)}</div>
-            <span class="notif-item-meta">${fmtDate(u.publishedAt)}</span>
-          </a>`
-        )
-        .join("");
     })
-    .catch(() => {
-      list.innerHTML = '<p class="hint" style="padding:8px">Не удалось загрузить.</p>';
-    });
+    .catch(() => {});
 
-  btn.addEventListener("click", () => {
-    const opening = panel.hidden;
-    panel.hidden = !panel.hidden;
-    if (opening) {
-      localStorage.setItem(SEEN_KEY, String(Date.now()));
-      badge.hidden = true;
-    }
-  });
-  document.addEventListener("click", (e) => {
-    // btn.contains(e.target), не e.target !== btn: клик может попасть на бейдж
-    // (дочерний <span> с числом) внутри кнопки — тогда e.target это span, не
-    // сама кнопка, и панель закрывалась бы сразу же после открытия.
-    if (!panel.hidden && !panel.contains(e.target) && !btn.contains(e.target)) panel.hidden = true;
-  });
+  // Открыли страницу обновлений — считаем всё увиденным на будущее.
+  if (location.pathname === "/games/updates") {
+    localStorage.setItem(SEEN_KEY, String(Date.now()));
+  }
 })();
 
 // =============================================================================
