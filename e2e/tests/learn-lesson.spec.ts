@@ -71,8 +71,9 @@ test("SEO-инструменты: страница и quick-check API", async ({
   expect(html).toContain("SEO-инструменты");
   expect(html).toContain("utm_source");
 
+  const csrf = csrfFromSetCookie(pageRes.headers()["set-cookie"]);
   const checkRes = await request.post(`${baseURL}/api/seo/quick-check`, {
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf },
     data: { url: "https://neobrain.site/neobrain" },
     timeout: 60_000,
   });
