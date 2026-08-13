@@ -226,6 +226,7 @@ api.post(
   ah(learnC.askMentor)
 );
 api.get("/learn/progress", requireAuth, ah(learnC.myProgress));
+api.get("/learn/profile", requireAuth, ah(learnC.myProfile));
 
 // --- Заявки с лендинга услуг (публично, без входа) ---
 api.post("/leads", rateLimit({ windowSec: 3600, max: 5 }), validate(leadC.leadSchema), ah(leadC.create));

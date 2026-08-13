@@ -39,6 +39,7 @@
       <iframe id="htmlPreview" class="learn-preview" title="Превью HTML" sandbox="allow-scripts"></iframe>
     </div>
     <div id="checkResults" class="learn-check-results" hidden></div>
+    <div id="xpToast" class="learn-xp-toast" hidden></div>
   </main>
 
   <aside class="learn-panel learn-mentor">
@@ -58,6 +59,7 @@
 <script>
   window.__learnPassed = <%= passed ? 'true' : 'false' %>;
   window.__learnUser = <%= user ? 'true' : 'false' %>;
+  <% if (learnProfile) { %>window.__learnProfile = <%= JSON.stringify(learnProfile) %>;<% } %>
 </script>
 <script src="/static/neobrain/js/common.js"></script>
 <script src="/static/neobrain/js/learn-workspace.js"></script>

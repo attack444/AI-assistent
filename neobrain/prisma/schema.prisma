@@ -51,6 +51,7 @@ model User {
   supportTickets     SupportTicket[]
   passwordResetTokens PasswordResetToken[]
   lessonProgress      LessonProgress[]
+  learnProfile        LearnProfile?
 
   @@map("users")
 }
@@ -448,4 +449,19 @@ model LessonProgress {
   @@unique([userId, lessonId])
   @@index([userId])
   @@map("lesson_progress")
+}
+
+// XP, streak и «продолжить с того места» для NeoBrain Learn.
+model LearnProfile {
+  userId         String   @id
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  xp             Int      @default(0)
+  streak         Int      @default(0)
+  lastActiveDay  String?  // YYYY-MM-DD — для расчёта streak
+  lastCourseSlug String?
+  lastLessonSlug String?
+  lastLessonAt   DateTime?
+  updatedAt      DateTime @updatedAt
+
+  @@map("learn_profiles")
 }

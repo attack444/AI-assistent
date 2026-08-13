@@ -647,5 +647,476 @@
         ]
       }
     ]
+  },
+  {
+    "slug": "python-deep",
+    "title": "Python: дальше и глубже",
+    "description": "Списки, словари, ошибки, файлы и классы — второй этап после основ.",
+    "level": "intermediate",
+    "track": "foundations",
+    "sortOrder": 2,
+    "lessons": [
+      {
+        "slug": "lists",
+        "title": "Списки list",
+        "sortOrder": 1,
+        "content": "# Списки\n\n**Задание:** список fruits с 3 элементами, выведи второй (индекс 1).",
+        "starterFiles": [
+          {
+            "path": "main.py",
+            "content": "# fruits = [...]\n"
+          }
+        ],
+        "checks": [
+          {
+            "type": "file_contains",
+            "path": "main.py",
+            "value": "["
+          },
+          {
+            "type": "file_contains",
+            "path": "main.py",
+            "value": "print"
+          }
+        ]
+      },
+      {
+        "slug": "dicts",
+        "title": "Словари dict",
+        "sortOrder": 2,
+        "content": "# Словари\n\n**Задание:** user = {'name': 'Аня', 'age': 20}, выведи name.",
+        "starterFiles": [
+          {
+            "path": "main.py",
+            "content": "# user = {...}\n"
+          }
+        ],
+        "checks": [
+          {
+            "type": "file_contains",
+            "path": "main.py",
+            "value": "{"
+          },
+          {
+            "type": "file_contains",
+            "path": "main.py",
+            "value": "name"
+          }
+        ]
+      },
+      {
+        "slug": "while-loop",
+        "title": "Цикл while",
+        "sortOrder": 3,
+        "content": "# while\n\n**Задание:** while n < 5: print(n), n += 1. Начни с n=0.",
+        "starterFiles": [
+          {
+            "path": "main.py",
+            "content": "n = 0\n# while\n"
+          }
+        ],
+        "checks": [
+          {
+            "type": "file_contains",
+            "path": "main.py",
+            "value": "while"
+          },
+          {
+            "type": "python_stdout",
+            "path": "main.py",
+            "value": "0"
+          }
+        ]
+      },
+      {
+        "slug": "list-comp",
+        "title": "List comprehension",
+        "sortOrder": 4,
+        "content": "# Генератор списка\n\n**Задание:** squares = [x*x for x in range(1,4)], print(squares).",
+        "starterFiles": [
+          {
+            "path": "main.py",
+            "content": "# squares = [...]\n"
+          }
+        ],
+        "checks": [
+          {
+            "type": "file_contains",
+            "path": "main.py",
+            "value": "for"
+          },
+          {
+            "type": "file_contains",
+            "path": "main.py",
+            "value": "squares"
+          }
+        ]
+      },
+      {
+        "slug": "try-except",
+        "title": "try / except",
+        "sortOrder": 5,
+        "content": "# Ошибки\n\n**Задание:** try int('42') except ValueError — выведи «ошибка».",
+        "starterFiles": [
+          {
+            "path": "main.py",
+            "content": "# try:\n"
+          }
+        ],
+        "checks": [
+          {
+            "type": "file_contains",
+            "path": "main.py",
+            "value": "try"
+          },
+          {
+            "type": "file_contains",
+            "path": "main.py",
+            "value": "except"
+          }
+        ]
+      },
+      {
+        "slug": "read-file",
+        "title": "Чтение файла",
+        "sortOrder": 6,
+        "content": "# Файлы\n\n**Задание:** with open('data.txt') as f: print(f.read()).",
+        "starterFiles": [
+          {
+            "path": "main.py",
+            "content": "# with open\n"
+          },
+          {
+            "path": "data.txt",
+            "content": "NeoBrain\n"
+          }
+        ],
+        "checks": [
+          {
+            "type": "file_contains",
+            "path": "main.py",
+            "value": "open"
+          },
+          {
+            "type": "file_contains",
+            "path": "main.py",
+            "value": "read"
+          }
+        ]
+      },
+      {
+        "slug": "class-intro",
+        "title": "Классы",
+        "sortOrder": 7,
+        "content": "# class\n\n**Задание:** class Cat с методом speak возвращает «мяу».",
+        "starterFiles": [
+          {
+            "path": "main.py",
+            "content": "# class Cat:\n"
+          }
+        ],
+        "checks": [
+          {
+            "type": "file_contains",
+            "path": "main.py",
+            "value": "class"
+          },
+          {
+            "type": "file_contains",
+            "path": "main.py",
+            "value": "def"
+          }
+        ]
+      },
+      {
+        "slug": "import-module",
+        "title": "import",
+        "sortOrder": 8,
+        "content": "# import\n\n**Задание:** import math, print(math.sqrt(9)).",
+        "starterFiles": [
+          {
+            "path": "main.py",
+            "content": "# import math\n"
+          }
+        ],
+        "checks": [
+          {
+            "type": "file_contains",
+            "path": "main.py",
+            "value": "import math"
+          },
+          {
+            "type": "python_stdout",
+            "path": "main.py",
+            "value": "3"
+          }
+        ]
+      },
+      {
+        "slug": "fstrings",
+        "title": "f-строки",
+        "sortOrder": 9,
+        "content": "# f-строки\n\n**Задание:** name='Борис', print(f'Привет, {name}!').",
+        "starterFiles": [
+          {
+            "path": "main.py",
+            "content": "name = 'Борис'\n"
+          }
+        ],
+        "checks": [
+          {
+            "type": "file_contains",
+            "path": "main.py",
+            "value": "f\""
+          },
+          {
+            "type": "python_stdout",
+            "path": "main.py",
+            "value": "Привет, Борис!"
+          }
+        ]
+      },
+      {
+        "slug": "mini-project",
+        "title": "Мини-проект",
+        "sortOrder": 10,
+        "content": "# Итог\n\n**Задание:** функция total(nums) суммирует список, print(total([1,2,3])) → 6.",
+        "starterFiles": [
+          {
+            "path": "main.py",
+            "content": "# def total(nums):\n"
+          }
+        ],
+        "checks": [
+          {
+            "type": "file_contains",
+            "path": "main.py",
+            "value": "def total"
+          },
+          {
+            "type": "file_contains",
+            "path": "main.py",
+            "value": "sum"
+          },
+          {
+            "type": "python_stdout",
+            "path": "main.py",
+            "value": "6"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "slug": "git-devops",
+    "title": "Git и DevOps",
+    "description": "Версии, ветки, Docker и CI — как код попадает на сервер.",
+    "level": "intermediate",
+    "track": "devops",
+    "sortOrder": 7,
+    "lessons": [
+      {
+        "slug": "git-init",
+        "title": "Git: основы",
+        "sortOrder": 1,
+        "content": "# Git\n\n**Задание:** в notes.md опиши команды git init, add, commit.",
+        "starterFiles": [
+          {
+            "path": "notes.md",
+            "content": "# Git\n\n"
+          }
+        ],
+        "checks": [
+          {
+            "type": "file_contains",
+            "path": "notes.md",
+            "value": "git init"
+          },
+          {
+            "type": "file_contains",
+            "path": "notes.md",
+            "value": "add"
+          },
+          {
+            "type": "file_contains",
+            "path": "notes.md",
+            "value": "commit"
+          }
+        ]
+      },
+      {
+        "slug": "gitignore",
+        "title": ".gitignore",
+        "sortOrder": 2,
+        "content": "# .gitignore\n\n**Задание:** игнорируй node_modules и .env.",
+        "starterFiles": [
+          {
+            "path": ".gitignore",
+            "content": "# ignore\n"
+          }
+        ],
+        "checks": [
+          {
+            "type": "file_contains",
+            "path": ".gitignore",
+            "value": "node_modules"
+          },
+          {
+            "type": "file_contains",
+            "path": ".gitignore",
+            "value": ".env"
+          }
+        ]
+      },
+      {
+        "slug": "git-branch",
+        "title": "Ветки",
+        "sortOrder": 3,
+        "content": "# branch\n\n**Задание:** в notes.md — git branch, checkout, merge.",
+        "starterFiles": [
+          {
+            "path": "notes.md",
+            "content": "# Ветки\n"
+          }
+        ],
+        "checks": [
+          {
+            "type": "file_contains",
+            "path": "notes.md",
+            "value": "branch"
+          },
+          {
+            "type": "file_contains",
+            "path": "notes.md",
+            "value": "checkout"
+          },
+          {
+            "type": "file_contains",
+            "path": "notes.md",
+            "value": "merge"
+          }
+        ]
+      },
+      {
+        "slug": "commit-message",
+        "title": "Хороший commit",
+        "sortOrder": 4,
+        "content": "# Commit message\n\n**Задание:** в commit.txt — subject до 72 символов с feat: или fix:.",
+        "starterFiles": [
+          {
+            "path": "commit.txt",
+            "content": ""
+          }
+        ],
+        "checks": [
+          {
+            "type": "file_matches",
+            "path": "commit.txt",
+            "pattern": "^(feat|fix):"
+          }
+        ]
+      },
+      {
+        "slug": "dockerfile",
+        "title": "Dockerfile",
+        "sortOrder": 5,
+        "content": "# Docker\n\n**Задание:** FROM node, WORKDIR /app, CMD.",
+        "starterFiles": [
+          {
+            "path": "Dockerfile",
+            "content": "# Dockerfile\n"
+          }
+        ],
+        "checks": [
+          {
+            "type": "file_contains",
+            "path": "Dockerfile",
+            "value": "FROM"
+          },
+          {
+            "type": "file_contains",
+            "path": "Dockerfile",
+            "value": "WORKDIR"
+          },
+          {
+            "type": "file_contains",
+            "path": "Dockerfile",
+            "value": "CMD"
+          }
+        ]
+      },
+      {
+        "slug": "docker-compose",
+        "title": "docker-compose",
+        "sortOrder": 6,
+        "content": "# Compose\n\n**Задание:** services: web + db в docker-compose.yml.",
+        "starterFiles": [
+          {
+            "path": "docker-compose.yml",
+            "content": "services:\n"
+          }
+        ],
+        "checks": [
+          {
+            "type": "file_contains",
+            "path": "docker-compose.yml",
+            "value": "web"
+          },
+          {
+            "type": "file_contains",
+            "path": "docker-compose.yml",
+            "value": "db"
+          }
+        ]
+      },
+      {
+        "slug": "ci-pipeline",
+        "title": "CI pipeline",
+        "sortOrder": 7,
+        "content": "# CI\n\n**Задание:** в ci.yml — steps: test и deploy.",
+        "starterFiles": [
+          {
+            "path": "ci.yml",
+            "content": "name: CI\n"
+          }
+        ],
+        "checks": [
+          {
+            "type": "file_contains",
+            "path": "ci.yml",
+            "value": "test"
+          },
+          {
+            "type": "file_contains",
+            "path": "ci.yml",
+            "value": "deploy"
+          }
+        ]
+      },
+      {
+        "slug": "env-secrets",
+        "title": "Секреты и .env",
+        "sortOrder": 8,
+        "content": "# Секреты\n\n**Задание:** в security.md — не коммитить секреты, использовать env.",
+        "starterFiles": [
+          {
+            "path": "security.md",
+            "content": "# Секреты\n"
+          }
+        ],
+        "checks": [
+          {
+            "type": "file_matches",
+            "path": "security.md",
+            "pattern": "секрет|secret|env"
+          },
+          {
+            "type": "file_contains",
+            "path": "security.md",
+            "value": "не"
+          }
+        ]
+      }
+    ]
   }
 ]

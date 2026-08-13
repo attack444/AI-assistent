@@ -46,6 +46,12 @@
 .learn-mentor-form input{flex:1;margin:0}
 .learn-mentor-form button{width:38px;border-radius:var(--radius);background:var(--brand);color:#fff;border:none;cursor:pointer;font-size:16px}
 
+.learn-stats-bar{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:14px}
+.learn-stat{font-size:.95rem;color:var(--muted)}
+.learn-streak{color:var(--ok)}
+.learn-xp-toast{margin:8px 12px;padding:10px 14px;background:var(--ok);color:#052e16;border-radius:8px;font-weight:600;font-size:.9rem;animation:learnXpPop .4s ease}
+@keyframes learnXpPop{from{transform:scale(.95);opacity:0}to{transform:scale(1);opacity:1}}
+
 @media (max-width: 1024px) {
   .learn-workspace{grid-template-columns:1fr}
   .learn-panel{min-height:auto}
