@@ -12,9 +12,8 @@
     quickResult.hidden = false;
     quickResult.innerHTML = '<p class="hint">Загрузка…</p>';
     try {
-      const res = await fetch("/api/seo/quick-check", {
+      const res = await nbFetch("/api/seo/quick-check", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ url }),
       });
       const d = await res.json();
