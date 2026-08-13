@@ -69,6 +69,17 @@ router.get("/login", (req, res) => {
     user: req.user,
   });
 });
+// Восстановление пароля — раньше отсутствовало полностью.
+router.get("/forgot-password", (req, res) =>
+  res.render("neobrain/forgot-password", { title: "Восстановление пароля — NeoBrain", user: req.user })
+);
+router.get("/reset-password", (req, res) =>
+  res.render("neobrain/reset-password", {
+    title: "Новый пароль — NeoBrain",
+    user: req.user,
+    token: typeof req.query.token === "string" ? req.query.token : "",
+  })
+);
 
 // --- Страницы личного кабинета (нужен вход) ---------------------------------
 router.get("/cabinet", requireAuth, (req, res) => res.render("neobrain/cabinet", { title: "Кабинет", user: req.user }));
@@ -107,6 +118,27 @@ api.post("/auth/register", rateLimit({ windowSec: 60, max: 10 }), validate(authC
 api.post("/auth/login", rateLimit({ windowSec: 60, max: 10 }), validate(authC.loginSchema), ah(authC.login));
 api.post("/auth/logout", ah(authC.logout));
 api.get("/auth/me", ah(authC.me));
+// Восстановление пароля — жёсткий rate-limit против перебора чужих email
+// и спама письмами/алертами админу.
+api.post(
+  "/auth/forgot-password",
+  rateLimit({ windowSec: 3600, max: 5 }),
+  validate(authC.forgotPasswordSchema),
+  ah(authC.forgotPassword)
+);
+api.post(
+  "/auth/reset-password",
+  rateLimit({ windowSec: 3600, max: 10 }),
+  validate(authC.resetPasswordSchema),
+  ah(authC.resetPassword)
+);
+api.post(
+  "/auth/change-password",
+  requireAuth,
+  rateLimit({ windowSec: 3600, max: 10 }),
+  validate(authC.changePasswordSchema),
+  ah(authC.changePassword)
+);
 
 // --- Проекты ---
 api.get("/projects", requireAuth, ah(projC.list));

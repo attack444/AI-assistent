@@ -63,6 +63,17 @@ async function destroySession(req, res) {
   res.clearCookie(COOKIE, { domain: config.cookieDomain, path: "/" });
 }
 
+// Отозвать ВСЕ сессии пользователя (напр. после смены пароля через сброс —
+// если аккаунт был скомпрометирован, старые сессии не должны жить дальше).
+// Важно чистить и Redis, и БД: loadUser() проверяет только Redis, запись в
+// БД — просто аудит-якорь; удалить только её и оставить активный токен в
+// Redis означало бы, что "отозванная" сессия продолжает работать все 7 дней TTL.
+async function revokeAllSessions(userId) {
+  const sessions = await prisma.session.findMany({ where: { userId }, select: { token: true } });
+  if (sessions.length) await redis.del(...sessions.map((s) => rkey(s.token)));
+  await prisma.session.deleteMany({ where: { userId } });
+}
+
 // Middleware: подгрузить пользователя из сессии (или оставить гостя).
 async function loadUser(req, _res, next) {
   req.user = null;
@@ -99,4 +110,4 @@ function requireRole(...roles) {
   };
 }
 
-module.exports = { createSession, destroySession, loadUser, requireAuth, requireRole, COOKIE };
+module.exports = { createSession, destroySession, revokeAllSessions, loadUser, requireAuth, requireRole, COOKIE };
