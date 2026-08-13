@@ -29,6 +29,21 @@ module.exports = {
   // в рубли — тот же курс, что и у llm-gateway при расчёте costRub, чтобы
   // "эквивалент $10" сравнивался с уже накопленным costRub корректно.
   usdRubRate: Number(process.env.USD_RUB_RATE || 95),
+
+  // Юридические реквизиты для оферты/политики конфиденциальности/условий
+  // возврата (см. views/neobrain/legal-*.ejs) — ЛЮБОЙ платёжный провайдер
+  // (ЮKassa/Robokassa/Prodamus и т.д.) при подключении проверяет, что эти
+  // страницы есть на сайте и в них указаны реальные реквизиты продавца.
+  // Заполни в .env — без этого страницы всё равно откроются, но с
+  // заметной пометкой "заполните реквизиты", а не тихо покажут пустоту.
+  legal: {
+    fullName: process.env.LEGAL_FULL_NAME || "",
+    status: process.env.LEGAL_STATUS || "", // напр. "Самозанятый (налог на профессиональный доход)"
+    inn: process.env.LEGAL_INN || "",
+    address: process.env.LEGAL_ADDRESS || "",
+    email: process.env.LEGAL_EMAIL || process.env.OWNER_EMAIL || "hello@5mb2.ru",
+    phone: process.env.LEGAL_PHONE || "",
+  },
 };
 
 // -----------------------------------------------------------------------------

@@ -110,6 +110,12 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:3px;backgroun
 .hero h1{font-size:44px;margin:0 0 12px;background:linear-gradient(90deg,var(--brand),var(--brand2));-webkit-background-clip:text;background-clip:text;color:transparent;
   filter:drop-shadow(0 0 26px var(--hero-glow))}
 .lead{color:var(--muted);font-size:18px;max-width:680px;margin:0 auto 20px}
+
+/* Юридические страницы (оферта/конфиденциальность/возврат) — читаемый текст. */
+.legal-doc{max-width:720px;margin:0 auto;line-height:1.6}
+.legal-doc h3{margin:28px 0 8px;font-size:18px}
+.legal-doc ul{padding-left:22px;margin:8px 0}
+.legal-doc li{margin:4px 0}
 .cta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
 .btn{background:var(--brand);color:#fff;border:none;padding:11px 20px;border-radius:var(--radius);font-weight:600;cursor:pointer;display:inline-block;
   box-shadow:0 0 0 1px color-mix(in oklab,var(--brand) 40%,transparent);transition:filter .15s,box-shadow .15s,transform .15s}
