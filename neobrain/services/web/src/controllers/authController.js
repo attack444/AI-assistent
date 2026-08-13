@@ -154,6 +154,11 @@ async function changePassword(req, res) {
   }
   const passwordHash = await bcrypt.hash(newPassword, 10);
   await prisma.user.update({ where: { id: user.id }, data: { passwordHash } });
+  // Как и при сбросе пароля: старые сессии (в т.ч. на других устройствах /
+  // украденные) не должны переживать смену пароля. Текущему устройству сразу
+  // выдаём новую сессию, чтобы пользователя не выбрасывало из кабинета.
+  await auth.revokeAllSessions(user.id);
+  await auth.createSession(user, req, res);
   res.json({ ok: true });
 }
 
