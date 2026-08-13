@@ -44,6 +44,32 @@ module.exports = {
     email: process.env.LEGAL_EMAIL || process.env.OWNER_EMAIL || "hello@5mb2.ru",
     phone: process.env.LEGAL_PHONE || "",
   },
+
+  // Robokassa — см. src/robokassa.js и paymentController.js
+  robokassa: {
+    merchantLogin: process.env.ROBOKASSA_MERCHANT_LOGIN || "",
+    password1: process.env.ROBOKASSA_PASSWORD1 || "",
+    password2: process.env.ROBOKASSA_PASSWORD2 || "",
+    testMode:
+      process.env.ROBOKASSA_TEST_MODE === "1" ||
+      (process.env.ROBOKASSA_TEST_MODE !== "0" && (process.env.NODE_ENV || "development") !== "production"),
+    // Система налогообложения для чека 54-ФЗ: npd (самозанятый), usn_income, osn ...
+    sno: process.env.ROBOKASSA_SNO || "npd",
+  },
+
+  // Цены разовых товаров (подписки — в subscriptionController.PLAN_PRICE_RUB).
+  payments: {
+    assetSourcePriceRub: Number(process.env.ASSET_SOURCE_PRICE_RUB || 15000),
+    educationAmountsRub: (process.env.EDUCATION_SUPPORT_AMOUNTS_RUB || "100,300,500,1000")
+      .split(",")
+      .map((s) => Number(s.trim()))
+      .filter((n) => n > 0),
+  },
+};
+
+module.exports.isRobokassaConfigured = function isRobokassaConfigured() {
+  const r = module.exports.robokassa;
+  return Boolean(r.merchantLogin && r.password1 && r.password2);
 };
 
 // -----------------------------------------------------------------------------

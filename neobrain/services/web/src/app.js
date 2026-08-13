@@ -41,6 +41,10 @@ app.use(cookieParser());
 app.use(securityHeaders);
 app.use(csrfIssue);
 app.use(loadUser); // прикрепляет req.user (SSO)
+app.use((req, res, next) => {
+  res.locals.legal = config.legal;
+  next();
+});
 
 // SEO: canonical на КАЖДОЙ странице без правки каждого route — собственный же
 // SEO-аудит (/neobrain/seo) нашёл, что ни одна страница его не отдавала.
@@ -108,6 +112,13 @@ app.get("/robots.txt", (req, res, next) => {
   req.isGamesHost = isGamesHost(req);
   seoFiles.robots(req, res, next);
 });
+
+const paymentC = require("./controllers/paymentController");
+const ah = require("./utils/asyncHandler");
+
+// Robokassa Result URL — без CSRF (внешний POST от Robokassa).
+app.post("/api/payments/robokassa/result", ah(paymentC.robokassaResult));
+app.get("/api/payments/robokassa/result", ah(paymentC.robokassaResult));
 
 // --- Общий REST API и админка (одинаковы для обоих доменов) ------------------
 app.use("/api", neobrain.api);

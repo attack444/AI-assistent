@@ -6,6 +6,7 @@
 // =============================================================================
 const express = require("express");
 const router = express.Router();
+const config = require("../config");
 const games = require("../controllers/gamesController");
 const ah = require("../utils/asyncHandler");
 
@@ -88,6 +89,7 @@ router.get(
       description: "Купите исходный код или ассеты игр студии 5MB2 — добавьте свою графику и звук, выпустите свою версию.",
       user: req.user,
       games: await games.released(),
+      assetSourcePriceRub: config.payments.assetSourcePriceRub,
     });
   })
 );

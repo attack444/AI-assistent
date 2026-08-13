@@ -3,7 +3,7 @@
 <section class="hero">
   <h1>Учитесь программировать с ИИ-наставником</h1>
   <p class="lead">Практика прямо в браузере, в редакторе Studio — ИИ подсказывает и проверяет
-     задания. Базовые уроки бесплатны.</p>
+     задания. <strong>Базовые уроки бесплатны.</strong></p>
 </section>
 <section class="cards">
   <% if (!courses || !courses.length) { %>
@@ -13,8 +13,31 @@
     <a class="card" href="/neobrain/learn/<%= c.slug %>" style="text-decoration:none;color:inherit">
       <h3><%= c.title %></h3>
       <p><%= c.description %></p>
-      <span class="muted"><%= c.level %> · <%= c._count.lessons %> уроков</span>
+      <span class="muted"><%= c.level %> · <%= c._count.lessons %> уроков · бесплатно</span>
     </a>
   <% }) %>
 </section>
+
+<section class="card" style="margin-top:24px">
+  <h2>Поддержать обучение (добровольный платёж)</h2>
+  <p class="hint">
+    Это <strong>не подписка и не покупка курса</strong> — вы добровольно поддерживаете развитие
+    образовательного проекта NeoBrain Learn. Базовые материалы остаются бесплатными.
+    Платёж не гарантирует индивидуальные занятия или сертификат — только благодарность и
+    мотивацию продолжать. Подробности — в <a href="/neobrain/oferta">оферте</a> (п. 3.1)
+    и <a href="/neobrain/refund">условиях возврата</a> (п. 5).
+  </p>
+  <% if (user && educationAmountsRub && educationAmountsRub.length) { %>
+    <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:12px">
+      <% educationAmountsRub.forEach(function(amt) { %>
+        <button type="button" class="btn" data-pay-product="education_support" data-pay-amount="<%= amt %>"><%= amt %> ₽</button>
+      <% }) %>
+    </div>
+    <p class="msg hint" data-pay-msg style="margin-top:10px"></p>
+  <% } else if (!user) { %>
+    <a class="btn" href="/neobrain/login">Войти, чтобы поддержать проект</a>
+  <% } %>
+</section>
+
+<script src="/static/neobrain/js/payment.js"></script>
 <%- include('../partials/foot') %>

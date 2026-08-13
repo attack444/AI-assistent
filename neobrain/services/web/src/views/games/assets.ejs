@@ -6,8 +6,9 @@
   отдельные ассеты (спрайты, звуки, уровни) из наших проектов.
 </p>
 <p class="hint">
-  Готового прайса и оплаты картой пока нет — оставьте заявку ниже, укажите, что интересует,
-  ответим с ценой и условиями лицензии в течение рабочего дня.
+  Исходный код игры — <strong><%= assetSourcePriceRub.toLocaleString('ru-RU') %> ₽</strong>
+  (лицензия на одну коммерческую версию, передача файлов после оплаты).
+  Отдельные ассеты — цена по запросу через форму ниже.
 </p>
 
 <% if (games && games.length) { %>
@@ -20,7 +21,13 @@
       <div class="body">
         <h3 style="margin:8px 0 4px"><%= g.title %></h3>
         <p class="hint"><%= g.tagline || '' %></p>
-        <button type="button" class="btn-ghost asset-pick" data-slug="<%= g.slug %>" data-title="<%= g.title %>">Спросить про исходники</button>
+        <p class="price"><%= assetSourcePriceRub.toLocaleString('ru-RU') %> ₽ — исходный код</p>
+        <% if (user) { %>
+          <button type="button" class="btn primary asset-pay" data-pay-product="asset_source" data-pay-game-slug="<%= g.slug %>">Оплатить исходники</button>
+        <% } else { %>
+          <a class="btn" href="/neobrain/login?from=games">Войти и оплатить</a>
+        <% } %>
+        <button type="button" class="btn-ghost asset-pick" data-slug="<%= g.slug %>" data-title="<%= g.title %>">Задать вопрос</button>
       </div>
     </div>
   <% }) %>
@@ -30,7 +37,7 @@
 <% } %>
 
 <section class="card" id="assets-form" style="margin-top:20px">
-  <h2>Оставить заявку</h2>
+  <h2>Оставить заявку (ассеты / индивидуальные условия)</h2>
   <form id="assetLeadForm" class="stack" autocomplete="off">
     <label>Имя
       <input name="name" required maxlength="120">
@@ -50,12 +57,17 @@
       <textarea name="message" rows="3" maxlength="2000" placeholder="Что именно нужно, для какой платформы, сроки"></textarea>
     </label>
     <input type="hidden" name="source" value="games-assets">
-    <!-- honeypot: скрыто CSS, боты часто заполняют -->
     <input name="website" class="hp-field" tabindex="-1" autocomplete="off">
     <button type="submit" class="btn primary">Отправить заявку</button>
     <p class="msg" id="assetLeadMsg"></p>
   </form>
 </section>
 
+<p class="hint msg" data-pay-msg style="margin-top:16px">
+  Оплата картой через Robokassa. <a href="/neobrain/oferta">Оферта</a> ·
+  <a href="/neobrain/refund">Возврат</a>
+</p>
+
 <script src="/static/games/js/assets.js"></script>
+<script src="/static/neobrain/js/payment.js"></script>
 <%- include('../partials/foot') %>

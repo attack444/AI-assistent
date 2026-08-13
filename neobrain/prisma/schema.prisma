@@ -321,8 +321,11 @@ model Payment {
   subscriptionId String
   subscription   Subscription  @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
 
-  provider          String // "yookassa" | "stripe" | "manual" ...
+  provider          String // "robokassa" | "manual" ...
   providerPaymentId String? @unique // id платежа у провайдера — для сверки вебхука
+  invId             Int?    @unique // Robokassa InvId (целое число счёта)
+  productType       String  @default("subscription") // subscription | education_support | asset_source
+  productMeta       Json? // { plan, gameSlug, amountRub, ... }
   amountRub         Decimal @db.Decimal(12, 2)
   status            String  @default("pending") // pending | succeeded | failed | refunded
 
