@@ -301,7 +301,7 @@
     mentorQuick?.removeAttribute("hidden");
     if (mentorWelcome) {
       mentorWelcome.textContent = lesson.isProduction
-        ? "Это шаг к реальному приложению в продакшене. Спросите про PWA, сторы или MVP — объясню без воды и без готового «волшебного» кода."
+        ? "Шаг к приложению в сторах: Capacitor (веб→натив), Expo/RN или деплой NeoBrain. Спросите про cap sync, eas build или portfolio — объясню по шагам."
         : "Это шаг реального проекта — вы уже знаете базу, здесь применяем её. Спросите «с чего начать» или «почему так» — объясню простыми словами, без готового решения.";
     }
     document.querySelectorAll(".learn-quick-btn").forEach((btn) => {

@@ -56,6 +56,10 @@ test("каталог обучения показывает треки и кур�
   expect(html).toContain("project-landing");
   expect(html).toContain("project-mini-game");
   expect(html).toContain("production-stores");
+  expect(html).toContain("production-capacitor");
+  expect(html).toContain("production-expo");
+  expect(html).toContain("production-neobrain-ship");
+  expect(html).toContain("Capacitor");
   expect(html).toContain("Реальные проекты");
   expect(html).toContain("Путь в продакшен");
 });
