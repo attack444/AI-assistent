@@ -150,6 +150,55 @@ canvas{max-width:100%}
 .share-link-row input{flex:1;margin:0;font-family:monospace;font-size:.85rem;color:var(--ink);background:var(--input-bg)}
 
 /* Плавающий виджет техподдержки */
+/* ИИ-агент: чат-лента + вложения + diff-вид ответа (см. chat.ejs/chat.js). */
+.agent-chat{display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.agent-messages{display:flex;flex-direction:column;gap:12px;padding:18px;min-height:260px;max-height:520px;overflow-y:auto}
+.agent-msg{max-width:88%;padding:10px 14px;border-radius:14px;font-size:.95rem;line-height:1.55;white-space:pre-wrap;word-break:break-word}
+.agent-msg-user{align-self:flex-end;background:var(--brand);color:#fff;border-bottom-right-radius:4px}
+.agent-msg-ai{align-self:flex-start;background:var(--badge-bg);color:var(--ink);border-bottom-left-radius:4px;max-width:96%}
+.agent-msg-attach{margin-top:6px;font-size:.78rem;opacity:.85}
+.agent-msg-meta{margin-top:8px;font-size:.76rem;color:var(--muted)}
+.agent-typing{color:var(--muted);font-style:italic}
+.agent-caret{display:inline-block;animation:agentBlink 1s step-start infinite;margin-left:2px}
+@keyframes agentBlink{50%{opacity:0}}
+.agent-plain{white-space:pre-wrap}
+
+/* diff-вид: раскраска построчно по префиксу, как в Cursor/GitHub. */
+.diff-view{font-family:"JetBrains Mono",ui-monospace,Consolas,monospace;font-size:.82rem;line-height:1.5;overflow-x:auto;border-radius:8px;background:var(--input-bg);border:1px solid var(--line)}
+.diff-line{padding:1px 10px;white-space:pre}
+.diff-line.diff-add{background:color-mix(in oklab,#22c55e 18%,transparent);color:#16a34a}
+.diff-line.diff-remove{background:color-mix(in oklab,#ef4444 18%,transparent);color:#dc2626}
+.diff-line.diff-hunk{color:var(--brand);opacity:.85;margin-top:4px}
+.diff-line.diff-file{color:var(--ink);font-weight:700;background:var(--badge-bg)}
+.diff-line.diff-fence{display:none}
+.diff-line.diff-context{color:var(--ink);opacity:.85}
+
+.agent-chips{display:flex;flex-wrap:wrap;gap:6px;padding:0 18px 10px}
+.agent-chip{display:inline-flex;align-items:center;gap:6px;background:var(--badge-bg);color:var(--ink);border-radius:20px;padding:4px 6px 4px 12px;font-size:.82rem}
+.agent-chip button{border:none;background:transparent;color:var(--muted);cursor:pointer;font-size:12px;padding:2px 4px}
+.agent-chip button:hover{color:var(--ink)}
+
+.agent-attach-menu{display:flex;flex-direction:column;gap:6px;padding:10px 18px;border-top:1px solid var(--line)}
+.agent-attach-menu #projectPicker{margin-top:4px}
+.agent-attach-menu select{margin:0}
+
+.agent-diff-panel{padding:10px 18px;border-top:1px solid var(--line)}
+.agent-diff-panel textarea{font-family:"JetBrains Mono",ui-monospace,Consolas,monospace;font-size:.82rem}
+
+.agent-input-row{display:flex;align-items:flex-end;gap:8px;padding:12px 18px;border-top:1px solid var(--line)}
+.agent-input-row textarea{flex:1;margin:0;resize:none;max-height:200px;min-height:40px}
+.agent-icon-btn{border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:var(--radius);width:40px;height:40px;flex-shrink:0;cursor:pointer;font-size:16px;transition:border-color .15s,color .15s}
+.agent-icon-btn:hover{border-color:var(--brand);color:var(--ink)}
+.agent-icon-btn-text{width:auto;padding:0 10px;font-size:12px;font-weight:700;font-family:"JetBrains Mono",ui-monospace,Consolas,monospace}
+
+.faq-list{display:flex;flex-direction:column;gap:8px}
+.faq-item{border:1px solid var(--line);border-radius:var(--radius);padding:2px 16px;background:var(--bg)}
+.faq-item summary{cursor:pointer;list-style:none;padding:12px 0;font-weight:600;color:var(--ink);position:relative;padding-right:24px}
+.faq-item summary::-webkit-details-marker{display:none}
+.faq-item summary::after{content:"+";position:absolute;right:0;top:10px;color:var(--muted);font-size:18px}
+.faq-item[open] summary::after{content:"–"}
+.faq-answer{padding:0 0 14px;color:var(--muted);line-height:1.6}
+
 .breadcrumbs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px;color:var(--muted);margin:0 0 14px}
 .breadcrumbs a{color:var(--muted)}
 .breadcrumbs a:hover{color:var(--brand)}
