@@ -24,6 +24,18 @@
     <p class="hint"><%= user.role === 'admin' ? 'Видите дашборд расходов и управляете платформой.' : 'Полный доступ к агенту, SEO-аудиту и проектам.' %></p>
   </div>
 </section>
+
+<section class="cards" style="margin-top:20px">
+  <div class="card">
+    <h3>Смена пароля</h3>
+    <form id="changePwForm" class="stack">
+      <input name="currentPassword" type="password" placeholder="текущий пароль" required autocomplete="current-password">
+      <input name="newPassword" type="password" placeholder="новый пароль (мин. 6 символов)" minlength="6" required autocomplete="new-password">
+      <button class="btn-ghost" type="submit">Изменить пароль</button>
+      <p class="msg" id="changePwMsg"></p>
+    </form>
+  </div>
+</section>
 <div class="cta">
   <a class="btn" href="/neobrain/chat">Открыть агента</a>
   <a class="btn-ghost" href="/neobrain/seo">SEO-аудит</a>
@@ -40,6 +52,28 @@
       : "Оплата вручную — напишите hello@5mb2.ru, чтобы подключить тариф.";
   }).catch(() => {
     document.getElementById("subPlan").textContent = "—";
+  });
+
+  document.getElementById("changePwForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = e.target;
+    const btn = f.querySelector('button[type="submit"]');
+    const msg = document.getElementById("changePwMsg");
+    btn.disabled = true;
+    btn.textContent = "Сохраняем…";
+    try {
+      const res = await nbFetch("/api/auth/change-password", {
+        method: "POST",
+        body: JSON.stringify({ currentPassword: f.currentPassword.value, newPassword: f.newPassword.value }),
+      });
+      const d = await res.json();
+      msg.textContent = res.ok ? "Пароль изменён ✓" : (d.error || "Не удалось изменить пароль");
+      if (res.ok) f.reset();
+    } catch {
+      msg.textContent = "Ошибка сети — попробуйте ещё раз";
+    }
+    btn.disabled = false;
+    btn.textContent = "Изменить пароль";
   });
 </script>
 <%- include('../partials/foot') %>
