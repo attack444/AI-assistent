@@ -11,6 +11,9 @@
   }
 
   const PROGRESS_KEY = "nb-learn-passed";
+  const GUEST_KEY = "nb-learn-guest";
+  const XP_PER_LESSON = 10;
+  const MAX_STREAK_BONUS = 7;
   const files = {};
   let activePath = "";
   let mentorHistory = [];
@@ -26,6 +29,67 @@
   const mentorTyping = document.getElementById("mentorTyping");
   const mentorForm = document.getElementById("mentorForm");
   const mentorInput = document.getElementById("mentorInput");
+  const xpToast = document.getElementById("xpToast");
+
+  function todayKey() {
+    return new Date().toISOString().slice(0, 10);
+  }
+
+  function yesterdayKey() {
+    const d = new Date();
+    d.setDate(d.getDate() - 1);
+    return d.toISOString().slice(0, 10);
+  }
+
+  function loadGuestGamification() {
+    try {
+      return JSON.parse(localStorage.getItem(GUEST_KEY) || "{}");
+    } catch {
+      return {};
+    }
+  }
+
+  function saveGuestGamification(patch) {
+    const data = { ...loadGuestGamification(), ...patch };
+    localStorage.setItem(GUEST_KEY, JSON.stringify(data));
+    return data;
+  }
+
+  function recordGuestVisit() {
+    const data = loadGuestGamification();
+    const today = todayKey();
+    let streak = data.streak || 0;
+    if (data.lastActiveDay === today) streak = data.streak || 1;
+    else if (data.lastActiveDay === yesterdayKey()) streak = (data.streak || 0) + 1;
+    else streak = 1;
+    saveGuestGamification({
+      streak,
+      lastActiveDay: today,
+      lastCourseSlug: lesson.course.slug,
+      lastLessonSlug: lesson.slug,
+    });
+  }
+
+  function awardGuestXp() {
+    const data = loadGuestGamification();
+    const today = todayKey();
+    let streak = data.streak || 1;
+    if (data.lastActiveDay !== today) {
+      if (data.lastActiveDay === yesterdayKey()) streak = (data.streak || 0) + 1;
+      else streak = 1;
+    }
+    const xpEarned = XP_PER_LESSON + Math.min(streak, MAX_STREAK_BONUS);
+    const xp = (data.xp || 0) + xpEarned;
+    saveGuestGamification({ xp, streak, lastActiveDay: today });
+    return { xpEarned, xp, streak, level: Math.floor(xp / 50) + 1 };
+  }
+
+  function showXpToast(info) {
+    if (!xpToast || !info?.xpEarned) return;
+    xpToast.textContent = `+${info.xpEarned} XP! Всего ${info.xp} · ур. ${info.level}${info.streak ? ` · 🔥 ${info.streak}` : ""}`;
+    xpToast.hidden = false;
+    setTimeout(() => { xpToast.hidden = true; }, 5000);
+  }
 
   function loadGuestProgress() {
     try {
@@ -170,8 +234,12 @@
       if (data.passed) {
         if (window.__learnUser) {
           window.__learnPassed = true;
+          if (data.gamification?.xpEarned) showXpToast(data.gamification);
         } else {
-          saveGuestProgress(lesson.id);
+          if (!loadGuestProgress().includes(lesson.id)) {
+            saveGuestProgress(lesson.id);
+            showXpToast(awardGuestXp());
+          }
         }
       }
     } catch (e) {
@@ -233,6 +301,8 @@
     });
   }
   updatePreview();
+
+  if (!window.__learnUser) recordGuestVisit();
 
   if (window.__learnPassed || (!window.__learnUser && loadGuestProgress().includes(lesson.id))) {
     checkResults.hidden = false;

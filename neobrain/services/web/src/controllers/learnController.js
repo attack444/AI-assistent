@@ -3,6 +3,7 @@ const { z } = require("zod");
 const prisma = require("../db");
 const llm = require("../llm");
 const { runChecks } = require("../learnChecks");
+const learnGamification = require("../learnGamification");
 
 const TRACKS = {
   foundations: { title: "Основы программирования", hint: "Python, логика, алгоритмы" },
@@ -10,6 +11,7 @@ const TRACKS = {
   backend: { title: "Бэкенд", hint: "Серверы, API, данные" },
   patterns: { title: "Паттерны и практики", hint: "Чистый код, типовые решения" },
   architecture: { title: "Архитектура", hint: "Структура систем, масштабирование" },
+  devops: { title: "Git и DevOps", hint: "Версии, CI/CD, деплой" },
 };
 
 const LEVEL_LABELS = {
@@ -137,11 +139,13 @@ async function lessonPage(req, res) {
   const { course, lesson } = pair;
 
   let passed = false;
+  let learnProfile = null;
   if (req.user) {
     const row = await prisma.lessonProgress.findUnique({
       where: { userId_lessonId: { userId: req.user.id, lessonId: lesson.id } },
     });
     passed = row?.passed || false;
+    learnProfile = await learnGamification.recordVisit(req.user.id, course.slug, lesson.slug);
   }
 
   const siblings = await prisma.lesson.findMany({
@@ -163,6 +167,7 @@ async function lessonPage(req, res) {
     prevLesson,
     nextLesson,
     lessonJson: JSON.stringify(lessonPayload(lesson, course)),
+    learnProfile,
     site: "neobrain",
   });
 }
@@ -178,12 +183,15 @@ async function learnHome(req, res) {
   });
 
   let passedByLesson = {};
+  let learnProfile = null;
   if (req.user) {
     const rows = await prisma.lessonProgress.findMany({
       where: { userId: req.user.id, passed: true },
       select: { lessonId: true },
     });
     passedByLesson = Object.fromEntries(rows.map((r) => [r.lessonId, true]));
+    const profile = await learnGamification.getOrCreateProfile(req.user.id);
+    learnProfile = learnGamification.profilePayload(profile);
   }
 
   const byTrack = {};
@@ -209,6 +217,7 @@ async function learnHome(req, res) {
     byTrack,
     tracks: TRACKS,
     levelLabels: LEVEL_LABELS,
+    learnProfile,
     site: "neobrain",
     educationAmountsRub: config.payments.educationAmountsRub,
   });
@@ -228,8 +237,9 @@ async function checkLesson(req, res) {
   const checks = pair.lesson.checks || [];
   const result = runChecks(checks, files);
 
+  let gamification = null;
   if (result.passed && req.user) {
-    await markPassed(req.user.id, pair.lesson.id);
+    gamification = await learnGamification.awardOnPass(req.user.id, pair.lesson.id);
   }
 
   res.json({
@@ -237,6 +247,7 @@ async function checkLesson(req, res) {
     passed: result.passed,
     results: result.results,
     lessonId: pair.lesson.id,
+    gamification,
   });
 }
 
@@ -294,11 +305,18 @@ async function myProgress(req, res) {
     where: { userId: req.user.id, passed: true },
     select: { lessonId: true, passedAt: true },
   });
+  const profile = await learnGamification.getOrCreateProfile(req.user.id);
   res.json({
     ok: true,
     passedLessonIds: rows.map((r) => r.lessonId),
     items: rows,
+    profile: learnGamification.profilePayload(profile),
   });
+}
+
+async function myProfile(req, res) {
+  const profile = await learnGamification.getOrCreateProfile(req.user.id);
+  res.json({ ok: true, profile: learnGamification.profilePayload(profile) });
 }
 
 module.exports = {
@@ -314,4 +332,5 @@ module.exports = {
   checkLesson,
   askMentor,
   myProgress,
+  myProfile,
 };

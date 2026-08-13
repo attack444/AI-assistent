@@ -62,6 +62,7 @@ beforeEach(async () => {
   await prisma.aiCache.deleteMany();
   await prisma.passwordResetToken.deleteMany();
   await prisma.lessonProgress.deleteMany();
+  await prisma.learnProfile.deleteMany();
   await prisma.lesson.deleteMany();
   await prisma.course.deleteMany();
   await prisma.user.deleteMany();
@@ -893,6 +894,7 @@ describe("NeoBrain Learn API", () => {
 
     const prog = await agent.get("/api/learn/progress");
     expect(prog.body.passedLessonIds).toContain(lesson.id);
+    expect(prog.body.profile.xp).toBeGreaterThan(0);
 
     const row = await prisma.lessonProgress.findUnique({
       where: { userId_lessonId: { userId: reg.body.user.id, lessonId: lesson.id } },
@@ -931,6 +933,25 @@ describe("NeoBrain Learn API", () => {
     expect(res.status).toBe(200);
     expect(res.body.response).toContain("h1");
     jest.restoreAllMocks();
+  });
+
+  test("GET /api/learn/profile — XP и streak", async () => {
+    const course = await seedTestLearnCourse();
+    const agent = request.agent(app);
+    const csrf = await getCsrf(agent);
+    await agent.post("/api/auth/register").set("X-CSRF-Token", csrf)
+      .send({ email: "learnprofile@test.local", password: "password123" });
+
+    await agent.post("/api/learn/check").set("X-CSRF-Token", csrf).send({
+      courseSlug: course.slug,
+      lessonSlug: course.lessons[0].slug,
+      files: [{ path: "index.html", content: "<html><body><h1>Hi</h1><p>ok</p></body></html>" }],
+    });
+
+    const res = await agent.get("/api/learn/profile");
+    expect(res.status).toBe(200);
+    expect(res.body.profile.xp).toBeGreaterThan(0);
+    expect(res.body.profile.level).toBeGreaterThanOrEqual(1);
   });
 
   test("GET /api/learn/progress без входа — 401", async () => {

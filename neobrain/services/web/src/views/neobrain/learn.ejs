@@ -1,12 +1,24 @@
 <%- include('../partials/head', { title: title, user: user, site: 'neobrain', description: (typeof description !== 'undefined' ? description : undefined) }) %>
 <%- include('../partials/breadcrumbs', { breadcrumbs: [{ label: 'Главная', href: '/neobrain' }, { label: 'Обучение' }] }) %>
+<% var trackOrder = ['foundations', 'web', 'backend', 'patterns', 'architecture', 'devops']; %>
 <section class="hero">
   <h1>Учитесь программировать с ИИ-наставником</h1>
   <p class="lead">Практика прямо в браузере — от новичка до продвинутого. Короткие уроки, реальные задания,
      авто-проверка и наставник, который объясняет до понимания. <strong>Базовые уроки бесплатны.</strong></p>
+  <% if (learnProfile && (learnProfile.xp > 0 || learnProfile.streak > 0)) { %>
+    <div class="learn-stats-bar">
+      <span class="learn-stat"><strong><%= learnProfile.xp %></strong> XP · ур. <%= learnProfile.level %></span>
+      <% if (learnProfile.streak > 0) { %>
+        <span class="learn-stat learn-streak">🔥 <%= learnProfile.streak %> дн.</span>
+      <% } %>
+      <% if (learnProfile.continueUrl) { %>
+        <a class="btn primary" href="<%= learnProfile.continueUrl %>">Продолжить урок</a>
+      <% } %>
+    </div>
+  <% } else if (!user) { %>
+    <p class="hint" id="learnGuestStats" hidden></p>
+  <% } %>
 </section>
-
-<% var trackOrder = ['foundations', 'web', 'backend', 'patterns', 'architecture']; %>
 <% trackOrder.forEach(function(trackKey) {
   var list = byTrack && byTrack[trackKey];
   if (!list || !list.length) return;
@@ -61,4 +73,5 @@
 </section>
 
 <script src="/static/neobrain/js/payment.js"></script>
+<script src="/static/neobrain/js/learn-home.js"></script>
 <%- include('../partials/foot') %>
