@@ -1118,5 +1118,404 @@
         ]
       }
     ]
+  },
+  {
+    "slug": "project-landing",
+    "title": "Проект: лендинг о себе",
+    "description": "Соберите реальную страницу визитки: структура, стили, контент и адаптив. Шаг за шагом, с подсказками наставника.",
+    "level": "beginner",
+    "track": "projects",
+    "sortOrder": 1,
+    "lessons": [
+      {
+        "slug": "step-structure",
+        "title": "Шаг 1 — структура HTML",
+        "kind": "project",
+        "sortOrder": 1,
+        "mentorGuide": "Ученик уже знает: теги h1, p, a, title, базовый HTML. Объясняй semantic: header/main/footer — это не «для красоты», а чтобы браузер и поиск понимали структуру. Не давай готовую страницу — направь: «сначала набросай блоки, потом наполни». Если путает head и body — коротко: head = мета для браузера, body = что видит человек.",
+        "content": "# Проект: лендинг\n\n## Шаг 1 — скелет страницы\n\nСейчас **без стилей** — только логичная структура. Так делают в реальных проектах: сначала «скелет», потом оформление.\n\n**Сделайте:**\n1. `header` — имя или логотип текстом\n2. `main` — коротко о себе (h2 + p) и блок «навыки» (ul с 3 li)\n3. `footer` — email или ссылка\n\nВы уже умеете h1, p, ul — здесь то же, но в **правильных секциях**.",
+        "starterFiles": [
+          {
+            "path": "index.html",
+            "content": "<!DOCTYPE html>\n<html lang=\"ru\">\n<head>\n  <meta charset=\"utf-8\">\n  <title>Моя страница</title>\n</head>\n<body>\n  <!-- header, main, footer -->\n</body>\n</html>\n"
+          }
+        ],
+        "checks": [
+          {
+            "type": "file_contains",
+            "path": "index.html",
+            "value": "<header"
+          },
+          {
+            "type": "file_contains",
+            "path": "index.html",
+            "value": "<main"
+          },
+          {
+            "type": "file_contains",
+            "path": "index.html",
+            "value": "<footer"
+          },
+          {
+            "type": "file_contains",
+            "path": "index.html",
+            "value": "<ul"
+          }
+        ]
+      },
+      {
+        "slug": "step-styles",
+        "title": "Шаг 2 — стили и отступы",
+        "kind": "project",
+        "sortOrder": 2,
+        "mentorGuide": "Ученик уже сделал HTML-скелет. Объясни: CSS отделяют в файл, чтобы HTML оставался читаемым. margin/padding — «воздух» вокруг блоков. max-width на main — типичный паттерн, чтобы текст не растягивался на широком экране. Цвет через переменную в :root — правило, которое стоит запомнить для больших сайтов.",
+        "content": "# Шаг 2 — оформление\n\nПодключите `style.css`. Сделайте страницу **читабельной**, не «дизайнерской» — в реальности сначала читаемость.\n\n**Сделайте:**\n1. Подключить CSS\n2. Отступы для main (padding)\n3. Список навыков без маркеров по умолчанию или с отступом\n4. Любой цвет фона или текста для header",
+        "starterFiles": [
+          {
+            "path": "index.html",
+            "content": "<!DOCTYPE html>\n<html lang=\"ru\">\n<head>\n  <meta charset=\"utf-8\">\n  <title>Моя страница</title>\n</head>\n<body>\n  <header><h1>Имя</h1></header>\n  <main><h2>О себе</h2><p>Текст</p><ul><li>Навык 1</li><li>Навык 2</li><li>Навык 3</li></ul></main>\n  <footer><a href=\"mailto:me@example.com\">Почта</a></footer>\n</body>\n</html>\n"
+          },
+          {
+            "path": "style.css",
+            "content": "/* подключи в HTML и оформи main, header, ul */\n"
+          }
+        ],
+        "checks": [
+          {
+            "type": "file_exists",
+            "path": "style.css"
+          },
+          {
+            "type": "file_contains",
+            "path": "index.html",
+            "value": "style.css"
+          },
+          {
+            "type": "file_matches",
+            "path": "style.css",
+            "pattern": "(padding|margin|color|background)"
+          }
+        ]
+      },
+      {
+        "slug": "step-responsive",
+        "title": "Шаг 3 — адаптив и мета",
+        "kind": "project",
+        "sortOrder": 3,
+        "mentorGuide": "Объясни viewport meta: без неё мобильный браузер «сужает» десктопную версию. max-width + margin auto — центрирование блока. Это правило из реальной вёрстки. Похвали, что проект уже выглядит как маленький продакшн-сайт.",
+        "content": "# Шаг 3 — финал лендинга\n\n**Сделайте:**\n1. `<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">` в head\n2. В CSS: `max-width` для main (например 720px) и `margin: 0 auto`\n3. Улучшите title — не «Моя страница», а ваше имя или роль",
+        "starterFiles": [
+          {
+            "path": "index.html",
+            "content": "<!DOCTYPE html>\n<html lang=\"ru\">\n<head>\n  <meta charset=\"utf-8\">\n  <title>Моя страница</title>\n  <link rel=\"stylesheet\" href=\"style.css\">\n</head>\n<body>\n  <header><h1>Имя</h1></header>\n  <main><h2>О себе</h2><p>Текст</p><ul><li>HTML</li><li>CSS</li><li>JS</li></ul></main>\n  <footer><a href=\"#\">Контакт</a></footer>\n</body>\n</html>\n"
+          },
+          {
+            "path": "style.css",
+            "content": "main { }\n"
+          }
+        ],
+        "checks": [
+          {
+            "type": "file_contains",
+            "path": "index.html",
+            "value": "viewport"
+          },
+          {
+            "type": "file_matches",
+            "path": "style.css",
+            "pattern": "max-width"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "slug": "project-todo",
+    "title": "Проект: список задач",
+    "description": "Мини-приложение в браузере: добавить задачу, отметить выполненную. Реальный паттерн фронтенда.",
+    "level": "intermediate",
+    "track": "projects",
+    "sortOrder": 2,
+    "lessons": [
+      {
+        "slug": "todo-html",
+        "title": "Шаг 1 — форма и список",
+        "kind": "project",
+        "sortOrder": 1,
+        "mentorGuide": "Ученик знает HTML формы и id. Объясни: input + button — стандартный UX для «добавить». ul#list — контейнер, куда JS потом добавит элементы. Разделение «форма сверху, список ниже» — типичная разметка.",
+        "content": "# Todo — разметка\n\n**Сделайте:** input#taskInput, button#addBtn, ul#taskList (пустой).",
+        "starterFiles": [
+          {
+            "path": "index.html",
+            "content": "<!DOCTYPE html>\n<html><head><meta charset=\"utf-8\"><title>Todo</title></head>\n<body>\n  <!-- форма + список -->\n</body></html>\n"
+          }
+        ],
+        "checks": [
+          {
+            "type": "file_contains",
+            "path": "index.html",
+            "value": "taskInput"
+          },
+          {
+            "type": "file_contains",
+            "path": "index.html",
+            "value": "addBtn"
+          },
+          {
+            "type": "file_contains",
+            "path": "index.html",
+            "value": "taskList"
+          }
+        ]
+      },
+      {
+        "slug": "todo-add",
+        "title": "Шаг 2 — добавление в JS",
+        "kind": "project",
+        "sortOrder": 2,
+        "mentorGuide": "Объясни поток: читаем value из input → createElement('li') → textContent → append в list → очистить input. Это классический DOM-паттерн. Почему addEventListener на кнопку: клик — событие. Не выдавай весь код — спроси «что должно произойти при клике по шагам?»",
+        "content": "# Todo — добавление\n\nПодключите main.js. По клику на #addBtn: взять текст из #taskInput, создать li, добавить в #taskList.",
+        "starterFiles": [
+          {
+            "path": "index.html",
+            "content": "<!DOCTYPE html>\n<html><head><meta charset=\"utf-8\"></head><body>\n  <input id=\"taskInput\" placeholder=\"Задача\">\n  <button type=\"button\" id=\"addBtn\">Добавить</button>\n  <ul id=\"taskList\"></ul>\n  <script src=\"main.js\"></script>\n</body></html>\n"
+          },
+          {
+            "path": "main.js",
+            "content": "// addBtn click\n"
+          }
+        ],
+        "checks": [
+          {
+            "type": "file_contains",
+            "path": "main.js",
+            "value": "addEventListener"
+          },
+          {
+            "type": "file_contains",
+            "path": "main.js",
+            "value": "createElement"
+          },
+          {
+            "type": "file_contains",
+            "path": "main.js",
+            "value": "taskList"
+          }
+        ]
+      },
+      {
+        "slug": "todo-done",
+        "title": "Шаг 3 — отметить выполненную",
+        "kind": "project",
+        "sortOrder": 3,
+        "mentorGuide": "Объясни classList.toggle('done') или смену стиля — состояние задачи хранится в DOM (для учебного проекта ок). В проде часто state в JS-объекте, но идея та же: «отметили → изменили отображение». CSS .done { opacity или line-through } — визуальная обратная связь.",
+        "content": "# Todo — выполнено\n\nКлик по li переключает класс done. В style.css стилизуйте .done (зачёркивание или серый цвет).",
+        "starterFiles": [
+          {
+            "path": "index.html",
+            "content": "<!DOCTYPE html>\n<html><head><meta charset=\"utf-8\"><link rel=\"stylesheet\" href=\"style.css\"></head><body>\n  <ul id=\"taskList\"><li>Пример</li></ul>\n  <script src=\"main.js\"></script>\n</body></html>\n"
+          },
+          {
+            "path": "main.js",
+            "content": "// клик на li → toggle class\n"
+          },
+          {
+            "path": "style.css",
+            "content": ".done { }\n"
+          }
+        ],
+        "checks": [
+          {
+            "type": "file_contains",
+            "path": "main.js",
+            "value": "classList"
+          },
+          {
+            "type": "file_contains",
+            "path": "style.css",
+            "value": ".done"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "slug": "project-python-notes",
+    "title": "Проект: блокнот в Python",
+    "description": "Консольное приложение: ввод заметок и сохранение в файл — как в реальных CLI-утилитах.",
+    "level": "intermediate",
+    "track": "projects",
+    "sortOrder": 3,
+    "lessons": [
+      {
+        "slug": "notes-loop",
+        "title": "Шаг 1 — цикл ввода",
+        "kind": "project",
+        "sortOrder": 1,
+        "mentorGuide": "Ученик знает while и input. Объясни: бесконечный цикл с break по команде «выход» — стандарт для CLI. input() всегда строка — важное правило Python.",
+        "content": "# Блокнот — ввод\n\nwhile True: спросить заметку; если ввод «выход» — break; иначе print(заметку).",
+        "starterFiles": [
+          {
+            "path": "main.py",
+            "content": "# while True:\n#   note = input(...)\n"
+          }
+        ],
+        "checks": [
+          {
+            "type": "file_contains",
+            "path": "main.py",
+            "value": "while"
+          },
+          {
+            "type": "file_contains",
+            "path": "main.py",
+            "value": "input"
+          },
+          {
+            "type": "file_contains",
+            "path": "main.py",
+            "value": "break"
+          }
+        ]
+      },
+      {
+        "slug": "notes-save",
+        "title": "Шаг 2 — сохранение в файл",
+        "kind": "project",
+        "sortOrder": 2,
+        "mentorGuide": "Объясни with open(..., 'a') — append не стирает файл. Это правило: 'w' перезаписывает, 'a' дописывает. Реальные логи и заметки почти всегда append.",
+        "content": "# Сохранение\n\nКаждую заметку дописывайте в notes.txt (режим a), потом print «сохранено».",
+        "starterFiles": [
+          {
+            "path": "main.py",
+            "content": "# with open('notes.txt', 'a') as f:\n"
+          }
+        ],
+        "checks": [
+          {
+            "type": "file_contains",
+            "path": "main.py",
+            "value": "open"
+          },
+          {
+            "type": "file_contains",
+            "path": "main.py",
+            "value": "notes.txt"
+          },
+          {
+            "type": "file_matches",
+            "path": "main.py",
+            "pattern": "['\"]a['\"]"
+          }
+        ]
+      },
+      {
+        "slug": "notes-read",
+        "title": "Шаг 3 — прочитать все заметки",
+        "kind": "project",
+        "sortOrder": 3,
+        "mentorGuide": "Объясни: команда «список» читает файл целиком read() — для маленького блокнота норм. Проект готов: ввод → сохранение → чтение — минимальный жизненный цикл данных.",
+        "content": "# Чтение\n\nЕсли ввод «список» — прочитать notes.txt и вывести. Иначе — сохранить как раньше.",
+        "starterFiles": [
+          {
+            "path": "main.py",
+            "content": "# if cmd == 'список': read file\n"
+          },
+          {
+            "path": "notes.txt",
+            "content": "тестовая заметка\n"
+          }
+        ],
+        "checks": [
+          {
+            "type": "file_contains",
+            "path": "main.py",
+            "value": "read"
+          },
+          {
+            "type": "file_contains",
+            "path": "main.py",
+            "value": "список"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "slug": "project-mini-api",
+    "title": "Проект: мини-API",
+    "description": "Опишите и набросайте простой REST API для задач — как перед реальным бэкендом.",
+    "level": "intermediate",
+    "track": "projects",
+    "sortOrder": 4,
+    "lessons": [
+      {
+        "slug": "api-design",
+        "title": "Шаг 1 — маршруты на бумаге",
+        "kind": "project",
+        "sortOrder": 1,
+        "mentorGuide": "Ученик знает REST из архитектуры. Объясни: сначала контракт API (пути + методы), потом код — так в команде. GET /tasks читает, POST /tasks создаёт — правило REST.",
+        "content": "# API — дизайн\n\nВ api.md перечислите: GET /tasks, POST /tasks, DELETE /tasks/:id с кратким описанием.",
+        "starterFiles": [
+          {
+            "path": "api.md",
+            "content": "# Tasks API\n\n"
+          }
+        ],
+        "checks": [
+          {
+            "type": "file_contains",
+            "path": "api.md",
+            "value": "GET"
+          },
+          {
+            "type": "file_contains",
+            "path": "api.md",
+            "value": "POST"
+          },
+          {
+            "type": "file_contains",
+            "path": "api.md",
+            "value": "DELETE"
+          },
+          {
+            "type": "file_contains",
+            "path": "api.md",
+            "value": "/tasks"
+          }
+        ]
+      },
+      {
+        "slug": "api-express",
+        "title": "Шаг 2 — Express скелет",
+        "kind": "project",
+        "sortOrder": 2,
+        "mentorGuide": "Объясни: app.get — маршрут сопоставляет URL и функцию. req/res — объекты запроса и ответа. res.json — стандарт для API. Не нужен полный сервер — скелет показывает структуру.",
+        "content": "# Express\n\nserver.js: express, app.get('/api/tasks', ... res.json({ ok: true, tasks: [] })).",
+        "starterFiles": [
+          {
+            "path": "server.js",
+            "content": "// const express = require('express')\n"
+          }
+        ],
+        "checks": [
+          {
+            "type": "file_contains",
+            "path": "server.js",
+            "value": "express"
+          },
+          {
+            "type": "file_contains",
+            "path": "server.js",
+            "value": "/api/tasks"
+          },
+          {
+            "type": "file_contains",
+            "path": "server.js",
+            "value": "res.json"
+          }
+        ]
+      }
+    ]
   }
 ]

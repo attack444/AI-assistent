@@ -30,6 +30,9 @@
   const mentorForm = document.getElementById("mentorForm");
   const mentorInput = document.getElementById("mentorInput");
   const xpToast = document.getElementById("xpToast");
+  const mentorQuick = document.getElementById("mentorQuick");
+  const projectComfort = document.getElementById("projectComfort");
+  const mentorWelcome = document.getElementById("mentorWelcome");
 
   function todayKey() {
     return new Date().toISOString().slice(0, 10);
@@ -292,6 +295,22 @@
 
   initFiles();
   if (contentEl) contentEl.innerHTML = simpleMarkdown(lesson.content);
+
+  if (lesson.isProject) {
+    projectComfort?.removeAttribute("hidden");
+    mentorQuick?.removeAttribute("hidden");
+    if (mentorWelcome) {
+      mentorWelcome.textContent =
+        "Это шаг реального проекта — вы уже знаете базу, здесь применяем её. Спросите «с чего начать» или «почему так» — объясню простыми словами, без готового решения.";
+    }
+    document.querySelectorAll(".learn-quick-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const q = btn.getAttribute("data-mentor-q");
+        if (q) askMentor(q);
+      });
+    });
+  }
+
   renderTabs();
   if (editor) {
     editor.value = files[activePath] || "";

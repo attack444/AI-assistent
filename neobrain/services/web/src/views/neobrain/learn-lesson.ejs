@@ -4,6 +4,9 @@
 
 <section class="learn-lesson-head">
   <div>
+    <% if (course.track === 'projects' || lesson.kind === 'project') { %>
+      <span class="learn-badge-project">Реальный проект</span>
+    <% } %>
     <h1><%= lesson.title %></h1>
     <p class="muted"><a href="/neobrain/learn/<%= course.slug %>"><%= course.title %></a></p>
   </div>
@@ -21,8 +24,11 @@
   <aside class="learn-panel learn-theory">
     <div class="learn-panel-head">Урок</div>
     <div id="lessonContent" class="learn-prose"></div>
+    <div id="projectComfort" class="learn-comfort" hidden>
+      <p><strong>Вы готовы.</strong> Базовые темы уже в других уроках — здесь вы применяете их в реальном кейсе. Спросите наставника «с чего начать» или «почему так».</p>
+    </div>
     <div class="learn-steps">
-      <p class="hint">Напишите код в редакторе → «Проверить». Если застряли — спросите наставника.</p>
+      <p class="hint">Напишите код → «Проверить». Застряли — наставник справа объяснит <em>почему</em> так, а не только что дописать.</p>
     </div>
   </aside>
 
@@ -44,12 +50,17 @@
 
   <aside class="learn-panel learn-mentor">
     <div class="learn-panel-head">ИИ-наставник</div>
+    <div id="mentorQuick" class="learn-mentor-quick" hidden>
+      <button type="button" class="learn-quick-btn" data-mentor-q="С чего начать этот шаг?">С чего начать?</button>
+      <button type="button" class="learn-quick-btn" data-mentor-q="Почему в реальных проектах пишут именно так?">Почему так?</button>
+      <button type="button" class="learn-quick-btn" data-mentor-q="Что здесь важно запомнить на будущее?">Что запомнить?</button>
+    </div>
     <div id="mentorMessages" class="learn-mentor-messages">
-      <div class="learn-mentor-msg ai">Привет! Я помогу разобраться с заданием. Спроси, если что-то непонятно — объясню по шагам.</div>
+      <div class="learn-mentor-msg ai" id="mentorWelcome">Привет! Помогу разобраться. Спросите, если непонятно — объясню по шагам и почему так в коде.</div>
     </div>
     <div id="mentorTyping" class="learn-mentor-typing" hidden>Наставник думает…</div>
     <form id="mentorForm" class="learn-mentor-form">
-      <input id="mentorInput" placeholder="Не понял задание / что не так?" maxlength="2000" autocomplete="off" required>
+      <input id="mentorInput" placeholder="Не понял / что не так с кодом?" maxlength="2000" autocomplete="off" required>
       <button type="submit" aria-label="Отправить">→</button>
     </form>
   </aside>

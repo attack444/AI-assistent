@@ -46,6 +46,17 @@
 .learn-mentor-form input{flex:1;margin:0}
 .learn-mentor-form button{width:38px;border-radius:var(--radius);background:var(--brand);color:#fff;border:none;cursor:pointer;font-size:16px}
 
+.learn-track-projects .learn-course-project{border-color:var(--brand);box-shadow:0 0 0 1px var(--badge-bg)}
+.learn-badge-project{display:inline-block;font-size:.72rem;font-weight:700;padding:3px 8px;border-radius:6px;background:var(--brand);color:#fff;margin-right:6px;vertical-align:middle}
+.learn-course-card h3 .learn-badge-project{font-size:.65rem;padding:2px 6px;margin-left:6px}
+.learn-free-banner{margin-top:10px;padding:10px 14px;background:var(--badge-bg);border-radius:8px;display:inline-block}
+.learn-comfort{padding:12px 16px;margin:0 0 10px;background:var(--badge-bg);border-radius:8px;font-size:.9rem;line-height:1.45}
+.learn-comfort-inline{margin-top:10px}
+.learn-donate-card{border-style:dashed}
+.learn-mentor-quick{display:flex;flex-wrap:wrap;gap:6px;padding:8px 10px;border-bottom:1px solid var(--line)}
+.learn-quick-btn{padding:4px 10px;border-radius:99px;border:1px solid var(--line);background:var(--input-bg);color:var(--ink);font-size:.75rem;cursor:pointer}
+.learn-quick-btn:hover{border-color:var(--brand);color:var(--brand)}
+
 .learn-stats-bar{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:14px}
 .learn-stat{font-size:.95rem;color:var(--muted)}
 .learn-streak{color:var(--ok)}

@@ -426,6 +426,8 @@ model Lesson {
   content       String   @default("") // markdown
   starterFiles  Json?    // [{ "path": "index.html", "content": "..." }]
   checks        Json?    // [{ "type": "file_contains", "path": "...", "value": "..." }]
+  kind          String   @default("lesson") // lesson | project
+  mentorGuide   String   @default("") // подсказки для ИИ-наставника: что ученик уже знает, как объяснять
   sortOrder     Int      @default(0)
   createdAt DateTime @default(now())
 
