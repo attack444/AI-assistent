@@ -257,6 +257,28 @@ describe("Смена пароля из кабинета (/api/auth/change-passwo
       .send({ email: "changepw2@test.local", password: "brandnewpass2" });
     expect(loginNew.status).toBe(200);
   });
+
+  test("смена пароля отзывает сессии на других устройствах, текущая живёт", async () => {
+    const deviceA = request.agent(app);
+    const csrfA = await getCsrf(deviceA);
+    await deviceA.post("/api/auth/register").set("X-CSRF-Token", csrfA)
+      .send({ email: "changepw3@test.local", password: "correctpass1" });
+
+    // Второе "устройство" — отдельный агент со своей сессией.
+    const deviceB = request.agent(app);
+    const csrfB = await getCsrf(deviceB);
+    await deviceB.post("/api/auth/login").set("X-CSRF-Token", csrfB)
+      .send({ email: "changepw3@test.local", password: "correctpass1" });
+    expect((await deviceB.get("/api/auth/me")).status).toBe(200);
+
+    const res = await deviceA.post("/api/auth/change-password").set("X-CSRF-Token", csrfA)
+      .send({ currentPassword: "correctpass1", newPassword: "brandnewpass2" });
+    expect(res.status).toBe(200);
+
+    // Старая сессия второго устройства отозвана, текущее остаётся в системе.
+    expect((await deviceB.get("/api/auth/me")).status).toBe(401);
+    expect((await deviceA.get("/api/auth/me")).status).toBe(200);
+  });
 });
 
 describe("Права доступа (RBAC)", () => {
@@ -335,6 +357,32 @@ describe("AI-агент (gateway замокан)", () => {
       .send({ instruction: "почини баг", diffText: "y" });
     expect(run.status).toBe(402);
     expect(u.balanceRub).toBeDefined();
+  });
+
+  test("repoDir от клиента игнорируется — не читаем произвольные каталоги сервера", async () => {
+    let sentToGateway = null;
+    jest.spyOn(global, "fetch").mockImplementation(async (url, opts) => {
+      if (String(url).endsWith("/complete")) {
+        sentToGateway = JSON.parse(opts.body);
+        return { ok: true, status: 200, json: async () => ({ ok: true, model: "mock", tier: "cheap", text: "ответ", promptTokens: 10, outputTokens: 5, costRub: 0.02 }) };
+      }
+      return { ok: false, status: 404, json: async () => ({}), text: async () => "" };
+    });
+
+    const agent = request.agent(app);
+    const csrf = await getCsrf(agent);
+    await agent.post("/api/auth/register").set("X-CSRF-Token", csrf)
+      .send({ email: "repodir@test.local", password: "password123" });
+
+    // Репозиторий самого проекта — гарантированно существующий git-каталог
+    // на диске, который клиенту читать нельзя.
+    const run = await agent.post("/api/agent/run").set("X-CSRF-Token", csrf)
+      .send({ instruction: "покажи diff", repoDir: path.join(__dirname, "..", "..", "..", "..") });
+    expect(run.status).toBe(200);
+
+    const userMsg = sentToGateway.messages.find((m) => m.role === "user").content;
+    expect(userMsg.startsWith("Задача:")).toBe(true); // без diff-контекста
+    expect(userMsg).not.toContain("ИЗМЕНЁННЫЕ файлы");
   });
 });
 
@@ -829,6 +877,84 @@ describe("Оплата Robokassa", () => {
     const res = await agent.post("/api/payments/checkout").set("X-CSRF-Token", csrf)
       .send({ product: "subscription_starter" });
     expect(res.status).toBe(503);
+  });
+});
+
+describe("Robokassa Result URL", () => {
+  const config = require("../src/config");
+  const robokassa = require("../src/robokassa");
+
+  beforeEach(() => {
+    config.robokassa.merchantLogin = "shop";
+    config.robokassa.password1 = "pass1";
+    config.robokassa.password2 = "pass2";
+    // Алерты админу (Telegram/VK) не должны уходить в сеть из тестов.
+    jest.spyOn(global, "fetch").mockResolvedValue({
+      ok: true, status: 200, json: async () => ({ ok: true }),
+    });
+  });
+  afterEach(() => {
+    config.robokassa.merchantLogin = "";
+    config.robokassa.password1 = "";
+    config.robokassa.password2 = "";
+    jest.restoreAllMocks();
+  });
+
+  async function seedPendingPayment(invId, amountRub) {
+    const user = await prisma.user.create({
+      data: { email: `rk${invId}@test.local`, passwordHash: await bcrypt.hash("password123", 10), role: "client" },
+    });
+    const sub = await prisma.subscription.create({
+      data: { userId: user.id, plan: "free", status: "inactive" },
+    });
+    const payment = await prisma.payment.create({
+      data: {
+        subscriptionId: sub.id,
+        provider: "robokassa",
+        invId,
+        providerPaymentId: String(invId),
+        productType: "subscription",
+        productMeta: { plan: "starter", productKey: "subscription_starter" },
+        amountRub,
+        status: "pending",
+      },
+    });
+    return { user, sub, payment };
+  }
+
+  test("сумма в callback не совпадает со счётом — 400, платёж не подтверждается", async () => {
+    const { payment } = await seedPendingPayment(910001, 490);
+    const outSum = "1.00"; // подпись валидная, но сумма занижена
+    const sig = robokassa.resultSignature({ outSum, invId: "910001", shp: {} });
+    const res = await request(app).post("/api/payments/robokassa/result").type("form")
+      .send({ OutSum: outSum, InvId: "910001", SignatureValue: sig });
+    expect(res.status).toBe(400);
+
+    const fresh = await prisma.payment.findUnique({ where: { id: payment.id } });
+    expect(fresh.status).toBe("pending");
+  });
+
+  test("корректная сумма и подпись — OK, платёж подтверждён и подписка активна", async () => {
+    const { user, payment } = await seedPendingPayment(910002, 490);
+    const outSum = "490.00";
+    const sig = robokassa.resultSignature({ outSum, invId: "910002", shp: {} });
+    const res = await request(app).post("/api/payments/robokassa/result").type("form")
+      .send({ OutSum: outSum, InvId: "910002", SignatureValue: sig });
+    expect(res.status).toBe(200);
+    expect(res.text).toBe("OK910002");
+
+    const fresh = await prisma.payment.findUnique({ where: { id: payment.id } });
+    expect(fresh.status).toBe("succeeded");
+    const sub = await prisma.subscription.findUnique({ where: { userId: user.id } });
+    expect(sub.plan).toBe("starter");
+    expect(sub.status).toBe("active");
+  });
+
+  test("неверная подпись — 403", async () => {
+    await seedPendingPayment(910003, 490);
+    const res = await request(app).post("/api/payments/robokassa/result").type("form")
+      .send({ OutSum: "490.00", InvId: "910003", SignatureValue: "0".repeat(32) });
+    expect(res.status).toBe(403);
   });
 });
 
