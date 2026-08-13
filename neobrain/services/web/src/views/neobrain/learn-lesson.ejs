@@ -7,6 +7,9 @@
     <% if (course.track === 'projects' || lesson.kind === 'project') { %>
       <span class="learn-badge-project">Реальный проект</span>
     <% } %>
+    <% if (course.track === 'production') { %>
+      <span class="learn-badge-production">Продакшен</span>
+    <% } %>
     <h1><%= lesson.title %></h1>
     <p class="muted"><a href="/neobrain/learn/<%= course.slug %>"><%= course.title %></a></p>
   </div>

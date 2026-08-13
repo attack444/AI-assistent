@@ -7,6 +7,10 @@ const learnGamification = require("../learnGamification");
 
 const TRACKS = {
   projects: { title: "Реальные проекты", hint: "Соберите готовые кейсы по шагам — вы уже подготовлены базовыми уроками" },
+  production: {
+    title: "Путь в продакшен",
+    hint: "До приложений в App Store / Google Play и полноценных сайтов — реалистичный маршрут",
+  },
   foundations: { title: "Основы программирования", hint: "Python, логика, алгоритмы" },
   web: { title: "Веб-разработка", hint: "HTML, CSS, JavaScript, интерфейсы" },
   backend: { title: "Бэкенд", hint: "Серверы, API, данные" },
@@ -69,10 +73,25 @@ const MENTOR_SYSTEM_PROJECT = `Ты — ИИ-наставник на РЕАЛЬ�
 5. Успокой: ошибки нормальны, проект по шагам — так работают джуны в команде.
 6. Не выдавай полный готовый файл — только фрагменты 1–3 строк как пример идеи.`;
 
+const MENTOR_SYSTEM_PRODUCTION = `Ты — наставник на ПУТИ В ПРОДАКШЕН NeoBrain Learn. Ученик хочет дойти до реальных
+приложений в App Store / Google Play и полноценных сайтов — поддерживай мотивацию, но
+будь честен: это марафон, не один урок.
+
+Как отвечать:
+1. Связывай шаг с реальными продуктами (сайт NeoBrain, игры 5mb2, PWA, Capacitor).
+2. Объясни порядок: веб в браузере → PWA → обёртка → сторы → итерации после релиза.
+3. MVP важнее «идеального приложения» — одна работающая фича в v1.
+4. Юридика и privacy policy — не бюрократия, а часть релиза.
+5. Не обещай «за день в сторе» — опиши реальные этапы.
+6. Подскажи, какие проекты из каталога NeoBrain Learn уже portfolio-ready.`;
+
 function buildMentorSystem(pair) {
   const lesson = pair.lesson;
   const isProject = lesson.kind === "project" || pair.course.track === "projects";
-  const base = isProject ? MENTOR_SYSTEM_PROJECT : MENTOR_SYSTEM;
+  const isProduction = pair.course.track === "production";
+  let base = MENTOR_SYSTEM;
+  if (isProduction) base = MENTOR_SYSTEM_PRODUCTION;
+  else if (isProject) base = MENTOR_SYSTEM_PROJECT;
   const guide = String(lesson.mentorGuide || "").trim();
   if (guide) return `${base}\n\nПедагогическая подсказка для этого шага (используй, не копируй ученику дословно):\n${guide}`;
   return base;
@@ -80,6 +99,7 @@ function buildMentorSystem(pair) {
 
 function lessonPayload(lesson, course) {
   const isProject = lesson.kind === "project" || course?.track === "projects";
+  const isProduction = course?.track === "production";
   return {
     id: lesson.id,
     slug: lesson.slug,
@@ -87,6 +107,7 @@ function lessonPayload(lesson, course) {
     content: lesson.content,
     kind: lesson.kind || "lesson",
     isProject,
+    isProduction,
     mentorGuide: lesson.mentorGuide || "",
     sortOrder: lesson.sortOrder,
     starterFiles: lesson.starterFiles || [],

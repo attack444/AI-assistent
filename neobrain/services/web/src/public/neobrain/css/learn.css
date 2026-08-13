@@ -47,8 +47,13 @@
 .learn-mentor-form button{width:38px;border-radius:var(--radius);background:var(--brand);color:#fff;border:none;cursor:pointer;font-size:16px}
 
 .learn-track-projects .learn-course-project{border-color:var(--brand);box-shadow:0 0 0 1px var(--badge-bg)}
+.learn-track-production{border-left:3px solid var(--ok);padding-left:12px}
+.learn-track-production h2{color:var(--ok)}
+.learn-vision{margin-top:8px;font-size:.95rem;max-width:720px}
 .learn-badge-project{display:inline-block;font-size:.72rem;font-weight:700;padding:3px 8px;border-radius:6px;background:var(--brand);color:#fff;margin-right:6px;vertical-align:middle}
 .learn-course-card h3 .learn-badge-project{font-size:.65rem;padding:2px 6px;margin-left:6px}
+.learn-badge-production{display:inline-block;font-size:.72rem;font-weight:700;padding:3px 8px;border-radius:6px;background:var(--ok);color:#052e16;margin-right:6px;vertical-align:middle}
+.learn-course-card h3 .learn-badge-production{font-size:.65rem;padding:2px 6px;margin-left:6px}
 .learn-free-banner{margin-top:10px;padding:10px 14px;background:var(--badge-bg);border-radius:8px;display:inline-block}
 .learn-comfort{padding:12px 16px;margin:0 0 10px;background:var(--badge-bg);border-radius:8px;font-size:.9rem;line-height:1.45}
 .learn-comfort-inline{margin-top:10px}
