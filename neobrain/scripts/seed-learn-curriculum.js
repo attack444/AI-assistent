@@ -39,8 +39,15 @@ async function upsertCourse(courseData) {
         sortOrder: l.sortOrder,
         starterFiles: l.starterFiles,
         checks: l.checks,
+        kind: l.kind || "lesson",
+        mentorGuide: l.mentorGuide || "",
       },
-      create: { ...l, courseId: course.id },
+      create: {
+        ...l,
+        courseId: course.id,
+        kind: l.kind || "lesson",
+        mentorGuide: l.mentorGuide || "",
+      },
     });
   }
   return course;

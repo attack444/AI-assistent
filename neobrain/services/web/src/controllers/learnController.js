@@ -6,6 +6,7 @@ const { runChecks } = require("../learnChecks");
 const learnGamification = require("../learnGamification");
 
 const TRACKS = {
+  projects: { title: "Реальные проекты", hint: "Соберите готовые кейсы по шагам — вы уже подготовлены базовыми уроками" },
   foundations: { title: "Основы программирования", hint: "Python, логика, алгоритмы" },
   web: { title: "Веб-разработка", hint: "HTML, CSS, JavaScript, интерфейсы" },
   backend: { title: "Бэкенд", hint: "Серверы, API, данные" },
@@ -57,16 +58,42 @@ const MENTOR_SYSTEM = `Ты — доброжелательный ИИ-наста
 вопросами, чтобы ученик сам дописал код. Если ученик ошибился — объясни почему и
 что попробовать. Если задание выполнено — похвали и коротко резюмируй, что усвоили.`;
 
+const MENTOR_SYSTEM_PROJECT = `Ты — ИИ-наставник на РЕАЛЬНОМ проекте NeoBrain Learn. Ученик уже прошёл базовые уроки
+и готов писать код — не отпугивай объёмом, дай чувство «я могу это собрать».
+
+Как отвечать:
+1. Объясняй ПОЧЕМУ так пишут в индустрии (правило, паттерн, а не «так сказали»).
+2. Отделяй «что запомнить» (например: append vs write в файлах) от «что можно гуглить».
+3. Подскажи, на что смотреть в СВОЕМ коде ученика — конкретно по файлам.
+4. Если ученик не знает с чего начать — дай 2–3 микро-шаги, не целое решение.
+5. Успокой: ошибки нормальны, проект по шагам — так работают джуны в команде.
+6. Не выдавай полный готовый файл — только фрагменты 1–3 строк как пример идеи.`;
+
+function buildMentorSystem(pair) {
+  const lesson = pair.lesson;
+  const isProject = lesson.kind === "project" || pair.course.track === "projects";
+  const base = isProject ? MENTOR_SYSTEM_PROJECT : MENTOR_SYSTEM;
+  const guide = String(lesson.mentorGuide || "").trim();
+  if (guide) return `${base}\n\nПедагогическая подсказка для этого шага (используй, не копируй ученику дословно):\n${guide}`;
+  return base;
+}
+
 function lessonPayload(lesson, course) {
+  const isProject = lesson.kind === "project" || course?.track === "projects";
   return {
     id: lesson.id,
     slug: lesson.slug,
     title: lesson.title,
     content: lesson.content,
+    kind: lesson.kind || "lesson",
+    isProject,
+    mentorGuide: lesson.mentorGuide || "",
     sortOrder: lesson.sortOrder,
     starterFiles: lesson.starterFiles || [],
     checks: lesson.checks || [],
-    course: course ? { slug: course.slug, title: course.title, track: course.track, level: course.level } : undefined,
+    course: course
+      ? { slug: course.slug, title: course.title, track: course.track, level: course.level }
+      : undefined,
   };
 }
 
@@ -277,7 +304,7 @@ async function askMentor(req, res) {
     .join("\n\n");
 
   const messages = [
-    { role: "system", content: `${MENTOR_SYSTEM}\n\nКонтекст урока:\n${context}` },
+    { role: "system", content: `${buildMentorSystem(pair)}\n\nКонтекст урока:\n${context}` },
   ];
   for (const h of history || []) {
     messages.push({ role: h.role, content: h.content });

@@ -1,10 +1,11 @@
 <%- include('../partials/head', { title: title, user: user, site: 'neobrain', description: (typeof description !== 'undefined' ? description : undefined) }) %>
 <%- include('../partials/breadcrumbs', { breadcrumbs: [{ label: 'Главная', href: '/neobrain' }, { label: 'Обучение' }] }) %>
-<% var trackOrder = ['foundations', 'web', 'backend', 'patterns', 'architecture', 'devops']; %>
+<% var trackOrder = ['projects', 'foundations', 'web', 'backend', 'patterns', 'architecture', 'devops']; %>
 <section class="hero">
   <h1>Учитесь программировать с ИИ-наставником</h1>
-  <p class="lead">Практика прямо в браузере — от новичка до продвинутого. Короткие уроки, реальные задания,
-     авто-проверка и наставник, который объясняет до понимания. <strong>Базовые уроки бесплатны.</strong></p>
+  <p class="lead">Практика в браузере, реальные проекты и короткие уроки. ИИ объясняет <em>почему</em> код пишется так —
+     чтобы вы чувствовали себя готовым, а не «я это не учил».</p>
+  <p class="hint learn-free-banner"><strong>Всё обучение бесплатно</strong> — без подписки, без лимитов на уроки и наставника.</p>
   <% if (learnProfile && (learnProfile.xp > 0 || learnProfile.streak > 0)) { %>
     <div class="learn-stats-bar">
       <span class="learn-stat"><strong><%= learnProfile.xp %></strong> XP · ур. <%= learnProfile.level %></span>
@@ -24,15 +25,15 @@
   if (!list || !list.length) return;
   var meta = tracks[trackKey] || { title: trackKey };
 %>
-<section class="learn-track">
+<section class="learn-track<%= trackKey === 'projects' ? ' learn-track-projects' : '' %>">
   <h2><%= meta.title %></h2>
   <% if (meta.hint) { %><p class="muted"><%= meta.hint %></p><% } %>
   <div class="cards">
     <% list.forEach(function(c) {
       var pct = c.progressTotal ? Math.round((c.progressDone / c.progressTotal) * 100) : 0;
     %>
-      <a class="card learn-course-card" href="/neobrain/learn/<%= c.slug %>" style="text-decoration:none;color:inherit">
-        <h3><%= c.title %></h3>
+      <a class="card learn-course-card<%= c.track === 'projects' ? ' learn-course-project' : '' %>" href="/neobrain/learn/<%= c.slug %>" style="text-decoration:none;color:inherit">
+        <h3><%= c.title %><% if (c.track === 'projects') { %> <span class="learn-badge-project">проект</span><% } %></h3>
         <p><%= c.description %></p>
         <span class="muted"><%= levelLabels[c.level] || c.level %> · <%= c._count.lessons %> уроков</span>
         <% if (user && c.progressTotal) { %>
@@ -51,24 +52,22 @@
 <section><p class="hint">Курсы скоро появятся — загляните чуть позже.</p></section>
 <% } %>
 
-<section class="card" style="margin-top:24px">
-  <h2>Поддержать обучение (добровольный платёж)</h2>
+<section class="card learn-donate-card" style="margin-top:24px">
+  <h2>Поддержать проект по желанию</h2>
   <p class="hint">
-    Это <strong>не подписка и не покупка курса</strong> — вы добровольно поддерживаете развитие
-    образовательного проекта NeoBrain Learn. Базовые материалы остаются бесплатными.
-    Платёж не гарантирует индивидуальные занятия или сертификат — только благодарность и
-    мотивацию продолжать. Подробности — в <a href="/neobrain/oferta">оферте</a> (п. 3.1)
-    и <a href="/neobrain/refund">условиях возврата</a> (п. 5).
+    Обучение остаётся <strong>полностью бесплатным</strong>. Если хочется — можно отправить
+    добровольный донат на развитие платформы. Это не покупка курса и не открывает «премиум».
+    <a href="/neobrain/oferta">Оферта</a> · <a href="/neobrain/refund">возврат</a>
   </p>
   <% if (user && educationAmountsRub && educationAmountsRub.length) { %>
     <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:12px">
       <% educationAmountsRub.forEach(function(amt) { %>
-        <button type="button" class="btn" data-pay-product="education_support" data-pay-amount="<%= amt %>"><%= amt %> ₽</button>
+        <button type="button" class="btn" data-pay-product="education_support" data-pay-amount="<%= amt %>">☕ <%= amt %> ₽</button>
       <% }) %>
     </div>
     <p class="msg hint" data-pay-msg style="margin-top:10px"></p>
   <% } else if (!user) { %>
-    <a class="btn" href="/neobrain/login">Войти, чтобы поддержать проект</a>
+    <p class="muted" style="margin-top:8px">Донат доступен после <a href="/neobrain/login">входа</a> — учиться можно без входа.</p>
   <% } %>
 </section>
 

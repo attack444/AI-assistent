@@ -1,12 +1,16 @@
 <%- include('../partials/head', { title: title, user: user, site: 'neobrain', description: (typeof description !== 'undefined' ? description : undefined) }) %>
 <%- include('../partials/breadcrumbs', { breadcrumbs: [{ label: 'Главная', href: '/neobrain' }, { label: 'Обучение', href: '/neobrain/learn' }, { label: course.title }] }) %>
 <section class="hero">
+  <% if (course.track === 'projects') { %><span class="learn-badge-project">Реальный проект</span><% } %>
   <h1><%= course.title %></h1>
   <p class="lead"><%= course.description %></p>
   <p class="muted">
     <% if (trackMeta) { %><%= trackMeta.title %> · <% } %>
-    <%= levelLabel %> · <%= course.lessons.length %> уроков
+    <%= levelLabel %> · <%= course.lessons.length %> шагов
   </p>
+  <% if (course.track === 'projects') { %>
+    <p class="hint learn-comfort-inline">Базовые темы вы уже проходили — здесь собираете готовый кейс. Наставник объяснит почему так в реальных проектах.</p>
+  <% } %>
 </section>
 <section>
   <h2>Уроки</h2>
@@ -21,6 +25,6 @@
       </li>
     <% }) %>
   </ol>
-  <p class="hint">Каждый урок — короткая теория и практика в браузере: редактор, авто-проверка и ИИ-наставник рядом.</p>
+  <p class="hint">Практика в браузере: редактор, проверка и ИИ-наставник, который объясняет <em>почему</em> так пишется код.</p>
 </section>
 <%- include('../partials/foot') %>
