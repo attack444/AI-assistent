@@ -34,6 +34,7 @@ async function neobrainUrls(base) {
     urlEntry(`${base}/neobrain/plans`, { changefreq: "weekly", priority: "0.9" }),
     urlEntry(`${base}/neobrain/chat`, { changefreq: "monthly", priority: "0.6" }),
     urlEntry(`${base}/neobrain/learn`, { changefreq: "weekly", priority: "0.7" }),
+    urlEntry(`${base}/neobrain/faq`, { changefreq: "monthly", priority: "0.6" }),
     urlEntry(`${base}/neobrain/login`, { changefreq: "yearly", priority: "0.3" }),
   ];
   const courses = await prisma.course.findMany({

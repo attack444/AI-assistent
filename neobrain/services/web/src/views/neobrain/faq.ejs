@@ -1,0 +1,48 @@
+<%- include('../partials/head', { title: title, user: user, site: 'neobrain', description: (typeof description !== 'undefined' ? description : undefined) }) %>
+<%- include('../partials/breadcrumbs', { breadcrumbs: [{ label: 'Главная', href: '/neobrain' }, { label: 'Частые вопросы' }] }) %>
+<section class="hero">
+  <h1>Частые вопросы</h1>
+  <p class="lead">Коротко о том, как работает NeoBrain — если не нашли ответ, спросите в
+    <a href="#" id="openSupportLink">чат поддержки</a> в правом нижнем углу, он отвечает сразу.</p>
+</section>
+
+<% if (!groups || !groups.length) { %>
+  <p class="hint">Вопросы пока не добавлены — загляните позже.</p>
+<% } %>
+
+<% groups.forEach(function (group) { %>
+  <section class="card" style="margin-bottom:16px">
+    <h2><%= group.label %></h2>
+    <div class="faq-list">
+      <% group.items.forEach(function (item) { %>
+        <details class="faq-item">
+          <summary><%= item.question %></summary>
+          <div class="faq-answer"><%= item.answer %></div>
+        </details>
+      <% }) %>
+    </div>
+  </section>
+<% }) %>
+
+<!-- Schema.org FAQPage — шанс попасть в расширенную выдачу Google/Яндекс прямо с ответами. -->
+<script type="application/ld+json"><%- JSON.stringify({
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  mainEntity: groups.flatMap(function (g) {
+    return g.items.map(function (item) {
+      return {
+        "@type": "Question",
+        name: item.question,
+        acceptedAnswer: { "@type": "Answer", text: item.answer },
+      };
+    });
+  }),
+}) %></script>
+
+<script>
+  document.getElementById("openSupportLink")?.addEventListener("click", (e) => {
+    e.preventDefault();
+    document.getElementById("supportToggle")?.click();
+  });
+</script>
+<%- include('../partials/foot') %>

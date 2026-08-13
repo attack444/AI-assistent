@@ -90,12 +90,16 @@ async function listTickets(_req, res) {
 }
 
 async function listFaq(_req, res) {
-  res.json({ faq: await prisma.supportFaq.findMany({ orderBy: { createdAt: "desc" } }) });
+  res.json({ faq: await prisma.supportFaq.findMany({ orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }] }) });
 }
 
+const FAQ_CATEGORIES = ["general", "agent", "deploy", "seo", "billing"];
 const faqSchema = z.object({
   question: z.string().min(3).max(500),
   answer: z.string().min(3).max(4000),
+  category: z.enum(FAQ_CATEGORIES).optional(),
+  published: z.boolean().optional(),
+  sortOrder: z.number().int().optional(),
 });
 async function createFaq(req, res) {
   const faq = await prisma.supportFaq.create({ data: req.body });
@@ -106,4 +110,61 @@ async function deleteFaq(req, res) {
   res.json({ ok: true });
 }
 
-module.exports = { ask, askSchema, listTickets, listFaq, createFaq, deleteFaq, faqSchema, looksCritical };
+// --- Публично (без входа): FAQ для страницы /neobrain/faq и похожих блоков. ---
+const CATEGORY_LABEL = {
+  general: "Общие вопросы",
+  agent: "ИИ-агент и чат",
+  deploy: "Деплой сайтов",
+  seo: "SEO",
+  billing: "Оплата и тарифы",
+};
+async function loadFaqGroups() {
+  const items = await prisma.supportFaq.findMany({
+    where: { published: true },
+    orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+  });
+  const byCategory = {};
+  for (const item of items) {
+    const cat = FAQ_CATEGORIES.includes(item.category) ? item.category : "general";
+    (byCategory[cat] = byCategory[cat] || []).push(item);
+  }
+  return {
+    groups: FAQ_CATEGORIES.filter((c) => byCategory[c]?.length).map((c) => ({
+      category: c,
+      label: CATEGORY_LABEL[c],
+      items: byCategory[c],
+    })),
+    total: items.length,
+  };
+}
+
+async function listFaqPublic(_req, res) {
+  res.json({ ok: true, ...(await loadFaqGroups()) });
+}
+
+// Страница /neobrain/faq — вопросы читаются прямо здесь, без похода в чат
+// поддержки (см. запрос: "faq должен быть на страницах, а не только в админке").
+async function faqPage(req, res) {
+  const { groups } = await loadFaqGroups();
+  res.render("neobrain/faq", {
+    title: "Частые вопросы — NeoBrain",
+    description: "Ответы на частые вопросы про ИИ-агента, деплой сайтов, SEO и тарифы NeoBrain.",
+    user: req.user,
+    groups,
+  });
+}
+
+module.exports = {
+  ask,
+  askSchema,
+  listTickets,
+  listFaq,
+  createFaq,
+  deleteFaq,
+  faqSchema,
+  looksCritical,
+  listFaqPublic,
+  faqPage,
+  FAQ_CATEGORIES,
+  CATEGORY_LABEL,
+};
