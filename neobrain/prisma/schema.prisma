@@ -341,6 +341,12 @@ model SupportFaq {
   id        String   @id @default(uuid())
   question  String
   answer    String
+  // Группировка на публичной странице /neobrain/faq (агент, деплой, seo, оплата, general).
+  category  String   @default("general")
+  // Публичные вопросы видны на /neobrain/faq; false — держим в базе, но не показываем
+  // посетителям (например, черновик или вопрос только для контекста ИИ-поддержки).
+  published Boolean  @default(true)
+  sortOrder Int      @default(0)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
