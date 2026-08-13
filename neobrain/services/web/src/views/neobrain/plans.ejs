@@ -2,8 +2,9 @@
 <h1>Тарифы ИИ-агента и чата</h1>
 <p class="lead">Это тарифы для <a href="/neobrain/chat">ИИ-агента</a> (правки кода, деплой из Studio) —
    не путать с ручным <a href="/neobrain/uslugi">SEO-продвижением</a>, у него отдельное
-   ценообразование по брифу. Здесь платите за выполненные задачи, а не за подписку
-   «на всякий случай» — баланс тратится только тогда, когда агент реально что-то сделал.</p>
+   ценообразование по брифу. Здесь платите за выполненные задачи — баланс тратится только
+   когда агент реально что-то сделал. Подписка Starter/Pro — фиксированный период 30 дней
+   с автопродлением (рекуррентный платёж Robokassa, можно отключить в поддержке).</p>
 <section class="cards">
   <div class="card">
     <h3>Free</h3>
@@ -17,27 +18,37 @@
   </div>
   <div class="card featured">
     <h3>Starter</h3>
-    <p class="price">от 490 ₽</p>
+    <p class="price">490 ₽ / 30 дней</p>
     <ul>
       <li>Пополняемый баланс — без лишних движений</li>
       <li>До 200 задач в месяц</li>
       <li>Повторные вопросы решаются мгновенно (и бесплатно)</li>
     </ul>
-    <a class="btn" href="mailto:hello@5mb2.ru?subject=Тариф%20Starter%20NeoBrain">Подключить</a>
+    <% if (user) { %>
+      <button type="button" class="btn primary" data-pay-product="subscription_starter">Оплатить 490 ₽</button>
+    <% } else { %>
+      <a class="btn" href="/neobrain/login">Войти и оплатить</a>
+    <% } %>
   </div>
   <div class="card">
     <h3>Pro</h3>
-    <p class="price">от 1490 ₽</p>
+    <p class="price">1490 ₽ / 30 дней</p>
     <ul>
       <li>Более мощный ИИ — для сложных и многошаговых задач</li>
       <li>До 1000 задач в месяц</li>
-      <li>Полный деплой сайтов из вашего git-репозитория, правки прямо в файлах (Studio)</li>
+      <li>Полный деплой сайтов из git, правки в Studio</li>
     </ul>
-    <a class="btn" href="mailto:hello@5mb2.ru?subject=Тариф%20Pro%20NeoBrain">Подключить</a>
+    <% if (user) { %>
+      <button type="button" class="btn primary" data-pay-product="subscription_pro">Оплатить 1490 ₽</button>
+    <% } else { %>
+      <a class="btn" href="/neobrain/login">Войти и оплатить</a>
+    <% } %>
   </div>
 </section>
-<p class="hint">
-  Автоматической оплаты картой пока нет — напишите на
-  <a href="mailto:hello@5mb2.ru">hello@5mb2.ru</a>, подключим тариф вручную и пришлём реквизиты.
+<p class="hint msg" data-pay-msg>
+  Оплата картой через Robokassa. Условия — в <a href="/neobrain/oferta">оферте</a> и
+  <a href="/neobrain/refund">правилах возврата</a>. Вопросы:
+  <a href="mailto:hello@5mb2.ru">hello@5mb2.ru</a>
 </p>
+<script src="/static/neobrain/js/payment.js"></script>
 <%- include('../partials/foot') %>

@@ -807,3 +807,23 @@ describe("Личная история расходов (/api/reports/me)", () =>
     expect(res.status).toBe(401);
   });
 });
+
+describe("Оплата Robokassa", () => {
+  test("/api/payments/status — публичные цены", async () => {
+    const res = await request(app).get("/api/payments/status");
+    expect(res.status).toBe(200);
+    expect(res.body.plans.starter).toBe(490);
+    expect(res.body.assetSourcePriceRub).toBeGreaterThan(0);
+    expect(Array.isArray(res.body.educationAmountsRub)).toBe(true);
+  });
+
+  test("/api/payments/checkout без ключей — 503", async () => {
+    const agent = request.agent(app);
+    const csrf = await getCsrf(agent);
+    await agent.post("/api/auth/register").set("X-CSRF-Token", csrf)
+      .send({ email: "pay@test.local", password: "password123" });
+    const res = await agent.post("/api/payments/checkout").set("X-CSRF-Token", csrf)
+      .send({ product: "subscription_starter" });
+    expect(res.status).toBe(503);
+  });
+});

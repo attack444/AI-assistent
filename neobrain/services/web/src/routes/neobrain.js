@@ -24,6 +24,7 @@ const subC = require("../controllers/subscriptionController");
 const supportC = require("../controllers/supportController");
 const reportC = require("../controllers/reportController");
 const projFilesC = require("../controllers/projectFilesController");
+const paymentC = require("../controllers/paymentController");
 
 const { requireAuth } = require("../middleware/auth");
 const { validate } = require("../middleware/validate");
@@ -119,6 +120,8 @@ router.get("/refund", (req, res) => res.render("neobrain/legal-refund", {
   title: "Условия возврата средств", user: req.user, legal: config.legal,
   description: "Условия и порядок возврата средств за услуги NeoBrain и 5MB2 GAMES.",
 }));
+router.get("/payment/success", paymentC.paymentSuccess);
+router.get("/payment/fail", paymentC.paymentFail);
 router.get("/reports", requireAuth, (req, res) => res.render("neobrain/reports", { title: "Отчёты", user: req.user }));
 router.get("/learn", ah(learnC.learnHome));
 router.get("/learn/:slug/:lessonSlug", ah(learnC.lessonPage));
@@ -223,6 +226,16 @@ api.get("/reports/me", requireAuth, ah(reportC.myUsage));
 
 // --- Подписка (статус для кабинета клиента) ---
 api.get("/subscription/me", requireAuth, ah(subC.myStatus));
+
+// --- Оплата Robokassa ---
+api.get("/payments/status", ah(paymentC.paymentStatus));
+api.post(
+  "/payments/checkout",
+  requireAuth,
+  rateLimit({ windowSec: 60, max: 15 }),
+  validate(paymentC.createSchema),
+  ah(paymentC.createCheckout)
+);
 
 // --- ИИ-техподдержка (доступно и гостю, жёсткий rate-limit — тратит реальные токены) ---
 api.post("/support/ask", rateLimit({ windowSec: 3600, max: 15 }), validate(supportC.askSchema), ah(supportC.ask));

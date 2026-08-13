@@ -72,12 +72,14 @@ async function learnHome(req, res) {
     orderBy: [{ sortOrder: "asc" }],
     include: { _count: { select: { lessons: true } } },
   });
+  const config = require("../config");
   res.render("neobrain/learn", {
     title: "Обучение программированию с ИИ — NeoBrain",
     description: "Курсы программирования с ИИ-наставником: практика прямо в браузере, базовые уроки бесплатны.",
     user: req.user,
     courses,
     site: "neobrain",
+    educationAmountsRub: config.payments.educationAmountsRub,
   });
 }
 

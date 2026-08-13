@@ -12,6 +12,12 @@
     <span>· <a href="/neobrain/oferta">Оферта</a></span>
     <span>· <a href="/neobrain/privacy">Конфиденциальность</a></span>
     <span>· <a href="/neobrain/refund">Возврат средств</a></span>
+    <% if (typeof legal !== 'undefined' && legal && legal.inn) { %>
+      <span class="footer-legal muted">· <%= legal.fullName %> · ИНН <%= legal.inn %><% if (legal.phone) { %> · <a href="tel:<%= legal.phone.replace(/\s/g,'') %>"><%= legal.phone %></a><% } %></span>
+    <% } %>
+    <% if (typeof legal !== 'undefined' && legal && legal.email) { %>
+      <span class="muted">· <a href="mailto:<%= legal.email %>"><%= legal.email %></a></span>
+    <% } %>
   </footer>
   <!-- Кнопка "наверх" — появляется после прокрутки, см. initScrollTop() в common.js. -->
   <button id="scrollTopBtn" type="button" class="scroll-top" aria-label="Наверх" hidden>↑</button>
