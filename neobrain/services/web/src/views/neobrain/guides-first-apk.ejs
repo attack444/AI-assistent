@@ -1,0 +1,83 @@
+<%- include('../partials/head', { title: title, user: user, site: 'neobrain', description: (typeof description !== 'undefined' ? description : undefined) }) %>
+<%- include('../partials/breadcrumbs', { breadcrumbs: [{ label: 'Главная', href: '/neobrain' }, { label: 'Обучение', href: '/neobrain/learn' }, { label: 'Видео-гайд: первый APK' }] }) %>
+
+<section class="hero">
+  <h1>Видео-гайд: первый APK на телефоне</h1>
+  <p class="lead">Capacitor оборачивает ваш веб-проект в Android-приложение. Пошагово: подготовка, конфиг, sync и тест на устройстве.
+     Текст ниже можно проходить параллельно с уроком
+     <a href="/neobrain/learn/production-video-apk/video-intro">«Видео-гайд APK»</a> в каталоге обучения.</p>
+</section>
+
+<section class="guide-steps">
+  <article class="card guide-step" id="step1">
+    <h2>Шаг 1 — подготовьте веб-приложение</h2>
+    <div class="guide-video-slot" data-guide-video>
+      <div class="guide-video-placeholder">
+        <span>▶</span>
+        <p>Здесь будет видео: viewport, manifest и mobile-first вёрстка</p>
+      </div>
+    </div>
+    <ul>
+      <li>Добавьте <code>meta viewport</code> в HTML.</li>
+      <li>Создайте <code>manifest.json</code> с name, icons и start_url.</li>
+      <li>Проверьте на телефоне в браузере — кнопки не должны быть «крошечными».</li>
+    </ul>
+    <p class="hint">Уже сделали в курсе <a href="/neobrain/learn/production-capacitor/cap-mobile-web">Capacitor → mobile web</a>.</p>
+  </article>
+
+  <article class="card guide-step" id="step2">
+    <h2>Шаг 2 — Capacitor init и config</h2>
+    <div class="guide-video-slot" data-guide-video>
+      <div class="guide-video-placeholder">
+        <span>▶</span>
+        <p>Видео: npm install, npx cap init, capacitor.config.json</p>
+      </div>
+    </div>
+    <pre class="guide-code">npm install @capacitor/core @capacitor/cli @capacitor/android
+npx cap init "Моё приложение" com.example.myapp --web-dir=www
+npx cap add android</pre>
+    <p class="hint"><code>appId</code> в config = package name в Google Play.</p>
+  </article>
+
+  <article class="card guide-step" id="step3">
+    <h2>Шаг 3 — cap sync и Android Studio</h2>
+    <div class="guide-video-slot" data-guide-video>
+      <div class="guide-video-placeholder">
+        <span>▶</span>
+        <p>Видео: cap copy, cap sync, открытие проекта в Android Studio</p>
+      </div>
+    </div>
+    <pre class="guide-code">npm run build   # если есть сборка фронта
+npx cap sync
+npx cap open android</pre>
+    <p>В Android Studio: Run ▶ на подключённом телефоне или эмуляторе.</p>
+  </article>
+
+  <article class="card guide-step" id="step4">
+    <h2>Шаг 4 — Internal testing в Google Play</h2>
+    <div class="guide-video-slot" data-guide-video>
+      <div class="guide-video-placeholder">
+        <span>▶</span>
+        <p>Видео: AAB, Play Console, internal testing, privacy policy</p>
+      </div>
+    </div>
+    <ul>
+      <li>Build → Generate Signed Bundle (AAB).</li>
+      <li>Play Console → Internal testing → загрузите AAB.</li>
+      <li>Privacy policy URL — например <a href="/neobrain/privacy">наша страница</a> как образец.</li>
+    </ul>
+    <p class="hint">Для iOS путь через Xcode и TestFlight — см. курс <a href="/neobrain/learn/production-stores/store-requirements">требования сторов</a>.</p>
+  </article>
+</section>
+
+<section class="card">
+  <h2>Дальше</h2>
+  <p>Выложите веб на NeoBrain и соберите portfolio для сторов:</p>
+  <div class="row">
+    <a class="btn" href="/neobrain/learn/production-neobrain-ship/nb-deploy-bridge">Деплой на NeoBrain</a>
+    <a class="btn-ghost" href="/neobrain/learn">Все курсы</a>
+  </div>
+</section>
+
+<script src="/static/neobrain/js/guides.js"></script>
+<%- include('../partials/foot') %>

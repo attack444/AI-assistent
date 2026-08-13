@@ -63,3 +63,21 @@ test("каталог обучения показывает треки и кур�
   expect(html).toContain("Реальные проекты");
   expect(html).toContain("Путь в продакшен");
 });
+
+test("SEO-инструменты: страница и quick-check API", async ({ request }) => {
+  const pageRes = await request.get(`${baseURL}/neobrain/seo-tools`, { timeout: 60_000 });
+  expect(pageRes.ok()).toBeTruthy();
+  const html = await pageRes.text();
+  expect(html).toContain("SEO-инструменты");
+  expect(html).toContain("utm_source");
+
+  const checkRes = await request.post(`${baseURL}/api/seo/quick-check`, {
+    headers: { "Content-Type": "application/json" },
+    data: { url: "https://neobrain.site/neobrain" },
+    timeout: 60_000,
+  });
+  expect(checkRes.ok()).toBeTruthy();
+  const body = await checkRes.json();
+  expect(body.ok).toBe(true);
+  expect(body.status).toBeGreaterThan(0);
+});

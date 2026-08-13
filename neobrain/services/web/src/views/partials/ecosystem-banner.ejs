@@ -1,0 +1,29 @@
+<% var _ecoSite = (typeof site !== 'undefined') ? site : 'neobrain'; %>
+<section class="eco-banner" aria-label="Экосистема 5MB2">
+  <% if (_ecoSite === 'games') { %>
+    <div class="eco-banner-inner">
+      <div>
+        <strong>5MB2 + NeoBrain</strong>
+        <p class="hint">Игры здесь — на <a href="https://neobrain.site/neobrain" rel="noopener">NeoBrain</a> деплой сайтов,
+          <a href="https://neobrain.site/neobrain/seo-tools">бесплатные SEO-инструменты</a> и
+          <a href="https://neobrain.site/neobrain/learn">обучение программированию</a> с ИИ-наставником. Один аккаунт на всё.</p>
+      </div>
+      <div class="eco-banner-cta">
+        <a class="btn-ghost" href="https://neobrain.site/neobrain/uslugi">SEO под ключ</a>
+        <a class="btn" href="https://neobrain.site/neobrain/chat">ИИ для сайта</a>
+      </div>
+    </div>
+  <% } else { %>
+    <div class="eco-banner-inner">
+      <div>
+        <strong>NeoBrain + 5MB2 GAMES</strong>
+        <p class="hint">Продвигаем бизнес и учим код — а на <a href="https://5mb2.ru/games/catalog" rel="noopener">5mb2.ru</a>
+          браузерные игры студии: играй бесплатно, купи исходники или закажи разработку.</p>
+      </div>
+      <div class="eco-banner-cta">
+        <a class="btn-ghost" href="https://5mb2.ru/games/catalog">Игры 5MB2</a>
+        <a class="btn" href="/neobrain/seo-tools">SEO-инструменты</a>
+      </div>
+    </div>
+  <% } %>
+</section>

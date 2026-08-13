@@ -1,35 +1,42 @@
 <%- include('../partials/head', { title: title, user: user, site: 'neobrain', description: (typeof description !== 'undefined' ? description : undefined) }) %>
 <section class="hero">
   <h1>Ваш сайт, продвижение и правки кода — под управлением ИИ</h1>
-  <p class="lead">Один сервис вместо трёх подрядчиков: разработчик правит код по вашим словам,
-     SEO-специалист продвигает сайт в поиске, а вы всегда видите итоговую стоимость в рублях
-     заранее — платите только за то, что реально сделано.</p>
+  <p class="lead">NeoBrain — платформа 5MB2 Digital: деплой из git, бесплатные
+    <a href="/neobrain/seo-tools">SEO-инструменты</a>, обучение с ИИ-наставником и игры студии на
+    <a href="https://5mb2.ru/games/catalog" rel="noopener">5mb2.ru</a>. Цена видна заранее — платите только за действие.</p>
   <div class="cta">
     <a class="btn" href="/neobrain/login">Начать бесплатно</a>
-    <a class="btn-ghost" href="/neobrain/plans">Тарифы</a>
+    <a class="btn-ghost" href="/neobrain/seo-tools">SEO-инструменты</a>
+    <a class="btn-ghost" href="/neobrain/learn">Обучение</a>
   </div>
 </section>
+
+<%- include('../partials/ecosystem-banner', { site: 'neobrain' }) %>
 
 <section class="cards">
   <div class="card">
     <h3>🤖 ИИ-агент для правок сайта</h3>
-    <p>Опишите задачу словами — «поменяй цвет кнопки», «добавь форму заявки» — агент вносит
-       правку в код за минуты. Быстро и заметно дешевле найма разработчика на мелкие задачи.</p>
+    <p>Опишите задачу словами — агент вносит правку в код за минуты. Дешевле разработчика на мелкие задачи.
+       Связка с <a href="/neobrain/projects">деплоем</a> — правка и выкладка в одном месте.</p>
+  </div>
+  <div class="card featured">
+    <h3>🔍 SEO-инструменты + продвижение</h3>
+    <p><a href="/neobrain/seo-tools">Проверьте сайт самостоятельно</a> (title, description, UTM, Open Graph)
+       или <a href="/neobrain/uslugi">закажите SEO под ключ</a> — аудит, семантика, контент, отчёты.</p>
   </div>
   <div class="card">
-    <h3>📈 SEO-продвижение под ключ</h3>
-    <p>Аудит, техническая оптимизация, рост позиций в поиске — с понятными отчётами
-       и прозрачными ценами — <a href="/neobrain/uslugi">подробнее об услугах</a>.</p>
+    <h3>🎓 Обучение до приложений в сторах</h3>
+    <p>Бесплатный каталог Learn: веб, проекты, Capacitor, Expo, деплой.
+       <a href="/neobrain/guides/first-apk">Видео-гайд: первый APK</a> — для тех, кто идёт в Google Play.</p>
   </div>
   <div class="card">
-    <h3>🔍 Бесплатная проверка сайта</h3>
-    <p>Загрузите список страниц — за пару минут получите отчёт: что мешает сайту
-       занимать высокие позиции в поиске (заголовки, описания, ошибки).</p>
+    <h3>🎮 Экосистема 5MB2</h3>
+    <p>Игровая студия <a href="https://5mb2.ru/games/catalog" rel="noopener">5MB2 GAMES</a> — браузерные игры,
+       исходники и ассеты. Один аккаунт NeoBrain для игр и SaaS.</p>
   </div>
   <div class="card">
     <h3>💸 Честная оплата за результат</h3>
-    <p>Видите цену ДО запуска задачи. Платите только за выполненные действия —
-       никаких месячных абонементов «на всякий случай».</p>
+    <p>Видите цену до запуска задачи. Без абонементов «на всякий случай» — только за выполненные действия.</p>
   </div>
 </section>
 <%- include('../partials/foot') %>

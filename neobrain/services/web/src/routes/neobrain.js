@@ -45,7 +45,7 @@ function requireBalanceIfPaid(req, res, next) {
 // --- Публичные страницы -----------------------------------------------------
 router.get("/", (req, res) => res.render("neobrain/home", {
   title: "NeoBrain — AI для деплоя и SEO",
-  description: "AI-платформа NeoBrain: деплой сайтов из git, SEO-продвижение и AI-агент для правок кода. Цена видна заранее, платишь только за действие.",
+  description: "NeoBrain: деплой сайтов, бесплатные SEO-инструменты, ИИ-агент и обучение. Экосистема 5MB2 — игры на 5mb2.ru, SaaS на neobrain.site.",
   user: req.user,
 }));
 router.get("/plans", (req, res) => res.render("neobrain/plans", {
@@ -101,6 +101,22 @@ router.get(
   })
 );
 router.get("/seo", requireAuth, (req, res) => res.render("neobrain/seo", { title: "SEO-аудит", user: req.user }));
+router.get("/seo-tools", (req, res) =>
+  res.render("neobrain/seo-tools", {
+    title: "SEO-инструменты онлайн — NeoBrain",
+    description:
+      "Бесплатные SEO-инструменты: проверка страницы, длина title/description, UTM, Open Graph, ИИ-мета-теги. Или закажите продвижение под ключ.",
+    user: req.user,
+  })
+);
+router.get("/guides/first-apk", (req, res) =>
+  res.render("neobrain/guides-first-apk", {
+    title: "Видео-гайд: первый APK на телефоне — NeoBrain Learn",
+    description:
+      "Пошаговый гайд Capacitor: подготовка веба, cap init, Android Studio, Internal testing в Google Play.",
+    user: req.user,
+  })
+);
 // Публичная страница вопросов-ответов — доступна без входа, не только из админки.
 router.get("/faq", ah(supportC.faqPage));
 
@@ -206,6 +222,12 @@ api.post(
 );
 
 // --- SEO ---
+api.post(
+  "/seo/quick-check",
+  rateLimit({ windowSec: 3600, max: 30 }),
+  validate(seoC.quickCheckSchema),
+  ah(seoC.quickCheck)
+);
 api.post("/seo/audit", requireAuth, enforceQuota(), validate(seoC.auditSchema), ah(seoC.enqueueAudit));
 api.post("/seo/meta", requireAuth, requireBalance(0.01), validate(seoC.metaSchema), ah(seoC.generateMeta));
 api.get("/tasks/:queue/:id", requireAuth, ah(seoC.taskStatus));
