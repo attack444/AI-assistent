@@ -54,5 +54,8 @@ test("каталог обучения показывает треки и кур�
   expect(html).toContain("python-start");
   expect(html).toContain("Git и DevOps");
   expect(html).toContain("project-landing");
+  expect(html).toContain("project-mini-game");
+  expect(html).toContain("production-stores");
   expect(html).toContain("Реальные проекты");
+  expect(html).toContain("Путь в продакшен");
 });

@@ -2,6 +2,7 @@
 <%- include('../partials/breadcrumbs', { breadcrumbs: [{ label: 'Главная', href: '/neobrain' }, { label: 'Обучение', href: '/neobrain/learn' }, { label: course.title }] }) %>
 <section class="hero">
   <% if (course.track === 'projects') { %><span class="learn-badge-project">Реальный проект</span><% } %>
+  <% if (course.track === 'production') { %><span class="learn-badge-production">Продакшен</span><% } %>
   <h1><%= course.title %></h1>
   <p class="lead"><%= course.description %></p>
   <p class="muted">

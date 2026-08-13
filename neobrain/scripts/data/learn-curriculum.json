@@ -1517,5 +1517,480 @@
         ]
       }
     ]
+  },
+  {
+    "slug": "project-mini-game",
+    "title": "Проект: мини-игра",
+    "description": "Простая браузерная игра: игрок, цель и счёт — база перед «большими» игровыми проектами.",
+    "level": "intermediate",
+    "track": "projects",
+    "sortOrder": 5,
+    "lessons": [
+      {
+        "slug": "game-canvas",
+        "title": "Шаг 1 — поле и игрок",
+        "kind": "project",
+        "sortOrder": 1,
+        "mentorGuide": "Ученик знает HTML/CSS/JS. Объясни: canvas — «рисунок в пикселях», getContext('2d') — кисть. fillRect рисует прямоугольник игрока. В реальных 2D-играх часто canvas или WebGL — для старта canvas идеален.",
+        "content": "# Мини-игра\n\n## Шаг 1\n\nCanvas 400×300, нарисуйте квадрат игрока (fillRect) в game.js. Подключите скрипт в index.html.",
+        "starterFiles": [
+          {
+            "path": "index.html",
+            "content": "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>Game</title></head><body>\n  <canvas id=\"game\" width=\"400\" height=\"300\"></canvas>\n</body></html>\n"
+          },
+          {
+            "path": "game.js",
+            "content": "// const canvas = document.getElementById('game')\n// const ctx = canvas.getContext('2d')\n"
+          }
+        ],
+        "checks": [
+          {
+            "type": "file_contains",
+            "path": "index.html",
+            "value": "canvas"
+          },
+          {
+            "type": "file_contains",
+            "path": "index.html",
+            "value": "game.js"
+          },
+          {
+            "type": "file_contains",
+            "path": "game.js",
+            "value": "getContext"
+          },
+          {
+            "type": "file_contains",
+            "path": "game.js",
+            "value": "fillRect"
+          }
+        ]
+      },
+      {
+        "slug": "game-move",
+        "title": "Шаг 2 — движение",
+        "kind": "project",
+        "sortOrder": 2,
+        "mentorGuide": "Объясни переменные playerX/playerY — состояние игрока. Клавиши или кнопки меняют координаты, потом перерисовка. Это игровой loop вручную: «обновить позицию → очистить → нарисовать». requestAnimationFrame придёт в следующем шаге.",
+        "content": "# Движение\n\nПеременные x,y. Стрелки или кнопки меняют позицию, каждый раз перерисуйте игрока.",
+        "starterFiles": [
+          {
+            "path": "index.html",
+            "content": "<!DOCTYPE html><html><body><canvas id=\"game\" width=\"400\" height=\"300\"></canvas><button id=\"left\">←</button><button id=\"right\">→</button><script src=\"game.js\"></script></body></html>\n"
+          },
+          {
+            "path": "game.js",
+            "content": "let x = 50, y = 50;\n// draw + buttons\n"
+          }
+        ],
+        "checks": [
+          {
+            "type": "file_contains",
+            "path": "game.js",
+            "value": "addEventListener"
+          },
+          {
+            "type": "file_matches",
+            "path": "game.js",
+            "pattern": "(x\\s*[=+]|y\\s*[=+])"
+          }
+        ]
+      },
+      {
+        "slug": "game-loop",
+        "title": "Шаг 3 — игровой цикл и счёт",
+        "kind": "project",
+        "sortOrder": 3,
+        "mentorGuide": "requestAnimationFrame — «перерисуй 60 раз в секунду» — стандарт браузерных игр. Счёт score++ при сборе цели — ученик видит связь событие→число. Похвали: это уже архитектура простой аркады.",
+        "content": "# Цикл и счёт\n\nrequestAnimationFrame для перерисовки. Цель (второй прямоугольник). При «сборе» score++ и показать в DOM (#score).",
+        "starterFiles": [
+          {
+            "path": "index.html",
+            "content": "<!DOCTYPE html><html><body><p>Счёт: <span id=\"score\">0</span></p><canvas id=\"game\" width=\"400\" height=\"300\"></canvas><script src=\"game.js\"></script></body></html>\n"
+          },
+          {
+            "path": "game.js",
+            "content": "let score = 0;\n// requestAnimationFrame\n"
+          }
+        ],
+        "checks": [
+          {
+            "type": "file_contains",
+            "path": "game.js",
+            "value": "requestAnimationFrame"
+          },
+          {
+            "type": "file_contains",
+            "path": "game.js",
+            "value": "score"
+          },
+          {
+            "type": "file_contains",
+            "path": "index.html",
+            "value": "id=\"score\""
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "slug": "project-catalog-fetch",
+    "title": "Проект: каталог с API",
+    "description": "Загрузите реальные данные с сервера и отрисуйте карточки — как каталог товаров или курсов.",
+    "level": "intermediate",
+    "track": "projects",
+    "sortOrder": 6,
+    "lessons": [
+      {
+        "slug": "catalog-layout",
+        "title": "Шаг 1 — сетка карточек",
+        "kind": "project",
+        "sortOrder": 1,
+        "mentorGuide": "Ученик знает flex/grid. Контейнер #catalog — пустой, JS наполнит. Объясни: в проде HTML часто «скелет», данные приходят с API.",
+        "content": "# Каталог\n\n#catalog пустой div. style.css: display:flex или grid, gap, карточка .card с padding.",
+        "starterFiles": [
+          {
+            "path": "index.html",
+            "content": "<!DOCTYPE html><html><head><link rel=\"stylesheet\" href=\"style.css\"></head><body><div id=\"catalog\"></div></body></html>\n"
+          },
+          {
+            "path": "style.css",
+            "content": "#catalog { }\n.card { }\n"
+          }
+        ],
+        "checks": [
+          {
+            "type": "file_contains",
+            "path": "index.html",
+            "value": "id=\"catalog\""
+          },
+          {
+            "type": "file_contains",
+            "path": "style.css",
+            "value": "catalog"
+          },
+          {
+            "type": "file_matches",
+            "path": "style.css",
+            "pattern": "(flex|grid)"
+          }
+        ]
+      },
+      {
+        "slug": "catalog-fetch",
+        "title": "Шаг 2 — fetch данных",
+        "kind": "project",
+        "sortOrder": 2,
+        "mentorGuide": "fetch('/api/learn/courses') — реальный API NeoBrain, ученик видит живой JSON. async/await или .then — объясни что промис = «ответ придёт позже». Это тот же паттерн, что каталог игр на 5mb2.ru.",
+        "content": "# fetch\n\nmain.js: fetch('/api/learn/courses'), .json(), console.log или проверка data.courses.",
+        "starterFiles": [
+          {
+            "path": "index.html",
+            "content": "<!DOCTYPE html><html><body><div id=\"catalog\"></div><script src=\"main.js\"></script></body></html>\n"
+          },
+          {
+            "path": "main.js",
+            "content": "// fetch('/api/learn/courses')\n"
+          }
+        ],
+        "checks": [
+          {
+            "type": "file_contains",
+            "path": "main.js",
+            "value": "fetch"
+          },
+          {
+            "type": "file_contains",
+            "path": "main.js",
+            "value": "json"
+          },
+          {
+            "type": "file_matches",
+            "path": "main.js",
+            "pattern": "/api/learn/courses|courses"
+          }
+        ]
+      },
+      {
+        "slug": "catalog-render",
+        "title": "Шаг 3 — отрисовка карточек",
+        "kind": "project",
+        "sortOrder": 3,
+        "mentorGuide": "map/forEach по courses → createElement div.card → title в textContent → append в #catalog. Это классический «fetch + render» во всех SPA. Не давай React — ученик поймёт фундамент.",
+        "content": "# Render\n\nИз data.courses создайте .card с названием курса в #catalog.",
+        "starterFiles": [
+          {
+            "path": "index.html",
+            "content": "<!DOCTYPE html><html><head><link rel=\"stylesheet\" href=\"style.css\"></head><body><div id=\"catalog\"></div><script src=\"main.js\"></script></body></html>\n"
+          },
+          {
+            "path": "main.js",
+            "content": "// fetch + render cards\n"
+          },
+          {
+            "path": "style.css",
+            "content": "#catalog { display: flex; gap: 8px; flex-wrap: wrap; }\n.card { padding: 12px; border: 1px solid #ccc; }\n"
+          }
+        ],
+        "checks": [
+          {
+            "type": "file_contains",
+            "path": "main.js",
+            "value": "catalog"
+          },
+          {
+            "type": "file_contains",
+            "path": "main.js",
+            "value": "createElement"
+          },
+          {
+            "type": "file_contains",
+            "path": "main.js",
+            "value": "append"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "slug": "production-stores",
+    "title": "Путь к App Store и Google Play",
+    "description": "Реалистичный маршрут: от сайта в браузере до приложения в сторах. Планирование MVP и чеклисты — без магии.",
+    "level": "advanced",
+    "track": "production",
+    "sortOrder": 1,
+    "lessons": [
+      {
+        "slug": "pwa-basics",
+        "title": "Шаг 1 — сайт как приложение (PWA)",
+        "kind": "project",
+        "sortOrder": 1,
+        "mentorGuide": "Объясни честно: в сторы редко кладут «голый сайт», но PWA — первый шаг: иконка, manifest, установка на телефон. Ученик уже делал лендинг — это продолжение. Не обещай что PWA = в сторе, но это реальный навык.",
+        "content": "# PWA\n\nВ pwa-plan.md опишите: manifest.json (name, icons), service worker «зачем», offline — 3 пункта.",
+        "starterFiles": [
+          {
+            "path": "pwa-plan.md",
+            "content": "# План PWA\n\n## manifest\n\n## service worker\n\n## offline\n"
+          }
+        ],
+        "checks": [
+          {
+            "type": "file_contains",
+            "path": "pwa-plan.md",
+            "value": "manifest"
+          },
+          {
+            "type": "file_matches",
+            "path": "pwa-plan.md",
+            "pattern": "service worker|service-worker|Service Worker"
+          },
+          {
+            "type": "file_contains",
+            "path": "pwa-plan.md",
+            "value": "offline"
+          }
+        ]
+      },
+      {
+        "slug": "native-wrap",
+        "title": "Шаг 2 — обёртка для iOS/Android",
+        "kind": "project",
+        "sortOrder": 2,
+        "mentorGuide": "Capacitor / React Native / Flutter — обёртка вокруг веба или нативного UI. Объясни: один код → два стора через сборку. NeoBrain и 5mb2 сейчас web-first — так начинают многие студии.",
+        "content": "# Native wrap\n\nВ mobile-plan.md: Capacitor или RN, что упаковывается, какие нативные API нужны (push, камера).",
+        "starterFiles": [
+          {
+            "path": "mobile-plan.md",
+            "content": "# Мобильное приложение\n\n## Обёртка\n\n## Нативные API\n"
+          }
+        ],
+        "checks": [
+          {
+            "type": "file_matches",
+            "path": "mobile-plan.md",
+            "pattern": "Capacitor|React Native|Flutter"
+          },
+          {
+            "type": "file_contains",
+            "path": "mobile-plan.md",
+            "value": "iOS"
+          },
+          {
+            "type": "file_contains",
+            "path": "mobile-plan.md",
+            "value": "Android"
+          }
+        ]
+      },
+      {
+        "slug": "store-requirements",
+        "title": "Шаг 3 — требования сторов",
+        "kind": "project",
+        "sortOrder": 3,
+        "mentorGuide": "App Store Review Guidelines, Play Console — политики, возраст, privacy policy URL. Это не код, но без этого релиз не пройдёт. Упомяни оферту NeoBrain как пример legal страницы.",
+        "content": "# Сторы\n\nstore-checklist.md: privacy policy, скриншоты, возрастной маркер, тест на устройстве.",
+        "starterFiles": [
+          {
+            "path": "store-checklist.md",
+            "content": "# Чеклист релиза\n\n"
+          }
+        ],
+        "checks": [
+          {
+            "type": "file_matches",
+            "path": "store-checklist.md",
+            "pattern": "privacy|конфиденциаль"
+          },
+          {
+            "type": "file_matches",
+            "path": "store-checklist.md",
+            "pattern": "App Store|Google Play|Play Console"
+          },
+          {
+            "type": "file_contains",
+            "path": "store-checklist.md",
+            "value": "скриншот"
+          }
+        ]
+      },
+      {
+        "slug": "mvp-ship",
+        "title": "Шаг 4 — MVP и первый релиз",
+        "kind": "project",
+        "sortOrder": 4,
+        "mentorGuide": "MVP = одна главная фича, работает стабильно. v1.0 в сторе ≠ «всё из мечты». Похвали ambition, направь к итерациям. Связь с проектами NeoBrain Learn: лендинг + todo + игрушка = portfolio для стажировки.",
+        "content": "# MVP\n\nmvp.md: одна фича v1, что в v1.1, как собирать фидбек. Идея приложения в 2 предложениях.",
+        "starterFiles": [
+          {
+            "path": "mvp.md",
+            "content": "# MVP\n\n## Идея\n\n## v1.0\n\n## v1.1\n\n"
+          }
+        ],
+        "checks": [
+          {
+            "type": "file_contains",
+            "path": "mvp.md",
+            "value": "v1"
+          },
+          {
+            "type": "file_matches",
+            "path": "mvp.md",
+            "pattern": "фидбек|feedback|отзыв"
+          },
+          {
+            "type": "file_matches",
+            "path": "mvp.md",
+            "pattern": ".{40,}"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "slug": "production-fullstack",
+    "title": "Проект: полноценный мини-сайт",
+    "description": "Соберите связку фронт + API + деплой-план — как маленький SaaS или студийный сайт.",
+    "level": "advanced",
+    "track": "production",
+    "sortOrder": 2,
+    "lessons": [
+      {
+        "slug": "fullstack-map",
+        "title": "Шаг 1 — карта системы",
+        "kind": "project",
+        "sortOrder": 1,
+        "mentorGuide": "Фронт, API, БД, домен — как neobrain.site. Ученик рисует стрелки: пользователь → nginx → node → postgres. Это то, что джуны рисуют на собеседованиях.",
+        "content": "# Архитектура\n\narchitecture.md: Frontend, Backend API, Database, Deploy — кто с кем говорит.",
+        "starterFiles": [
+          {
+            "path": "architecture.md",
+            "content": "# Система\n\n## Frontend\n\n## API\n\n## Database\n\n## Deploy\n"
+          }
+        ],
+        "checks": [
+          {
+            "type": "file_contains",
+            "path": "architecture.md",
+            "value": "Frontend"
+          },
+          {
+            "type": "file_contains",
+            "path": "architecture.md",
+            "value": "API"
+          },
+          {
+            "type": "file_contains",
+            "path": "architecture.md",
+            "value": "Database"
+          }
+        ]
+      },
+      {
+        "slug": "fullstack-api-client",
+        "title": "Шаг 2 — клиент к своему API",
+        "kind": "project",
+        "sortOrder": 2,
+        "mentorGuide": "Связка каталог-fetch + mini-api: фронт только UI, данные с /api. Разделение — правило для больших приложений.",
+        "content": "# Клиент\n\napp.js: fetch('/api/items'), отрисовка в #app. items.json как mock описание в comments.",
+        "starterFiles": [
+          {
+            "path": "index.html",
+            "content": "<!DOCTYPE html><html><body><div id=\"app\"></div><script src=\"app.js\"></script></body></html>\n"
+          },
+          {
+            "path": "app.js",
+            "content": "// fetch API + render\n"
+          }
+        ],
+        "checks": [
+          {
+            "type": "file_contains",
+            "path": "app.js",
+            "value": "fetch"
+          },
+          {
+            "type": "file_contains",
+            "path": "app.js",
+            "value": "app"
+          },
+          {
+            "type": "file_contains",
+            "path": "app.js",
+            "value": "json"
+          }
+        ]
+      },
+      {
+        "slug": "fullstack-deploy",
+        "title": "Шаг 3 — план деплоя",
+        "kind": "project",
+        "sortOrder": 3,
+        "mentorGuide": "Docker compose, VPS, домен, HTTPS — как project/deploy у NeoBrain. Ученик не деплоит реально, но план = готовность к продакшену.",
+        "content": "# Деплой\n\ndeploy.md: docker, домен, HTTPS (Let's Encrypt), бэкап БД.",
+        "starterFiles": [
+          {
+            "path": "deploy.md",
+            "content": "# Деплой\n\n"
+          }
+        ],
+        "checks": [
+          {
+            "type": "file_matches",
+            "path": "deploy.md",
+            "pattern": "docker|Docker"
+          },
+          {
+            "type": "file_matches",
+            "path": "deploy.md",
+            "pattern": "HTTPS|SSL|Let's Encrypt"
+          },
+          {
+            "type": "file_contains",
+            "path": "deploy.md",
+            "value": "домен"
+          }
+        ]
+      }
+    ]
   }
 ]

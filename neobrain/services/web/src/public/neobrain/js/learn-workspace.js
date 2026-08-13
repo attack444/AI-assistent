@@ -296,12 +296,13 @@
   initFiles();
   if (contentEl) contentEl.innerHTML = simpleMarkdown(lesson.content);
 
-  if (lesson.isProject) {
+  if (lesson.isProject || lesson.isProduction) {
     projectComfort?.removeAttribute("hidden");
     mentorQuick?.removeAttribute("hidden");
     if (mentorWelcome) {
-      mentorWelcome.textContent =
-        "Это шаг реального проекта — вы уже знаете базу, здесь применяем её. Спросите «с чего начать» или «почему так» — объясню простыми словами, без готового решения.";
+      mentorWelcome.textContent = lesson.isProduction
+        ? "Это шаг к реальному приложению в продакшене. Спросите про PWA, сторы или MVP — объясню без воды и без готового «волшебного» кода."
+        : "Это шаг реального проекта — вы уже знаете базу, здесь применяем её. Спросите «с чего начать» или «почему так» — объясню простыми словами, без готового решения.";
     }
     document.querySelectorAll(".learn-quick-btn").forEach((btn) => {
       btn.addEventListener("click", () => {

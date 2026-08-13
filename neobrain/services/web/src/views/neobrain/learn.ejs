@@ -1,11 +1,12 @@
 <%- include('../partials/head', { title: title, user: user, site: 'neobrain', description: (typeof description !== 'undefined' ? description : undefined) }) %>
 <%- include('../partials/breadcrumbs', { breadcrumbs: [{ label: 'Главная', href: '/neobrain' }, { label: 'Обучение' }] }) %>
-<% var trackOrder = ['projects', 'foundations', 'web', 'backend', 'patterns', 'architecture', 'devops']; %>
+<% var trackOrder = ['projects', 'production', 'foundations', 'web', 'backend', 'patterns', 'architecture', 'devops']; %>
 <section class="hero">
   <h1>Учитесь программировать с ИИ-наставником</h1>
-  <p class="lead">Практика в браузере, реальные проекты и короткие уроки. ИИ объясняет <em>почему</em> код пишется так —
+  <p class="lead">Практика в браузере, реальные проекты и путь до приложений в сторах. ИИ объясняет <em>почему</em> код пишется так —
      чтобы вы чувствовали себя готовым, а не «я это не учил».</p>
-  <p class="hint learn-free-banner"><strong>Всё обучение бесплатно</strong> — без подписки, без лимитов на уроки и наставника.</p>
+  <p class="hint learn-free-banner"><strong>Всё обучение бесплатно</strong> — без подписки, без лимитов на уроки, проекты и наставника.</p>
+  <p class="muted learn-vision">Цель: дойти от первых строк кода до <strong>реальных сайтов и приложений</strong> — как NeoBrain и 5mb2, и дальше к релизу в App Store / Google Play.</p>
   <% if (learnProfile && (learnProfile.xp > 0 || learnProfile.streak > 0)) { %>
     <div class="learn-stats-bar">
       <span class="learn-stat"><strong><%= learnProfile.xp %></strong> XP · ур. <%= learnProfile.level %></span>
@@ -25,7 +26,7 @@
   if (!list || !list.length) return;
   var meta = tracks[trackKey] || { title: trackKey };
 %>
-<section class="learn-track<%= trackKey === 'projects' ? ' learn-track-projects' : '' %>">
+<section class="learn-track<%= trackKey === 'projects' ? ' learn-track-projects' : '' %><%= trackKey === 'production' ? ' learn-track-production' : '' %>">
   <h2><%= meta.title %></h2>
   <% if (meta.hint) { %><p class="muted"><%= meta.hint %></p><% } %>
   <div class="cards">
@@ -33,7 +34,7 @@
       var pct = c.progressTotal ? Math.round((c.progressDone / c.progressTotal) * 100) : 0;
     %>
       <a class="card learn-course-card<%= c.track === 'projects' ? ' learn-course-project' : '' %>" href="/neobrain/learn/<%= c.slug %>" style="text-decoration:none;color:inherit">
-        <h3><%= c.title %><% if (c.track === 'projects') { %> <span class="learn-badge-project">проект</span><% } %></h3>
+        <h3><%= c.title %><% if (c.track === 'projects') { %> <span class="learn-badge-project">проект</span><% } %><% if (c.track === 'production') { %> <span class="learn-badge-production">продакшен</span><% } %></h3>
         <p><%= c.description %></p>
         <span class="muted"><%= levelLabels[c.level] || c.level %> · <%= c._count.lessons %> уроков</span>
         <% if (user && c.progressTotal) { %>
