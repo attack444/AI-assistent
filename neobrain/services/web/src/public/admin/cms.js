@@ -23,7 +23,31 @@ async function uploadFile(fileInput, msgEl) {
   return data.url;
 }
 
-// --- Создать игру ---
+// --- Создать/отредактировать игру ---
+// editingGameId=null -> POST /api/admin/games (создание);
+// editingGameId=<id> -> POST /api/admin/games/:id (правка), slug не шлём (неизменяем).
+let editingGameId = null;
+
+function setGameEditMode(game) {
+  const f = document.getElementById("gameForm");
+  editingGameId = game?.id || null;
+  document.getElementById("gameFormTitle").textContent = game ? `✏️ Редактирование: ${game.title}` : "➕ Новая игра";
+  document.getElementById("gameSubmitBtn").textContent = game ? "Сохранить изменения" : "Создать игру";
+  document.getElementById("gameCancelEditBtn").hidden = !game;
+  f.slug.value = game?.slug || "";
+  f.slug.disabled = !!game; // slug — часть адреса игры, менять его после публикации небезопасно (сломает ссылки)
+  f.title.value = game?.title || "";
+  f.tagline.value = game?.tagline || "";
+  f.coverUrl.value = game?.coverUrl || "";
+  f.playUrl.value = game?.playUrl || "";
+  f.accent.value = game?.accent || "";
+  f.status.value = game?.status || "dev";
+  f.featured.checked = !!game?.featured;
+  f.description.value = game?.description || "";
+  if (game) f.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+document.getElementById("gameCancelEditBtn").addEventListener("click", () => setGameEditMode(null));
+
 document.getElementById("gameForm")?.addEventListener("submit", async (e) => {
   e.preventDefault();
   const f = e.target;
@@ -32,7 +56,6 @@ document.getElementById("gameForm")?.addEventListener("submit", async (e) => {
     const coverUpload = await uploadFile(f.coverFile, msg);
     const playUpload = await uploadFile(f.playFile, msg);
     const body = {
-      slug: f.slug.value.trim(),
       title: f.title.value.trim(),
       tagline: f.tagline.value || undefined,
       coverUrl: coverUpload || f.coverUrl.value || undefined,
@@ -42,14 +65,50 @@ document.getElementById("gameForm")?.addEventListener("submit", async (e) => {
       featured: f.featured.checked,
       description: f.description.value || undefined,
     };
-    const res = await nbFetch("/api/admin/games", { method: "POST", body: JSON.stringify(body) });
+    if (!editingGameId) body.slug = f.slug.value.trim();
+    const url = editingGameId ? `/api/admin/games/${editingGameId}` : "/api/admin/games";
+    const res = await nbFetch(url, { method: "POST", body: JSON.stringify(body) });
     const d = await res.json();
-    msg.textContent = res.ok ? "Игра создана ✓" : (d.error || JSON.stringify(d.details));
-    if (res.ok) f.reset();
+    msg.textContent = res.ok ? (editingGameId ? "Сохранено ✓" : "Игра создана ✓") : (d.error || JSON.stringify(d.details));
+    if (res.ok) {
+      f.reset();
+      setGameEditMode(null);
+      loadGames();
+    }
   } catch {
     /* сообщение об ошибке уже показал uploadFile */
   }
 });
+
+// --- Список игр: редактирование + удаление ---
+async function loadGames() {
+  const res = await fetch("/api/admin/games");
+  const { games } = await res.json();
+  const box = document.getElementById("gameList");
+  if (!games || games.length === 0) { box.innerHTML = '<p class="hint">Игр пока нет — создай выше.</p>'; return; }
+  const STATUS_LABEL = { released: "вышла", soon: "скоро", dev: "в разработке" };
+  box.innerHTML = games
+    .map(
+      (g) => `<div class="card inline" style="margin-bottom:8px" data-id="${g.id}">
+        <b>${escapeHtml(g.title)}</b>
+        <span class="hint">[${escapeHtml(g.slug)}] · ${STATUS_LABEL[g.status] || g.status}${g.featured ? " · ⭐ избранное" : ""}</span>
+        <button class="btn-ghost edit-game-btn" data-id="${g.id}">Редактировать</button>
+        <button class="btn-ghost del-game-btn" data-id="${g.id}" data-title="${escapeHtml(g.title)}">Удалить</button>
+      </div>`
+    )
+    .join("");
+  box.querySelectorAll(".edit-game-btn").forEach((b) =>
+    b.addEventListener("click", () => setGameEditMode(games.find((g) => g.id === b.dataset.id)))
+  );
+  box.querySelectorAll(".del-game-btn").forEach((b) =>
+    b.addEventListener("click", async () => {
+      if (!confirm(`Удалить игру «${b.dataset.title}»? Связанные релизы/патчи/новости останутся в базе, но перестанут открываться со страницы игры.`)) return;
+      const res = await nbFetch(`/api/admin/games/${b.dataset.id}`, { method: "DELETE" });
+      if (res.ok) loadGames();
+      else alert("Не удалось удалить игру");
+    })
+  );
+}
 
 // --- Сгенерировать анонс + Telegram-пост + видео-сценарий из тезисов ---
 async function copyToClipboard(text, msgEl, label) {
@@ -108,41 +167,92 @@ document.getElementById("ideGenerateBtn")?.addEventListener("click", async () =>
   msg.textContent = "Готово ✓";
 });
 
-// --- Создать черновик релиза ---
+// --- Создать/отредактировать релиз ---
+// editingReleaseId=null -> POST /api/admin/releases (черновик);
+// editingReleaseId=<id> -> POST /api/admin/releases/:id (правка).
+let editingReleaseId = null;
+let releasesCache = [];
+
+function setReleaseEditMode(release) {
+  const f = document.getElementById("releaseForm");
+  editingReleaseId = release?.id || null;
+  document.getElementById("releaseFormTitle").textContent = release ? `✏️ Редактирование: ${release.title}` : "📰 Релиз / патч / новость";
+  document.getElementById("releaseSubmitBtn").textContent = release ? "Сохранить изменения" : "Создать черновик";
+  document.getElementById("releaseCancelEditBtn").hidden = !release;
+  f.gameSlug.value = release?.gameSlug || "";
+  f.gameSlug.disabled = !!release; // к какой игре относится запись — не переносим между играми задним числом
+  f.kind.value = release?.kind || "news";
+  f.title.value = release?.title || "";
+  f.version.value = release?.version || "";
+  f.body.value = release?.body || "";
+  document.getElementById("releaseExtraContent").hidden = true;
+  if (release) f.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+document.getElementById("releaseCancelEditBtn").addEventListener("click", () => setReleaseEditMode(null));
+
 document.getElementById("releaseForm")?.addEventListener("submit", async (e) => {
   e.preventDefault();
   const f = e.target;
   const body = {
-    gameSlug: f.gameSlug.value.trim(),
     kind: f.kind.value,
     title: f.title.value.trim(),
     version: f.version.value || undefined,
     body: f.body.value,
   };
-  const res = await nbFetch("/api/admin/releases", { method: "POST", body: JSON.stringify(body) });
+  if (!editingReleaseId) body.gameSlug = f.gameSlug.value.trim();
+  const url = editingReleaseId ? `/api/admin/releases/${editingReleaseId}` : "/api/admin/releases";
+  const res = await nbFetch(url, { method: "POST", body: JSON.stringify(body) });
   const d = await res.json();
-  document.getElementById("releaseMsg").textContent = res.ok ? "Черновик создан ✓" : (d.error || JSON.stringify(d.details));
-  if (res.ok) { f.reset(); loadReleases(); }
+  document.getElementById("releaseMsg").textContent = res.ok
+    ? (editingReleaseId ? "Сохранено ✓" : "Черновик создан ✓")
+    : (d.error || JSON.stringify(d.details));
+  if (res.ok) { f.reset(); setReleaseEditMode(null); loadReleases(); }
 });
 
-// --- Список черновиков + публикация ---
+// --- Список: публикация / снятие с публикации / правка / удаление ---
 async function loadReleases() {
   const res = await fetch("/api/admin/releases");
   const { releases } = await res.json();
+  releasesCache = releases || [];
   const box = document.getElementById("releaseList");
-  if (!releases || releases.length === 0) { box.innerHTML = '<p class="hint">Пока нет записей.</p>'; return; }
-  box.innerHTML = releases
-    .map((r) => `<div class="card" style="margin-bottom:10px">
+  if (!releasesCache.length) { box.innerHTML = '<p class="hint">Пока нет записей.</p>'; return; }
+  box.innerHTML = releasesCache
+    .map((r) => `<div class="card" style="margin-bottom:10px" data-id="${r.id}">
       <b>${escapeHtml(r.title)}</b> <span class="hint">[${escapeHtml(r.kind)}${r.version ? " v" + escapeHtml(r.version) : ""}] · игра ${escapeHtml(r.gameSlug)} · ${r.published ? "опубликовано" : "черновик"}</span>
-      ${r.published ? "" : `<div><button class="btn-ghost" data-id="${r.id}">Опубликовать</button> <span class="msg" id="pub-${r.id}"></span></div>`}
+      <div class="row" style="margin-top:6px">
+        ${r.published
+          ? `<button class="btn-ghost unpub-btn" data-id="${r.id}">Снять с публикации</button>`
+          : `<button class="btn-ghost pub-btn" data-id="${r.id}">Опубликовать</button>`}
+        <button class="btn-ghost edit-release-btn" data-id="${r.id}">Редактировать</button>
+        <button class="btn-ghost del-release-btn" data-id="${r.id}" data-title="${escapeHtml(r.title)}">Удалить</button>
+        <span class="msg" id="pub-${r.id}"></span>
+      </div>
     </div>`)
     .join("");
-  box.querySelectorAll("button[data-id]").forEach((b) =>
+  box.querySelectorAll(".pub-btn").forEach((b) =>
     b.addEventListener("click", async () => {
       const res = await nbFetch(`/api/admin/releases/${b.dataset.id}/publish`, { method: "POST" });
       const d = await res.json();
       document.getElementById(`pub-${b.dataset.id}`).textContent = res.ok ? `в очереди: ${d.task_id}` : d.error;
       setTimeout(loadReleases, 1200); // обновим статус после публикации воркером
+    })
+  );
+  box.querySelectorAll(".unpub-btn").forEach((b) =>
+    b.addEventListener("click", async () => {
+      const res = await nbFetch(`/api/admin/releases/${b.dataset.id}`, { method: "POST", body: JSON.stringify({ published: false }) });
+      document.getElementById(`pub-${b.dataset.id}`).textContent = res.ok ? "снято с публикации ✓" : "ошибка";
+      if (res.ok) loadReleases();
+    })
+  );
+  box.querySelectorAll(".edit-release-btn").forEach((b) =>
+    b.addEventListener("click", () => setReleaseEditMode(releasesCache.find((r) => r.id === b.dataset.id)))
+  );
+  box.querySelectorAll(".del-release-btn").forEach((b) =>
+    b.addEventListener("click", async () => {
+      if (!confirm(`Удалить запись «${b.dataset.title}»? Это нельзя отменить.`)) return;
+      const res = await nbFetch(`/api/admin/releases/${b.dataset.id}`, { method: "DELETE" });
+      if (res.ok) loadReleases();
+      else alert("Не удалось удалить запись");
     })
   );
 }
@@ -159,4 +269,5 @@ document.getElementById("pageForm")?.addEventListener("submit", async (e) => {
   document.getElementById("pageMsg").textContent = res.ok ? "Страница сохранена ✓" : (d.error || JSON.stringify(d.details));
 });
 
+loadGames();
 loadReleases();

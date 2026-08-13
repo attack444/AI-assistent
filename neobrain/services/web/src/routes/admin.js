@@ -59,10 +59,13 @@ router.get("/api/admin/resources", ...onlyAdmin, ah(adminC.resources));
 router.get("/api/admin/games", ...onlyAdmin, ah(cms.listGames));
 router.post("/api/admin/games", ...onlyAdmin, csrfCheck, validate(cms.gameSchema), ah(cms.createGame));
 router.post("/api/admin/games/:id", ...onlyAdmin, csrfCheck, validate(cms.gamePatchSchema), ah(cms.updateGame));
+router.delete("/api/admin/games/:id", ...onlyAdmin, csrfCheck, ah(cms.deleteGame));
 
 router.get("/api/admin/releases", ...onlyAdmin, ah(cms.listReleases));
 router.post("/api/admin/releases", ...onlyAdmin, csrfCheck, validate(cms.releaseSchema), ah(cms.createRelease));
 router.post("/api/admin/releases/:id/publish", ...onlyAdmin, csrfCheck, ah(cms.publishRelease));
+router.post("/api/admin/releases/:id", ...onlyAdmin, csrfCheck, validate(cms.releaseUpdateSchema), ah(cms.updateRelease));
+router.delete("/api/admin/releases/:id", ...onlyAdmin, csrfCheck, ah(cms.deleteRelease));
 router.post("/api/admin/releases/announcement", ...onlyAdmin, csrfCheck, validate(cms.announcementSchema), ah(cms.generateAnnouncement));
 
 router.post("/api/admin/pages", ...onlyAdmin, csrfCheck, validate(cms.pageSchema), ah(cms.upsertPage));
