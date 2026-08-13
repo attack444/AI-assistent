@@ -60,6 +60,7 @@ beforeEach(async () => {
   await prisma.supportTicket.deleteMany();
   await prisma.supportFaq.deleteMany();
   await prisma.aiCache.deleteMany();
+  await prisma.passwordResetToken.deleteMany();
   await prisma.user.deleteMany();
   // Чистим тестовую Redis-БД (кэш ответов, сессии, rate-limit) — только db 15.
   await redis.flushdb();
@@ -115,6 +116,142 @@ describe("Авторизация и SSO-сессия", () => {
       .set("X-CSRF-Token", csrf)
       .send({ email: "not-an-email", password: "password123" });
     expect(res.status).toBe(400);
+  });
+});
+
+describe("Восстановление пароля (/api/auth/forgot-password, /reset-password)", () => {
+  test("для существующего email создаёт токен и одинаковый ответ, как для несуществующего (нет утечки)", async () => {
+    const agent = request.agent(app);
+    // getCsrf() выдаёт куку csrf только один раз за агента (csrfIssue не
+    // переиздаёт уже выставленную куку) — ниже переиспользуем один и тот же
+    // csrf для всех запросов агента, а не зовём getCsrf() повторно.
+    const csrf = await getCsrf(agent);
+    await agent.post("/api/auth/register").set("X-CSRF-Token", csrf)
+      .send({ email: "forgot@test.local", password: "oldpassword1" });
+
+    const resExisting = await agent.post("/api/auth/forgot-password").set("X-CSRF-Token", csrf)
+      .send({ email: "forgot@test.local" });
+    const resMissing = await agent.post("/api/auth/forgot-password").set("X-CSRF-Token", csrf)
+      .send({ email: "no-such-user@test.local" });
+
+    expect(resExisting.status).toBe(200);
+    expect(resMissing.status).toBe(200);
+    expect(resExisting.body.message).toBe(resMissing.body.message); // не выдаём, есть ли email
+
+    const tokens = await prisma.passwordResetToken.findMany();
+    expect(tokens.length).toBe(1); // только для существующего пользователя
+  });
+
+  test("полный цикл: токен из ссылки восстановления меняет пароль, старый пароль перестаёт работать", async () => {
+    const agent = request.agent(app);
+    const csrf = await getCsrf(agent); // одна кука csrf на весь агент, см. комментарий выше
+    await agent.post("/api/auth/register").set("X-CSRF-Token", csrf)
+      .send({ email: "reset@test.local", password: "oldpassword1" });
+
+    // Контроллер хранит только SHA256-хэш токена (см. authController.js) —
+    // поэтому чтобы получить raw-токен, как из ссылки в письме, перехватываем
+    // crypto.randomBytes на момент генерации (единственный источник токена).
+    const crypto = require("crypto");
+    const originalRandomBytes = crypto.randomBytes;
+    let capturedRaw;
+    jest.spyOn(crypto, "randomBytes").mockImplementationOnce((n) => {
+      const buf = originalRandomBytes(n);
+      capturedRaw = buf.toString("hex");
+      return buf;
+    });
+    await agent.post("/api/auth/forgot-password").set("X-CSRF-Token", csrf).send({ email: "reset@test.local" });
+    crypto.randomBytes.mockRestore();
+    expect(capturedRaw).toBeTruthy();
+
+    const resetRes = await agent.post("/api/auth/reset-password").set("X-CSRF-Token", csrf)
+      .send({ token: capturedRaw, password: "newpassword2" });
+    expect(resetRes.status).toBe(200);
+
+    const loginOld = await agent.post("/api/auth/login").set("X-CSRF-Token", csrf)
+      .send({ email: "reset@test.local", password: "oldpassword1" });
+    expect(loginOld.status).toBe(401);
+
+    const loginNew = await agent.post("/api/auth/login").set("X-CSRF-Token", csrf)
+      .send({ email: "reset@test.local", password: "newpassword2" });
+    expect(loginNew.status).toBe(200);
+  });
+
+  test("несуществующий/невалидный токен — 400", async () => {
+    const agent = request.agent(app);
+    const csrf = await getCsrf(agent);
+    const res = await agent.post("/api/auth/reset-password").set("X-CSRF-Token", csrf)
+      .send({ token: "0".repeat(64), password: "somepassword1" });
+    expect(res.status).toBe(400);
+  });
+
+  test("повторное использование того же токена — 400", async () => {
+    const agent = request.agent(app);
+    const csrf = await getCsrf(agent);
+    await agent.post("/api/auth/register").set("X-CSRF-Token", csrf)
+      .send({ email: "reuse@test.local", password: "oldpassword1" });
+
+    const crypto = require("crypto");
+    const originalRandomBytes = crypto.randomBytes;
+    let capturedRaw;
+    jest.spyOn(crypto, "randomBytes").mockImplementationOnce((n) => {
+      const buf = originalRandomBytes(n);
+      capturedRaw = buf.toString("hex");
+      return buf;
+    });
+    await agent.post("/api/auth/forgot-password").set("X-CSRF-Token", csrf).send({ email: "reuse@test.local" });
+    crypto.randomBytes.mockRestore();
+
+    const first = await agent.post("/api/auth/reset-password").set("X-CSRF-Token", csrf)
+      .send({ token: capturedRaw, password: "newpassword2" });
+    expect(first.status).toBe(200);
+
+    const second = await agent.post("/api/auth/reset-password").set("X-CSRF-Token", csrf)
+      .send({ token: capturedRaw, password: "anotherpassword3" });
+    expect(second.status).toBe(400);
+  });
+});
+
+describe("Смена пароля из кабинета (/api/auth/change-password)", () => {
+  test("без входа — 401", async () => {
+    const agent = request.agent(app);
+    const csrf = await getCsrf(agent);
+    const res = await agent.post("/api/auth/change-password").set("X-CSRF-Token", csrf)
+      .send({ currentPassword: "a", newPassword: "somepassword1" });
+    expect(res.status).toBe(401);
+  });
+
+  test("неверный текущий пароль — 400, пароль не меняется", async () => {
+    const agent = request.agent(app);
+    const csrf = await getCsrf(agent);
+    await agent.post("/api/auth/register").set("X-CSRF-Token", csrf)
+      .send({ email: "changepw@test.local", password: "correctpass1" });
+
+    const res = await agent.post("/api/auth/change-password").set("X-CSRF-Token", csrf)
+      .send({ currentPassword: "wrongpass", newPassword: "newpassword2" });
+    expect(res.status).toBe(400);
+
+    const login = await agent.post("/api/auth/login").set("X-CSRF-Token", csrf)
+      .send({ email: "changepw@test.local", password: "correctpass1" });
+    expect(login.status).toBe(200);
+  });
+
+  test("верный текущий пароль — меняет пароль, старый перестаёт работать", async () => {
+    const agent = request.agent(app);
+    const csrf = await getCsrf(agent);
+    await agent.post("/api/auth/register").set("X-CSRF-Token", csrf)
+      .send({ email: "changepw2@test.local", password: "correctpass1" });
+
+    const res = await agent.post("/api/auth/change-password").set("X-CSRF-Token", csrf)
+      .send({ currentPassword: "correctpass1", newPassword: "brandnewpass2" });
+    expect(res.status).toBe(200);
+
+    const loginOld = await agent.post("/api/auth/login").set("X-CSRF-Token", csrf)
+      .send({ email: "changepw2@test.local", password: "correctpass1" });
+    expect(loginOld.status).toBe(401);
+
+    const loginNew = await agent.post("/api/auth/login").set("X-CSRF-Token", csrf)
+      .send({ email: "changepw2@test.local", password: "brandnewpass2" });
+    expect(loginNew.status).toBe(200);
   });
 });
 
