@@ -1,32 +1,55 @@
 <%- include('../partials/head', { title: title, user: user, site: 'neobrain', description: (typeof description !== 'undefined' ? description : undefined) }) %>
 <h1>ИИ-агент для правок сайта</h1>
-<p class="lead">Опишите задачу простыми словами — агент внесёт правку в код. Если уже умеете
-   пользоваться git — можете вставить diff, чтобы агент правил именно ваши последние изменения.
-   Цену видно заранее, платите только за запуск.</p>
+<p class="lead">Опишите задачу простыми словами — агент внесёт правку прямо в чате, в виде diff
+   (как в Cursor): зелёным — что добавилось, красным — что убралось. Прикрепите файл или свой
+   проект скрепкой, если хотите, чтобы агент сразу видел контекст. Цену видно заранее.</p>
 <% if (!user) { %>
   <p class="hint">Демо-режим без регистрации: 3 бесплатных запроса в день. <a href="/neobrain/login">Зарегистрируйтесь</a> — станет 5 в день, а на платном тарифе дневного лимита не будет (действует только месячная квота).</p>
 <% } else if (!chatPlan) { %>
   <p class="hint">На бесплатном аккаунте — 5 запросов в день. <a href="/neobrain/plans">Платный тариф</a> убирает это ограничение.</p>
 <% } %>
 
-<div class="card">
-  <label>Что нужно сделать</label>
-  <textarea id="instruction" rows="3" placeholder="Например: добавь обработку ошибок в контроллер платежей"></textarea>
+<div class="agent-chat">
+  <div class="agent-messages" id="agentMessages">
+    <div class="agent-msg agent-msg-ai">
+      Привет! Опишите задачу ниже — например, «добавь обработку ошибок в контроллер платежей».
+      Если у задачи уже есть незакоммиченные изменения — вставьте <code>git diff</code> кнопкой
+      «⎇» или прикрепите файл/проект скрепкой «📎».
+    </div>
+  </div>
 
-  <label>Ваши изменения (необязательно — вставьте git diff, если хотите править только их)</label>
-  <textarea id="diffText" rows="6" placeholder="Вставьте вывод `git diff` сюда, если он есть"></textarea>
+  <div class="agent-chips" id="agentChips" hidden></div>
 
-  <div class="row">
-    <button class="btn-ghost" id="quoteBtn">Показать цену</button>
-    <button class="btn" id="runBtn">Запустить</button>
+  <div class="agent-attach-menu" id="attachMenu" hidden>
+    <button type="button" class="btn-ghost" id="attachFileTrigger">📄 Прикрепить файл (код, конфиг, текст)</button>
+    <button type="button" class="btn-ghost" id="attachProjectTrigger">📁 Выбрать свой проект (для git-diff)</button>
+    <div id="projectPicker" hidden>
+      <select id="projectSelect"><option value="">Загрузка проектов…</option></select>
+    </div>
+  </div>
+  <input type="file" id="fileInput" multiple hidden
+    accept=".js,.jsx,.ts,.tsx,.py,.html,.htm,.css,.scss,.json,.md,.txt,.yml,.yaml,.php,.java,.go,.rb,.c,.cpp,.h,.sql,.sh,.env">
+
+  <div class="agent-diff-panel" id="diffPanel" hidden>
+    <label>Ваши изменения (git diff, необязательно)</label>
+    <textarea id="diffText" rows="5" placeholder="Вставьте вывод `git diff` сюда, если он есть"></textarea>
+  </div>
+
+  <form class="agent-input-row" id="agentForm">
+    <button type="button" class="agent-icon-btn" id="attachBtn" aria-label="Прикрепить файл или проект" title="Прикрепить файл или проект">📎</button>
+    <textarea id="instruction" rows="1" placeholder="Опишите задачу…" required></textarea>
+    <button type="button" class="agent-icon-btn agent-icon-btn-text" id="diffToggleBtn" aria-label="Вставить git diff" title="Вставить git diff">diff</button>
+    <button type="submit" class="btn" id="runBtn">Отправить</button>
+    <button type="button" class="btn-ghost" id="stopBtn" hidden>Стоп</button>
+  </form>
+  <div class="row" style="margin-top:8px;justify-content:space-between">
+    <button type="button" class="btn-ghost" id="quoteBtn">Показать цену без отправки</button>
     <span class="price-badge" id="priceBadge"></span>
   </div>
 </div>
 
-<div class="card" id="answerBox" style="display:none">
-  <div class="meta" id="answerMeta"></div>
-  <pre id="answerText"></pre>
-</div>
+<p class="hint" style="margin-top:14px">Есть вопросы про агента, цену или деплой? Смотрите <a href="/neobrain/faq">частые вопросы</a>.</p>
 
+<script src="/static/neobrain/js/diff-render.js"></script>
 <script src="/static/neobrain/js/chat.js"></script>
 <%- include('../partials/foot') %>
