@@ -80,7 +80,12 @@ router.get(
   "/chat",
   ah(async (req, res) => {
     const chatPlan = req.user ? await subC.getActivePlan(req.user.id) : null;
-    res.render("neobrain/chat", { title: "Чат с агентом", user: req.user, chatPlan });
+    res.render("neobrain/chat", {
+      title: "ИИ-агент для правок кода — NeoBrain",
+      description: "Опишите задачу словами — ИИ-агент внесёт правку в код в виде diff, прямо в чате. Цена видна заранее, 3 бесплатных запроса в день без регистрации.",
+      user: req.user,
+      chatPlan,
+    });
   })
 );
 router.get("/seo", requireAuth, (req, res) => res.render("neobrain/seo", { title: "SEO-аудит", user: req.user }));
