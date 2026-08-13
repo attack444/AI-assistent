@@ -50,4 +50,33 @@ async function staticPage(slug) {
   return prisma.pageStatic.findUnique({ where: { site_slug: { site: "games", slug } } });
 }
 
-module.exports = { catalog, featured, feed, byKind, gamePage, staticPage };
+// Вышедшие игры — для страницы /games/assets (продажа исходников/ассетов
+// имеет смысл только для того, что реально доделано и опубликовано).
+async function released() {
+  return prisma.game.findMany({ where: { status: "released" }, orderBy: { createdAt: "desc" } });
+}
+
+// Последние обновления по ВСЕМ играм — для колокольчика уведомлений в шапке
+// (см. head.ejs/common.js). Джойним название игры, т.к. в GameRelease
+// хранится только gameSlug.
+async function recentUpdates(limit = 10) {
+  const releases = await prisma.gameRelease.findMany({
+    where: { published: true },
+    orderBy: { publishedAt: "desc" },
+    take: limit,
+  });
+  if (!releases.length) return [];
+  const slugs = [...new Set(releases.map((r) => r.gameSlug))];
+  const gamesList = await prisma.game.findMany({ where: { slug: { in: slugs } }, select: { slug: true, title: true } });
+  const titleBySlug = new Map(gamesList.map((g) => [g.slug, g.title]));
+  return releases.map((r) => ({
+    id: r.id,
+    kind: r.kind,
+    title: r.title,
+    gameSlug: r.gameSlug,
+    gameTitle: titleBySlug.get(r.gameSlug) || r.gameSlug,
+    publishedAt: r.publishedAt,
+  }));
+}
+
+module.exports = { catalog, featured, feed, byKind, gamePage, staticPage, released, recentUpdates };

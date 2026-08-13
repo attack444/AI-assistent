@@ -1,0 +1,61 @@
+<%- include('../partials/head', { title: title, user: user, site: 'games', description: (typeof description !== 'undefined' ? description : undefined) }) %>
+<h1>Ассеты и исходники</h1>
+<p class="lead">
+  Хотите свою игру, но не с нуля? Покупаете полный исходный код одной из наших вышедших игр —
+  добавляете свою графику, звук и название — и выпускаете собственную версию. Так же продаём
+  отдельные ассеты (спрайты, звуки, уровни) из наших проектов.
+</p>
+<p class="hint">
+  Готового прайса и оплаты картой пока нет — оставьте заявку ниже, укажите, что интересует,
+  ответим с ценой и условиями лицензии в течение рабочего дня.
+</p>
+
+<% if (games && games.length) { %>
+<div class="catalog">
+  <% games.forEach(function(g){ %>
+    <div class="game-card reveal">
+      <div class="cover" <% if (g.accent) { %>style="background:linear-gradient(135deg,<%= g.accent %>55,#0a100c)"<% } %>>
+        <% if (g.coverUrl) { %><img src="<%= g.coverUrl %>" alt="<%= g.title %>"><% } else { %><%= g.title %><% } %>
+      </div>
+      <div class="body">
+        <h3 style="margin:8px 0 4px"><%= g.title %></h3>
+        <p class="hint"><%= g.tagline || '' %></p>
+        <button type="button" class="btn-ghost asset-pick" data-slug="<%= g.slug %>" data-title="<%= g.title %>">Спросить про исходники</button>
+      </div>
+    </div>
+  <% }) %>
+</div>
+<% } else { %>
+<p class="hint">Пока нет вышедших игр, доступных для продажи исходников — загляните позже.</p>
+<% } %>
+
+<section class="card" id="assets-form" style="margin-top:20px">
+  <h2>Оставить заявку</h2>
+  <form id="assetLeadForm" class="stack" autocomplete="off">
+    <label>Имя
+      <input name="name" required maxlength="120">
+    </label>
+    <label>Email или Telegram
+      <input name="contact" required maxlength="200">
+    </label>
+    <label>Что интересует
+      <select name="service" id="assetGameSelect">
+        <option value="">Выберите игру или «другое»</option>
+        <% (games||[]).forEach(function(g){ %><option value="<%= g.slug %>"><%= g.title %> — исходный код</option><% }) %>
+        <option value="assets-other">Отдельные ассеты (спрайты/звук/уровни)</option>
+        <option value="other">Другое</option>
+      </select>
+    </label>
+    <label>Комментарий
+      <textarea name="message" rows="3" maxlength="2000" placeholder="Что именно нужно, для какой платформы, сроки"></textarea>
+    </label>
+    <input type="hidden" name="source" value="games-assets">
+    <!-- honeypot: скрыто CSS, боты часто заполняют -->
+    <input name="website" class="hp-field" tabindex="-1" autocomplete="off">
+    <button type="submit" class="btn primary">Отправить заявку</button>
+    <p class="msg" id="assetLeadMsg"></p>
+  </form>
+</section>
+
+<script src="/static/games/js/assets.js"></script>
+<%- include('../partials/foot') %>
