@@ -44,13 +44,32 @@ model User {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  projects       Project[]
-  tokenLogs      TokenLog[]
-  sessions       Session[]
-  subscription   Subscription?
-  supportTickets SupportTicket[]
+  projects           Project[]
+  tokenLogs          TokenLog[]
+  sessions           Session[]
+  subscription       Subscription?
+  supportTickets     SupportTicket[]
+  passwordResetTokens PasswordResetToken[]
 
   @@map("users")
+}
+
+// -----------------------------------------------------------------------------
+//  ВОССТАНОВЛЕНИЕ ПАРОЛЯ. Храним ХЭШ токена (не сам токен — иначе утечка
+//  таблицы = возможность сбросить пароль любому), одноразовый (usedAt),
+//  с истечением через час. См. src/authReset.js.
+// -----------------------------------------------------------------------------
+model PasswordResetToken {
+  id        String    @id @default(uuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+  @@map("password_reset_tokens")
 }
 
 // -----------------------------------------------------------------------------
