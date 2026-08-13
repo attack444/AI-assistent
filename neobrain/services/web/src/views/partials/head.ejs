@@ -111,15 +111,13 @@
       </nav>
       <div class="auth">
         <% if (_site === 'games') { %>
-          <div class="notif-bell-wrap">
-            <button type="button" id="notifBellBtn" class="notif-bell" aria-label="Уведомления об обновлениях">
-              🔔<span class="notif-badge" id="notifBadge" hidden>0</span>
-            </button>
-            <div class="notif-panel" id="notifPanel" hidden>
-              <div class="notif-panel-head">Обновления</div>
-              <div class="notif-panel-list" id="notifList">Загрузка…</div>
-            </div>
-          </div>
+          <!-- Обычная ссылка на страницу /games/updates — работает и без
+               JS/куки. Бейдж со счётчиком — необязательное украшение сверху,
+               подгружается JS, но клик на колокольчик всегда открывает
+               настоящую страницу с обновлениями, не зависящую от него. -->
+          <a href="/games/updates" class="notif-bell" aria-label="Обновления студии">
+            🔔<span class="notif-badge" id="notifBadge" hidden>0</span>
+          </a>
         <% } %>
         <div class="theme-switch" id="themeSwitch" role="group" aria-label="Выбор темы оформления"></div>
         <% if (user) { %>

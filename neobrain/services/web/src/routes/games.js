@@ -110,7 +110,22 @@ router.get(
   })
 );
 
-// --- Колокольчик уведомлений в шапке (см. common.js::initNotifBell) ---
+// --- Колокольчик уведомлений в шапке ---
+// Раньше открывался маленьким JS-дропдауном — по фидбеку "уведомления — это
+// страница или окно, а не мишура" переделано в обычную страницу: колокольчик
+// теперь простая ссылка <a href="/games/updates">, работает даже без JS.
+// /api/updates остаётся только для счётчика-бейджа (необязательное украшение).
+router.get(
+  "/updates",
+  ah(async (req, res) => {
+    res.render("games/updates", {
+      title: "Обновления — 5MB2 GAMES",
+      description: "Все релизы, патчи и новости студии 5MB2 в одном месте.",
+      user: req.user,
+      updates: await games.recentUpdates(50),
+    });
+  })
+);
 router.get(
   "/api/updates",
   ah(async (req, res) => {

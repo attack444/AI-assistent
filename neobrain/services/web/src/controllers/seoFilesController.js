@@ -62,6 +62,7 @@ async function gamesUrls(base) {
     urlEntry(`${base}/games/catalog`, { changefreq: "weekly", priority: "0.9" }),
     urlEntry(`${base}/games/releases`, { changefreq: "weekly", priority: "0.7" }),
     urlEntry(`${base}/games/blog`, { changefreq: "weekly", priority: "0.7" }),
+    urlEntry(`${base}/games/updates`, { changefreq: "weekly", priority: "0.6" }),
     urlEntry(`${base}/games/assets`, { changefreq: "monthly", priority: "0.5" }),
     urlEntry(`${base}/games/about`, { changefreq: "monthly", priority: "0.6" }),
   ];

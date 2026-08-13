@@ -1,0 +1,21 @@
+<%- include('../partials/head', { title: title, user: user, site: 'games', description: (typeof description !== 'undefined' ? description : undefined) }) %>
+<h1>Обновления</h1>
+<p class="lead">Все релизы, патчи и новости студии — самые свежие сверху.</p>
+
+<% if (!updates || !updates.length) { %>
+  <p class="hint">Обновлений пока нет — загляните позже.</p>
+<% } else { %>
+<div class="feed">
+  <% const KIND_LABEL = { announce: 'Анонс', release: 'Релиз', patch: 'Патч', news: 'Новость' }; %>
+  <% updates.forEach(function(u){ %>
+    <article class="feed-card reveal">
+      <span class="tag tag-<%= u.kind %>"><%= KIND_LABEL[u.kind] || u.kind %> · <%= u.gameTitle %></span>
+      <h3 style="margin:8px 0 6px"><a href="/games/game/<%= u.gameSlug %>"><%= u.title %></a></h3>
+      <p class="hint"><%= new Date(u.publishedAt).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }) %></p>
+    </article>
+  <% }) %>
+</div>
+<% } %>
+
+<script src="/static/games/js/anim.js"></script>
+<%- include('../partials/foot') %>
