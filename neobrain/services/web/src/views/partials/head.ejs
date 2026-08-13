@@ -75,8 +75,8 @@
 </head>
 <body class="<%= _site %>">
   <header class="topbar">
-    <a class="brand" href="<%= _site === 'games' ? '/games' : '/neobrain' %>">
-      <%= _site === 'games' ? '🎮 5mb2' : '🧠 NeoBrain' %>
+    <a class="brand brand-animated" href="<%= _site === 'games' ? '/games' : '/neobrain' %>">
+      <span class="brand-emoji"><%= _site === 'games' ? '🎮' : '🧠' %></span><span class="brand-text"><%= _site === 'games' ? '5mb2' : 'NeoBrain' %></span>
     </a>
 
     <!-- Бургер — виден только на мобильных (см. media query в style.css). -->
@@ -97,8 +97,7 @@
           <a href="/games/catalog" class="<%= navActive(_cp, '/games/catalog') %>">Игры</a>
           <a href="/games/releases" class="<%= navActive(_cp, '/games/releases') %>">Релизы</a>
           <a href="/games/blog" class="<%= navActive(_cp, '/games/blog') %>">Блог</a>
-          <a href="/games/gallery" class="<%= navActive(_cp, '/games/gallery') %>">Галерея</a>
-          <a href="/games/fun" class="<%= navActive(_cp, '/games/fun') %>">Приколюшки</a>
+          <a href="/games/assets" class="<%= navActive(_cp, '/games/assets') %>">Ассеты и исходники</a>
           <a href="/games/about" class="<%= navActive(_cp, '/games/about') %>">О студии</a>
         <% } else { %>
           <a href="/neobrain" class="<%= navActive(_cp, '/neobrain') %>">Главная</a>
@@ -111,6 +110,17 @@
         <% } %>
       </nav>
       <div class="auth">
+        <% if (_site === 'games') { %>
+          <div class="notif-bell-wrap">
+            <button type="button" id="notifBellBtn" class="notif-bell" aria-label="Уведомления об обновлениях">
+              🔔<span class="notif-badge" id="notifBadge" hidden>0</span>
+            </button>
+            <div class="notif-panel" id="notifPanel" hidden>
+              <div class="notif-panel-head">Обновления</div>
+              <div class="notif-panel-list" id="notifList">Загрузка…</div>
+            </div>
+          </div>
+        <% } %>
         <div class="theme-switch" id="themeSwitch" role="group" aria-label="Выбор темы оформления"></div>
         <% if (user) { %>
           <a href="/neobrain/cabinet"><%= user.displayName || user.email %></a>
