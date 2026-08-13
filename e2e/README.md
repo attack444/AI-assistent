@@ -24,8 +24,9 @@ E2E_BASE_URL=https://staging.example.com npx playwright test
 
 ## Тесты
 
-- `learn-lesson.spec.ts` — гость открывает урок Python → пишет код в редакторе →
-  «Проверить» → задание реально проходит авто-проверку на проде.
+- `learn-lesson.spec.ts` — API авто-проверка hello-print на проде + каталог
+  с новыми курсами (Python deep, Git/DevOps). UI-редактор — опционально:
+  `E2E_FULL_UI=1 npx playwright test tests/learn-lesson.spec.ts`
 - `register-chat.spec.ts` — гость регистрируется → попадает в кабинет с
   реальным пробным балансом → отправляет сообщение в AI-чат → получает
   настоящий потоковый ответ модели (не мок).
