@@ -6,9 +6,10 @@
   <a class="btn-ghost" href="/games/catalog" target="_blank">Открыть каталог игр ↗</a></div>
 
 <section class="cards">
-  <!-- Новая игра -->
+  <!-- Новая игра / редактирование существующей (форма переключается кнопкой
+       "Редактировать" в списке игр ниже — editingGameId хранит id, null = создание). -->
   <form class="card" id="gameForm">
-    <h3>➕ Новая игра</h3>
+    <h3 id="gameFormTitle">➕ Новая игра</h3>
     <input name="slug" placeholder="slug (напр. pixel-quest)" required>
     <input name="title" placeholder="Название" required>
     <input name="tagline" placeholder="Короткий слоган">
@@ -27,13 +28,24 @@
     </label>
     <label><input type="checkbox" name="featured" style="width:auto"> в «Избранное» на главной</label>
     <textarea name="description" rows="3" placeholder="Описание (HTML можно)"></textarea>
-    <button class="btn" type="submit">Создать игру</button>
+    <div class="row">
+      <button class="btn" type="submit" id="gameSubmitBtn">Создать игру</button>
+      <button class="btn-ghost" type="button" id="gameCancelEditBtn" hidden>Отменить редактирование</button>
+    </div>
     <p class="msg" id="gameMsg"></p>
   </form>
 
-  <!-- Новый релиз/патч/новость -->
+  <!-- Список существующих игр — раньше их можно было только СОЗДАТЬ, без
+       возможности исправить или удалить. -->
+  <div class="card">
+    <h3>Все игры</h3>
+    <div id="gameList" class="list">Загрузка…</div>
+  </div>
+
+  <!-- Новый релиз/патч/новость / редактирование существующего (форма
+       переключается кнопкой "Редактировать" в списке ниже). -->
   <form class="card" id="releaseForm">
-    <h3>📰 Релиз / патч / новость</h3>
+    <h3 id="releaseFormTitle">📰 Релиз / патч / новость</h3>
     <input name="gameSlug" placeholder="slug игры (напр. pixel-quest)" required>
     <label>Тип
       <select name="kind"><option value="news">новость</option><option value="announce">анонс</option>
@@ -60,7 +72,10 @@
       <button class="btn-ghost" type="button" id="copyVideoBtn">Копировать сценарий</button>
     </div>
 
-    <button class="btn" type="submit">Создать черновик</button>
+    <div class="row">
+      <button class="btn" type="submit" id="releaseSubmitBtn">Создать черновик</button>
+      <button class="btn-ghost" type="button" id="releaseCancelEditBtn" hidden>Отменить редактирование</button>
+    </div>
     <p class="msg" id="releaseMsg"></p>
   </form>
 </section>
@@ -89,10 +104,11 @@
   </div>
 </div>
 
-<!-- Черновики релизов + публикация через очередь -->
+<!-- Релизы: публикация через очередь + правка/удаление -->
 <div class="card">
-  <h3>Черновики и публикация</h3>
-  <p class="hint">Нажми «Опубликовать» — задача уйдёт в очередь game-release, worker выставит published.</p>
+  <h3>Релизы, патчи, новости</h3>
+  <p class="hint">«Опубликовать» — задача уйдёт в очередь game-release, worker выставит published.
+     «Снять с публикации» возвращает запись в черновики без удаления.</p>
   <div id="releaseList" class="list">Загрузка…</div>
 </div>
 

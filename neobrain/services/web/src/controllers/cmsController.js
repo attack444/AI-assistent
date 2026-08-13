@@ -10,14 +10,25 @@ const prisma = require("../db");
 const { addJob } = require("../queue");
 const llm = require("../llm");
 
+// Обложка/билд игры — это либо внешняя ссылка (https://...), либо файл,
+// загруженный через /api/admin/upload (возвращает СВОЙ ОТНОСИТЕЛЬНЫЙ путь
+// /uploads/<file>, см. uploadController.js). Чистый z.string().url() совсем
+// не пропускал такие пути — сохранить только что созданную игру с
+// загруженной обложкой (или просто повторно сохранить существующую при
+// редактировании) было невозможно.
+const urlOrUploadPath = z.string().refine(
+  (v) => /^https?:\/\//.test(v) || v.startsWith("/"),
+  "должен быть URL (https://...) или путь загруженного файла, начинающийся с /"
+);
+
 // -------------------- Игры --------------------
 const gameSchema = z.object({
   slug: z.string().min(1).max(60).regex(/^[a-z0-9-]+$/, "slug: только a-z, 0-9, дефис"),
   title: z.string().min(1).max(120),
   tagline: z.string().max(160).optional(),
   description: z.string().max(20000).optional(),
-  coverUrl: z.string().url().optional(),
-  playUrl: z.string().url().optional(),
+  coverUrl: urlOrUploadPath.optional(),
+  playUrl: urlOrUploadPath.optional(),
   status: z.enum(["soon", "dev", "released"]).default("dev"),
   featured: z.boolean().optional(),
   accent: z.string().regex(/^#[0-9a-fA-F]{6}$/, "accent: hex-цвет #RRGGBB").optional(),
@@ -35,15 +46,31 @@ async function createGame(req, res) {
   res.json({ ok: true, game });
 }
 
-// Быстрое переключение флагов (опубликовать/в избранное/статус).
-const gamePatchSchema = z.object({
-  featured: z.boolean().optional(),
+// Полное редактирование карточки игры (не только быстрые флаги ниже) —
+// раньше это было невозможно вообще: только создание, без правки/удаления.
+const gameUpdateSchema = z.object({
+  title: z.string().min(1).max(120).optional(),
+  tagline: z.string().max(160).optional().nullable(),
+  description: z.string().max(20000).optional().nullable(),
+  coverUrl: urlOrUploadPath.optional().nullable(),
+  playUrl: urlOrUploadPath.optional().nullable(),
   status: z.enum(["soon", "dev", "released"]).optional(),
+  featured: z.boolean().optional(),
+  accent: z.string().regex(/^#[0-9a-fA-F]{6}$/, "accent: hex-цвет #RRGGBB").optional().nullable(),
 });
+// Быстрое переключение флагов (опубликовать/в избранное/статус) — оставлено
+// для обратной совместимости с уже существующим API-вызовом (PATCH-подобный
+// частичный body), gameUpdateSchema покрывает то же плюс остальные поля.
+const gamePatchSchema = gameUpdateSchema;
 async function updateGame(req, res) {
   const game = await prisma.game.update({ where: { id: req.params.id }, data: req.body }).catch(() => null);
   if (!game) return res.status(404).json({ error: "игра не найдена" });
   res.json({ ok: true, game });
+}
+
+async function deleteGame(req, res) {
+  await prisma.game.delete({ where: { id: req.params.id } }).catch(() => null);
+  res.json({ ok: true });
 }
 
 // -------------------- Релизы / патчи / новости --------------------
@@ -53,7 +80,7 @@ const releaseSchema = z.object({
   title: z.string().min(1).max(160),
   version: z.string().max(30).optional(),
   body: z.string().min(1).max(50000),
-  coverUrl: z.string().url().optional(),
+  coverUrl: urlOrUploadPath.optional(),
 });
 
 // Создаём ЧЕРНОВИК релиза (published=false).
@@ -72,6 +99,27 @@ async function publishRelease(req, res) {
 
 async function listReleases(_req, res) {
   res.json({ releases: await prisma.gameRelease.findMany({ orderBy: { createdAt: "desc" }, take: 100 }) });
+}
+
+// Полное редактирование записи — раньше можно было только создать черновик
+// и опубликовать, без возможности исправить опечатку/дату или снять с публикации.
+const releaseUpdateSchema = z.object({
+  kind: z.enum(["announce", "release", "patch", "news"]).optional(),
+  title: z.string().min(1).max(160).optional(),
+  version: z.string().max(30).optional().nullable(),
+  body: z.string().min(1).max(50000).optional(),
+  coverUrl: urlOrUploadPath.optional().nullable(),
+  published: z.boolean().optional(), // явно снять с публикации ("вернуть в черновики")
+});
+async function updateRelease(req, res) {
+  const release = await prisma.gameRelease.update({ where: { id: req.params.id }, data: req.body }).catch(() => null);
+  if (!release) return res.status(404).json({ error: "запись не найдена" });
+  res.json({ ok: true, release });
+}
+
+async function deleteRelease(req, res) {
+  await prisma.gameRelease.delete({ where: { id: req.params.id } }).catch(() => null);
+  res.json({ ok: true });
 }
 
 // Тезисы админа → пакет из ТРЁХ материалов от LLM: анонс для сайта, пост
@@ -179,9 +227,9 @@ async function upsertPage(req, res) {
 }
 
 module.exports = {
-  listGames, createGame, updateGame,
-  createRelease, publishRelease, listReleases,
+  listGames, createGame, updateGame, deleteGame,
+  createRelease, publishRelease, listReleases, updateRelease, deleteRelease,
   generateAnnouncement, announcementSchema, parseAnnouncementSections,
   upsertPage,
-  gameSchema, gamePatchSchema, releaseSchema, pageSchema,
+  gameSchema, gamePatchSchema, gameUpdateSchema, releaseSchema, releaseUpdateSchema, pageSchema,
 };
