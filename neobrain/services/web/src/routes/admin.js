@@ -63,10 +63,15 @@ router.delete("/api/admin/games/:id", ...onlyAdmin, csrfCheck, ah(cms.deleteGame
 
 router.get("/api/admin/releases", ...onlyAdmin, ah(cms.listReleases));
 router.post("/api/admin/releases", ...onlyAdmin, csrfCheck, validate(cms.releaseSchema), ah(cms.createRelease));
+// ВАЖНО: /announcement и /:id/publish должны идти ДО общего "/:id" —
+// Express матчит роуты в порядке регистрации, и POST /releases/:id, стоявший
+// раньше, перехватывал POST /releases/announcement как id="announcement"
+// (updateRelease не находил такую запись → 404). Реальный баг, а не гипотеза
+// — поймали интеграционным тестом tests/api.test.js.
+router.post("/api/admin/releases/announcement", ...onlyAdmin, csrfCheck, validate(cms.announcementSchema), ah(cms.generateAnnouncement));
 router.post("/api/admin/releases/:id/publish", ...onlyAdmin, csrfCheck, ah(cms.publishRelease));
 router.post("/api/admin/releases/:id", ...onlyAdmin, csrfCheck, validate(cms.releaseUpdateSchema), ah(cms.updateRelease));
 router.delete("/api/admin/releases/:id", ...onlyAdmin, csrfCheck, ah(cms.deleteRelease));
-router.post("/api/admin/releases/announcement", ...onlyAdmin, csrfCheck, validate(cms.announcementSchema), ah(cms.generateAnnouncement));
 
 router.post("/api/admin/pages", ...onlyAdmin, csrfCheck, validate(cms.pageSchema), ah(cms.upsertPage));
 
