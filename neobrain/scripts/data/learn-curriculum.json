@@ -1992,5 +1992,386 @@
         ]
       }
     ]
+  },
+  {
+    "slug": "production-capacitor",
+    "title": "Практика: Capacitor (веб → Android/iOS)",
+    "description": "Оберните готовый сайт в нативное приложение: конфиг, CLI, sync и план релиза в сторы.",
+    "level": "advanced",
+    "track": "production",
+    "sortOrder": 3,
+    "lessons": [
+      {
+        "slug": "cap-mobile-web",
+        "title": "Шаг 1 — веб-приложение для телефона",
+        "kind": "project",
+        "sortOrder": 1,
+        "mentorGuide": "Capacitor упаковывает веб в WebView — сначала сайт должен жить на телефоне: viewport, manifest, иконки. Ученик уже делал лендинг и todo — это тот же HTML, но mobile-first. Объясни: без viewport приложение «как десктоп в окошке».",
+        "content": "# Mobile web\n\nВ index.html: meta viewport. Создайте manifest.json (name, icons, start_url) и подключите в HTML.",
+        "starterFiles": [
+          {
+            "path": "index.html",
+            "content": "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>My App</title></head><body><h1>Моё приложение</h1></body></html>\n"
+          },
+          {
+            "path": "manifest.json",
+            "content": "{\n  \"name\": \"\",\n  \"start_url\": \"/\",\n  \"display\": \"standalone\",\n  \"icons\": []\n}\n"
+          }
+        ],
+        "checks": [
+          {
+            "type": "file_matches",
+            "path": "index.html",
+            "pattern": "viewport"
+          },
+          {
+            "type": "file_contains",
+            "path": "index.html",
+            "value": "manifest.json"
+          },
+          {
+            "type": "file_contains",
+            "path": "manifest.json",
+            "value": "icons"
+          },
+          {
+            "type": "file_contains",
+            "path": "manifest.json",
+            "value": "start_url"
+          }
+        ]
+      },
+      {
+        "slug": "cap-config",
+        "title": "Шаг 2 — capacitor.config",
+        "kind": "project",
+        "sortOrder": 2,
+        "mentorGuide": "capacitor.config.json — appId (com.company.app), webDir (www/dist), appName. appId совпадает с bundle id в сторах. webDir — папка после сборки веба. Не путать с package.json name.",
+        "content": "# Конфиг Capacitor\n\nЗаполните capacitor.config.json: appId, appName, webDir (например www).",
+        "starterFiles": [
+          {
+            "path": "capacitor.config.json",
+            "content": "{\n  \"appId\": \"\",\n  \"appName\": \"\",\n  \"webDir\": \"\"\n}\n"
+          }
+        ],
+        "checks": [
+          {
+            "type": "file_matches",
+            "path": "capacitor.config.json",
+            "pattern": "com\\.[a-z0-9.]+"
+          },
+          {
+            "type": "file_contains",
+            "path": "capacitor.config.json",
+            "value": "webDir"
+          },
+          {
+            "type": "file_matches",
+            "path": "capacitor.config.json",
+            "pattern": "www|dist|public"
+          }
+        ]
+      },
+      {
+        "slug": "cap-cli",
+        "title": "Шаг 3 — CLI: init, add, sync",
+        "kind": "project",
+        "sortOrder": 3,
+        "mentorGuide": "Реальный workflow: npm i @capacitor/core @capacitor/cli, npx cap init, npx cap add android/ios, npx cap sync копирует webDir в нативные проекты. Ученик пишет команды в build-steps.md и scripts в package.json — на локальном Mac/PC потом выполнит.",
+        "content": "# Capacitor CLI\n\nВ build-steps.md — пошаговые команды install/init/add/sync. В package.json — script cap:sync.",
+        "starterFiles": [
+          {
+            "path": "package.json",
+            "content": "{\n  \"name\": \"my-cap-app\",\n  \"scripts\": {}\n}\n"
+          },
+          {
+            "path": "build-steps.md",
+            "content": "# Сборка Capacitor\n\n## Установка\n\n## cap init\n\n## cap add\n\n## cap sync\n"
+          }
+        ],
+        "checks": [
+          {
+            "type": "file_matches",
+            "path": "build-steps.md",
+            "pattern": "@capacitor/core|@capacitor/cli"
+          },
+          {
+            "type": "file_matches",
+            "path": "build-steps.md",
+            "pattern": "cap add|cap sync|npx cap"
+          },
+          {
+            "type": "file_matches",
+            "path": "build-steps.md",
+            "pattern": "android|ios|Android|iOS"
+          },
+          {
+            "type": "file_matches",
+            "path": "package.json",
+            "pattern": "cap:sync|cap sync"
+          }
+        ]
+      },
+      {
+        "slug": "cap-ship",
+        "title": "Шаг 4 — тест на устройстве и сторы",
+        "kind": "project",
+        "sortOrder": 4,
+        "mentorGuide": "TestFlight (iOS) и Internal testing (Play) — первый релиз без паники. Упомяни: веб можно хостить на NeoBrain deploy, Capacitor — обёртка вокруг того же кода. Android Studio / Xcode для финальной сборки.",
+        "content": "# Релиз Capacitor\n\nship-plan.md: тест на телефоне, TestFlight / Play internal, где хостится веб (NeoBrain или VPS).",
+        "starterFiles": [
+          {
+            "path": "ship-plan.md",
+            "content": "# План релиза Capacitor\n\n## Тест на устройстве\n\n## TestFlight / Play\n\n## Хостинг веба\n"
+          }
+        ],
+        "checks": [
+          {
+            "type": "file_matches",
+            "path": "ship-plan.md",
+            "pattern": "TestFlight|Internal testing|internal test"
+          },
+          {
+            "type": "file_matches",
+            "path": "ship-plan.md",
+            "pattern": "Android|iOS|телефон|устройств"
+          },
+          {
+            "type": "file_matches",
+            "path": "ship-plan.md",
+            "pattern": "NeoBrain|хостинг|VPS|домен"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "slug": "production-expo",
+    "title": "Практика: React Native + Expo",
+    "description": "Нативный UI с нуля: экраны, навигация, app.json и план сборки EAS для сторов.",
+    "level": "advanced",
+    "track": "production",
+    "sortOrder": 4,
+    "lessons": [
+      {
+        "slug": "expo-first-screen",
+        "title": "Шаг 1 — первый экран RN",
+        "kind": "project",
+        "sortOrder": 1,
+        "mentorGuide": "React Native — не HTML: View вместо div, Text вместо span. StyleSheet — как CSS, но в JS. Expo — быстрый старт без Xcode сразу. Ученик пишет код как в реальном RN проекте, проверка по структуре файла.",
+        "content": "# React Native\n\nApp.js: import View, Text, StyleSheet из react-native. export default function App с заголовком в Text.",
+        "starterFiles": [
+          {
+            "path": "App.js",
+            "content": "// import { View, Text, StyleSheet } from 'react-native'\n\nexport default function App() {\n  return null;\n}\n"
+          }
+        ],
+        "checks": [
+          {
+            "type": "file_contains",
+            "path": "App.js",
+            "value": "react-native"
+          },
+          {
+            "type": "file_contains",
+            "path": "App.js",
+            "value": "View"
+          },
+          {
+            "type": "file_contains",
+            "path": "App.js",
+            "value": "Text"
+          },
+          {
+            "type": "file_matches",
+            "path": "App.js",
+            "pattern": "StyleSheet|style="
+          }
+        ]
+      },
+      {
+        "slug": "expo-navigation",
+        "title": "Шаг 2 — экраны и навигация",
+        "kind": "project",
+        "sortOrder": 2,
+        "mentorGuide": "Реальные приложения — несколько экранов. @react-navigation/native + stack или tabs. Ученик создаёт Home.js и Profile.js и описывает навигацию в navigation.md — даже без полного кода navigator это план как в спеке.",
+        "content": "# Навигация\n\nscreens/Home.js и screens/Profile.js с View+Text. navigation.md — stack или tabs, какие экраны.",
+        "starterFiles": [
+          {
+            "path": "screens/Home.js",
+            "content": "import { View, Text } from 'react-native';\n\nexport default function Home() {\n  return <View><Text>Home</Text></View>;\n}\n"
+          },
+          {
+            "path": "screens/Profile.js",
+            "content": "import { View, Text } from 'react-native';\n\nexport default function Profile() {\n  return <View><Text>Profile</Text></View>;\n}\n"
+          },
+          {
+            "path": "navigation.md",
+            "content": "# Навигация\n\n## Тип\n\n## Экраны\n"
+          }
+        ],
+        "checks": [
+          {
+            "type": "file_contains",
+            "path": "screens/Home.js",
+            "value": "Home"
+          },
+          {
+            "type": "file_contains",
+            "path": "screens/Profile.js",
+            "value": "Profile"
+          },
+          {
+            "type": "file_matches",
+            "path": "navigation.md",
+            "pattern": "stack|tabs|Stack|Tabs|навигац"
+          },
+          {
+            "type": "file_matches",
+            "path": "navigation.md",
+            "pattern": "Home|Profile"
+          }
+        ]
+      },
+      {
+        "slug": "expo-app-json",
+        "title": "Шаг 3 — app.json и идентификаторы",
+        "kind": "project",
+        "sortOrder": 3,
+        "mentorGuide": "app.json — сердце Expo: name, slug, version, ios.bundleIdentifier, android.package — те же id что в Capacitor appId. orientation, icon — для сторов. Связь с store-checklist из production-stores.",
+        "content": "# Expo config\n\napp.json: expo.name, slug, version, ios и android bundle id / package.",
+        "starterFiles": [
+          {
+            "path": "app.json",
+            "content": "{\n  \"expo\": {\n    \"name\": \"\",\n    \"slug\": \"\",\n    \"version\": \"1.0.0\",\n    \"ios\": {},\n    \"android\": {}\n  }\n}\n"
+          }
+        ],
+        "checks": [
+          {
+            "type": "file_contains",
+            "path": "app.json",
+            "value": "slug"
+          },
+          {
+            "type": "file_matches",
+            "path": "app.json",
+            "pattern": "bundleIdentifier|bundle identifier"
+          },
+          {
+            "type": "file_matches",
+            "path": "app.json",
+            "pattern": "package"
+          },
+          {
+            "type": "file_contains",
+            "path": "app.json",
+            "value": "1.0.0"
+          }
+        ]
+      },
+      {
+        "slug": "expo-eas",
+        "title": "Шаг 4 — EAS Build и submit",
+        "kind": "project",
+        "sortOrder": 4,
+        "mentorGuide": "eas build --platform all в облаке Expo — не нужен свой Mac для первого IPA (с лимитами). eas submit — в сторы. Упомяни credentials, Apple Developer Program, Google Play Console — деньги и время как в store-checklist.",
+        "content": "# EAS\n\neas-plan.md: eas build, eas submit, credentials, чеклист перед отправкой.",
+        "starterFiles": [
+          {
+            "path": "eas-plan.md",
+            "content": "# EAS Build\n\n## eas build\n\n## eas submit\n\n## Credentials\n"
+          }
+        ],
+        "checks": [
+          {
+            "type": "file_matches",
+            "path": "eas-plan.md",
+            "pattern": "eas build"
+          },
+          {
+            "type": "file_matches",
+            "path": "eas-plan.md",
+            "pattern": "eas submit"
+          },
+          {
+            "type": "file_matches",
+            "path": "eas-plan.md",
+            "pattern": "credential|Credential|Apple Developer|Play Console"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "slug": "production-neobrain-ship",
+    "title": "Опубликовать через NeoBrain",
+    "description": "Связка Learn → деплой на NeoBrain → portfolio для сторов и скриншотов.",
+    "level": "advanced",
+    "track": "production",
+    "sortOrder": 5,
+    "lessons": [
+      {
+        "slug": "nb-deploy-bridge",
+        "title": "Шаг 1 — деплой веб-проекта",
+        "kind": "project",
+        "sortOrder": 1,
+        "mentorGuide": "На neobrain.site пользователь создаёт проект и жмёт deploy — worker тянет код и поднимает контейнер. Ученик описывает шаги в neobrain-deploy.md: репозиторий/git, docker, домен. Это тот же deploy.md что в fullstack, но явно NeoBrain.",
+        "content": "# NeoBrain Deploy\n\nneobrain-deploy.md: как выложить лендинг/todo на NeoBrain (проект, deploy, домен, HTTPS).",
+        "starterFiles": [
+          {
+            "path": "neobrain-deploy.md",
+            "content": "# Деплой на NeoBrain\n\n## Проект\n\n## Deploy\n\n## Домен и HTTPS\n"
+          }
+        ],
+        "checks": [
+          {
+            "type": "file_matches",
+            "path": "neobrain-deploy.md",
+            "pattern": "NeoBrain|neobrain"
+          },
+          {
+            "type": "file_matches",
+            "path": "neobrain-deploy.md",
+            "pattern": "deploy|деплой|Deploy"
+          },
+          {
+            "type": "file_matches",
+            "path": "neobrain-deploy.md",
+            "pattern": "HTTPS|домен|domain"
+          }
+        ]
+      },
+      {
+        "slug": "nb-portfolio-stores",
+        "title": "Шаг 2 — portfolio для сторов",
+        "kind": "project",
+        "sortOrder": 2,
+        "mentorGuide": "Скриншоты в сторах — из реальных проектов Learn: лендинг, todo, мини-игра, каталог fetch. portfolio.md — список URL/описаний. Capacitor оборачивает тот же лендинг; Expo — отдельное RN приложение. Мотивация: portfolio = стажировка и первый релиз.",
+        "content": "# Portfolio\n\nportfolio.md: 3+ проекта из Learn (slug или название), что показать в App Store / Play, ссылки на живые версии.",
+        "starterFiles": [
+          {
+            "path": "portfolio.md",
+            "content": "# Portfolio для сторов\n\n## Проекты Learn\n\n## Скриншоты\n\n## Ссылки\n"
+          }
+        ],
+        "checks": [
+          {
+            "type": "file_matches",
+            "path": "portfolio.md",
+            "pattern": "project-landing|лендинг|todo|mini-game|мини-игр"
+          },
+          {
+            "type": "file_matches",
+            "path": "portfolio.md",
+            "pattern": "App Store|Google Play|Play Market|стор"
+          },
+          {
+            "type": "file_matches",
+            "path": "portfolio.md",
+            "pattern": "http|URL|ссылк|neobrain"
+          }
+        ]
+      }
+    ]
   }
 ]

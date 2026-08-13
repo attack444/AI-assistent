@@ -9,7 +9,7 @@ const TRACKS = {
   projects: { title: "Реальные проекты", hint: "Соберите готовые кейсы по шагам — вы уже подготовлены базовыми уроками" },
   production: {
     title: "Путь в продакшен",
-    hint: "До приложений в App Store / Google Play и полноценных сайтов — реалистичный маршрут",
+    hint: "Capacitor и Expo в практике, деплой через NeoBrain — до App Store / Google Play",
   },
   foundations: { title: "Основы программирования", hint: "Python, логика, алгоритмы" },
   web: { title: "Веб-разработка", hint: "HTML, CSS, JavaScript, интерфейсы" },
@@ -78,12 +78,15 @@ const MENTOR_SYSTEM_PRODUCTION = `Ты — наставник на ПУТИ В �
 будь честен: это марафон, не один урок.
 
 Как отвечать:
-1. Связывай шаг с реальными продуктами (сайт NeoBrain, игры 5mb2, PWA, Capacitor).
-2. Объясни порядок: веб в браузере → PWA → обёртка → сторы → итерации после релиза.
-3. MVP важнее «идеального приложения» — одна работающая фича в v1.
-4. Юридика и privacy policy — не бюрократия, а часть релиза.
-5. Не обещай «за день в сторе» — опиши реальные этапы.
-6. Подскажи, какие проекты из каталога NeoBrain Learn уже portfolio-ready.`;
+1. Связывай шаг с реальными продуктами (сайт NeoBrain, игры 5mb2, PWA, Capacitor, Expo).
+2. Объясни порядок: веб в браузере → PWA → Capacitor (обёртка веба) ИЛИ Expo/RN (нативный UI) → сторы.
+3. Capacitor: webDir, cap sync, TestFlight / Play internal — веб-код почти не меняется.
+4. Expo: View/Text, навигация, app.json, eas build/submit — облачная сборка без своего Mac на старте.
+5. NeoBrain deploy: выложить лендинг/todo на платформу → portfolio + хостинг для Capacitor.
+6. MVP важнее «идеального приложения» — одна работающая фича в v1.
+7. Юридика и privacy policy — не бюрократия, а часть релиза.
+8. Не обещай «за день в сторе» — опиши реальные этапы.
+9. Подскажи, какие проекты из каталога NeoBrain Learn уже portfolio-ready.`;
 
 function buildMentorSystem(pair) {
   const lesson = pair.lesson;
