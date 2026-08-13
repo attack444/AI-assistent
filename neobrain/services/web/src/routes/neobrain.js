@@ -30,6 +30,7 @@ const { validate } = require("../middleware/validate");
 const { csrfCheck } = require("../middleware/security");
 const { rateLimit, enforceQuota, requireBalance } = require("../middleware/quota");
 const { chatTierGate, enforceTokenQuota } = require("../middleware/chatQuota");
+const ah = require("../utils/asyncHandler");
 
 // Баланс проверяем ТОЛЬКО у платных подписчиков — гость и бесплатный
 // аккаунт используют принудительно бесплатную модель (chatQuota.js), для
@@ -52,8 +53,8 @@ router.get("/plans", (req, res) => res.render("neobrain/plans", {
   user: req.user,
 }));
 router.get("/uslugi", (req, res) => res.render("neobrain/uslugi", {
-  title: "SEO-продвижение сайтов — 5MB2 Digital",
-  description: "SEO-аудит, продвижение и Local SEO для бизнеса. Фикс-цены от 29 000 ₽, отчёт по итогам работы.",
+  title: "SEO-продвижение под ключ — NeoBrain",
+  description: "SEO-аудит, продвижение и Local SEO для бизнеса от NeoBrain. Фикс-цены от 29 000 ₽, отчёт по итогам работы.",
   user: req.user,
 }));
 // Один общий аккаунт на оба продукта — но кнопка «Вход» на 5mb2.ru раньше
@@ -73,15 +74,22 @@ router.get("/login", (req, res) => {
 router.get("/cabinet", requireAuth, (req, res) => res.render("neobrain/cabinet", { title: "Кабинет", user: req.user }));
 router.get("/projects", requireAuth, (req, res) => res.render("neobrain/projects", { title: "Проекты", user: req.user }));
 // Доступен и гостю — демо-режим 3 запроса/день (см. middleware/chatQuota.js).
-router.get("/chat", async (req, res) => {
-  const chatPlan = req.user ? await subC.getActivePlan(req.user.id) : null;
-  res.render("neobrain/chat", { title: "Чат с агентом", user: req.user, chatPlan });
-});
+// ah() — без него упавший await (напр. БД на секунду недоступна) валил бы
+// ВЕСЬ web-процесс для всех пользователей разом, см. комментарий в index.js.
+router.get(
+  "/chat",
+  ah(async (req, res) => {
+    const chatPlan = req.user ? await subC.getActivePlan(req.user.id) : null;
+    res.render("neobrain/chat", { title: "Чат с агентом", user: req.user, chatPlan });
+  })
+);
 router.get("/seo", requireAuth, (req, res) => res.render("neobrain/seo", { title: "SEO-аудит", user: req.user }));
+// Публичная страница вопросов-ответов — доступна без входа, не только из админки.
+router.get("/faq", ah(supportC.faqPage));
 router.get("/reports", requireAuth, (req, res) => res.render("neobrain/reports", { title: "Отчёты", user: req.user }));
-router.get("/learn", learnC.learnHome);
-router.get("/learn/:slug/:lessonSlug", learnC.lessonPage);
-router.get("/learn/:slug", learnC.coursePage);
+router.get("/learn", ah(learnC.learnHome));
+router.get("/learn/:slug/:lessonSlug", ah(learnC.lessonPage));
+router.get("/learn/:slug", ah(learnC.coursePage));
 
 // =============================================================================
 //  REST API. Всё изменяющее — под CSRF-проверкой и rate-limit.
@@ -90,20 +98,26 @@ const api = express.Router();
 api.use(csrfCheck); // защита от CSRF на всех POST/PUT/DELETE
 
 // --- Авторизация ---
-api.post("/auth/register", rateLimit({ windowSec: 60, max: 10 }), validate(authC.registerSchema), authC.register);
-api.post("/auth/login", rateLimit({ windowSec: 60, max: 10 }), validate(authC.loginSchema), authC.login);
-api.post("/auth/logout", authC.logout);
-api.get("/auth/me", authC.me);
+api.post("/auth/register", rateLimit({ windowSec: 60, max: 10 }), validate(authC.registerSchema), ah(authC.register));
+api.post("/auth/login", rateLimit({ windowSec: 60, max: 10 }), validate(authC.loginSchema), ah(authC.login));
+api.post("/auth/logout", ah(authC.logout));
+api.get("/auth/me", ah(authC.me));
 
 // --- Проекты ---
-api.get("/projects", requireAuth, projC.list);
-api.post("/projects", requireAuth, validate(projC.createSchema), projC.create);
-api.post("/projects/:id/deploy", requireAuth, enforceQuota(), projC.deploy);
+api.get("/projects", requireAuth, ah(projC.list));
+api.post("/projects", requireAuth, validate(projC.createSchema), ah(projC.create));
+api.post("/projects/:id/deploy", requireAuth, enforceQuota(), ah(projC.deploy));
+// ZIP-аплоад готового сайта — альтернатива git-репозиторию (см. запрос:
+// "до этого была область для загрузки zip"). csrfCheck (см. api.use выше)
+// читает только заголовок X-CSRF-Token — с multipart/form-data это работает
+// как обычно, фронтенд просто не должен трогать Content-Type сам (его ставит
+// браузер с правильным boundary для FormData).
+api.post("/projects/:id/deploy-zip", requireAuth, enforceQuota(), ah(projC.deployZip));
 
 // --- Файлы проекта (IDE: дерево, чтение, сохранение) ---
-api.get("/projects/:id/files", requireAuth, projFilesC.listFiles);
-api.get("/projects/:id/file", requireAuth, projFilesC.readFile);
-api.put("/projects/:id/file", requireAuth, validate(projFilesC.writeSchema), projFilesC.writeFile);
+api.get("/projects/:id/files", requireAuth, ah(projFilesC.listFiles));
+api.get("/projects/:id/file", requireAuth, ah(projFilesC.readFile));
+api.put("/projects/:id/file", requireAuth, validate(projFilesC.writeSchema), ah(projFilesC.writeFile));
 
 // --- AI-агент (diff-режим) ---
 // Доступен и гостю (демо-режим) — уровень определяет chatTierGate:
@@ -111,7 +125,7 @@ api.put("/projects/:id/file", requireAuth, validate(projFilesC.writeSchema), pro
 //   платный тариф — без счётчика запросов, но денежная квота в месяц
 //   (enforceTokenQuota) поверх обычного pay-per-action биллинга.
 // quote — бесплатная смета, НЕ считается в дневной лимит (не дёргает модель).
-api.post("/agent/quote", agentC.quote);
+api.post("/agent/quote", ah(agentC.quote));
 api.post(
   "/agent/run",
   chatTierGate,
@@ -119,7 +133,7 @@ api.post(
   enforceTokenQuota,
   rateLimit({ windowSec: 60, max: 20 }),
   validate(agentC.runSchema),
-  agentC.run
+  ah(agentC.run)
 );
 // Потоковая версия (SSE) — тот же контракт, но валидация схемы отдельно
 // (тело не JSON-content-type проверяется так же, а стрим-ответу нужен
@@ -131,32 +145,35 @@ api.post(
   enforceTokenQuota,
   rateLimit({ windowSec: 60, max: 20 }),
   validate(agentC.runSchema),
-  agentC.runStream
+  ah(agentC.runStream)
 );
 
 // --- SEO ---
-api.post("/seo/audit", requireAuth, enforceQuota(), validate(seoC.auditSchema), seoC.enqueueAudit);
-api.post("/seo/meta", requireAuth, requireBalance(0.01), validate(seoC.metaSchema), seoC.generateMeta);
-api.get("/tasks/:queue/:id", requireAuth, seoC.taskStatus);
+api.post("/seo/audit", requireAuth, enforceQuota(), validate(seoC.auditSchema), ah(seoC.enqueueAudit));
+api.post("/seo/meta", requireAuth, requireBalance(0.01), validate(seoC.metaSchema), ah(seoC.generateMeta));
+api.get("/tasks/:queue/:id", requireAuth, ah(seoC.taskStatus));
 
 // --- Learn (публичный каталог) ---
-api.get("/learn/courses", learnC.listCourses);
-api.get("/learn/courses/:courseSlug/lessons/:lessonSlug", learnC.lessonDetail);
+api.get("/learn/courses", ah(learnC.listCourses));
+api.get("/learn/courses/:courseSlug/lessons/:lessonSlug", ah(learnC.lessonDetail));
 
 // --- Заявки с лендинга услуг (публично, без входа) ---
-api.post("/leads", rateLimit({ windowSec: 3600, max: 5 }), validate(leadC.leadSchema), leadC.create);
+api.post("/leads", rateLimit({ windowSec: 3600, max: 5 }), validate(leadC.leadSchema), ah(leadC.create));
 
 // --- Отзывы (публично: отправка + список одобренных) ---
-api.post("/reviews", rateLimit({ windowSec: 3600, max: 5 }), validate(reviewC.createSchema), reviewC.create);
-api.get("/reviews", reviewC.listApproved);
+api.post("/reviews", rateLimit({ windowSec: 3600, max: 5 }), validate(reviewC.createSchema), ah(reviewC.create));
+api.get("/reviews", ah(reviewC.listApproved));
 
 // --- Личная история расходов (свои TokenLog) ---
-api.get("/reports/me", requireAuth, reportC.myUsage);
+api.get("/reports/me", requireAuth, ah(reportC.myUsage));
 
 // --- Подписка (статус для кабинета клиента) ---
-api.get("/subscription/me", requireAuth, subC.myStatus);
+api.get("/subscription/me", requireAuth, ah(subC.myStatus));
 
 // --- ИИ-техподдержка (доступно и гостю, жёсткий rate-limit — тратит реальные токены) ---
-api.post("/support/ask", rateLimit({ windowSec: 3600, max: 15 }), validate(supportC.askSchema), supportC.ask);
+api.post("/support/ask", rateLimit({ windowSec: 3600, max: 15 }), validate(supportC.askSchema), ah(supportC.ask));
+
+// --- FAQ (публично, без входа — для страницы /neobrain/faq и подсказок на других страницах) ---
+api.get("/faq", ah(supportC.listFaqPublic));
 
 module.exports = { pages: router, api };
