@@ -1,17 +1,28 @@
 <%- include('../partials/head', { title: title, user: user, site: 'neobrain', description: (typeof description !== 'undefined' ? description : undefined) }) %>
-<h1>Проекты</h1>
+<h1>Деплой — публикация сайтов</h1>
+<p class="lead">
+  Здесь публикуется готовый сайт: либо по ссылке на git-репозиторий (мы сами подтягиваем
+  обновления при повторном деплое), либо разовой загрузкой готового ZIP-архива, если
+  репозитория нет. Опубликованный сайт открывается по адресу вида
+  <code>neobrain.site/p/&lt;проект&gt;/</code>.
+</p>
+
 <form class="card inline" id="projectForm">
   <input name="name" placeholder="название проекта" required>
   <input name="repoUrl" placeholder="git-репозиторий (https://...)">
-  <input name="domain" placeholder="домен (example.com)">
-  <button class="btn" type="submit">Добавить</button>
+  <input name="domain" placeholder="домен (пока не привязывается автоматически)">
+  <button class="btn" type="submit">Добавить проект</button>
 </form>
 <p class="hint">
-  Деплой публикует готовую статику из репозитория (файл <code>index.html</code> в корне,
-  папка <code>public/</code>, <code>dist/</code> или <code>build/</code>). Пока поддерживаются
-  только публичные репозитории по https:// — автоматическую сборку (npm run build) добавим позже.
+  Публикуется готовая статика (файл <code>index.html</code> в корне репозитория, папке
+  <code>public/</code>, <code>dist/</code> или <code>build/</code>). Автосборка (<code>npm run build</code>)
+  пока не поддерживается — если сайту нужна сборка, соберите его локально и загрузите
+  результат ZIP-архивом (кнопка «Загрузить ZIP» на карточке проекта ниже).
 </p>
+<p class="hint">Есть вопросы про деплой? Смотрите <a href="/neobrain/faq">частые вопросы</a>.</p>
 <div id="projectList" class="list">Загрузка…</div>
+
+<input type="file" id="zipInput" accept=".zip" hidden>
 
 <!-- Модалка "Поделиться" — показывает реальную рабочую ссылку опубликованного сайта. -->
 <div id="shareModal" class="modal-overlay" hidden>
