@@ -192,11 +192,13 @@ canvas{max-width:100%}
 .diff-line.diff-context{color:var(--ink);opacity:.85}
 
 .agent-chips{display:flex;flex-wrap:wrap;gap:6px;padding:0 18px 10px}
+.agent-chips[hidden]{display:none} /* display:flex иначе бьёт [hidden] из UA-стиля */
 .agent-chip{display:inline-flex;align-items:center;gap:6px;background:var(--badge-bg);color:var(--ink);border-radius:20px;padding:4px 6px 4px 12px;font-size:.82rem}
 .agent-chip button{border:none;background:transparent;color:var(--muted);cursor:pointer;font-size:12px;padding:2px 4px}
 .agent-chip button:hover{color:var(--ink)}
 
 .agent-attach-menu{display:flex;flex-direction:column;gap:6px;padding:10px 18px;border-top:1px solid var(--line)}
+.agent-attach-menu[hidden]{display:none} /* display:flex иначе бьёт [hidden] из UA-стиля */
 .agent-attach-menu #projectPicker{margin-top:4px}
 .agent-attach-menu select{margin:0}
 
@@ -208,6 +210,17 @@ canvas{max-width:100%}
 .agent-icon-btn{border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:var(--radius);width:40px;height:40px;flex-shrink:0;cursor:pointer;font-size:16px;transition:border-color .15s,color .15s}
 .agent-icon-btn:hover{border-color:var(--brand);color:var(--ink)}
 .agent-icon-btn-text{width:auto;padding:0 10px;font-size:12px;font-weight:700;font-family:"JetBrains Mono",ui-monospace,Consolas,monospace}
+
+/* Мобильный чат: компактная строка ввода, кнопка отправки — иконкой. */
+.agent-send-compact{display:none}
+@media (max-width: 560px){
+  .agent-messages{padding:12px;max-height:60vh}
+  .agent-input-row{padding:10px;gap:6px}
+  .agent-icon-btn{width:36px;height:36px}
+  .agent-send-full{display:none}
+  .agent-send-compact{display:inline}
+  #runBtn{padding:10px 14px}
+}
 
 .faq-list{display:flex;flex-direction:column;gap:8px}
 .faq-item{border:1px solid var(--line);border-radius:var(--radius);padding:2px 16px;background:var(--bg)}

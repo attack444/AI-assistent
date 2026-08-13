@@ -51,9 +51,11 @@ instructionEl.addEventListener("input", () => {
   instructionEl.style.height = "auto";
   instructionEl.style.height = Math.min(instructionEl.scrollHeight, 200) + "px";
 });
-// Enter отправляет, Shift+Enter — перенос строки.
+// Enter отправляет, Shift+Enter — перенос строки. На сенсорных устройствах
+// Enter оставляем переносом строки (Shift там нет), отправка — кнопкой.
+const isCoarsePointer = window.matchMedia("(pointer: coarse)").matches;
 instructionEl.addEventListener("keydown", (e) => {
-  if (e.key === "Enter" && !e.shiftKey) {
+  if (e.key === "Enter" && !e.shiftKey && !isCoarsePointer) {
     e.preventDefault();
     document.getElementById("agentForm").requestSubmit();
   }
