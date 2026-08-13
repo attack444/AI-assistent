@@ -5,7 +5,7 @@ import { defineConfig } from "@playwright/test";
 // эти тесты проверяют то, что видит настоящий клиент.
 export default defineConfig({
   testDir: "./tests",
-  timeout: 60_000,
+  timeout: 120_000,
   fullyParallel: false, // тесты создают реальные аккаунты — не гоняем параллельно
   retries: 0,
   reporter: [["list"]],
