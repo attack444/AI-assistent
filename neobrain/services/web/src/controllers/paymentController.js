@@ -217,6 +217,17 @@ async function robokassaResult(req, res) {
     return res.status(404).send("not found");
   }
 
+  // Подпись подтверждает целостность OutSum, но не то, что сумма совпадает с
+  // выставленным счётом — сверяем с amountRub из нашей записи платежа.
+  if (Number(outSum) !== Number(payment.amountRub)) {
+    console.error("[payment] Robokassa: сумма не совпадает со счётом", {
+      invId,
+      outSum,
+      expectedRub: Number(payment.amountRub),
+    });
+    return res.status(400).send("bad sum");
+  }
+
   try {
     await fulfillPayment(payment);
   } catch (err) {
