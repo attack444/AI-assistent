@@ -292,9 +292,13 @@ async function validateSiteFiles(destDir) {
 new Worker(
   "deploy",
   async (job) => {
-    const { projectId, repoUrl } = job.data;
+    // zipStagingDir — сайт уже загружен и распакован веб-сервисом (см.
+    // projectController.deployZip): пропускаем git-клон, но дальше — тот же
+    // самый пайплайн (watermark, code_validator, песочница), что и для
+    // git-репозиториев, чтобы оба способа деплоя были одинаково безопасны.
+    const { projectId, repoUrl, zipStagingDir } = job.data;
 
-    if (!repoUrl || !isSafeRepoUrl(repoUrl)) {
+    if (!zipStagingDir && (!repoUrl || !isSafeRepoUrl(repoUrl))) {
       const lastError = !repoUrl
         ? "у проекта не указан repoUrl — нечего клонировать"
         : "поддерживаются только https:// git-репозитории";
@@ -303,15 +307,18 @@ new Worker(
     }
 
     await job.updateProgress(10);
-    const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "deploy-"));
+    const tmpDir = zipStagingDir ? null : await fs.mkdtemp(path.join(os.tmpdir(), "deploy-"));
+    const sourceDir = zipStagingDir || tmpDir;
     try {
-      await run("git", ["clone", "--depth", "1", "--single-branch", repoUrl, tmpDir]);
+      if (!zipStagingDir) {
+        await run("git", ["clone", "--depth", "1", "--single-branch", repoUrl, tmpDir]);
+      }
       await job.updateProgress(50);
 
-      const siteRoot = await findSiteRoot(tmpDir);
+      const siteRoot = await findSiteRoot(sourceDir);
       if (!siteRoot) {
         throw new Error(
-          "в репозитории не найден index.html (корень, public/, dist/ или build/) — " +
+          `в ${zipStagingDir ? "архиве" : "репозитории"} не найден index.html (корень, public/, dist/ или build/) — ` +
             "MVP публикует только готовую статику, автосборка (npm run build) пока не поддерживается"
         );
       }
@@ -320,6 +327,10 @@ new Worker(
       await fs.rm(destDir, { recursive: true, force: true });
       await fs.mkdir(SITES_ROOT, { recursive: true });
       await fs.cp(siteRoot, destDir, { recursive: true });
+      // Стейджинг из zip больше не нужен сразу после копирования — чистим здесь
+      // (а не только в finally), чтобы повторные попытки (BullMQ attempts=3)
+      // при сбое ПОСЛЕ этого шага не путались с уже удалённой папкой раньше времени.
+      if (zipStagingDir) await fs.rm(zipStagingDir, { recursive: true, force: true }).catch(() => {});
       await injectWatermark(destDir);
       await job.updateProgress(65);
 
@@ -354,7 +365,11 @@ new Worker(
       await setProjectStatus(projectId, { status: "error", lastError: String(err.message || err).slice(0, 500) });
       throw err;
     } finally {
-      await fs.rm(tmpDir, { recursive: true, force: true });
+      if (tmpDir) await fs.rm(tmpDir, { recursive: true, force: true }).catch(() => {});
+      // Страховка на случай падения ДО раннего cleanup выше (напр. index.html
+      // не нашли) — иначе стейджинг-папки от неудачных zip-деплоев копились бы
+      // на диске навсегда. fs.rm с force:true безопасно вызывать повторно.
+      if (zipStagingDir) await fs.rm(zipStagingDir, { recursive: true, force: true }).catch(() => {});
     }
   },
   { connection, concurrency: 1 }

@@ -25,9 +25,12 @@ async function loadProjects() {
         <h3>${p.name}</h3>
         <p class="hint">${p.repoUrl || "без репозитория"} · ${p.domain || "без домена"}</p>
         <p class="msg">${statusLabel(p)}</p>
-        <div class="stack" style="flex-direction:row;gap:8px;">
-          <button class="btn-ghost" data-id="${p.id}" ${p.status === "deploying" ? "disabled" : ""}>
+        <div class="stack" style="flex-direction:row;gap:8px;flex-wrap:wrap">
+          <button class="btn-ghost deploy-btn" data-id="${p.id}" ${p.status === "deploying" ? "disabled" : ""}>
             ${p.status === "live" ? "Передеплоить" : "Деплой"}
+          </button>
+          <button class="btn-ghost zip-btn" data-id="${p.id}" ${p.status === "deploying" ? "disabled" : ""}>
+            📦 Загрузить ZIP
           </button>
           ${
             p.status === "live" && p.deployUrl
@@ -38,7 +41,7 @@ async function loadProjects() {
       </div>`
     )
     .join("");
-  box.querySelectorAll("button[data-id]").forEach((b) =>
+  box.querySelectorAll(".deploy-btn").forEach((b) =>
     b.addEventListener("click", async () => {
       b.disabled = true;
       const res = await nbFetch(`/api/projects/${b.dataset.id}/deploy`, { method: "POST" });
@@ -50,6 +53,12 @@ async function loadProjects() {
       }
       loadProjects();
       startPolling();
+    })
+  );
+  box.querySelectorAll(".zip-btn").forEach((b) =>
+    b.addEventListener("click", () => {
+      document.getElementById("zipInput").dataset.projectId = b.dataset.id;
+      document.getElementById("zipInput").click();
     })
   );
   box.querySelectorAll(".share-btn").forEach((b) =>
@@ -97,6 +106,37 @@ document.getElementById("shareCopyBtn")?.addEventListener("click", async () => {
     input.select();
     document.execCommand("copy");
     msg.textContent = "Скопировано ✓";
+  }
+});
+
+// Загрузка ZIP: FormData, поэтому НЕ используем nbFetch (он принудительно
+// ставит Content-Type: application/json) — Content-Type с boundary браузер
+// подставит сам. CSRF-заголовок добавляем вручную, как это делает nbFetch.
+document.getElementById("zipInput")?.addEventListener("change", async (e) => {
+  const input = e.target;
+  const file = input.files?.[0];
+  const projectId = input.dataset.projectId;
+  input.value = "";
+  if (!file || !projectId) return;
+
+  const csrf = document.cookie.split("; ").find((c) => c.startsWith("csrf="))?.split("=")[1] || "";
+  const formData = new FormData();
+  formData.append("file", file);
+  try {
+    const res = await fetch(`/api/projects/${projectId}/deploy-zip`, {
+      method: "POST",
+      headers: { "X-CSRF-Token": csrf },
+      body: formData,
+    });
+    const d = await res.json();
+    if (!res.ok) {
+      alert(d.error || "не удалось загрузить архив");
+      return;
+    }
+    loadProjects();
+    startPolling();
+  } catch (err) {
+    alert("Ошибка загрузки: " + (err.message || err));
   }
 });
 
