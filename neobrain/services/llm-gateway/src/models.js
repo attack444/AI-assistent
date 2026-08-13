@@ -47,6 +47,8 @@ const TASK_MODEL = {
   "meta-gen": "ollama-qwen3b", // генерация мета — локально
   "seo-audit": "ollama-qwen3b", // SEO разбор — локально
   agent: "claude-3-5-sonnet", // правки кода — мощная (или deepseek при отсутствии Claude)
+  support: "ollama-qwen3b", // техподдержка — локально
+  learn_mentor: "ollama-qwen3b", // наставник в NeoBrain Learn
   default: "ollama-qwen3b",
 };
 

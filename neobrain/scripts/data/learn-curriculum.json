@@ -1,0 +1,651 @@
+[
+  {
+    "slug": "python-start",
+    "title": "Python с нуля",
+    "description": "Первые шаги в программировании: вывод, переменные, условия, циклы и функции.",
+    "level": "beginner",
+    "track": "foundations",
+    "sortOrder": 1,
+    "lessons": [
+      {
+        "slug": "hello-print",
+        "title": "Привет, Python!",
+        "sortOrder": 1,
+        "content": "# Первый код\n\nPython — язык, с которого удобно начать.\n\n**Задание:** в файле main.py напишите программу, которая выводит строку «Привет, NeoBrain!» через print().",
+        "starterFiles": [
+          {
+            "path": "main.py",
+            "content": "# Используй print(\"Привет, NeoBrain!\")\n"
+          }
+        ],
+        "checks": [
+          {
+            "type": "file_contains",
+            "path": "main.py",
+            "value": "print",
+            "hint": "Нужна функция print()"
+          },
+          {
+            "type": "python_stdout",
+            "path": "main.py",
+            "value": "Привет, NeoBrain!",
+            "hint": "Вывод: Привет, NeoBrain!"
+          }
+        ]
+      },
+      {
+        "slug": "variables",
+        "title": "Переменные и числа",
+        "sortOrder": 2,
+        "content": "# Переменные\n\nПеременная — «коробка» с именем.\n\n**Задание:** создай age с числом и выведи «Мне X лет».",
+        "starterFiles": [
+          {
+            "path": "main.py",
+            "content": "# age = ...\n# print(...)\n"
+          }
+        ],
+        "checks": [
+          {
+            "type": "file_contains",
+            "path": "main.py",
+            "value": "age"
+          },
+          {
+            "type": "file_contains",
+            "path": "main.py",
+            "value": "print"
+          },
+          {
+            "type": "file_matches",
+            "path": "main.py",
+            "pattern": "Мне\\s+\\d+\\s+лет"
+          }
+        ]
+      },
+      {
+        "slug": "conditions",
+        "title": "Условия if / else",
+        "sortOrder": 3,
+        "content": "# Условия\n\n**Задание:** score = 75. Если score >= 60 — «Сдал», иначе «Не сдал».",
+        "starterFiles": [
+          {
+            "path": "main.py",
+            "content": "score = 75\n# if ...\n"
+          }
+        ],
+        "checks": [
+          {
+            "type": "file_contains",
+            "path": "main.py",
+            "value": "if"
+          },
+          {
+            "type": "file_contains",
+            "path": "main.py",
+            "value": "else"
+          },
+          {
+            "type": "python_stdout",
+            "path": "main.py",
+            "value": "Сдал"
+          }
+        ]
+      },
+      {
+        "slug": "loops",
+        "title": "Цикл for",
+        "sortOrder": 4,
+        "content": "# Циклы\n\n**Задание:** выведи числа 1..5 (for i in range(1, 6)).",
+        "starterFiles": [
+          {
+            "path": "main.py",
+            "content": "# for i in range(1, 6):\n"
+          }
+        ],
+        "checks": [
+          {
+            "type": "file_contains",
+            "path": "main.py",
+            "value": "for"
+          },
+          {
+            "type": "file_contains",
+            "path": "main.py",
+            "value": "range"
+          },
+          {
+            "type": "python_stdout",
+            "path": "main.py",
+            "value": "1"
+          }
+        ]
+      },
+      {
+        "slug": "functions",
+        "title": "Функции def",
+        "sortOrder": 5,
+        "content": "# Функции\n\n**Задание:** функция greet(name) возвращает «Привет, {name}!». Вызови с «Аня».",
+        "starterFiles": [
+          {
+            "path": "main.py",
+            "content": "# def greet(name):\n"
+          }
+        ],
+        "checks": [
+          {
+            "type": "file_contains",
+            "path": "main.py",
+            "value": "def greet"
+          },
+          {
+            "type": "file_contains",
+            "path": "main.py",
+            "value": "return"
+          },
+          {
+            "type": "python_stdout",
+            "path": "main.py",
+            "value": "Привет, Аня!"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "slug": "web-basics",
+    "title": "Веб с нуля",
+    "description": "HTML, CSS и JavaScript: от первой страницы до интерактива.",
+    "level": "beginner",
+    "track": "web",
+    "sortOrder": 2,
+    "lessons": [
+      {
+        "slug": "html-intro",
+        "title": "Что такое HTML",
+        "sortOrder": 1,
+        "content": "# HTML\n\n**Задание:** title, h1, p и ссылка a в index.html.",
+        "starterFiles": [
+          {
+            "path": "index.html",
+            "content": "<!DOCTYPE html>\n<html lang=\"ru\">\n<head>\n  <meta charset=\"utf-8\">\n  <title>Моя страница</title>\n</head>\n<body>\n</body>\n</html>\n"
+          }
+        ],
+        "checks": [
+          {
+            "type": "file_contains",
+            "path": "index.html",
+            "value": "<h1"
+          },
+          {
+            "type": "file_contains",
+            "path": "index.html",
+            "value": "<p"
+          },
+          {
+            "type": "file_contains",
+            "path": "index.html",
+            "value": "<a "
+          },
+          {
+            "type": "file_contains",
+            "path": "index.html",
+            "value": "<title>"
+          }
+        ]
+      },
+      {
+        "slug": "css-layout",
+        "title": "Вёрстка и CSS",
+        "sortOrder": 2,
+        "content": "# CSS\n\n**Задание:** style.css + link в HTML, стили для .card.",
+        "starterFiles": [
+          {
+            "path": "index.html",
+            "content": "<!DOCTYPE html>\n<html lang=\"ru\">\n<head>\n  <meta charset=\"utf-8\">\n  <title>Сайт</title>\n</head>\n<body>\n  <main class=\"card\"><h1>Привет</h1><p>Текст</p></main>\n</body>\n</html>\n"
+          },
+          {
+            "path": "style.css",
+            "content": "/* стили .card */\n"
+          }
+        ],
+        "checks": [
+          {
+            "type": "file_exists",
+            "path": "style.css"
+          },
+          {
+            "type": "file_contains",
+            "path": "index.html",
+            "value": "rel=\"stylesheet\""
+          },
+          {
+            "type": "file_contains",
+            "path": "index.html",
+            "value": "style.css"
+          },
+          {
+            "type": "file_matches",
+            "path": "style.css",
+            "pattern": "\\.(card|color|background|margin|padding)"
+          }
+        ]
+      },
+      {
+        "slug": "js-basics",
+        "title": "JavaScript основы",
+        "sortOrder": 3,
+        "content": "# JavaScript\n\n**Задание:** кнопка #btn, main.js, по клику меняй #msg.",
+        "starterFiles": [
+          {
+            "path": "index.html",
+            "content": "<!DOCTYPE html>\n<html><head><meta charset=\"utf-8\"></head>\n<body>\n  <p id=\"msg\">Нажми</p>\n  <button type=\"button\" id=\"btn\">Клик</button>\n</body></html>\n"
+          },
+          {
+            "path": "main.js",
+            "content": "// обработчик\n"
+          }
+        ],
+        "checks": [
+          {
+            "type": "file_exists",
+            "path": "main.js"
+          },
+          {
+            "type": "file_contains",
+            "path": "index.html",
+            "value": "main.js"
+          },
+          {
+            "type": "file_contains",
+            "path": "index.html",
+            "value": "id=\"btn\""
+          },
+          {
+            "type": "file_matches",
+            "path": "main.js",
+            "pattern": "(addEventListener|onclick|querySelector)"
+          }
+        ]
+      },
+      {
+        "slug": "flexbox",
+        "title": "Flexbox",
+        "sortOrder": 4,
+        "content": "# Flexbox\n\n**Задание:** для .row — display:flex и gap.",
+        "starterFiles": [
+          {
+            "path": "index.html",
+            "content": "<!DOCTYPE html>\n<html><head><meta charset=\"utf-8\"><link rel=\"stylesheet\" href=\"style.css\"></head>\n<body><div class=\"row\"><div class=\"box\">A</div><div class=\"box\">B</div></div></body></html>\n"
+          },
+          {
+            "path": "style.css",
+            "content": ".row {}\n.box { padding: 8px; }\n"
+          }
+        ],
+        "checks": [
+          {
+            "type": "file_contains",
+            "path": "style.css",
+            "value": "flex"
+          },
+          {
+            "type": "file_matches",
+            "path": "style.css",
+            "pattern": "gap\\s*:"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "slug": "web-intermediate",
+    "title": "Веб: DOM и API",
+    "description": "DOM, события и fetch.",
+    "level": "intermediate",
+    "track": "web",
+    "sortOrder": 3,
+    "lessons": [
+      {
+        "slug": "dom-list",
+        "title": "Список из DOM",
+        "sortOrder": 1,
+        "content": "# DOM\n\n**Задание:** createElement li, append в #list.",
+        "starterFiles": [
+          {
+            "path": "index.html",
+            "content": "<!DOCTYPE html><html><body><ul id=\"list\"></ul><script src=\"main.js\"></script></body></html>\n"
+          },
+          {
+            "path": "main.js",
+            "content": "// list\n"
+          }
+        ],
+        "checks": [
+          {
+            "type": "file_contains",
+            "path": "main.js",
+            "value": "createElement"
+          },
+          {
+            "type": "file_contains",
+            "path": "main.js",
+            "value": "append"
+          }
+        ]
+      },
+      {
+        "slug": "fetch-json",
+        "title": "fetch",
+        "sortOrder": 2,
+        "content": "# fetch\n\n**Задание:** fetch + .json() в main.js.",
+        "starterFiles": [
+          {
+            "path": "main.js",
+            "content": "// fetch\n"
+          },
+          {
+            "path": "index.html",
+            "content": "<!DOCTYPE html><html><body><script src=\"main.js\"></script></body></html>\n"
+          }
+        ],
+        "checks": [
+          {
+            "type": "file_contains",
+            "path": "main.js",
+            "value": "fetch"
+          },
+          {
+            "type": "file_contains",
+            "path": "main.js",
+            "value": "json"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "slug": "node-backend",
+    "title": "Бэкенд: Node.js",
+    "description": "Модули, async/await, Express API.",
+    "level": "intermediate",
+    "track": "backend",
+    "sortOrder": 4,
+    "lessons": [
+      {
+        "slug": "modules",
+        "title": "Модули",
+        "sortOrder": 1,
+        "content": "# Модули\n\n**Задание:** math.js экспортирует sum, main.js require.",
+        "starterFiles": [
+          {
+            "path": "math.js",
+            "content": "// module.exports\n"
+          },
+          {
+            "path": "main.js",
+            "content": "// require\n"
+          }
+        ],
+        "checks": [
+          {
+            "type": "file_contains",
+            "path": "math.js",
+            "value": "sum"
+          },
+          {
+            "type": "file_contains",
+            "path": "math.js",
+            "value": "module.exports"
+          },
+          {
+            "type": "file_contains",
+            "path": "main.js",
+            "value": "require"
+          }
+        ]
+      },
+      {
+        "slug": "async-await",
+        "title": "async/await",
+        "sortOrder": 2,
+        "content": "# async\n\n**Задание:** async, await, Promise в main.js.",
+        "starterFiles": [
+          {
+            "path": "main.js",
+            "content": "// async\n"
+          }
+        ],
+        "checks": [
+          {
+            "type": "file_contains",
+            "path": "main.js",
+            "value": "async"
+          },
+          {
+            "type": "file_contains",
+            "path": "main.js",
+            "value": "await"
+          },
+          {
+            "type": "file_contains",
+            "path": "main.js",
+            "value": "Promise"
+          }
+        ]
+      },
+      {
+        "slug": "express-route",
+        "title": "Маршрут API",
+        "sortOrder": 3,
+        "content": "# Express\n\n**Задание:** app.get('/api/hello', res.json).",
+        "starterFiles": [
+          {
+            "path": "server.js",
+            "content": "// express\n"
+          }
+        ],
+        "checks": [
+          {
+            "type": "file_contains",
+            "path": "server.js",
+            "value": "express"
+          },
+          {
+            "type": "file_contains",
+            "path": "server.js",
+            "value": "app.get"
+          },
+          {
+            "type": "file_contains",
+            "path": "server.js",
+            "value": "res.json"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "slug": "js-patterns",
+    "title": "Паттерны JS",
+    "description": "Модуль, фабрика, observer.",
+    "level": "intermediate",
+    "track": "patterns",
+    "sortOrder": 5,
+    "lessons": [
+      {
+        "slug": "module-pattern",
+        "title": "Модуль IIFE",
+        "sortOrder": 1,
+        "content": "# IIFE модуль\n\n**Задание:** (function(){ return ... })();",
+        "starterFiles": [
+          {
+            "path": "module.js",
+            "content": "// IIFE\n"
+          }
+        ],
+        "checks": [
+          {
+            "type": "file_matches",
+            "path": "module.js",
+            "pattern": "\\(function\\s*\\("
+          },
+          {
+            "type": "file_contains",
+            "path": "module.js",
+            "value": "return"
+          }
+        ]
+      },
+      {
+        "slug": "factory",
+        "title": "Фабрика",
+        "sortOrder": 2,
+        "content": "# Factory\n\n**Задание:** createUser(name) с greet().",
+        "starterFiles": [
+          {
+            "path": "factory.js",
+            "content": "// factory\n"
+          }
+        ],
+        "checks": [
+          {
+            "type": "file_contains",
+            "path": "factory.js",
+            "value": "createUser"
+          },
+          {
+            "type": "file_contains",
+            "path": "factory.js",
+            "value": "greet"
+          }
+        ]
+      },
+      {
+        "slug": "observer",
+        "title": "Observer",
+        "sortOrder": 3,
+        "content": "# Observer\n\n**Задание:** subscribe + notify.",
+        "starterFiles": [
+          {
+            "path": "observer.js",
+            "content": "// observer\n"
+          }
+        ],
+        "checks": [
+          {
+            "type": "file_contains",
+            "path": "observer.js",
+            "value": "subscribe"
+          },
+          {
+            "type": "file_contains",
+            "path": "observer.js",
+            "value": "notify"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "slug": "arch-basics",
+    "title": "Архитектура",
+    "description": "Слои, REST, масштабирование.",
+    "level": "advanced",
+    "track": "architecture",
+    "sortOrder": 6,
+    "lessons": [
+      {
+        "slug": "layers",
+        "title": "Слои",
+        "sortOrder": 1,
+        "content": "# Слои\n\n**Задание:** в notes.md — Controller, Service, Data для заказа пиццы.",
+        "starterFiles": [
+          {
+            "path": "notes.md",
+            "content": "# Пицца\n\n## Controller\n\n## Service\n\n## Data\n"
+          }
+        ],
+        "checks": [
+          {
+            "type": "file_contains",
+            "path": "notes.md",
+            "value": "Controller"
+          },
+          {
+            "type": "file_contains",
+            "path": "notes.md",
+            "value": "Service"
+          },
+          {
+            "type": "file_contains",
+            "path": "notes.md",
+            "value": "Data"
+          }
+        ]
+      },
+      {
+        "slug": "rest",
+        "title": "REST",
+        "sortOrder": 2,
+        "content": "# REST\n\n**Задание:** GET/POST/PUT/DELETE users в api.md.",
+        "starterFiles": [
+          {
+            "path": "api.md",
+            "content": "# Users\n"
+          }
+        ],
+        "checks": [
+          {
+            "type": "file_contains",
+            "path": "api.md",
+            "value": "GET"
+          },
+          {
+            "type": "file_contains",
+            "path": "api.md",
+            "value": "POST"
+          },
+          {
+            "type": "file_contains",
+            "path": "api.md",
+            "value": "PUT"
+          },
+          {
+            "type": "file_contains",
+            "path": "api.md",
+            "value": "DELETE"
+          }
+        ]
+      },
+      {
+        "slug": "scaling",
+        "title": "Масштабирование",
+        "sortOrder": 3,
+        "content": "# Scaling\n\n**Задание:** балансировщик, кэш, реплика в scaling.md.",
+        "starterFiles": [
+          {
+            "path": "scaling.md",
+            "content": "# Scaling\n\n"
+          }
+        ],
+        "checks": [
+          {
+            "type": "file_matches",
+            "path": "scaling.md",
+            "pattern": "балансир|load balancer"
+          },
+          {
+            "type": "file_matches",
+            "path": "scaling.md",
+            "pattern": "кэш|cache|Redis"
+          },
+          {
+            "type": "file_matches",
+            "path": "scaling.md",
+            "pattern": "реплик|replica"
+          }
+        ]
+      }
+    ]
+  }
+]

@@ -2,21 +2,42 @@
 <%- include('../partials/breadcrumbs', { breadcrumbs: [{ label: 'Главная', href: '/neobrain' }, { label: 'Обучение' }] }) %>
 <section class="hero">
   <h1>Учитесь программировать с ИИ-наставником</h1>
-  <p class="lead">Практика прямо в браузере, в редакторе Studio — ИИ подсказывает и проверяет
-     задания. <strong>Базовые уроки бесплатны.</strong></p>
+  <p class="lead">Практика прямо в браузере — от новичка до продвинутого. Короткие уроки, реальные задания,
+     авто-проверка и наставник, который объясняет до понимания. <strong>Базовые уроки бесплатны.</strong></p>
 </section>
-<section class="cards">
-  <% if (!courses || !courses.length) { %>
-    <p class="hint">Курсы скоро появятся — загляните чуть позже.</p>
-  <% } %>
-  <% courses.forEach(function(c) { %>
-    <a class="card" href="/neobrain/learn/<%= c.slug %>" style="text-decoration:none;color:inherit">
-      <h3><%= c.title %></h3>
-      <p><%= c.description %></p>
-      <span class="muted"><%= c.level %> · <%= c._count.lessons %> уроков · бесплатно</span>
-    </a>
-  <% }) %>
+
+<% var trackOrder = ['foundations', 'web', 'backend', 'patterns', 'architecture']; %>
+<% trackOrder.forEach(function(trackKey) {
+  var list = byTrack && byTrack[trackKey];
+  if (!list || !list.length) return;
+  var meta = tracks[trackKey] || { title: trackKey };
+%>
+<section class="learn-track">
+  <h2><%= meta.title %></h2>
+  <% if (meta.hint) { %><p class="muted"><%= meta.hint %></p><% } %>
+  <div class="cards">
+    <% list.forEach(function(c) {
+      var pct = c.progressTotal ? Math.round((c.progressDone / c.progressTotal) * 100) : 0;
+    %>
+      <a class="card learn-course-card" href="/neobrain/learn/<%= c.slug %>" style="text-decoration:none;color:inherit">
+        <h3><%= c.title %></h3>
+        <p><%= c.description %></p>
+        <span class="muted"><%= levelLabels[c.level] || c.level %> · <%= c._count.lessons %> уроков</span>
+        <% if (user && c.progressTotal) { %>
+          <div class="learn-progress-bar" aria-label="Прогресс <%= pct %>%">
+            <div class="learn-progress-fill" style="width:<%= pct %>%"></div>
+          </div>
+          <span class="muted learn-progress-label"><%= c.progressDone %> / <%= c.progressTotal %> выполнено</span>
+        <% } %>
+      </a>
+    <% }) %>
+  </div>
 </section>
+<% }) %>
+
+<% if (!courses || !courses.length) { %>
+<section><p class="hint">Курсы скоро появятся — загляните чуть позже.</p></section>
+<% } %>
 
 <section class="card" style="margin-top:24px">
   <h2>Поддержать обучение (добровольный платёж)</h2>

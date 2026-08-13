@@ -1,19 +1,64 @@
 <%- include('../partials/head', { title: title, user: user, site: 'neobrain', description: (typeof description !== 'undefined' ? description : undefined) }) %>
+<link rel="stylesheet" href="/static/neobrain/css/learn.css">
 <%- include('../partials/breadcrumbs', { breadcrumbs: [{ label: 'Главная', href: '/neobrain' }, { label: 'Обучение', href: '/neobrain/learn' }, { label: course.title, href: '/neobrain/learn/' + course.slug }, { label: lesson.title }] }) %>
-<section class="hero">
-  <h1><%= lesson.title %></h1>
-  <p class="muted"><a href="/neobrain/learn/<%= course.slug %>"><%= course.title %></a></p>
+
+<section class="learn-lesson-head">
+  <div>
+    <h1><%= lesson.title %></h1>
+    <p class="muted"><a href="/neobrain/learn/<%= course.slug %>"><%= course.title %></a></p>
+  </div>
+  <div class="learn-lesson-nav">
+    <% if (prevLesson) { %>
+      <a class="btn" href="/neobrain/learn/<%= course.slug %>/<%= prevLesson.slug %>">← <%= prevLesson.title %></a>
+    <% } %>
+    <% if (nextLesson) { %>
+      <a class="btn" href="/neobrain/learn/<%= course.slug %>/<%= nextLesson.slug %>"><%= nextLesson.title %> →</a>
+    <% } %>
+  </div>
 </section>
-<section class="prose">
-  <pre style="white-space:pre-wrap;font-family:inherit;line-height:1.6"><%= lesson.content %></pre>
-</section>
-<section>
-  <h2>Практика в Studio</h2>
-  <p>Откроется редактор с готовым шаблоном файлов для этого урока — пишите код и нажмите «Проверить».</p>
-  <p>
-    <a class="btn primary" href="/console/studio?course=<%= course.slug %>&lesson=<%= lesson.slug %>">
-      Открыть в Studio
-    </a>
-  </p>
-</section>
+
+<div class="learn-workspace" id="learnWorkspace">
+  <aside class="learn-panel learn-theory">
+    <div class="learn-panel-head">Урок</div>
+    <div id="lessonContent" class="learn-prose"></div>
+    <div class="learn-steps">
+      <p class="hint">Напишите код в редакторе → «Проверить». Если застряли — спросите наставника.</p>
+    </div>
+  </aside>
+
+  <main class="learn-panel learn-code">
+    <div class="learn-panel-head">
+      <div id="fileTabs" class="learn-tabs"></div>
+      <div class="learn-code-actions">
+        <button type="button" class="btn primary" id="checkBtn">Проверить</button>
+      </div>
+    </div>
+    <textarea id="fileEditor" class="learn-editor" spellcheck="false" aria-label="Редактор кода"></textarea>
+    <div id="previewWrap" class="learn-preview-wrap" hidden>
+      <div class="learn-panel-head muted">Превью</div>
+      <iframe id="htmlPreview" class="learn-preview" title="Превью HTML" sandbox="allow-scripts"></iframe>
+    </div>
+    <div id="checkResults" class="learn-check-results" hidden></div>
+  </main>
+
+  <aside class="learn-panel learn-mentor">
+    <div class="learn-panel-head">ИИ-наставник</div>
+    <div id="mentorMessages" class="learn-mentor-messages">
+      <div class="learn-mentor-msg ai">Привет! Я помогу разобраться с заданием. Спроси, если что-то непонятно — объясню по шагам.</div>
+    </div>
+    <div id="mentorTyping" class="learn-mentor-typing" hidden>Наставник думает…</div>
+    <form id="mentorForm" class="learn-mentor-form">
+      <input id="mentorInput" placeholder="Не понял задание / что не так?" maxlength="2000" autocomplete="off" required>
+      <button type="submit" aria-label="Отправить">→</button>
+    </form>
+  </aside>
+</div>
+
+<script id="lessonData" type="application/json"><%= lessonJson %></script>
+<script>
+  window.__learnPassed = <%= passed ? 'true' : 'false' %>;
+  window.__learnUser = <%= user ? 'true' : 'false' %>;
+</script>
+<script src="/static/neobrain/js/common.js"></script>
+<script src="/static/neobrain/js/learn-workspace.js"></script>
 <%- include('../partials/foot') %>

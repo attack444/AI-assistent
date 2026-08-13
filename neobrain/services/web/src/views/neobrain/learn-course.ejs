@@ -3,18 +3,24 @@
 <section class="hero">
   <h1><%= course.title %></h1>
   <p class="lead"><%= course.description %></p>
+  <p class="muted">
+    <% if (trackMeta) { %><%= trackMeta.title %> · <% } %>
+    <%= levelLabel %> · <%= course.lessons.length %> уроков
+  </p>
 </section>
 <section>
   <h2>Уроки</h2>
-  <ol>
-    <% course.lessons.forEach(function(l) { %>
-      <li>
+  <ol class="learn-lesson-list">
+    <% course.lessons.forEach(function(l, i) { %>
+      <li class="learn-lesson-item<%= passedIds && passedIds.includes(l.id) ? ' done' : '' %>">
+        <span class="learn-lesson-num"><%= i + 1 %></span>
         <a href="/neobrain/learn/<%= course.slug %>/<%= l.slug %>"><strong><%= l.title %></strong></a>
-        · <a href="/console/studio?course=<%= course.slug %>&lesson=<%= l.slug %>">Практика в Studio</a>
+        <% if (passedIds && passedIds.includes(l.id)) { %>
+          <span class="learn-badge-ok">✓ выполнено</span>
+        <% } %>
       </li>
     <% }) %>
   </ol>
-  <p class="muted">Каждый урок открывается в Studio с готовым шаблоном файлов, авто-проверкой
-     задания и ИИ-наставником рядом, если что-то не получается.</p>
+  <p class="hint">Каждый урок — короткая теория и практика в браузере: редактор, авто-проверка и ИИ-наставник рядом.</p>
 </section>
 <%- include('../partials/foot') %>
