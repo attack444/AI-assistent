@@ -4,6 +4,31 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 
+// Есть ли возможность отрезать сеть через user+network namespace (недоступно
+// в Docker с дефолтным seccomp — тогда работаем без него).
+let unshareAvailable = null;
+function sandboxPrefix() {
+  if (unshareAvailable === null) {
+    const probe = spawnSync("unshare", ["-rn", "true"], { timeout: 2000 });
+    unshareAvailable = !probe.error && probe.status === 0;
+  }
+  return unshareAvailable ? "unshare -rn -- " : "";
+}
+
+// Запуск ученического Python в изолированном подпроцессе:
+// пустое окружение (никаких секретов процесса), python -I -S, лимиты
+// CPU/памяти/файлов/процессов через ulimit, без сети (если доступен unshare).
+function runPythonSandboxed(scriptPath, cwd) {
+  const limits = "ulimit -t 5 -v 262144 -f 1024 -u 16 -c 0";
+  return spawnSync("sh", ["-c", `${limits}; exec ${sandboxPrefix()}python3 -I -S \"$0\"`, scriptPath], {
+    cwd,
+    env: { PATH: "/usr/local/bin:/usr/bin:/bin", LANG: "C.UTF-8" },
+    encoding: "utf8",
+    timeout: 5000,
+    maxBuffer: 64 * 1024,
+  });
+}
+
 function normalizeFiles(files) {
   const map = {};
   if (Array.isArray(files)) {
@@ -70,17 +95,17 @@ function checkOne(check, files) {
     const codePath = String(check.path || "main.py").replace(/^\/+/, "");
     const code = files[codePath];
     if (!code) return { ok: false, message: hint || `Нужен файл ${codePath}` };
+    if (code.length > 20000) return { ok: false, message: "Слишком длинная программа для проверки" };
     const expected = String(check.value || "").trim();
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "nb-learn-"));
     try {
       const scriptPath = path.join(tmpDir, codePath.includes("/") ? "main.py" : codePath);
       fs.writeFileSync(scriptPath, code, "utf8");
-      const run = spawnSync("python3", [scriptPath], {
-        cwd: tmpDir,
-        encoding: "utf8",
-        timeout: 5000,
-      });
-      if (run.error) return { ok: false, message: hint || "Python не запустился на сервере" };
+      const run = runPythonSandboxed(scriptPath, tmpDir);
+      if (run.error) {
+        const timedOut = run.error.code === "ETIMEDOUT" || run.error.errno === "ETIMEDOUT";
+        return { ok: false, message: hint || (timedOut ? "Программа работала дольше 5 секунд — есть бесконечный цикл?" : "Python не запустился на сервере") };
+      }
       const out = (run.stdout || "").trim();
       if (run.status !== 0) {
         return { ok: false, message: hint || `Ошибка: ${(run.stderr || "").slice(0, 200)}` };

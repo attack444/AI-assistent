@@ -43,4 +43,31 @@ describe("learnChecks", () => {
     );
     expect(r.passed).toBe(true);
   });
+
+  test("python_stdout: секреты процесса не видны ученическому коду", () => {
+    const { spawnSync } = require("child_process");
+    if (spawnSync("python3", ["--version"]).status !== 0) return;
+
+    process.env.NB_SECRET_PROBE = "leakme";
+    try {
+      const r = runChecks(
+        [{ type: "python_stdout", path: "main.py", value: "clean" }],
+        [{ path: "main.py", content: 'import os\nprint("clean" if "NB_SECRET_PROBE" not in os.environ else "LEAK")' }]
+      );
+      expect(r.passed).toBe(true);
+    } finally {
+      delete process.env.NB_SECRET_PROBE;
+    }
+  });
+
+  test("python_stdout: бесконечный цикл прерывается по таймауту", () => {
+    const { spawnSync } = require("child_process");
+    if (spawnSync("python3", ["--version"]).status !== 0) return;
+
+    const r = runChecks(
+      [{ type: "python_stdout", path: "main.py", value: "x" }],
+      [{ path: "main.py", content: "while True:\n    pass" }]
+    );
+    expect(r.passed).toBe(false);
+  }, 15000);
 });
