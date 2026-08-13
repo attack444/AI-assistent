@@ -1,0 +1,111 @@
+<%- include('../partials/head', { title: title, user: user, site: 'neobrain', description: (typeof description !== 'undefined' ? description : undefined) }) %>
+<%- include('../partials/breadcrumbs', { breadcrumbs: [{ label: 'Главная', href: '/neobrain' }, { label: 'SEO-инструменты' }] }) %>
+
+<section class="hero">
+  <h1>SEO-инструменты онлайн</h1>
+  <p class="lead">Проверьте сайт самостоятельно — бесплатно и без ожидания. Или закажите
+    <a href="/neobrain/uslugi">SEO-продвижение под ключ</a>: аудит, семантика, контент и отчёты от специалиста.</p>
+  <div class="cta">
+    <a class="btn" href="#tool-quick">Проверить страницу</a>
+    <a class="btn-ghost" href="/neobrain/uslugi">Заказать SEO у нас</a>
+  </div>
+</section>
+
+<%- include('../partials/ecosystem-banner', { site: 'neobrain' }) %>
+
+<section class="seo-tools-hub">
+  <h2>Аудит и анализ</h2>
+  <div class="seo-tool-grid">
+    <article class="card seo-tool-card featured" id="tool-quick">
+      <h3>🔍 Быстрая проверка страницы</h3>
+      <p>Title, description, H1, viewport, canonical — за секунду. Без регистрации.</p>
+      <label class="stack-label">URL страницы</label>
+      <input type="url" id="quickUrl" placeholder="https://example.com" class="seo-tool-input">
+      <button type="button" class="btn" id="quickCheckBtn">Проверить</button>
+      <div id="quickResult" class="seo-tool-result" hidden></div>
+    </article>
+    <a class="card seo-tool-card seo-tool-link" href="/neobrain/seo">
+      <h3>📋 Пакетный SEO-аудит</h3>
+      <p>Списком URL — фоновая проверка, отчёт по всем страницам. Нужен вход в аккаунт.</p>
+      <span class="seo-tool-go">Открыть аудит →</span>
+    </a>
+    <a class="card seo-tool-card seo-tool-link" href="/neobrain/uslugi">
+      <h3>📈 SEO под ключ</h3>
+      <p>Специалист ведёт продвижение: семантика, техника, контент, позиции. Фикс-цены.</p>
+      <span class="seo-tool-go">Оставить заявку →</span>
+    </a>
+  </div>
+
+  <h2>Мета-теги и сниппеты</h2>
+  <div class="seo-tool-grid">
+    <article class="card seo-tool-card" id="tool-meta-len">
+      <h3>📏 Длина title и description</h3>
+      <p>Вставьте текст — видите длину и подсказки (60 / 160 символов).</p>
+      <label>Title</label>
+      <input type="text" id="metaTitleInput" maxlength="200" placeholder="Заголовок страницы">
+      <p class="seo-len-hint" id="titleLenHint">0 / 60</p>
+      <label>Description</label>
+      <textarea id="metaDescInput" rows="3" placeholder="Описание для поисковиков"></textarea>
+      <p class="seo-len-hint" id="descLenHint">0 / 160</p>
+    </article>
+    <article class="card seo-tool-card" id="tool-og">
+      <h3>🌐 Open Graph для соцсетей</h3>
+      <p>Генератор og:title, og:description, og:image — для VK и Telegram.</p>
+      <label>Заголовок</label>
+      <input type="text" id="ogTitle" placeholder="Заголовок сниппета">
+      <label>Описание</label>
+      <textarea id="ogDesc" rows="2"></textarea>
+      <label>URL картинки</label>
+      <input type="url" id="ogImage" placeholder="https://.../og.jpg">
+      <label>URL страницы</label>
+      <input type="url" id="ogUrl" placeholder="https://...">
+      <button type="button" class="btn-ghost" id="ogGenBtn">Сгенерировать теги</button>
+      <pre id="ogOutput" class="seo-tool-pre"></pre>
+    </article>
+    <article class="card seo-tool-card" id="tool-ai-meta">
+      <h3>🤖 ИИ: title + description</h3>
+      <p>Текст страницы → готовые мета-теги на русском. <% if (!user) { %>Нужен <a href="/neobrain/login">вход</a>.<% } %></p>
+      <textarea id="aiMetaText" rows="4" placeholder="Вставьте текст страницы или абзац"></textarea>
+      <button type="button" class="btn" id="aiMetaBtn" <% if (!user) { %>disabled<% } %>>Сгенерировать ИИ</button>
+      <pre id="aiMetaResult" class="seo-tool-pre"></pre>
+    </article>
+  </div>
+
+  <h2>Маркетинг</h2>
+  <div class="seo-tool-grid">
+    <article class="card seo-tool-card" id="tool-utm">
+      <h3>🔗 Генератор UTM-меток</h3>
+      <p>Отслеживание рекламных кампаний в аналитике.</p>
+      <label>Ссылка</label>
+      <input type="url" id="utmBase" placeholder="https://mysite.ru/landing">
+      <label>utm_source</label>
+      <input type="text" id="utmSource" placeholder="vk">
+      <label>utm_medium</label>
+      <input type="text" id="utmMedium" placeholder="social">
+      <label>utm_campaign</label>
+      <input type="text" id="utmCampaign" placeholder="spring_sale">
+      <button type="button" class="btn-ghost" id="utmBtn">Собрать ссылку</button>
+      <output id="utmOut" class="seo-tool-out"></output>
+    </article>
+    <a class="card seo-tool-card seo-tool-link" href="/neobrain/learn/project-landing/step-structure">
+      <h3>🎓 Научиться SEO с нуля</h3>
+      <p>Бесплатное обучение: веб, проекты, Capacitor, релиз в сторы — с ИИ-наставником.</p>
+      <span class="seo-tool-go">Каталог Learn →</span>
+    </a>
+    <a class="card seo-tool-card seo-tool-link" href="https://5mb2.ru/games/catalog">
+      <h3>🎮 5MB2 GAMES</h3>
+      <p>Игры студии в браузере — пример живого продукта и portfolio для скриншотов сторов.</p>
+      <span class="seo-tool-go">Играть →</span>
+    </a>
+  </div>
+</section>
+
+<section class="card seo-tools-cta">
+  <h2>Нужен результат, а не только чеклист?</h2>
+  <p>Инструменты — для самопроверки. Продвижение «под ключ» — когда нужны позиции, заявки и отчёты.</p>
+  <a class="btn" href="/neobrain/uslugi">Заказать SEO-продвижение</a>
+  <a class="btn-ghost" href="/neobrain/chat">ИИ-агент для правок сайта</a>
+</section>
+
+<script src="/static/neobrain/js/seo-tools.js"></script>
+<%- include('../partials/foot') %>

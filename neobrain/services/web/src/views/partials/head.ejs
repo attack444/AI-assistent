@@ -3,8 +3,8 @@
 <% var _site = (typeof site !== 'undefined') ? site : 'neobrain'; %>
 <%
   var _defaultDesc = _site === 'games'
-    ? '5MB2 GAMES — инди-игры прямо в браузере: платформеры, гонки, головоломки. Играй бесплатно, без скачивания.'
-    : 'NeoBrain — SEO-продвижение сайтов, автодеплой и AI-агент для правок кода. Прозрачные цены, оплата за действие.';
+    ? '5MB2 GAMES — инди-игры в браузере без скачивания. Студия 5MB2 Digital: игры, NeoBrain (деплой, SEO, обучение).'
+    : 'NeoBrain — деплой сайтов, бесплатные SEO-инструменты, ИИ-агент и обучение. Экосистема 5MB2: игры на 5mb2.ru.';
   var _desc = (typeof description !== 'undefined' && description) ? description : _defaultDesc;
   var _siteName = _site === 'games' ? '5MB2 GAMES' : 'NeoBrain';
   var _themeColor = _site === 'games' ? '#76b900' : '#6366f1';
@@ -17,8 +17,8 @@
   var _ogImageAbs = toAbsUrl(_ogImage, typeof canonicalUrl !== 'undefined' ? canonicalUrl : undefined);
   var _pageUrl = (typeof canonicalUrl !== 'undefined' && canonicalUrl) ? canonicalUrl : '';
   var _schema = _site === 'games'
-    ? { "@context": "https://schema.org", "@type": "Organization", name: "5MB2 GAMES", url: _pageUrl.split('/').slice(0, 3).join('/') || 'https://5mb2.ru', logo: _ogImageAbs, description: _defaultDesc, sameAs: ["https://vk.com/5mb2online"], email: "hello@5mb2.ru" }
-    : { "@context": "https://schema.org", "@type": "Organization", name: "NeoBrain", legalName: "5MB2 Digital", url: _pageUrl.split('/').slice(0, 3).join('/') || 'https://neobrain.site', logo: _ogImageAbs, description: _defaultDesc, sameAs: ["https://vk.com/5mb2online"], email: "hello@5mb2.ru" };
+    ? { "@context": "https://schema.org", "@type": "Organization", name: "5MB2 GAMES", url: _pageUrl.split('/').slice(0, 3).join('/') || 'https://5mb2.ru', logo: _ogImageAbs, description: _defaultDesc, sameAs: ["https://vk.com/5mb2online", "https://neobrain.site"], email: "hello@5mb2.ru" }
+    : { "@context": "https://schema.org", "@type": "Organization", name: "NeoBrain", legalName: "5MB2 Digital", url: _pageUrl.split('/').slice(0, 3).join('/') || 'https://neobrain.site', logo: _ogImageAbs, description: _defaultDesc, sameAs: ["https://vk.com/5mb2online", "https://5mb2.ru"], email: "hello@5mb2.ru" };
 %>
 <html lang="ru">
 <head>
@@ -104,6 +104,7 @@
           <a href="/neobrain/chat" class="<%= navActive(_cp, '/neobrain/chat') %>">ИИ-агент</a>
           <a href="/neobrain/projects" class="<%= navActive(_cp, '/neobrain/projects') %>">Деплой</a>
           <a href="/neobrain/uslugi" class="<%= navActive(_cp, '/neobrain/uslugi') %>">SEO-продвижение</a>
+          <a href="/neobrain/seo-tools" class="<%= navActive(_cp, '/neobrain/seo-tools') %>">SEO-инструменты</a>
           <a href="/neobrain/seo" class="<%= navActive(_cp, '/neobrain/seo') %>">SEO-аудит</a>
           <a href="/neobrain/plans" class="<%= navActive(_cp, '/neobrain/plans') %>">Тарифы</a>
           <a href="/neobrain/learn" class="<%= navActive(_cp, '/neobrain/learn') %>">Обучение</a>

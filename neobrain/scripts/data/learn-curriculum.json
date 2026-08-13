@@ -2373,5 +2373,98 @@
         ]
       }
     ]
+  },
+  {
+    "slug": "production-video-apk",
+    "title": "Видео-гайд: первый APK",
+    "description": "Пошаговый маршрут Capacitor → Android Studio → тест на телефоне. Текст + видео-слоты на сайте.",
+    "level": "advanced",
+    "track": "production",
+    "sortOrder": 6,
+    "lessons": [
+      {
+        "slug": "video-intro",
+        "title": "Введение и подготовка",
+        "kind": "project",
+        "sortOrder": 1,
+        "mentorGuide": "Открой /neobrain/guides/first-apk — там видео-слоты и шаги. Объясни: APK = Android package, Capacitor не пишет Kotlin с нуля — упаковывает веб. Ученик заполняет checklist.md что уже готово из прошлых курсов.",
+        "content": "# Видео-гайд\n\nОткройте [гайд на сайте](/neobrain/guides/first-apk). В checklist.md: что уже сделано (лендинг/todo), что нужно для Capacitor.",
+        "starterFiles": [
+          {
+            "path": "checklist.md",
+            "content": "# Чеклист перед APK\n\n## Веб готов\n\n## manifest / viewport\n\n## Capacitor\n"
+          }
+        ],
+        "checks": [
+          {
+            "type": "file_matches",
+            "path": "checklist.md",
+            "pattern": "веб|лендинг|todo|HTML"
+          },
+          {
+            "type": "file_matches",
+            "path": "checklist.md",
+            "pattern": "manifest|viewport"
+          },
+          {
+            "type": "file_contains",
+            "path": "checklist.md",
+            "value": "Capacitor"
+          }
+        ]
+      },
+      {
+        "slug": "video-cap-sync",
+        "title": "cap sync и Android Studio",
+        "kind": "project",
+        "sortOrder": 2,
+        "mentorGuide": "Шаг 2–3 гайда: cap add android, cap sync, open android. Ученик пишет commands.md — реальные команды которые выполнит на своём ПК.",
+        "content": "# Sync\n\ncommands.md: cap add, cap sync, cap open android — как в гайде шаг 2–3.",
+        "starterFiles": [
+          {
+            "path": "commands.md",
+            "content": "# Команды\n\n## cap add\n\n## cap sync\n\n## Android Studio\n"
+          }
+        ],
+        "checks": [
+          {
+            "type": "file_matches",
+            "path": "commands.md",
+            "pattern": "cap sync|cap add"
+          },
+          {
+            "type": "file_matches",
+            "path": "commands.md",
+            "pattern": "android|Android"
+          }
+        ]
+      },
+      {
+        "slug": "video-play-internal",
+        "title": "Тест на телефоне и Internal testing",
+        "kind": "project",
+        "sortOrder": 3,
+        "mentorGuide": "Run на устройстве, signed AAB, Play internal. Связь с ship-plan из production-capacitor. Похвали: это уже путь в стор.",
+        "content": "# Релиз\n\nrelease-notes.md: что в v1, как тестировали на телефоне, план Internal testing.",
+        "starterFiles": [
+          {
+            "path": "release-notes.md",
+            "content": "# v1.0\n\n## Тест на устройстве\n\n## Internal testing\n"
+          }
+        ],
+        "checks": [
+          {
+            "type": "file_matches",
+            "path": "release-notes.md",
+            "pattern": "телефон|устройств|device|эмулятор"
+          },
+          {
+            "type": "file_matches",
+            "path": "release-notes.md",
+            "pattern": "Internal|internal|Play Console|Google Play"
+          }
+        ]
+      }
+    ]
   }
 ]

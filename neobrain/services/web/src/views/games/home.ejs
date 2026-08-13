@@ -1,13 +1,17 @@
 <%- include('../partials/head', { title: title, user: user, site: 'games', description: (typeof description !== 'undefined' ? description : undefined) }) %>
 <section class="game-hero">
   <h1 class="glitch" data-text="5MB2 GAMES">5MB2 GAMES</h1>
-  <p class="lead" style="margin:12px auto 20px">Маленькая инди-студия с большими амбициями: яркие браузерные игры,
-     честные патчи без задержек и разработка в открытую — заходи, играй прямо сейчас, без скачивания и регистрации.</p>
+  <p class="lead" style="margin:12px auto 20px">Инди-студия 5MB2 Digital: яркие браузерные игры без скачивания.
+     На <a href="https://neobrain.site/neobrain" rel="noopener">NeoBrain</a> — деплой сайтов, SEO-инструменты и
+     <a href="https://neobrain.site/neobrain/learn" rel="noopener">обучение программированию</a> с одним аккаунтом.</p>
   <div class="row" style="justify-content:center">
     <a class="btn" href="/games/catalog">Играть сейчас</a>
     <a class="btn-ghost" href="/games/assets">Ассеты и исходники</a>
+    <a class="btn-ghost" href="https://neobrain.site/neobrain/seo-tools">SEO-инструменты</a>
   </div>
 </section>
+
+<%- include('../partials/ecosystem-banner', { site: 'games' }) %>
 
 <% if (featured && featured.length) { %>
 <h2>Избранное</h2>

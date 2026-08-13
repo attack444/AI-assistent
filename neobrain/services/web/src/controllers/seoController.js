@@ -6,6 +6,7 @@ const { z } = require("zod");
 const { addJob, getJobStatus } = require("../queue");
 const llm = require("../llm");
 const cache = require("../middleware/cache");
+const { auditPageUrl } = require("../utils/seoPageAudit");
 
 const auditSchema = z.object({
   projectId: z.string().uuid().optional(),
@@ -15,6 +16,10 @@ const auditSchema = z.object({
 const metaSchema = z.object({
   url: z.string().url().optional(),
   text: z.string().min(10, "дай текст страницы"),
+});
+
+const quickCheckSchema = z.object({
+  url: z.string().url("нужен корректный URL"),
 });
 
 // Поставить пакетный аудит в очередь. API сразу возвращает task_id.
@@ -37,7 +42,6 @@ async function taskStatus(req, res) {
   res.json(status);
 }
 
-// Синхронная генерация мета-тегов (title/description) — рутина, дешёвая модель.
 async function generateMeta(req, res) {
   try {
     const { text, url } = req.body;
@@ -59,4 +63,19 @@ async function generateMeta(req, res) {
   }
 }
 
-module.exports = { enqueueAudit, taskStatus, generateMeta, auditSchema, metaSchema };
+// Публичная быстрая проверка одной страницы (без входа).
+async function quickCheck(req, res) {
+  const { url } = req.body;
+  const result = await auditPageUrl(url);
+  res.json({ ok: true, ...result });
+}
+
+module.exports = {
+  enqueueAudit,
+  taskStatus,
+  generateMeta,
+  quickCheck,
+  auditSchema,
+  metaSchema,
+  quickCheckSchema,
+};
