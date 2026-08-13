@@ -102,6 +102,23 @@ router.get(
 router.get("/seo", requireAuth, (req, res) => res.render("neobrain/seo", { title: "SEO-аудит", user: req.user }));
 // Публичная страница вопросов-ответов — доступна без входа, не только из админки.
 router.get("/faq", ah(supportC.faqPage));
+
+// Юридические страницы — обязательны для подключения ЛЮБОГО платёжного
+// провайдера (ЮKassa/Robokassa/Prodamus и т.п. проверяют их при регистрации
+// продавца), общие для neobrain.site и 5mb2.ru (один и тот же продавец).
+const config = require("../config");
+router.get("/oferta", (req, res) => res.render("neobrain/legal-oferta", {
+  title: "Публичная оферта", user: req.user, legal: config.legal,
+  description: "Условия оказания услуг NeoBrain и 5MB2 GAMES.",
+}));
+router.get("/privacy", (req, res) => res.render("neobrain/legal-privacy", {
+  title: "Политика конфиденциальности", user: req.user, legal: config.legal,
+  description: "Как обрабатываются персональные данные на NeoBrain и 5MB2 GAMES.",
+}));
+router.get("/refund", (req, res) => res.render("neobrain/legal-refund", {
+  title: "Условия возврата средств", user: req.user, legal: config.legal,
+  description: "Условия и порядок возврата средств за услуги NeoBrain и 5MB2 GAMES.",
+}));
 router.get("/reports", requireAuth, (req, res) => res.render("neobrain/reports", { title: "Отчёты", user: req.user }));
 router.get("/learn", ah(learnC.learnHome));
 router.get("/learn/:slug/:lessonSlug", ah(learnC.lessonPage));

@@ -36,6 +36,9 @@ async function neobrainUrls(base) {
     urlEntry(`${base}/neobrain/learn`, { changefreq: "weekly", priority: "0.7" }),
     urlEntry(`${base}/neobrain/faq`, { changefreq: "monthly", priority: "0.6" }),
     urlEntry(`${base}/neobrain/login`, { changefreq: "yearly", priority: "0.3" }),
+    urlEntry(`${base}/neobrain/oferta`, { changefreq: "yearly", priority: "0.2" }),
+    urlEntry(`${base}/neobrain/privacy`, { changefreq: "yearly", priority: "0.2" }),
+    urlEntry(`${base}/neobrain/refund`, { changefreq: "yearly", priority: "0.2" }),
   ];
   const courses = await prisma.course.findMany({
     where: { published: true },
