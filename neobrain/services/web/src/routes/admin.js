@@ -22,6 +22,7 @@ const supportC = require("../controllers/supportController");
 const { requireAuth, requireRole } = require("../middleware/auth");
 const { validate } = require("../middleware/validate");
 const { csrfCheck } = require("../middleware/security");
+const ah = require("../utils/asyncHandler");
 
 const onlyAdmin = [requireAuth, requireRole("admin")];
 
@@ -49,40 +50,42 @@ router.get("/neobrain/admin/support", ...onlyAdmin, (req, res) =>
 );
 
 // --- API дашборда ---
-router.get("/api/admin/billing", ...onlyAdmin, adminC.billing);
-router.get("/api/admin/resources", ...onlyAdmin, adminC.resources);
+// ah() — необработанный reject в async-хендлере валит ВЕСЬ web-процесс
+// (см. index.js), а не только этот один запрос — оборачиваем весь API.
+router.get("/api/admin/billing", ...onlyAdmin, ah(adminC.billing));
+router.get("/api/admin/resources", ...onlyAdmin, ah(adminC.resources));
 
 // --- API CMS (изменяющее — под CSRF) ---
-router.get("/api/admin/games", ...onlyAdmin, cms.listGames);
-router.post("/api/admin/games", ...onlyAdmin, csrfCheck, validate(cms.gameSchema), cms.createGame);
-router.post("/api/admin/games/:id", ...onlyAdmin, csrfCheck, validate(cms.gamePatchSchema), cms.updateGame);
+router.get("/api/admin/games", ...onlyAdmin, ah(cms.listGames));
+router.post("/api/admin/games", ...onlyAdmin, csrfCheck, validate(cms.gameSchema), ah(cms.createGame));
+router.post("/api/admin/games/:id", ...onlyAdmin, csrfCheck, validate(cms.gamePatchSchema), ah(cms.updateGame));
 
-router.get("/api/admin/releases", ...onlyAdmin, cms.listReleases);
-router.post("/api/admin/releases", ...onlyAdmin, csrfCheck, validate(cms.releaseSchema), cms.createRelease);
-router.post("/api/admin/releases/:id/publish", ...onlyAdmin, csrfCheck, cms.publishRelease);
-router.post("/api/admin/releases/announcement", ...onlyAdmin, csrfCheck, validate(cms.announcementSchema), cms.generateAnnouncement);
+router.get("/api/admin/releases", ...onlyAdmin, ah(cms.listReleases));
+router.post("/api/admin/releases", ...onlyAdmin, csrfCheck, validate(cms.releaseSchema), ah(cms.createRelease));
+router.post("/api/admin/releases/:id/publish", ...onlyAdmin, csrfCheck, ah(cms.publishRelease));
+router.post("/api/admin/releases/announcement", ...onlyAdmin, csrfCheck, validate(cms.announcementSchema), ah(cms.generateAnnouncement));
 
-router.post("/api/admin/pages", ...onlyAdmin, csrfCheck, validate(cms.pageSchema), cms.upsertPage);
+router.post("/api/admin/pages", ...onlyAdmin, csrfCheck, validate(cms.pageSchema), ah(cms.upsertPage));
 
 // --- Загрузка файлов (обложки игр, APK/IPA билды) — только админ ---
-router.post("/api/admin/upload", ...onlyAdmin, csrfCheck, uploadC.handleUpload);
+router.post("/api/admin/upload", ...onlyAdmin, csrfCheck, ah(uploadC.handleUpload));
 
 // --- API заявок (лендинг услуг) ---
-router.get("/api/admin/leads", ...onlyAdmin, leadC.list);
-router.post("/api/admin/leads/:id/status", ...onlyAdmin, csrfCheck, leadC.updateStatus);
+router.get("/api/admin/leads", ...onlyAdmin, ah(leadC.list));
+router.post("/api/admin/leads/:id/status", ...onlyAdmin, csrfCheck, ah(leadC.updateStatus));
 
 // --- API отзывов (модерация) ---
-router.get("/api/admin/reviews", ...onlyAdmin, reviewC.list);
-router.post("/api/admin/reviews/:id/status", ...onlyAdmin, csrfCheck, reviewC.updateStatus);
+router.get("/api/admin/reviews", ...onlyAdmin, ah(reviewC.list));
+router.post("/api/admin/reviews/:id/status", ...onlyAdmin, csrfCheck, ah(reviewC.updateStatus));
 
 // --- API подписок: выдать/продлить вручную (платёжный шлюз не подключён) ---
-router.get("/api/admin/subscriptions", ...onlyAdmin, subC.list);
-router.post("/api/admin/subscriptions/grant", ...onlyAdmin, csrfCheck, validate(subC.grantSchema), subC.grant);
+router.get("/api/admin/subscriptions", ...onlyAdmin, ah(subC.list));
+router.post("/api/admin/subscriptions/grant", ...onlyAdmin, csrfCheck, validate(subC.grantSchema), ah(subC.grant));
 
 // --- API техподдержки: тикеты + FAQ ---
-router.get("/api/admin/support/tickets", ...onlyAdmin, supportC.listTickets);
-router.get("/api/admin/support/faq", ...onlyAdmin, supportC.listFaq);
-router.post("/api/admin/support/faq", ...onlyAdmin, csrfCheck, validate(supportC.faqSchema), supportC.createFaq);
-router.delete("/api/admin/support/faq/:id", ...onlyAdmin, csrfCheck, supportC.deleteFaq);
+router.get("/api/admin/support/tickets", ...onlyAdmin, ah(supportC.listTickets));
+router.get("/api/admin/support/faq", ...onlyAdmin, ah(supportC.listFaq));
+router.post("/api/admin/support/faq", ...onlyAdmin, csrfCheck, validate(supportC.faqSchema), ah(supportC.createFaq));
+router.delete("/api/admin/support/faq/:id", ...onlyAdmin, csrfCheck, ah(supportC.deleteFaq));
 
 module.exports = router;
