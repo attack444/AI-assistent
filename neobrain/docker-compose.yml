@@ -62,6 +62,11 @@ services:
       DATABASE_URL: postgresql://neobrain:${POSTGRES_PASSWORD:-neobrain}@postgres:5432/neobrain?schema=public
       REDIS_URL: redis://redis:6379
       LLM_GATEWAY_URL: http://llm-gateway:8090
+      # Папка с артефактами ИИ-конструктора (её же пишет worker) — для отдачи превью.
+      BUILDS_DIR: ${BUILDS_DIR:-/var/neobrain/builds}
+    volumes:
+      # Тот же путь, что и на хосте (нужно для песочниц worker'а) — web только читает.
+      - ${BUILDS_HOST_DIR:-/var/neobrain/builds}:${BUILDS_DIR:-/var/neobrain/builds}:ro
     depends_on:
       postgres: { condition: service_healthy }
       redis: { condition: service_healthy }
@@ -79,6 +84,18 @@ services:
       DATABASE_URL: postgresql://neobrain:${POSTGRES_PASSWORD:-neobrain}@postgres:5432/neobrain?schema=public
       REDIS_URL: redis://redis:6379
       LLM_GATEWAY_URL: http://llm-gateway:8090
+      # Автономный ИИ-инженер в проде — изолированные Docker-песочницы.
+      RUNTIME: ${RUNTIME:-docker}
+      BUILDS_DIR: ${BUILDS_DIR:-/var/neobrain/builds}
+      SANDBOX_IMAGE: ${SANDBOX_IMAGE:-neobrain-sandbox-runtime:latest}
+    volumes:
+      # Путь артефактов совпадает внутри и снаружи контейнера — чтобы DockerRuntime
+      # мог примонтировать host-путь в песочницу (Docker-outside-of-Docker).
+      - ${BUILDS_HOST_DIR:-/var/neobrain/builds}:${BUILDS_DIR:-/var/neobrain/builds}
+      # Доступ к docker для запуска эфемерных песочниц. ВНИМАНИЕ: это даёт worker'у
+      # контроль над docker хоста — на одиночном VPS приемлемо; для мультитенанта
+      # переходи на rootless/sysbox/gVisor.
+      - /var/run/docker.sock:/var/run/docker.sock
     depends_on:
       postgres: { condition: service_healthy }
       redis: { condition: service_healthy }

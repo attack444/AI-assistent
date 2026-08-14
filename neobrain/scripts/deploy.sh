@@ -14,14 +14,21 @@ cd "$APP_DIR"
 echo ">>> 1. Забираю свежий код"
 git pull --ff-only
 
-echo ">>> 2. Пересобираю и поднимаю контейнеры"
+echo ">>> 2. Готовлю песочницу ИИ-инженера"
+# Папка артефактов (общая для web/worker/песочниц) — одинаковый путь везде.
+BUILDS_DIR="${BUILDS_DIR:-/var/neobrain/builds}"
+sudo mkdir -p "$BUILDS_DIR" && sudo chmod 777 "$BUILDS_DIR"
+# Образ изолированной песочницы, который worker запускает на каждую генерацию.
+docker build -t "${SANDBOX_IMAGE:-neobrain-sandbox-runtime:latest}" ./services/sandbox-runtime
+
+echo ">>> 3. Пересобираю и поднимаю контейнеры"
 docker compose pull || true          # если используешь готовые образы из registry
 docker compose up -d --build
 
-echo ">>> 3. Применяю миграции БД"
+echo ">>> 4. Применяю миграции БД"
 docker compose exec -T web npx prisma migrate deploy
 
-echo ">>> 4. Проверяю здоровье web"
+echo ">>> 5. Проверяю здоровье web"
 sleep 3
 docker compose exec -T web wget -qO- http://127.0.0.1:8080/health || {
   echo "!!! web не отвечает — смотри логи: docker compose logs web"; exit 1;

@@ -2,6 +2,10 @@
 FROM node:22-alpine
 WORKDIR /app
 
+# docker-cli нужен, чтобы DockerRuntime запускал изолированные песочницы
+# (RUNTIME=docker в проде). Для LocalRuntime не требуется.
+RUN apk add --no-cache docker-cli
+
 COPY services/worker/package.json ./package.json
 RUN npm install
 

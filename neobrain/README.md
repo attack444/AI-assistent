@@ -285,6 +285,21 @@ cd ../worker && npm install && node src/index.js &              # воркер
 
 ---
 
+## 15a. Автономный ИИ-инженер (конструктор)
+
+Генерация мини-игр/страниц в песочнице: конструктор на `/neobrain/build`, план — [`docs/AI_ENGINEER_PLAN.md`](./docs/AI_ENGINEER_PLAN.md).
+
+Деплой в прод (изолированные Docker-песочницы):
+
+1. В `.env` задай `DEEP_KEY` (ключ DeepSeek), `RUNTIME=docker`, `BUILDS_DIR=/var/neobrain/builds`.
+2. `scripts/deploy.sh` сам соберёт образ песочницы (`services/sandbox-runtime`) и создаст папку артефактов.
+3. `worker` монтирует `docker.sock` и запускает эфемерный контейнер `sandbox-runtime` на каждую генерацию (`--network none`, non-root, лимиты). Путь `BUILDS_DIR` одинаков на хосте и в контейнерах — иначе монтирование в песочницу не сработает.
+
+Для dev без Docker — `RUNTIME=local` (та же логика, но без изоляции; verify через системный Chrome).
+Мультитенант/недоверенные пользователи — переходи на rootless/sysbox/**gVisor** вместо docker.sock.
+
+---
+
 ## 16. Безопасность (чек-лист)
 
 - Секреты только в `.env` / Docker secrets, в коде и git — нет ([`security.js`](./services/web/src/middleware/security.js)).
