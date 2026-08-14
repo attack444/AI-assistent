@@ -53,17 +53,30 @@ document.getElementById("go").addEventListener("click", async () => {
   es.onerror = () => es.close();
 });
 
+let finishing = false;
 async function onFinished() {
-  const res = await fetch(`/api/build/${currentId}`);
-  const { generation } = await res.json();
-  document.getElementById("msg").textContent = `статус: ${generation.status}`;
-  if (generation.status === "done") {
-    const frame = document.getElementById("preview");
-    frame.src = `/api/build/${currentId}/preview?ts=${Date.now()}`;
-    frame.style.display = "block";
-    document.getElementById("previewHint").style.display = "none";
-    document.getElementById("publish").style.display = "inline-block";
+  if (finishing) return; // событие done и end могут прийти оба
+  finishing = true;
+  // Гонка: событие "done" эмитится чуть раньше, чем воркер проставит статус в БД.
+  // Поэтому поллим статус, пока не станет done/failed.
+  for (let i = 0; i < 10; i++) {
+    const res = await fetch(`/api/build/${currentId}`);
+    const { generation } = await res.json();
+    if (generation.status === "done" || generation.status === "failed") {
+      document.getElementById("msg").textContent = `статус: ${generation.status}`;
+      if (generation.status === "done") {
+        const frame = document.getElementById("preview");
+        frame.src = `/api/build/${currentId}/preview?ts=${Date.now()}`;
+        frame.style.display = "block";
+        document.getElementById("previewHint").style.display = "none";
+        document.getElementById("publish").style.display = "inline-block";
+      }
+      finishing = false;
+      return;
+    }
+    await new Promise((r) => setTimeout(r, 400));
   }
+  finishing = false;
 }
 
 document.getElementById("publish").addEventListener("click", async () => {
