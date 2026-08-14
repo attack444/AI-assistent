@@ -7,9 +7,14 @@ const { estimateTokens } = require("../pricing");
 
 const API_URL = "https://api.deepseek.com/chat/completions";
 
+// Ключ читаем из нескольких возможных имён (в проде секрет может называться DEEP_KEY).
+function deepseekKey() {
+  return process.env.DEEPSEEK_API_KEY || process.env.DEEP_KEY || "";
+}
+
 async function complete({ model, messages }) {
-  const key = process.env.DEEPSEEK_API_KEY;
-  if (!key) throw new Error("DEEPSEEK_API_KEY не задан");
+  const key = deepseekKey();
+  if (!key) throw new Error("ключ DeepSeek не задан (DEEPSEEK_API_KEY / DEEP_KEY)");
 
   // Node 22 имеет глобальный fetch — внешние зависимости не нужны.
   const resp = await fetch(API_URL, {
@@ -37,4 +42,4 @@ async function complete({ model, messages }) {
   return { text, promptTokens, outputTokens };
 }
 
-module.exports = { complete };
+module.exports = { complete, deepseekKey };

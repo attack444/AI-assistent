@@ -20,7 +20,8 @@ const providers = {
 // Есть ли у нас реальный ключ для провайдера этой модели?
 function hasKey(modelId) {
   const p = MODELS[modelId]?.provider;
-  if (p === "deepseek") return !!process.env.DEEPSEEK_API_KEY;
+  // DeepSeek-ключ может называться DEEPSEEK_API_KEY или DEEP_KEY (секрет в проде).
+  if (p === "deepseek") return !!(process.env.DEEPSEEK_API_KEY || process.env.DEEP_KEY);
   if (p === "claude") return !!process.env.ANTHROPIC_API_KEY;
   return true; // mock всегда доступен
 }
