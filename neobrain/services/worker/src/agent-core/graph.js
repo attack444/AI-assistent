@@ -8,6 +8,7 @@
 //  накопленную стоимость в рублях.
 // =============================================================================
 const llm = require("./llm");
+const { buildRepoMap } = require("./repomap");
 
 const MAX_STEPS = Number(process.env.BUILD_MAX_STEPS || 3);
 
@@ -20,9 +21,13 @@ async function runBuild({ prompt, kind, runtime, emit }) {
   let lastVerify = null;
 
   for (let step = 1; step <= MAX_STEPS; step++) {
+    // На повторных шагах даём модели компактную карту текущих файлов (Aider
+    // repomap) вместо дампа всего кода — экономия токенов.
+    const repomap = files.length ? buildRepoMap(files, { budgetTokens: 800, mentioned: prompt.split(/\s+/) }).map : null;
+
     // 1) generate (LLM)
-    await emit("action", "agent", { action: "generate", step });
-    const gen = await llm.generate({ prompt, kind, previousError });
+    await emit("action", "agent", { action: "generate", step, repomap: repomap ? "есть" : null });
+    const gen = await llm.generate({ prompt, kind, previousError, repomap });
     files = gen.files;
     costRub += gen.costRub;
     await emit("observation", "environment", {

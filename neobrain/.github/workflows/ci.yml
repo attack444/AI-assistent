@@ -53,6 +53,9 @@ jobs:
       - name: Юнит-тесты llm-gateway
         run: node scripts/test-gateway.js
 
+      - name: Юнит-тесты repomap (Aider-паттерн)
+        run: node scripts/test-repomap.js
+
       - name: Установка зависимостей web
         working-directory: neobrain/services/web
         run: npm install --no-audit --no-fund

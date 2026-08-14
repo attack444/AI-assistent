@@ -16,14 +16,17 @@ function parseFilesJson(text) {
   return { summary: obj.summary || "", files: obj.files };
 }
 
-// Один вызов генерации: prompt + (при повторе) прошлые ошибки.
-async function generate({ prompt, kind, previousError }) {
+// Один вызов генерации: prompt + (при повторе) прошлые ошибки + repomap-контекст.
+// repomap — компактная карта уже существующих файлов (паттерн Aider): даём
+// модели структуру проекта без дампа всего кода → экономия токенов.
+async function generate({ prompt, kind, previousError, repomap }) {
   const system =
     "Ты — senior веб-инженер. Сгенерируй самодостаточный статический проект " +
     "(HTML+CSS+JS в одном index.html, без внешних зависимостей и без сети). " +
     "Верни ТОЛЬКО JSON вида {\"summary\":\"...\",\"files\":[{\"path\":\"index.html\",\"content\":\"...\"}]}.";
   const user =
     `Тип: ${kind}. Задача: ${prompt}` +
+    (repomap ? `\n\nТекущая структура проекта (карта символов):\n${repomap}` : "") +
     (previousError ? `\n\nПри прошлой проверке были ошибки, исправь их:\n${previousError}` : "");
 
   const resp = await fetch(`${GATEWAY}/complete`, {
