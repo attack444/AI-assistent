@@ -52,8 +52,11 @@ function preview(req, res) {
   const base = path.resolve(BUILDS_DIR, req.params.id, "workspace");
   if (!file.startsWith(base)) return res.status(400).end(); // защита от traversal
   if (!fs.existsSync(file)) return res.status(404).send("артефакт ещё не готов");
-  // Строгий CSP: превью не имеет доступа к куки/сети основного домена.
-  res.set("Content-Security-Policy", "default-src 'self' 'unsafe-inline' data:; script-src 'unsafe-inline'");
+  // Превью встраивается в конструктор через iframe того же домена, поэтому
+  // разрешаем framing только для своего источника (глобальный DENY переопределяем).
+  res.set("X-Frame-Options", "SAMEORIGIN");
+  // Строгий CSP: превью не имеет доступа к сети основного домена, только инлайн-код.
+  res.set("Content-Security-Policy", "default-src 'self' 'unsafe-inline' data:; script-src 'unsafe-inline'; frame-ancestors 'self'");
   res.sendFile(file);
 }
 
