@@ -1,0 +1,12 @@
+{
+  "name": "neobrain-sandbox-runtime",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Action Execution Server внутри изолированной песочницы",
+  "main": "src/server.js",
+  "scripts": { "start": "node src/server.js" },
+  "dependencies": {
+    "express": "^4.21.2",
+    "puppeteer-core": "^23.11.1"
+  }
+}

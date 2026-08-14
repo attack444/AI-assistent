@@ -18,6 +18,7 @@ const queues = {
   seoAudit: new Queue("seo-audit", { connection }),
   gameRelease: new Queue("game-release", { connection }),
   deploy: new Queue("deploy", { connection }),
+  agentBuild: new Queue("agent-build", { connection }), // автономный ИИ-инженер
 };
 
 // Хелпер: добавить задачу и вернуть её id (его отдаём клиенту как task_id).

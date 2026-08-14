@@ -1,0 +1,34 @@
+<%- include('../partials/head', { title: title, user: user, site: 'neobrain' }) %>
+<h1>ИИ-конструктор</h1>
+<p class="lead">Опиши мини-игру или страницу — автономный инженер сгенерирует её в песочнице,
+   сам проверит и покажет живое превью.</p>
+
+<div class="card">
+  <label>Что сделать?</label>
+  <textarea id="prompt" rows="3" placeholder="Напр.: сделай мини-игру «Змейка» в неоновом стиле"></textarea>
+  <div class="row">
+    <label style="margin:0">Тип
+      <select id="kind"><option value="game">игра</option><option value="page">страница</option></select>
+    </label>
+    <button class="btn" id="go">Сгенерировать</button>
+    <span class="msg" id="msg"></span>
+  </div>
+</div>
+
+<div class="cards">
+  <div class="card">
+    <h3>Процесс агента</h3>
+    <div id="log" style="font-family:ui-monospace,monospace;font-size:13px;max-height:340px;overflow:auto"></div>
+  </div>
+  <div class="card">
+    <h3>Живое превью</h3>
+    <iframe id="preview" sandbox="allow-scripts allow-pointer-lock" title="preview"
+      style="width:100%;height:340px;border:1px solid var(--line);border-radius:10px;background:#fff;display:none"></iframe>
+    <p class="hint" id="previewHint">Здесь появится результат.</p>
+    <button class="btn-ghost" id="publish" style="display:none;margin-top:10px">Опубликовать</button>
+    <span class="msg" id="pubMsg"></span>
+  </div>
+</div>
+
+<script src="/static/neobrain/js/builder.js"></script>
+<%- include('../partials/foot') %>

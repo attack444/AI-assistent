@@ -53,7 +53,9 @@ async function complete({ taskType = "default", messages = [], forceModel } = {}
   for (const modelId of chain) {
     const provider = providers[MODELS[modelId].provider];
     try {
-      const r = await provider.complete({ model: modelId, messages });
+      // taskType прокидываем в провайдер: mock умеет отдавать реальный артефакт
+      // для build-задач, чтобы можно было тестировать пайплайн без ключей.
+      const r = await provider.complete({ model: modelId, messages, taskType });
       return {
         ok: true,
         model: modelId,

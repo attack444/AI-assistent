@@ -17,6 +17,7 @@ const { securityHeaders, csrfIssue } = require("./middleware/security");
 const neobrain = require("./routes/neobrain");
 const gamesRoutes = require("./routes/games");
 const adminRoutes = require("./routes/admin");
+const buildRoutes = require("./routes/build");
 
 const app = express();
 
@@ -44,6 +45,7 @@ app.get("/health", (_req, res) => res.json({ ok: true, service: "web" }));
 // --- Общий REST API и админка (одинаковы для обоих доменов) ------------------
 app.use("/api", neobrain.api);
 app.use("/", adminRoutes);
+app.use("/", buildRoutes); // автономный ИИ-инженер
 
 // --- Явные префиксы (всегда работают, удобно локально) ----------------------
 app.use("/neobrain", neobrain.pages);

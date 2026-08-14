@@ -40,6 +40,7 @@ const TASK_MODEL = {
   "meta-gen": "deepseek-chat", // генерация мета-тегов — рутина
   "seo-audit": "deepseek-chat", // разбор SEO — рутина, но объёмная
   agent: "claude-3-5-sonnet", // правки кода агентом — сложная логика
+  build: "deepseek-chat", // генерация мини-игр / страниц (автономный инженер)
   default: "deepseek-chat",
 };
 

@@ -98,7 +98,10 @@ new Worker(
   { connection, concurrency: 1 }
 ).on("failed", (job, err) => console.error("[deploy] упала", job?.id, err.message));
 
-console.log("[worker] запущен, слушаю очереди: seo-audit, game-release, deploy");
+// Автономный ИИ-инженер: очередь agent-build (генерация мини-игр/страниц).
+require("./runners/agentBuild").start();
+
+console.log("[worker] запущен, слушаю очереди: seo-audit, game-release, deploy, agent-build");
 
 // Вспомогательная функция обращения к LLM-gateway (если задаче нужна модель).
 async function callGateway(taskType, messages) {

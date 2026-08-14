@@ -161,6 +161,75 @@ model GameRelease {
 }
 
 // -----------------------------------------------------------------------------
+//  АВТОНОМНЫЙ ИИ-ИНЖЕНЕР: генерации (мини-игры / веб-страницы) в песочнице.
+//
+//  Generation — одна задача «промпт → артефакт». AgentEvent — append-only лог
+//  всех действий агента (единый источник правды, как EventStream в OpenHands:
+//  реплей, аудит, стрим в UI). Artifact — файлы результата.
+// -----------------------------------------------------------------------------
+enum GenKind {
+  game // мини-игра (HTML5/canvas)
+  page // веб-страница
+}
+
+enum GenStatus {
+  queued
+  running
+  verifying
+  done
+  failed
+  canceled
+}
+
+model Generation {
+  id         String    @id @default(uuid())
+  userId     String?
+  prompt     String
+  kind       GenKind   @default(page)
+  status     GenStatus @default(queued)
+  runtime    String    @default("local") // local | docker
+  previewPath String? // относительный путь к превью (index.html)
+  costRub    Decimal   @default(0) @db.Decimal(12, 4)
+  error      String?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  events    AgentEvent[]
+  artifacts Artifact[]
+
+  @@index([userId])
+  @@index([status])
+  @@map("generations")
+}
+
+model AgentEvent {
+  id           String     @id @default(uuid())
+  generationId String
+  generation   Generation @relation(fields: [generationId], references: [id], onDelete: Cascade)
+  seq          Int // порядковый номер для реплея/стрима
+  type         String // message | action | observation | error | done
+  role         String? // user | agent | environment
+  payload      Json // текст / action / observation
+  createdAt    DateTime   @default(now())
+
+  @@unique([generationId, seq])
+  @@index([generationId])
+  @@map("agent_events")
+}
+
+model Artifact {
+  id           String     @id @default(uuid())
+  generationId String
+  generation   Generation @relation(fields: [generationId], references: [id], onDelete: Cascade)
+  path         String // "index.html", "game.js"
+  bytes        Int        @default(0)
+  createdAt    DateTime   @default(now())
+
+  @@index([generationId])
+  @@map("artifacts")
+}
+
+// -----------------------------------------------------------------------------
 //  СТАТИЧЕСКИЕ СТРАНИЦЫ (CMS-подход).
 //  «О студии», «Контакты», лендинги игр и т.п. — редактируем контент из БД,
 //  без деплоя кода. slug = адрес страницы.

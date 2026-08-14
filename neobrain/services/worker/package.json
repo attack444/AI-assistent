@@ -13,7 +13,8 @@
   "dependencies": {
     "@prisma/client": "^6.2.1",
     "bullmq": "^5.34.5",
-    "ioredis": "^5.4.2"
+    "ioredis": "^5.4.2",
+    "puppeteer-core": "^23.11.1"
   },
   "devDependencies": {
     "prisma": "^6.2.1"
