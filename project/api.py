@@ -707,7 +707,7 @@ class APIHandler(BaseHTTPRequestHandler):
                 "misconfigured": True,
             }))
             return
-        if not password or not hmac.compare_digest(password, PANEL_PASSWORD):
+        if not password or not hmac.compare_digest(password.encode("utf-8"), PANEL_PASSWORD.encode("utf-8")):
             self._send(401, _json({"ok": False, "error": "Неверный пароль"}))
             return
         self._send(200, _json({
