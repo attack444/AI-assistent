@@ -228,6 +228,12 @@ async function launchSandboxContainer(projectId) {
     "/tmp:size=16m",
     "--cap-drop",
     "ALL",
+    "--cap-add",
+    "CHOWN",
+    "--cap-add",
+    "SETGID",
+    "--cap-add",
+    "SETUID",
     "--security-opt",
     "no-new-privileges",
     "--restart",
@@ -327,6 +333,10 @@ new Worker(
       await fs.rm(destDir, { recursive: true, force: true });
       await fs.mkdir(SITES_ROOT, { recursive: true });
       await fs.cp(siteRoot, destDir, { recursive: true });
+      // nginx в Sandbox-контейнере работает под uid/gid 101 (пользователь nginx),
+      // поэтому каталог сайта должен быть читаем для 'other' — иначе nginx отдаёт 403.
+      // a+rX: read для всех, execute — только для каталогов (файлы не делаем исполняемыми).
+      await run("chmod", ["-R", "a+rX", destDir]);
       // Стейджинг из zip больше не нужен сразу после копирования — чистим здесь
       // (а не только в finally), чтобы повторные попытки (BullMQ attempts=3)
       // при сбое ПОСЛЕ этого шага не путались с уже удалённой папкой раньше времени.
