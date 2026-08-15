@@ -30,3 +30,5 @@ AI-assistent/
 project/sites/
 *.env
 *.env.*
+project/sites/5mb2/
+neobrain/web-ui/
