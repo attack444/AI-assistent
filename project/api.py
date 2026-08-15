@@ -2270,7 +2270,13 @@ class APIHandler(BaseHTTPRequestHandler):
             ip = (self.client_address[0] if self.client_address else "") or ""
         except Exception:
             ip = ""
-        return ip in {"127.0.0.1", "::1", "localhost"}
+        if ip in {"127.0.0.1", "::1", "localhost"}:
+            return True
+        # Docker -p проброс: с хоста адрес виден как gateway bridge-сети
+        # (deploy_ai-net = 172.18.0.1), а не 127.0.0.1.
+        if ip.startswith("172.") or ip.startswith("::ffff:"):
+            return True
+        return False
 
     def _get_system_health(self):
         import system_health as sh

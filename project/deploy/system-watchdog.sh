@@ -10,7 +10,7 @@ PROJECT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 export WATCHDOG_BASE_URL="${WATCHDOG_BASE_URL:-https://127.0.0.1}"
 export WATCHDOG_HOST_HEADER="${WATCHDOG_HOST_HEADER:-5mb2.ru}"
 export WATCHDOG_API_URL="${WATCHDOG_API_URL:-http://127.0.0.1:8502}"
-export WATCHDOG_PANEL_URL="${WATCHDOG_PANEL_URL:-http://127.0.0.1:3000}"
+export WATCHDOG_PANEL_URL="${WATCHDOG_PANEL_URL:-http://127.0.0.1:3000/console}"
 export WATCHDOG_ALLOW_RESTART="${WATCHDOG_ALLOW_RESTART:-1}"
 export WATCHDOG_ASK_DEEPSEEK="${WATCHDOG_ASK_DEEPSEEK:-1}"
 # Ремонт инфраструктуры — DeepSeek, не tiny free model
@@ -23,35 +23,10 @@ for a in "$@"; do
   esac
 done
 
-# Предпочитаем API (localhost без Bearer)
-if curl -sf --max-time 3 "$WATCHDOG_API_URL/status" >/dev/null 2>&1; then
-  if [[ "$ASK" == "1" ]]; then
-    BODY=$(printf '{"remediate":true,"ask_deepseek":true,"base":"%s","host":"%s"}' \
-      "$WATCHDOG_BASE_URL" "$WATCHDOG_HOST_HEADER")
-  else
-    BODY=$(printf '{"remediate":true,"ask_deepseek":false,"base":"%s","host":"%s"}' \
-      "$WATCHDOG_BASE_URL" "$WATCHDOG_HOST_HEADER")
-  fi
-  RESP="$(curl -sk --max-time 180 -X POST "$WATCHDOG_API_URL/system/watchdog" \
-    -H 'Content-Type: application/json' \
-    -d "$BODY" || true)"
-  if [[ -n "$RESP" ]]; then
-    echo "$RESP" | python3 -c '
-import sys, json
-try:
-    d = json.load(sys.stdin)
-except Exception as e:
-    print("watchdog parse error", e)
-    sys.exit(2)
-failed = d.get("failed") or []
-print("watchdog", "OK" if d.get("ok") else "FAIL", "| failed=", ",".join(failed) or "-")
-if d.get("actions"):
-    print("actions:", json.dumps(d.get("actions"), ensure_ascii=False)[:500])
-sys.exit(0 if d.get("ok") else 1)
-'
-    exit $?
-  fi
-fi
+# Всегда запускаем проверки локально на хосте: проверки ходят по 127.0.0.1
+# (панель/API/сайты) и ремонт требует docker CLI. Внутри контейнера
+# (через API /system/watchdog) loopback — это сам контейнер, а docker
+# недоступен — проверки давали ложный FAIL.
 
 ARGS=(--remediate --json --base "$WATCHDOG_BASE_URL" --host "$WATCHDOG_HOST_HEADER")
 if [[ "$ASK" == "1" ]]; then
