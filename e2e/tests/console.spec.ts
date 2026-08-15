@@ -8,6 +8,11 @@ import { test, expect } from "@playwright/test";
 // /console/sites, /console/feedback.
 // /console/ide и /console/admin в этой панели НЕ существуют (404).
 
+// Реальный ASCII-пароль панели для success-проверки входа. Передаётся через
+// env при запуске (например CONSOLE_PASSWORD=...), иначе success-тест
+// пропускается (неверный пароль проверяется всегда).
+const CONSOLE_PASSWORD = process.env.CONSOLE_PASSWORD || "";
+
 test.describe("console (AI Helper панель сервера)", () => {
   test("главная /console отвечает 200 и не падает в 500", async ({ page }) => {
     const resp = await page.goto("/console");
@@ -32,13 +37,21 @@ test.describe("console (AI Helper панель сервера)", () => {
     await expect(page.locator(".error-banner")).toBeVisible({ timeout: 15_000 });
     await expect(page).toHaveURL(/\/console\/login/);
     await expect(page.locator("body")).not.toContainText("Internal Server Error");
+  });
 
-    // НАЙДЕННЫЙ БАГ (задокументирован, входа нет): на сервере PANEL_PASSWORD —
-    // не-ASCII заглушка «ваш_пароль_панели». hmac.compare_digest() в api.py не
-    // поддерживает сравнение строк с не-ASCII символами и бросает TypeError,
-    // поэтому войти в панель сейчас невозможно ни с каким паролем (форма честно
-    // показывает серверную ошибку). Проверка «верный пароль → панель /files»
-    // станет возможной после установки реального ASCII-пароля в PANEL_PASSWORD.
+  test("вход с верным паролем ведёт в панель (/files)", async ({ page }) => {
+    test.skip(!CONSOLE_PASSWORD, "CONSOLE_PASSWORD не задан — success-вход пропускается");
+
+    await page.goto("/console/login");
+    const passwordInput = page.locator('input[type="password"]');
+    const submitBtn = page.getByRole("button", { name: "Войти" });
+    await expect(passwordInput).toBeVisible();
+
+    await passwordInput.fill(CONSOLE_PASSWORD);
+    await submitBtn.click();
+    // После успешного входа панель делает router.push("/files")
+    await page.waitForURL(/\/console\/files/, { timeout: 15_000 });
+    await expect(page.locator("body")).not.toContainText("Internal Server Error");
   });
 
   test("страницы панели отвечают 200 (studio, overview, health, chat, files, sites, feedback)", async ({ page }) => {

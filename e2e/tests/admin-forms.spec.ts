@@ -49,10 +49,12 @@ test("админка: все разделы открываются, формы �
   await page.goto("/neobrain/admin/vps");
   await expect(page.locator("#resBox")).toBeVisible();
 
-  // Биллинг: страница /neobrain/admin/billing НЕ зарегистрирована в routes/admin.js
-  // (возвращает 404, хотя billing.ejs существует) — известное ограничение, вынесено
-  // в отчёт. Проверяем работающий API /api/admin/billing из сессии админа
-  // (CSRF-токен берём из куки csrf, как это делает admin/billing.js).
+  // Биллинг: в админке billing — это дашборд /neobrain/admin (routes/admin.js
+  // рендерит views/admin/billing.ejs с title «Дашборд расходов»), он уже проверен
+  // выше. Отдельный маршрут-алиас /neobrain/admin/billing не зарегистрирован —
+  // это не баг, меню на него не ссылается. Дополнительно проверяем работающий
+  // API /api/admin/billing из сессии админа (CSRF-токен берём из куки csrf,
+  // как это делает admin/billing.js).
   const billingApi = await page.evaluate(async () => {
     const csrf = document.cookie.match(/(?:^|;\s*)csrf=([^;]+)/)?.[1] || "";
     const r = await fetch("/api/admin/billing", { headers: { "X-CSRF-Token": csrf } });
