@@ -38,9 +38,12 @@ test("клиент регистрируется и получает реальн
   await page.locator("#runBtn").click();
 
   // Ждём реальный потоковый ответ модели (не мгновенный — модель отвечает
-  // по-настоящему, через SSE). answerMeta показывает конкретную модель и
-  // стоимость, когда стрим завершён.
-  await expect(page.locator("#answerMeta")).toContainText("Модель:", { timeout: 30_000 });
-  const answerText = await page.locator("#answerText").textContent();
+  // по-настоящему, через SSE). Сейчас мета ("модель · N/M токенов · N ₽")
+  // рендерится инлайн в последнем AI-пузыре (класс .agent-msg-meta), а сам
+  // ответ — в #agentMessages. Старые селекторы #answerMeta/#answerText
+  // убраны из фронтенда вместе с редизайном чата.
+  const lastAi = page.locator("#agentMessages .agent-msg-ai").last();
+  await expect(lastAi.locator(".agent-msg-meta")).toContainText("токенов", { timeout: 90_000 });
+  const answerText = await lastAi.textContent();
   expect(answerText?.trim().length).toBeGreaterThan(0);
 });
