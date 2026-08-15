@@ -1,13 +1,19 @@
 # WordPress на AI Helper VPS
 > **СТАТУС: АРХИВ (2026-08-15).** WordPress 5mb2 выпилен из активного стека
 > (целевая архитектура — 2 слоя: AI Helper `/console` + NeoBrain `:8080`).
-> Контейнеры `ai-helper-php`/`ai-helper-mysql` остановлены, сервисы удалены
-> из `docker-compose.prod.yml`; `neobrain-web-ui` выпилен из
-> `docker-compose.neobrain.yml` и nginx. Данные сохранены на VPS (архив):
-> файлы `/var/ai-helper/sites/5mb2` и БД в volume `deploy_mysql_data`.
+> Контейнеры `ai-helper-php`/`ai-helper-mysql` и образы `deploy-php`/`mysql:8.0`/
+> `neobrain-web-ui` **удалены**; сервисы убраны из `docker-compose.prod.yml`;
+> `neobrain-web-ui` выпилен из `docker-compose.neobrain.yml` и nginx.
 > 5mb2.ru переведён на games-режим NeoBrain (neobrain-web :8080), WP с домена
 > отключён. Из git-репо WP и web-ui убраны (`project/sites/5mb2`,
-> `neobrain/web-ui` в `.gitignore`). Восстановление — по этой инструкции.
+> `neobrain/web-ui` в `.gitignore`).
+>
+> **Надёжный архив (дамп, 2026-08-15):** `/var/ai-helper/backups/`
+> - `wp-mysql-20260815-204550.sql` — полный дамп БД WordPress (79 MB);
+> - `sites-5mb2-20260815-204550.tar.gz` — все файлы сайта 5mb2 (327 MB).
+> БД также сохранена в volume `deploy_mysql_data` (страховка).
+> Восстановление — по инструкции ниже.
+
 
 Сайт WordPress — это не просто HTML: нужны **файлы + PHP + MySQL**.
 
