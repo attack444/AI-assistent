@@ -11,11 +11,10 @@ chmod +x "$BACKUP_SCRIPT" 2>/dev/null || true
 LOG_DIR="${BACKUP_LOG_DIR:-/var/log/ai-helper}"
 mkdir -p "$LOG_DIR" 2>/dev/null || LOG_DIR="/tmp"
 LOG="$LOG_DIR/backup_neobrain.log"
-ENV_FILE="$PROJECT_DIR/.env"
 
-# Cron не читает .env сам — подгружаем переменные (RCLONE_REMOTE/WEBDAV_*/
-# TELEGRAM_*/DB_CONTAINER и т.д.) перед запуском скрипта.
-LINE="0 3 * * * [ -f $ENV_FILE ] && set -a && . $ENV_FILE && set +a; bash $BACKUP_SCRIPT >>$LOG 2>&1"
+# Скрипту не нужны переменные из .env (облако/Telegram не используются),
+# все настройки имеют значения по умолчанию внутри самого скрипта.
+LINE="0 3 * * * bash $BACKUP_SCRIPT >>$LOG 2>&1"
 
 if command -v crontab >/dev/null 2>&1; then
   TMP="$(mktemp)"
@@ -30,11 +29,5 @@ else
 fi
 
 echo "[>>] Первый прогон сейчас…"
-if [[ -f "$ENV_FILE" ]]; then
-  set -a
-  # shellcheck disable=SC1090
-  . "$ENV_FILE"
-  set +a
-fi
 bash "$BACKUP_SCRIPT" || true
 echo "[OK] лог: $LOG"
