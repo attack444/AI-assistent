@@ -131,23 +131,13 @@ def check_targets(
     panel["label"] = "Панель сервера"
     checks.append(panel)
 
-    # 4) 5mb2 homepage + health mu-plugin
+    # 4) 5mb2 homepage (NeoBrain games studio; WP mu-plugin mb2_health выведен
+    #    из эксплуатации вместе с WordPress — проверки эндпоинта больше нет)
     site5 = _http(f"{base}/", host=host, timeout=15)
     site5["id"] = "5mb2"
     site5["priority"] = 2
     site5["label"] = "Сайт 5mb2"
     checks.append(site5)
-
-    health = _http(f"{base}/?mb2_health=1", host=host, timeout=10, expect_json=True)
-    health["id"] = "5mb2_health"
-    health["priority"] = 2
-    health["label"] = "5mb2 health JSON"
-    # mu-plugin может ещё не быть задеплоен — warn, не hard fail если главная ок
-    if not health.get("ok") and site5.get("ok"):
-        health["ok"] = True
-        health["warn"] = health.get("error") or f"health endpoint HTTP {health.get('status')}"
-        health["error"] = None
-    checks.append(health)
 
     # Кабинет WordPress-агентства (5mb2_cabinet) выведен из эксплуатации:
     # 5mb2.ru теперь отдаёт игровую студию NeoBrain (см. nginx 5mb2.ru).
