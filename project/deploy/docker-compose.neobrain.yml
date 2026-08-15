@@ -107,25 +107,6 @@ services:
       - ai-net
 
   # React UI: /admin (хостинг-админка) и /ide (ИИ-среда). /api -> neobrain-web.
-  neobrain-web-ui:
-    build:
-      context: ../../neobrain
-      dockerfile: web-ui/Dockerfile
-    image: neobrain-web-ui:latest
-    container_name: neobrain-web-ui
-    restart: unless-stopped
-    ports:
-      - "127.0.0.1:3001:3000"
-    environment:
-      NODE_ENV: production
-      PORT: 3000
-      HOSTNAME: 0.0.0.0
-      API_PROXY_TARGET: http://neobrain-web:8080
-    depends_on:
-      - neobrain-web
-    networks:
-      - ai-net
-
 volumes:
   neobrain_uploads:
 
