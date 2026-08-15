@@ -172,6 +172,18 @@ test.describe("console (AI Helper) — реальные действия пос�
 
     const body = await page.locator("body").innerText();
     expect(body).toMatch(/VPS IP|Доменов пока нет|Что умеет DeepSeek|Последние инциденты/);
+
+    // Docker: app намеренно без docker.sock (безопасность) — UI показывает либо
+    // список контейнеров, либо fallback «Docker ps недоступен из контейнера API (нормально)».
+    // Это фиксирует намеренное поведение docker count=0 (не баг).
+    await expect(page.getByRole("heading", { name: "Docker" })).toBeVisible({ timeout: 10_000 });
+    const dockerFallback = page.getByText("недоступен из контейнера API");
+    if ((await dockerFallback.count()) > 0) {
+      await expect(dockerFallback.first()).toBeVisible();
+    } else {
+      // Список контейнеров вида "name — status"
+      await expect(page.locator(".panel .mono").first()).toBeVisible();
+    }
   });
 
   test("чат: реальный ответ AI-агента через SSE (не заглушка)", async ({ page }) => {
