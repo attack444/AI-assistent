@@ -45,6 +45,13 @@ services:
       - NEOBRAIN_INTERNAL_URL=${NEOBRAIN_INTERNAL_URL:-http://127.0.0.1:8080}
       - MYSQL_HOST=mysql
       - MYSQL_PORT=3306
+      # Watchdog targets: проверки из контейнера app ходят по docker-сети ai-net,
+      # а не на 127.0.0.1 (панель=web:3000, 5mb2=neobrain-web:8080, витрина ai=публичный :80)
+      - WATCHDOG_PANEL_URL=http://web:3000/console/
+      - WATCHDOG_API_URL=http://127.0.0.1:8502
+      - WATCHDOG_BASE_URL=http://neobrain-web:8080
+      - WATCHDOG_HOST_HEADER=5mb2.ru
+      - WATCHDOG_AI_URL=http://80.78.248.195/sites/ai
     depends_on:
       - ollama
     networks:
