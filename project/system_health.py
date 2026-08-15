@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import os
+import ssl
 import subprocess
 import time
 import urllib.error
@@ -24,6 +25,7 @@ DEFAULT_BASE = os.environ.get("WATCHDOG_BASE_URL", "http://127.0.0.1").rstrip("/
 DEFAULT_HOST = os.environ.get("WATCHDOG_HOST_HEADER", "5mb2.ru")
 API_PORT = os.environ.get("WATCHDOG_API_PORT", "8502")
 PANEL_PORT = os.environ.get("WATCHDOG_PANEL_PORT", "3000")
+_NO_VERIFY_SSL = ssl._create_unverified_context()
 
 
 def _http(
@@ -39,7 +41,7 @@ def _http(
     req = urllib.request.Request(url, headers=headers, method="GET")
     t0 = time.time()
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
+        with urllib.request.urlopen(req, timeout=timeout, context=_NO_VERIFY_SSL) as resp:
             body = resp.read()
             elapsed = round(time.time() - t0, 3)
             text = body.decode("utf-8", errors="replace")
@@ -91,7 +93,7 @@ def check_targets(
     base = (base_url or DEFAULT_BASE).rstrip("/")
     host = host or DEFAULT_HOST
     api_base = os.environ.get("WATCHDOG_API_URL", f"http://127.0.0.1:{API_PORT}").rstrip("/")
-    panel_url = os.environ.get("WATCHDOG_PANEL_URL", f"http://127.0.0.1:{PANEL_PORT}/").rstrip("/") + "/"
+    panel_url = os.environ.get("WATCHDOG_PANEL_URL", f"http://127.0.0.1:{PANEL_PORT}/console").rstrip("/") + "/"
 
     checks: List[Dict[str, Any]] = []
 
@@ -147,14 +149,12 @@ def check_targets(
         health["error"] = None
     checks.append(health)
 
-    cab = _http(f"{base}/cabinet/", host=host, timeout=15)
-    cab["id"] = "5mb2_cabinet"
-    cab["priority"] = 2
-    cab["label"] = "Кабинет 5mb2"
-    checks.append(cab)
-
-    # 5) AI Helper static
-    ai = _http(f"{base}/sites/ai/", host=host, timeout=12)
+    # Кабинет WordPress-агентства (5mb2_cabinet) выведен из эксплуатации:
+    # 5mb2.ru теперь отдаёт игровую студию NeoBrain (см. nginx 5mb2.ru).
+    # Витрина AI Helper живёт на default-server ai-helper (порт 80), а не
+    # на https с Host:5mb2.ru (443 -> NeoBrain). Проверяем реальный URL.
+    ai_base = os.environ.get("WATCHDOG_AI_URL", "http://127.0.0.1/sites/ai").rstrip("/")
+    ai = _http(f"{ai_base}/", timeout=12)
     ai["id"] = "ai"
     ai["priority"] = 2
     ai["label"] = "Сайт AI Helper"
@@ -281,8 +281,9 @@ def safe_remediate(report: Dict[str, Any]) -> List[Dict[str, Any]]:
         restart.append("ai-helper-web")
         if "ai-helper-app" not in restart:
             restart.append("ai-helper-app")
-    if "5mb2" in failed or "5mb2_cabinet" in failed:
-        restart.append("ai-helper-php")
+    # 5mb2.ru теперь обслуживает игровую студию NeoBrain (neobrain-web:8080)
+    if "5mb2" in failed:
+        restart.append("neobrain-web")
     # unique preserve order
     seen = set()
     uniq = []
