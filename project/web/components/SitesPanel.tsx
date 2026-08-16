@@ -12,7 +12,6 @@ import {
   migrateSite,
   SiteInfo,
 } from "@/lib/api";
-import { WordpressSetup } from "@/components/WordpressSetup";
 
 function formatSize(n: number) {
   if (n < 1024) return `${n} B`;
@@ -34,7 +33,6 @@ export function SitesPanel() {
   const [progress, setProgress] = useState(0);
   const [progressLabel, setProgressLabel] = useState("");
   const [diagnosis, setDiagnosis] = useState("");
-  const [wpOpen, setWpOpen] = useState<string | null>(null);
 
   async function refresh() {
     setBusy(true);
@@ -65,7 +63,7 @@ export function SitesPanel() {
   async function onMigrate(e: FormEvent) {
     e.preventDefault();
     if (!name.trim() || !zip) {
-      setError("Укажи имя сайта и выбери ZIP (WordPress бэкап)");
+      setError("Укажи имя сайта и выбери ZIP (бэкап сайта)");
       return;
     }
     setBusy(true);
@@ -86,7 +84,6 @@ export function SitesPanel() {
       setOkMsg(
         `${res.message || "Готово"} → ${res.site.url} · ${res.site.files} файлов · ` +
           `${formatSize(res.site.size_bytes)}` +
-          (res.site.is_wordpress ? " · WordPress" : "") +
           (res.site.host_path ? ` · ${res.site.host_path}` : ""),
       );
       setZip(null);
@@ -175,7 +172,7 @@ export function SitesPanel() {
         res.host_path ? `Хост: ${res.host_path}` : `Хост корень: ${res.host_sites_path || hostPath}`,
         res.container_path ? `Контейнер: ${res.container_path}` : "",
         res.site
-          ? `Файлов: ${res.site.files}, размер: ${formatSize(res.site.size_bytes)}, WP: ${res.site.is_wordpress ? "да" : "нет"}`
+          ? `Файлов: ${res.site.files}, размер: ${formatSize(res.site.size_bytes)}`
           : "",
         res.site?.top_entries?.length
           ? `Содержимое: ${res.site.top_entries.map((e) => e.name).join(", ")}`
@@ -233,7 +230,7 @@ export function SitesPanel() {
 
       <div className="panel create-site migrate-wizard">
         <div>
-          <strong>Перенос с хостинга (в т.ч. WordPress)</strong>
+          <strong>Перенос с хостинга</strong>
           <p className="muted" style={{ margin: "4px 0 0" }}>
             Большие ZIP грузятся чанками по 4 МБ — до ~2 ГБ. Файлы на сервере:{" "}
             <span className="mono">{hostPath}/имя/</span>
@@ -287,7 +284,7 @@ export function SitesPanel() {
           {step === 2 && (
             <>
               <label className="btn ghost" style={{ justifyContent: "flex-start" }}>
-                {zip ? `${zip.name} (${formatSize(zip.size)})` : "Выбрать ZIP / бэкап WordPress"}
+                {zip ? `${zip.name} (${formatSize(zip.size)})` : "Выбрать ZIP / бэкап сайта"}
                 <input
                   type="file"
                   accept=".zip,application/zip"
@@ -356,18 +353,10 @@ export function SitesPanel() {
       <div className="sites-grid" style={{ marginTop: 14 }}>
         {sites.length === 0 ? (
           <div className="panel empty">
-            Сайтов нет или папки пустые. Залей ZIP мастером выше — для WordPress нужен ещё PHP+MySQL.
+            Сайтов нет или папки пустые. Залей ZIP мастером выше.
           </div>
         ) : (
           <>
-          <div className="panel create-site" style={{ background: "var(--accent-soft)" }}>
-            <strong>WordPress</strong>
-            <p className="muted" style={{ margin: "4px 0 0" }}>
-              У карточки сайта нажми зелёную кнопку <strong>«Настроить WP»</strong> —
-              там wp-config, импорт .sql и замена URL. Если кнопки нет — сначала обнови сервер:
-              <span className="mono"> bash /opt/ai-helper/project/deploy/update.sh</span>
-            </p>
-          </div>
           {sites.map((site) => (
             <div key={site.name}>
             <div className="panel site-row">
@@ -376,7 +365,6 @@ export function SitesPanel() {
                   {site.name}
                   {site.name === "5mb2" ? " · прод" : ""}
                   {site.name === "ai" ? " · среда" : ""}
-                  {site.is_wordpress ? " · WordPress" : ""}
                 </h3>
                 <p className="muted" style={{ margin: "6px 0 0" }}>
                   <a href={site.url} target="_blank" rel="noreferrer">
@@ -397,13 +385,6 @@ export function SitesPanel() {
                 ) : null}
               </div>
               <div className="site-actions">
-                <button
-                  className="btn small"
-                  type="button"
-                  onClick={() => setWpOpen(wpOpen === site.name ? null : site.name)}
-                >
-                  {wpOpen === site.name ? "Скрыть WP" : "Настроить WP"}
-                </button>
                 <a className="btn ghost small" href={site.url} target="_blank" rel="noreferrer">
                   Открыть
                 </a>
@@ -442,12 +423,6 @@ export function SitesPanel() {
                 </button>
               </div>
             </div>
-            {wpOpen === site.name ? (
-              <WordpressSetup
-                siteName={site.name}
-                domainHint={site.domain || "5mb2.ru"}
-              />
-            ) : null}
             </div>
           ))}
           </>

@@ -63,7 +63,6 @@ from profile import UserProfile, load_profile
 from tools import git_run, list_dir, read_file
 import chat_store as chats
 import panel_uploads as pup
-import wp_tools as wpt
 
 DATA_DIR = Path.home() / ".ai-helper"
 PORT = int(os.environ.get("AI_HELPER_API_PORT", os.environ.get("API_PORT", "8502")))
@@ -1207,10 +1206,10 @@ class APIHandler(BaseHTTPRequestHandler):
             "pending_uploads": pending,
             "diagnosis": (
                 "Папка сайта пуста или не создана — ZIP не дошёл или не распаковался. "
-                "Залей заново через chunked-загрузку (большие WP-архивы)."
+                "Залей заново через chunked-загрузку (большие архивы)."
                 if not exists or (info and info["files"] == 0)
                 else (
-                    "Похоже на WordPress — нужен PHP+MySQL (см. WORDPRESS.md)."
+                    "Похоже на WordPress-архив (распаковка сделана, запуск WP в панели отключён)."
                     if info and info.get("is_wordpress")
                     else "Файлы на месте."
                 )
@@ -1309,7 +1308,7 @@ class APIHandler(BaseHTTPRequestHandler):
                 return
             if not zipfile.is_zipfile(assembled):
                 self._send(400, _json({
-                    "error": "Собранный файл не ZIP. Для WordPress нужен .zip бэкап сайта.",
+                    "error": "Собранный файл не ZIP. Нужен .zip бэкап сайта.",
                     "assembled_path": str(assembled),
                     "size": assembled.stat().st_size,
                 }))
@@ -1335,7 +1334,7 @@ class APIHandler(BaseHTTPRequestHandler):
                 "site": info,
                 "assembled_path": str(assembled),
                 "message": (
-                    "WordPress обнаружен — дальше PHP+MySQL (см. deploy/WORDPRESS.md)."
+                    "WordPress-архив распакован (запуск WP в панели отключён)."
                     if info.get("is_wordpress")
                     else "Сайт развёрнут."
                 ),
@@ -1433,90 +1432,6 @@ class APIHandler(BaseHTTPRequestHandler):
         except Exception as exc:
             self._send(400, _json({"error": str(exc)}))
 
-    # ── WordPress ────────────────────────────────────────────────
-    def _get_wp_status(self):
-        qs = self._qs()
-        name = (qs.get("name") or "").strip()
-        if not _SAFE_NAME.match(name):
-            self._send(400, _json({"error": "Нужен ?name= сайта"}))
-            return
-        root = _ensure_sites_root() / name
-        if not root.is_dir():
-            self._send(404, _json({"error": "Сайт не найден"}))
-            return
-        status = wpt.wp_status(root)
-        status["site"] = _site_info(name)
-        status["public_url"] = f"/sites/{name}/"
-        domain = ""
-        domain_file = root / ".ai-helper-domain"
-        if domain_file.is_file():
-            domain = domain_file.read_text(encoding="utf-8").strip()
-        status["defaults"] = {
-            "db_name": os.environ.get("MYSQL_DATABASE", "wordpress"),
-            "db_user": os.environ.get("MYSQL_USER", "wp"),
-            "db_host": os.environ.get("MYSQL_HOST", "mysql"),
-            "db_password": os.environ.get("MYSQL_PASSWORD", ""),
-            "suggested_site_url": (
-                f"https://{domain}" if domain else f"http://SERVER_IP/sites/{name}"
-            ),
-            "domain": domain or None,
-        }
-        self._send(200, _json(status))
-
-    def _post_wp_config(self):
-        try:
-            body = self._read_body()
-            name = (body.get("name") or "").strip()
-            if not _SAFE_NAME.match(name):
-                self._send(400, _json({"error": "Некорректное имя сайта"}))
-                return
-            root = _ensure_sites_root() / name
-            if not root.is_dir():
-                self._send(404, _json({"error": "Сайт не найден"}))
-                return
-            # Empty password in form → use .env (never write blank DB_PASSWORD)
-            db_password = (body.get("db_password") or "").strip() or os.environ.get(
-                "MYSQL_PASSWORD", ""
-            )
-            root_password = (body.get("root_password") or "").strip() or None
-            # Heal MySQL user to the SAME password we write into wp-config
-            heal = wpt.ensure_mysql_user(
-                force=True,
-                password=db_password,
-                root_password=root_password,
-            )
-            result = wpt.patch_wp_config(
-                root,
-                db_name=body.get("db_name") or os.environ.get("MYSQL_DATABASE", "wordpress"),
-                db_user=body.get("db_user") or os.environ.get("MYSQL_USER", "wp"),
-                db_password=db_password,
-                db_host=body.get("db_host") or os.environ.get("MYSQL_HOST", "mysql"),
-                table_prefix=body.get("table_prefix"),
-            )
-            result["mysql"] = heal
-            _fix_site_perms(root)
-            self._send(200, _json(result))
-        except Exception as exc:
-            self._send(400, _json({"error": str(exc)}))
-
-    def _post_wp_fix_db(self):
-        try:
-            body = self._read_body() if int(self.headers.get("Content-Length", 0) or 0) else {}
-            body = body or {}
-            force = bool(body.get("force", True))
-            password = (body.get("password") or body.get("db_password") or "").strip() or None
-            root_password = (body.get("root_password") or "").strip() or None
-            result = wpt.ensure_mysql_user(
-                force=force,
-                password=password,
-                root_password=root_password,
-            )
-            if result.get("ok"):
-                result["db"] = wpt.test_db()
-            self._send(200 if result.get("ok") else 400, _json(result))
-        except Exception as exc:
-            self._send(400, _json({"error": str(exc)}))
-
     def _post_sites_normalize(self):
         """Flatten nested hosting layout (e.g. 5mb2/5mb2.ru/ → 5mb2/)."""
         try:
@@ -1546,66 +1461,6 @@ class APIHandler(BaseHTTPRequestHandler):
             )
         except Exception as exc:
             self._send(400, _json({"error": str(exc)}))
-
-    def _post_wp_import_sql(self):
-        """Import SQL: prefer upload_id from chunked upload, or path under sites."""
-        try:
-            body = self._read_body()
-            name = (body.get("name") or "").strip()
-            upload_id = (body.get("upload_id") or "").strip()
-            sql_path_str = (body.get("path") or "").strip()
-            if not _SAFE_NAME.match(name):
-                self._send(400, _json({"error": "Некорректное имя сайта"}))
-                return
-            sql_path: Optional[Path] = None
-            if upload_id:
-                assembled = pup.assemble(SITES_ROOT, upload_id)
-                sql_path = assembled
-            elif sql_path_str:
-                sql_path = _resolve_safe(sql_path_str, must_exist=True)
-            else:
-                self._send(400, _json({"error": "Нужен upload_id (chunked .sql) или path"}))
-                return
-            if not str(sql_path).lower().endswith((".sql", ".txt")) and sql_path.suffix.lower() not in {".sql", ".txt", ""}:
-                # still try — some dumps have no extension
-                pass
-            drop_existing = bool(body.get("drop_existing", True))
-            result = wpt.import_sql_file(sql_path, drop_existing=drop_existing)
-            result["site"] = name
-            self._send(200 if result.get("ok") else 400, _json(result))
-        except Exception as exc:
-            self._send(400, _json({"error": str(exc)}))
-
-    def _post_wp_replace_url(self):
-        try:
-            body = self._read_body()
-            name = (body.get("name") or "").strip()
-            old_url = (body.get("old_url") or "").strip()
-            new_url = (body.get("new_url") or "").strip()
-            prefix = (body.get("table_prefix") or "wp_").strip() or "wp_"
-            if name and _SAFE_NAME.match(name):
-                defines = wpt.read_wp_defines(_ensure_sites_root() / name)
-                prefix = defines.get("table_prefix", prefix)
-            if not new_url:
-                if name and _SAFE_NAME.match(name):
-                    # best-effort public path; user should pass full URL with IP/domain
-                    new_url = body.get("new_url") or f"/sites/{name}"
-                else:
-                    self._send(400, _json({"error": "Нужен new_url (http://IP/sites/mysite)"}))
-                    return
-            if not old_url:
-                urls = wpt.get_site_urls(prefix)
-                old_url = (urls.get("urls") or {}).get("siteurl") or ""
-            if not old_url:
-                self._send(400, _json({"error": "Не удалось определить old_url — укажи вручную"}))
-                return
-            result = wpt.replace_site_url(old_url, new_url, prefix)
-            self._send(200, _json(result))
-        except Exception as exc:
-            self._send(400, _json({"error": str(exc)}))
-
-    def _get_wp_db_test(self):
-        self._send(200, _json(wpt.test_db()))
 
     # ── POST /public/* (витрина ai — без панели / без чужих файлов) ─
     def _public_ip(self) -> str:
@@ -2702,10 +2557,6 @@ class APIHandler(BaseHTTPRequestHandler):
             self._get_sites_inspect()
         elif path == "/upload/status":
             self._get_upload_status()
-        elif path == "/wp/status":
-            self._get_wp_status()
-        elif path == "/wp/db-test":
-            self._get_wp_db_test()
         elif path == "/chats":
             self._get_chats()
         elif path.startswith("/chats/"):
@@ -2816,10 +2667,6 @@ class APIHandler(BaseHTTPRequestHandler):
             "/upload/init": self._post_upload_init,
             "/upload/chunk": self._post_upload_chunk,
             "/upload/complete": self._post_upload_complete,
-            "/wp/config": self._post_wp_config,
-            "/wp/fix-db": self._post_wp_fix_db,
-            "/wp/import-sql": self._post_wp_import_sql,
-            "/wp/replace-url": self._post_wp_replace_url,
         }
         handler = routes.get(path)
         if handler:
@@ -2864,11 +2711,6 @@ def _warn_if_insecure_secret_key() -> None:
 def main():
     _ensure_sites_root()
     _warn_if_insecure_secret_key()
-    try:
-        heal = wpt.ensure_mysql_user(force=False)
-        print(f"[mysql] {heal.get('message') or heal.get('error') or heal}", flush=True)
-    except Exception as exc:
-        print(f"[mysql] skip ensure on boot: {exc}", flush=True)
     server = ThreadingHTTPServer((BIND_HOST, PORT), APIHandler)
     print(f"AI Helper API  →  http://{BIND_HOST}:{PORT}", flush=True)
     print(f"  sites root    →  {SITES_ROOT}", flush=True)

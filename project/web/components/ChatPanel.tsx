@@ -88,32 +88,19 @@ function quickPrompts(site: string, ctx: SiteContext | null): { label: string; t
     {
       label: "О сайте",
       text:
-        "Что скажешь о этом сайте? Разбери по файлам на сервере: тип (WP/статика), структура, домен, проблемы, что улучшить. Конкретно, без отговорок про отсутствие доступа.",
+        "Что скажешь о этом сайте? Разбери по файлам на сервере: тип (статика/WordPress-архив), структура, домен, проблемы, что улучшить. Конкретно, без отговорок про отсутствие доступа.",
     },
     {
       label: "Автопроверка",
       text:
-        "Запусти site_health_check с auto_fix=true: найди ошибки вёрстки (съехавший заголовок/float), viewport, WP URL, вложенный public_html — и сразу исправь безопасное. Потом кратко отчёт.",
+        "Запусти site_health_check с auto_fix=true: найди ошибки вёрстки (съехавший заголовок/float), viewport, вложенный public_html — и сразу исправь безопасное. Потом кратко отчёт.",
     },
     {
       label: "Статус",
-      text: "Проверь статус сайта (site_status): WordPress?, БД, siteurl/home, index. Краткий отчёт и что чинить.",
+      text: "Проверь статус сайта (site_status): структура, index, права. Краткий отчёт и что чинить.",
     },
     { label: "Права 755/644", text: "Выставь права на файлы сайта через site_fix_perms." },
   ];
-  if (ctx?.is_wordpress) {
-    return [
-      ...base,
-      {
-        label: "WP URL",
-        text: "Проверь WordPress siteurl/home. Если нужно — предложи wp_replace_urls на актуальный адрес сайта.",
-      },
-      {
-        label: "Белый экран",
-        text: "Сайт WordPress белый экран / не открывается. Диагностируй: site_status, wp-config, php_lint ключевых файлов.",
-      },
-    ];
-  }
   return [
     ...base,
     {
@@ -381,7 +368,7 @@ export function ChatPanel() {
             <option value="">— без сайта —</option>
             {sites.map((s) => (
               <option key={s.name} value={s.name}>
-                {s.name}{s.is_wordpress ? " (WP)" : ""}
+                {s.name}
               </option>
             ))}
           </select>
@@ -420,7 +407,6 @@ export function ChatPanel() {
           {site ? (
             <span>
               Сайт <strong className="mono">{site}</strong>
-              {ctx?.is_wordpress ? " · WordPress" : ""}
               {ctx?.domain ? ` · ${ctx.domain}` : ""}
               {ctx?.can_edit ? " · правки на сервере" : ""}
               {ctx?.tree?.length ? (
@@ -449,7 +435,7 @@ export function ChatPanel() {
             <div className="empty">
               <div style={{ marginBottom: 12 }}>
                 {site
-                  ? `Ассистент работает в папке «${site}»: читает/правит файлы, WP-статус, права, URL.`
+                  ? `Ассистент работает в папке «${site}»: читает/правит файлы, права, URL.`
                   : "Выбери сайт или просто спроси. Для правок на диске нужен выбранный сайт."}
               </div>
               <div className="chat-chips">
@@ -510,7 +496,7 @@ export function ChatPanel() {
             onChange={(e) => setInput(e.target.value)}
             placeholder={
               site
-                ? `Про сайт ${site}: «поменяй заголовок», «проверь WP», «почини URL»…`
+                ? `Про сайт ${site}: «поменяй заголовок», «почини URL»…`
                 : "Напиши сообщение…"
             }
             disabled={busy}
