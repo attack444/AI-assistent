@@ -18,10 +18,10 @@ async function pollTask(queue, id) {
     if (s.state === "completed") {
       clearInterval(timer);
       const rows = (s.result?.results || [])
-        .map((r) => `<div class="card"><b>${r.url}</b> — HTTP ${r.status}
-          <br>title: ${r.title || "—"}<br>issues: ${(r.issues || []).join(", ") || "нет"}</div>`)
+        .map((r) => `<div class="card"><b>${escapeHtml(r.url)}</b> — HTTP ${r.status}
+          <br>title: ${escapeHtml(r.title || "—")}<br>issues: ${escapeHtml((r.issues || []).join(", ") || "нет")}</div>`)
         .join("");
-      box.innerHTML = `<p>Готово. С проблемами: ${s.result?.summary?.withIssues}/${s.result?.summary?.total}</p>` + rows;
+      box.innerHTML = `<p>Готово. С проблемами: ${escapeHtml(String(s.result?.summary?.withIssues ?? ""))}/${escapeHtml(String(s.result?.summary?.total ?? ""))}</p>` + rows;
     }
     if (s.state === "failed" || s.state === "not_found") clearInterval(timer);
   }, 1000);

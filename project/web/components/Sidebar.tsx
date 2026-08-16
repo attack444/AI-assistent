@@ -46,7 +46,7 @@ export function Sidebar() {
         Выйти
       </button>
       <p className="muted" style={{ marginTop: "auto", fontSize: "0.85rem" }}>
-        5mb2 + ai на одном VPS.{" "}
+        AI Helper + NeoBrain + 5MB2 — 2 слоя, 2 домена.{" "}
         <Link href="/studio" style={{ color: "var(--accent)" }}>
           Studio
         </Link>{" "}

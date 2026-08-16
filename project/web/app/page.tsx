@@ -37,7 +37,7 @@ export default function HomePage() {
         <h1>Один сервер — сайты, редактор и AI</h1>
         <p>
           Панель на этом VPS: сайт <strong>5mb2</strong> уже на хостинге,
-          сайт <strong>ai</strong> — витрина и среда для правок. HTTPS позже.
+          сайт <strong>ai</strong> — витрина и среда для правок. HTTPS уже активен.
         </p>
         <div className="hero-actions">
           <Link className="btn" href="/overview">
