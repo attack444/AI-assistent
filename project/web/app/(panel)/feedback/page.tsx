@@ -29,7 +29,6 @@ export default function FeedbackPage() {
           Идеи и ошибки с витрины <strong>AI Helper</strong> и (если прокси работает) с{" "}
           <strong>5mb2</strong>. Дублируется в файл{" "}
           <span className="mono">~/.ai-helper/public_feedback.jsonl</span> на сервере.
-          В WordPress те же сообщения — в «Заявки 5MB2 → Обратная связь».
         </p>
         <div className="hero-actions" style={{ marginTop: 12 }}>
           <button className="btn ghost small" type="button" onClick={load} disabled={loading}>
