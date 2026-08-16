@@ -199,8 +199,7 @@ export function SitesPanel() {
       const res = await bindSiteDomain(siteName, d.trim());
       setOkMsg(
         (res.hint || `Домен ${d} привязан`) +
-          `\n\nНа VPS (HTTP):\ncurl -fsSL https://raw.githubusercontent.com/attack444/AI-assistent/main/project/deploy/fix-5mb2-http.sh | bash` +
-          `\n\nHTTPS (когда HTTP ок):\ncurl -fsSL https://raw.githubusercontent.com/attack444/AI-assistent/main/project/deploy/install-ssl-5mb2.sh | bash`,
+          `\n\nHTTPS на VPS уже настроен (докер-прокси + certbot) — новый домен подхватится автоматически.`,
       );
       await refresh();
     } catch (err) {

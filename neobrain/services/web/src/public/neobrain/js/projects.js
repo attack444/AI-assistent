@@ -5,8 +5,8 @@ let pollTimer = null;
 
 function statusLabel(p) {
   if (p.status === "deploying") return "⏳ Деплой идёт…";
-  if (p.status === "live") return `✅ Опубликован: <a href="${p.deployUrl}" target="_blank" rel="noopener">${p.deployUrl}</a>`;
-  if (p.status === "error") return `❌ Ошибка: ${p.lastError || "неизвестная ошибка"}`;
+  if (p.status === "live") return `✅ Опубликован: <a href="${escapeHtml(p.deployUrl)}" target="_blank" rel="noopener">${escapeHtml(p.deployUrl)}</a>`;
+  if (p.status === "error") return `❌ Ошибка: ${escapeHtml(p.lastError || "неизвестная ошибка")}`;
   return "Ещё не деплоился";
 }
 
@@ -22,8 +22,8 @@ async function loadProjects() {
   box.innerHTML = projects
     .map(
       (p) => `<div class="card">
-        <h3>${p.name}</h3>
-        <p class="hint">${p.repoUrl || "без репозитория"} · ${p.domain || "без домена"}</p>
+        <h3>${escapeHtml(p.name)}</h3>
+        <p class="hint">${escapeHtml(p.repoUrl || "без репозитория")} · ${escapeHtml(p.domain || "без домена")}</p>
         <p class="msg">${statusLabel(p)}</p>
         <div class="stack" style="flex-direction:row;gap:8px;flex-wrap:wrap">
           <button class="btn-ghost deploy-btn" data-id="${p.id}" ${p.status === "deploying" ? "disabled" : ""}>
@@ -34,7 +34,7 @@ async function loadProjects() {
           </button>
           ${
             p.status === "live" && p.deployUrl
-              ? `<button class="btn-ghost share-btn" data-url="${p.deployUrl}">🔗 Поделиться</button>`
+              ? `<button class="btn-ghost share-btn" data-url="${escapeHtml(p.deployUrl)}">🔗 Поделиться</button>`
               : ""
           }
         </div>

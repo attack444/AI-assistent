@@ -18,7 +18,7 @@
       });
       const d = await res.json();
       if (!res.ok) {
-        quickResult.innerHTML = `<p class="msg err">${d.error || "Ошибка"}</p>`;
+        quickResult.innerHTML = `<p class="msg err">${escapeHtml(d.error || "Ошибка")}</p>`;
         return;
       }
       const issues = (d.issues || []).map((i) => `<li>${escapeHtml(i)}</li>`).join("") || "<li>Критичных проблем не найдено</li>";
@@ -90,7 +90,7 @@
     const el = document.getElementById("utmOut");
     if (el) {
       el.textContent = out;
-      el.innerHTML = `<a href="${out}" target="_blank" rel="noopener">${out}</a>`;
+      el.innerHTML = `<a href="${escapeHtml(out)}" target="_blank" rel="noopener">${escapeHtml(out)}</a>`;
     }
   });
 
