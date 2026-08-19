@@ -65,6 +65,51 @@ module.exports = {
       .map((s) => Number(s.trim()))
       .filter((n) => n > 0),
   },
+
+  // GitHub-интеграция (ядро идеи: "в чате сделали сайт — взяли и развернули").
+  // OAuth-режим включается заданием GITHUB_CLIENT_ID + GITHUB_CLIENT_SECRET
+  // (кнопка «Подключить GitHub»). Без них доступен только режим персонального
+  // токена (PAT) через POST /api/github/token. Токены храним в Redis
+  // (usr:github:{userId}), не в БД и не в куке.
+  github: {
+    clientId: process.env.GITHUB_CLIENT_ID || "",
+    clientSecret: process.env.GITHUB_CLIENT_SECRET || "",
+    // Полный URL колбэка OAuth, напр. https://neobrain.site/api/github/callback
+    redirectUri: process.env.GITHUB_REDIRECT_URI || "",
+  },
+
+  // VK-интеграция: вход через VK (OAuth 2.0), VK Mini Apps, пиксель VK
+  // (ретаргетинг Top.Mail.Ru) и ссылки на сообщество 5mb2online.
+  // OAuth-режим входа включается заданием VK_APP_ID + VK_CLIENT_SECRET +
+  // VK_REDIRECT_URI (кнопка «Войти через VK» на странице входа). Без них
+  // кнопка не показывается (graceful degradation, как с GitHub).
+  vk: {
+    // ID и секрет приложения ВКонтакте (vk.com/apps?act=manage).
+    appId: process.env.VK_APP_ID || "",
+    clientSecret: process.env.VK_CLIENT_SECRET || "",
+    // Полный URL колбэка OAuth, напр. https://neobrain.site/api/vk/callback
+    redirectUri: process.env.VK_REDIRECT_URI || "",
+    // Секрет Mini Apps (VK_APP_SECRET) — проверка подписи launch params.
+    appSecret: process.env.VK_APP_SECRET || "",
+    // screen_name сообщества (напр. "5mb2online") — для ссылок «Вступить».
+    groupScreenName: process.env.VK_GROUP_SCREEN_NAME || "",
+    // Пиксель VK / Top.Mail.Ru (VK_PIXEL_ID) — ретаргетинг на neobrain.site.
+    pixelId: process.env.VK_PIXEL_ID || "",
+  },
+
+  // Yandex ID: вход через Яндекс (OAuth 2.0).
+  // Вход включается заданием YANDEX_CLIENT_ID + YANDEX_CLIENT_SECRET +
+  // YANDEX_REDIRECT_URI (кнопка «Войти через Яндекс» на странице входа).
+  // Без них кнопка не показывается (graceful degradation, как с VK/GitHub).
+  // У Яндекса в /info НЕТ подтверждения email, поэтому вход привязывается по
+  // yandexId (уникальная колонка + миграция yandex_oauth, как vkId у VK).
+  yandex: {
+    // ID и секрет OAuth-приложения из https://oauth.yandex.ru/new (Яндекс ID).
+    clientId: process.env.YANDEX_CLIENT_ID || "",
+    clientSecret: process.env.YANDEX_CLIENT_SECRET || "",
+    // Полный URL колбэка OAuth, напр. https://neobrain.site/api/yandex/callback
+    redirectUri: process.env.YANDEX_REDIRECT_URI || "",
+  },
 };
 
 module.exports.isRobokassaConfigured = function isRobokassaConfigured() {

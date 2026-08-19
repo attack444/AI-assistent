@@ -7,9 +7,18 @@ const { estimateTokens } = require("../pricing");
 
 const API_URL = "https://api.deepseek.com/chat/completions";
 
-async function complete({ model, messages }) {
+// Лимит вывода. deepseek-chat по умолчанию ограничен 4096 токенами вывода,
+// но генерация целого сайта (index.html + css/js в экранированном JSON) легко
+// выходит за этот предел, и ответ обрезается -> невалидный JSON. Поэтому
+// явно запрашиваем максимум (8192) для задач с большим выводом.
+const MAX_OUTPUT_TOKENS = 8192;
+
+async function complete({ model, messages, temperature }) {
   const key = process.env.DEEPSEEK_API_KEY;
   if (!key) throw new Error("DEEPSEEK_API_KEY не задан");
+
+  const body = { model, messages, stream: false, max_tokens: MAX_OUTPUT_TOKENS };
+  if (typeof temperature === "number" && temperature >= 0 && temperature <= 2) body.temperature = temperature;
 
   // Node 22 имеет глобальный fetch — внешние зависимости не нужны.
   const resp = await fetch(API_URL, {
@@ -18,7 +27,7 @@ async function complete({ model, messages }) {
       "Content-Type": "application/json",
       Authorization: `Bearer ${key}`,
     },
-    body: JSON.stringify({ model, messages, stream: false }),
+    body: JSON.stringify(body),
   });
 
   if (!resp.ok) {
@@ -40,14 +49,17 @@ async function complete({ model, messages }) {
 // Потоковая версия: OpenAI-совместимый SSE-формат
 // (data: {"choices":[{"delta":{"content":"..."}}]}\n\n ... data: [DONE]).
 // Отдаёт куски текста по мере поступления; в конце — итоговую статистику.
-async function* completeStream({ model, messages }) {
+async function* completeStream({ model, messages, temperature }) {
   const key = process.env.DEEPSEEK_API_KEY;
   if (!key) throw new Error("DEEPSEEK_API_KEY не задан");
+
+  const body = { model, messages, stream: true, max_tokens: MAX_OUTPUT_TOKENS };
+  if (typeof temperature === "number" && temperature >= 0 && temperature <= 2) body.temperature = temperature;
 
   const resp = await fetch(API_URL, {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
-    body: JSON.stringify({ model, messages, stream: true }),
+    body: JSON.stringify(body),
   });
   if (!resp.ok || !resp.body) {
     const body = await resp.text().catch(() => "");

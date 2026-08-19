@@ -30,9 +30,17 @@ enum Role {
 
 model User {
   id           String   @id @default(uuid())
-  email        String   @unique
-  passwordHash String // bcrypt-хеш, НИКОГДА не храним пароль в открытом виде
+  // email/пароль опциональны с тех пор, как появился вход через VK (OAuth):
+  // такой аккаунт может жить только по vkId (email в БД nullable, несколько
+  // NULL в @unique-колонке Postgres разрешены). При обычной регистрации по
+  // email оба поля заполнены как раньше.
+  email        String?  @unique
+  passwordHash String? // bcrypt-хеш, НИКОГДА не храним пароль в открытом виде
   displayName  String?
+  // Числовой id пользователя ВКонтакте — для входа через VK (OAuth).
+  vkId         String?  @unique
+  // Числовой id пользователя Яндекса — для входа через Яндекс ID (OAuth).
+  yandexId     String?  @unique
   role         Role     @default(visitor)
 
   // Экономика: сколько «токенов-денег» осталось у клиента (в рублях).

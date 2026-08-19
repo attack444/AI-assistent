@@ -113,4 +113,73 @@ async function deployZip(req, res) {
   });
 }
 
-module.exports = { list, create, deploy, createSchema, deployZip };
+// =============================================================================
+//  Деплой "из коробки чата": сайт собран прямо в папке проекта (SITES_ROOT/
+//  <projectId> через IDE-API /api/projects/:id/file), не нужно ни git-клона,
+//  ни ZIP. Worker в режиме source:"local" прогоняет тот же пайплайн
+//  (watermark, code_validator, песочница) по месту, без копирования.
+// =============================================================================
+async function deployLocal(req, res) {
+  const project = await prisma.project.findFirst({
+    where: { id: req.params.id, ownerId: req.user.id },
+  });
+  if (!project) return res.status(404).json({ error: "проект не найден" });
+
+  await prisma.project.update({
+    where: { id: project.id },
+    data: { status: "deploying", lastError: null },
+  });
+  const taskId = await addJob("deploy", { projectId: project.id, source: "local" });
+  res.status(202).json({ ok: true, task_id: taskId, queue: "deploy", source: "local" });
+}
+
+// =============================================================================
+//  Удаление проекта (кнопка «Удалить» на странице «Мои сайты»). Убираем запись
+//  из БД и папку SITES_ROOT/<id> (общий том web+worker). Изолированный
+//  Sandbox-контейнер site-<id> снимает worker — у web-контейнера нет
+//  docker.sock, поэтому кладём в очередь deploy короткую задачу
+//  action:"delete" (см. services/worker, ветка в deploy-job).
+// =============================================================================
+async function remove(req, res) {
+  const project = await prisma.project.findFirst({
+    where: { id: req.params.id, ownerId: req.user.id },
+  });
+  if (!project) return res.status(404).json({ error: "проект не найден" });
+
+  // 1) Убираем запись из БД — проект сразу исчезает из списка «Мои сайты».
+  await prisma.project.delete({ where: { id: project.id } });
+
+  // 2) Удаляем папку сайта (SITES_ROOT/<id>).
+  await fs.rm(path.join(config.sitesRoot, project.id), { recursive: true, force: true }).catch(() => {});
+
+  // 3) Снимаем Sandbox-контейнер site-<id> — делегируем воркеру (docker есть
+  //    только у него). Даже если задача упадёт, контейнер без проекта не
+  //    представляет угрозы, а следующий деплой этого id сам сделает docker rm.
+  const taskId = await addJob("deploy", { projectId: project.id, action: "delete" }).catch(() => null);
+
+  res.json({ ok: true, removed: true, task_id: taskId || null });
+}
+
+// Текущее состояние проекта для UI: статус деплоя, публичный URL, ошибки.
+async function status(req, res) {
+  // ВАЖНО: в модели Project нет поля updatedAt (см. prisma/schema.prisma) —
+  // перечисляем только реально существующие поля, иначе Prisma валит запрос.
+  const project = await prisma.project.findFirst({
+    where: { id: req.params.id, ownerId: req.user.id },
+    select: {
+      id: true,
+      name: true,
+      repoUrl: true,
+      domain: true,
+      status: true,
+      deployUrl: true,
+      lastError: true,
+      lastDeployedAt: true,
+      createdAt: true,
+    },
+  });
+  if (!project) return res.status(404).json({ error: "проект не найден" });
+  res.json({ project });
+}
+
+module.exports = { list, create, deploy, createSchema, deployZip, deployLocal, status, remove };

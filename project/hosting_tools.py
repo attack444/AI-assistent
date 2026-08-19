@@ -1,4 +1,4 @@
-"""hosting_tools.py — VPS / WordPress helpers for the panel agent."""
+"""hosting_tools.py — VPS / hosting helpers for the panel agent."""
 from __future__ import annotations
 
 import os
@@ -32,13 +32,6 @@ def build_site_card(project_root: Optional[Path]) -> str:
     )
     lines.append(f"index: {'да' if has_index else 'нет'}")
 
-    is_wp = (
-        (root / "wp-config.php").is_file()
-        or (root / "wp-load.php").is_file()
-        or (root / "wp-content").is_dir()
-    )
-    lines.append(f"WordPress: {'да' if is_wp else 'нет'}")
-
     for nested_name in ("public_html", "www", "wordpress", "public"):
         nested = root / nested_name
         if nested.is_dir() and (
@@ -61,36 +54,11 @@ def build_site_card(project_root: Optional[Path]) -> str:
     except OSError:
         pass
 
-    if is_wp:
-        try:
-            import wp_tools as wpt
-            st = wpt.wp_status(root)
-            if st.get("wp_config"):
-                lines.append(f"wp-config: {st['wp_config']}")
-            defs = st.get("defines") or {}
-            if defs.get("DB_NAME"):
-                lines.append(
-                    f"DB: {defs.get('DB_NAME')}@{defs.get('DB_HOST', '?')} "
-                    f"prefix={defs.get('table_prefix', 'wp_')}"
-                )
-            db = st.get("db") or {}
-            if db.get("ok"):
-                lines.append(f"MySQL: ok, tables={db.get('tables', '?')}")
-            elif db.get("error"):
-                lines.append(f"MySQL: ошибка — {db.get('error')}")
-            urls = (st.get("urls") or {}).get("urls") or {}
-            if urls:
-                lines.append(
-                    f"siteurl={urls.get('siteurl', '?')} home={urls.get('home', '?')}"
-                )
-        except Exception as exc:
-            lines.append(f"WP status: {exc}")
-
     return "\n".join(lines)
 
 
 def site_status(path: str = ".") -> Dict[str, Any]:
-    """Статус сайта: WordPress?, домен, index, БД, URL."""
+    """Статус сайта: домен, index, webroot."""
     try:
         root = Path(path).expanduser().resolve()
         if not root.is_dir():
@@ -104,47 +72,9 @@ def site_status(path: str = ".") -> Dict[str, Any]:
             "has_index": any(
                 (root / n).is_file() for n in ("index.html", "index.htm", "index.php")
             ),
-            "is_wordpress": (
-                (root / "wp-config.php").is_file()
-                or (root / "wp-content").is_dir()
-            ),
             "card": card,
         }
-        try:
-            import wp_tools as wpt
-            if out["is_wordpress"] or wpt.find_wp_config(root):
-                st = wpt.wp_status(root)
-                out["wordpress"] = {
-                    "has_wp_config": st.get("has_wp_config"),
-                    "wp_config": st.get("wp_config"),
-                    "defines": st.get("defines"),
-                    "db": st.get("db"),
-                    "urls": st.get("urls"),
-                }
-                out["is_wordpress"] = True
-        except Exception as exc:
-            out["wordpress_error"] = str(exc)
         return out
-    except Exception as exc:
-        return {"ok": False, "error": str(exc)}
-
-
-def wp_replace_urls(
-    new_url: str,
-    old_url: str = "AUTO",
-    table_prefix: str = "",
-    path: str = ".",
-) -> Dict[str, Any]:
-    """Заменяет siteurl/home и URL в контенте WordPress."""
-    try:
-        import wp_tools as wpt
-        root = Path(path).expanduser().resolve()
-        defines = wpt.read_wp_defines(root)
-        prefix = table_prefix or defines.get("table_prefix") or "wp_"
-        result = wpt.replace_site_url(old_url or "AUTO", new_url, prefix)
-        result["table_prefix"] = prefix
-        result["site"] = root.name
-        return result
     except Exception as exc:
         return {"ok": False, "error": str(exc)}
 
@@ -276,7 +206,7 @@ def _local_flatten(root: Path) -> bool:
     Returns True if a nested webroot folder was processed.
 
     Critical: never shutil.rmtree/unlink existing root destinations on name
-    collision — that used to wipe live wp-content when a leftover public_html
+    collision — that used to wipe live content when a leftover public_html
     was flattened by site_health_check(auto_fix=True).
     """
     for folder_name in ("public_html", "www", "htdocs", "httpdocs", "public", "wordpress"):
@@ -300,7 +230,6 @@ def _find_main_html(root: Path) -> Optional[Path]:
             p = root / sub / name
             if p.is_file():
                 return p
-    # WP theme front — skip; prefer header.php later
     return None
 
 
@@ -318,7 +247,7 @@ def _find_header_css(root: Path) -> List[Path]:
 
 def site_health_check(path: str = ".", auto_fix: bool = False) -> Dict[str, Any]:
     """
-    Автопроверка сайта: структура, WP, HTML/CSS типичные поломки (в т.ч. «съехавший» header).
+    Автопроверка сайта: структура, HTML/CSS типичные поломки (в т.ч. «съехавший» header).
     auto_fix=True — безопасные автоисправления.
     """
     import re
@@ -367,33 +296,6 @@ def site_health_check(path: str = ".", auto_fix: bool = False) -> Dict[str, Any]
         has_index = any((root / n).is_file() for n in ("index.html", "index.htm", "index.php"))
         if not has_index:
             add("structure", "В корне нет index.html / index.php", "error", fixable=False)
-
-        # ── WordPress ──────────────────────────────────────────────────────
-        is_wp = (root / "wp-config.php").is_file() or (root / "wp-content").is_dir()
-        if is_wp:
-            try:
-                import wp_tools as wpt
-                st = wpt.wp_status(root)
-                db = st.get("db") or {}
-                if not db.get("ok"):
-                    add("wordpress", f"MySQL: {db.get('error') or 'нет соединения'}", "error")
-                urls = (st.get("urls") or {}).get("urls") or {}
-                domain = _site_domain(root)
-                siteurl = str(urls.get("siteurl") or "")
-                if domain and siteurl and domain not in siteurl and "localhost" not in siteurl:
-                    add(
-                        "wordpress",
-                        f"siteurl={siteurl} не совпадает с доменом {domain}",
-                        "warn",
-                        "БД options",
-                        True,
-                    )
-                    if auto_fix:
-                        new_url = f"http://{domain}"
-                        r = wpt.replace_site_url("AUTO", new_url, st.get("defines", {}).get("table_prefix") or "wp_")
-                        fixes.append({"action": "wp_replace_urls", "new_url": new_url, "result": r.get("ok")})
-            except Exception as exc:
-                add("wordpress", f"Не удалось проверить WP: {exc}", "warn")
 
         # ── HTML head / header ─────────────────────────────────────────────
         html = _find_main_html(root)
@@ -567,7 +469,6 @@ def site_health_check(path: str = ".", auto_fix: bool = False) -> Dict[str, Any]
         return {
             "ok": errors == 0,
             "path": str(root),
-            "is_wordpress": is_wp,
             "issues": issues,
             "errors": errors,
             "warnings": warns,

@@ -37,7 +37,7 @@ MCP_TOOL_NAMES = frozenset({
     "git_run", "diff_preview",
     "github_create_pr", "github_pr_list", "github_issue_list",
     "site_health_check", "dns_lookup", "system_overview",
-    "flatten_site_layout", "wp_replace_urls",
+    "flatten_site_layout",
 })
 
 

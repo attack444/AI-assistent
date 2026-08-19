@@ -40,7 +40,7 @@ _TOOL_TRIGGERS = frozenset([
     "исправь", "измени", "замени", "отредактируй", "редактир", "поправ",
     "добавь", "вставь", "убери", "html", "css", "php", "js", "index.",
     "что не так", "проблем", "белый экран", "почини", "починить",
-    "wordpress", "wp-", "siteurl", "права", "permission", "nginx", "mysql", "базу",
+    "права", "permission", "nginx", "mysql", "базу",
     "переимен", "скопир", "перемес", "замени url", "поставь",
     "git", "коммит", "ветка", "diff", "пуш", "пул", "stash",
     "запусти", "команд", "powershell", "terminal", "тест", "pytest",
@@ -52,7 +52,7 @@ _TOOL_TRIGGERS = frozenset([
     "уведомлен",
     "улучши себя", "обнови модель", "бэкап", "бекап",
     "read_file", "write_file", "list_dir", "str_replace", "apply_edits",
-    "site_status", "wp_replace", "fix_perms", "smart_search", "health",
+    "site_status", "fix_perms", "smart_search", "health",
     "автопровер", "автоисправ", "съехал", "clearfix",
     "watchdog", "сбой", "инцидент", "таймаут", "critical error",
     "dns", "ns-запис", "а-запис", "не открывается", "бэкенд", "backend",
@@ -72,7 +72,7 @@ _TOOLS_FILE    = {"read_file", "read_file_lines", "write_file", "str_replace",
                   "move_path", "apply_edits", "list_dir", "find_files", "smart_search"}
 _TOOLS_CODE    = {"search_code", "smart_search", "format_code", "str_replace",
                   "diff_preview", "apply_edits"}
-_TOOLS_HOST    = {"site_status", "wp_replace_urls", "site_fix_perms",
+_TOOLS_HOST    = {"site_status", "site_fix_perms",
                   "flatten_site_layout", "php_lint", "nginx_test", "site_health_check",
                   "dns_lookup", "system_overview"}
 _TOOLS_GIT     = {"git_run", "diff_preview"}
@@ -96,8 +96,7 @@ _CATEGORY_KEYWORDS: List[tuple[frozenset[str], frozenset[str]]] = [
     (frozenset(["код", "исправь", "найди в коде", "форматир", "pylint",
                 "ошибк в коде", "что не так", "str_replace", "apply_edits"]),
      _TOOLS_CODE | _TOOLS_FILE),
-    (frozenset(["wordpress", "wp-", "siteurl", "белый экран", "mysql",
-                "базу", "права", "permission", "nginx", "public_html",
+    (frozenset(["базу", "права", "permission", "nginx", "public_html",
                 "хостинг", "домен", "dns", "ns ", "съехал", "заголовок", "health",
                 "автопровер", "автоисправ", "верстк", "layout", "доступ",
                 "не открыв", "watchdog", "обзор систем"]),
@@ -171,16 +170,10 @@ def prefetch_workspace(project_root: Optional[Path]) -> str:
         f"Рабочая папка: {project_root}",
     ]
     try:
-        from hosting_tools import build_site_card, site_status
+        from hosting_tools import build_site_card
         card = build_site_card(project_root)
         if card:
             parts.append(card)
-        st = site_status(str(project_root))
-        if st.get("ok") and st.get("wordpress"):
-            parts.append(
-                "WordPress JSON: "
-                + json.dumps(st["wordpress"], ensure_ascii=False)[:2500]
-            )
     except Exception as exc:
         parts.append(f"(status: {exc})")
 
@@ -657,7 +650,7 @@ def build_system_prompt(
 - ЗАПРЕЩЕНО отвечать «нет доступа к сайту» / «не могу получить информацию о сайте»
 - Вопросы «что скажешь о сайте?» → опирайся на блок ДАННЫЕ С СЕРВЕРА ниже
 - Правки на диске: str_replace / apply_edits / write_file
-- Проблемы сайта → site_status; URL WP → wp_replace_urls; права → site_fix_perms
+- Проблемы сайта → site_status; права → site_fix_perms
 - Не выходи за пределы рабочей папки
 """
     else:
@@ -703,24 +696,22 @@ def _offline_site_review(project_root: Path, prefetched: str) -> str:
         f"Краткий разбор сайта «{name}» по файлам на сервере:",
         "",
     ]
-    is_wp = (project_root / "wp-content").is_dir() or (project_root / "wp-config.php").is_file()
     has_index = any((project_root / n).is_file() for n in ("index.html", "index.php", "index.htm"))
     domain_f = project_root / ".ai-helper-domain"
     domain = domain_f.read_text(encoding="utf-8", errors="ignore").strip() if domain_f.is_file() else ""
-    lines.append(f"- Тип: {'WordPress' if is_wp else 'статика / другой стек'}")
+    lines.append("- Тип: статика / другой стек")
     lines.append(f"- index в корне: {'да' if has_index else 'нет — возможно нужен flatten_site_layout'}")
     if domain:
         lines.append(f"- Домен: {domain}")
     lines.append(f"- Папка: {project_root}")
     lines.append("")
     lines.append("Что могу сделать дальше по команде:")
-    lines.append("• починить URL WordPress")
     lines.append("• выставить права 755/644")
     lines.append("• править index/шаблон/CSS")
     lines.append("• найти ошибку (белый экран / php -l)")
     if prefetched:
         # keep response useful but short — pull first card lines
-        card_lines = [ln for ln in prefetched.splitlines() if ln.startswith(("Карточка", "WordPress", "Домен", "DB:", "MySQL", "siteurl", "Корень"))]
+        card_lines = [ln for ln in prefetched.splitlines() if ln.startswith(("Карточка", "Домен", "Корень"))]
         if card_lines:
             lines.append("")
             lines.append("Факты:")
@@ -750,7 +741,6 @@ _PATH_ARG_KEYS: Dict[str, tuple[str, ...]] = {
     "format_code": ("path",),
     "php_lint": ("path",),
     "site_status": ("path",),
-    "wp_replace_urls": ("path",),
     "site_fix_perms": ("path",),
     "flatten_site_layout": ("path",),
     "site_health_check": ("path",),
@@ -884,7 +874,7 @@ def _dispatch(
 
     _default_dot = {
         "list_dir", "site_status", "site_fix_perms", "flatten_site_layout",
-        "wp_replace_urls", "site_health_check", "smart_search",
+        "site_health_check", "smart_search",
     }
     if name == "smart_search" and not str(args.get("root") or "").strip() and project_root:
         args["root"] = "."

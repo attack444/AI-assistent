@@ -13,7 +13,9 @@ function securityHeaders(_req, res, next) {
   res.setHeader(
     "Content-Security-Policy",
     "default-src 'self'; img-src 'self' data: https:; " +
-      "script-src 'self' https://cdn.jsdelivr.net 'unsafe-inline'; " +
+      // VK Pixel (Top.Mail.Ru): script + connect для code.js и beacon'а.
+      "script-src 'self' https://cdn.jsdelivr.net https://top-fwz1.mail.ru 'unsafe-inline'; " +
+      "connect-src 'self' https://top-fwz1.mail.ru; " +
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
       "font-src 'self' https://fonts.gstatic.com"
   );

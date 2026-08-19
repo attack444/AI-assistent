@@ -47,6 +47,7 @@
 | Фронтенд: исправления применены и задеплоены (`escapeHtml` в `projects.js`/`seo.js`/`seo-tools.js`, текст «HTTPS уже активен», футер Sidebar, hints SitesPanel) | Готово (коммит `962759f55`, deploy `deploy-neobrain-web` + `deploy-web`) |
 | UI-UX: полировка публичных страниц под конверсию (6 пунктов: главная, услуги, тарифы, SEO-аудит, навигация, каталог 5mb2) — EJS + CSS | Готово (16.08.2026, rebuild `neobrain-web`; проверено: страницы 200 + контент-маркеры) |
 | UI-UX этап 2: навигация с иконками + CTA, полноценный футер (grid + bottom), reveal-анимации и hover-свечения, тема по времени суток `auto/dark/light` вместо `default/nb-dark/nb-violet` | Готово (16.08.2026, 9 файлов, rebuild `neobrain-web`; `/tmp/verify_uiux2.sh` → PASS=10 FAIL=0) |
+| UI-UX этап 3: унификация CTA → login, H2-заголовки главной, 404 по домену (5mb2 → games-тема), счётчик каталога + пустое состояние, «Как это работает» + CTA в чате, FAQ на услугах | Готово (16.08.2026, 9 файлов, rebuild `neobrain-web`; `/tmp/verify_uiux3.sh` → PASS=11 FAIL=0) |
 
 ## Осталось / в работе
 
@@ -84,6 +85,13 @@
    `default/nb-dark/nb-violet` → **`auto/dark/light`** (авто по времени суток 07:00–20:00 + тикер
    60 с в `common.js`). 9 файлов задеплоены, `neobrain-web` пересобран, проверка
    `/tmp/verify_uiux2.sh` → **PASS=10 FAIL=0**. Подробно — раздел 6 в `FRONTEND_REPORT.md`.
+5. ✅ Сделано (2026-08-16): **UI-UX этап 3** — аудит живых страниц (раздел 7 в `FRONTEND_REPORT.md`)
+   и внедрение P0+P1: CTA «Начать бесплатно» → `/neobrain/login` (шапка/футер), H2-заголовки главной
+   («Что умеет NeoBrain», «Почему нам доверяют», класс `.section-title`), 404 по домену
+   (`5mb2.ru` → `games/404.ejs`, neobrain → `partials/404`), счётчик «Всего игр: N» + пустое
+   состояние в каталоге, блок «Как это работает» + CTA-панель на тарифы в `chat.ejs`, FAQ-аккордеон
+   + Schema.org FAQPage на `uslugi.ejs`. 9 файлов задеплоены, `neobrain-web` пересобран, проверка
+   `/tmp/verify_uiux3.sh` → **PASS=11 FAIL=0**. Подробно — раздел 7 в `FRONTEND_REPORT.md`.
 
 ### Маркетинг
 

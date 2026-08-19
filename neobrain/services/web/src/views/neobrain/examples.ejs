@@ -1,0 +1,289 @@
+<%- include('../partials/head', { title: 'Примеры сайтов — NeoBrain', user: user, site: 'neobrain', description: 'Примеры сайтов, созданных ИИ на NeoBrain: кофейня «Утро», барбершоп «Классика», пекарня «Зерно», фитнес-клуб «Импульс» — живые демо-лендинги. Создайте свой сайт за 30 секунд.' }) %>
+
+<style>
+  /* --- Витрина примеров (только эта страница) --- */
+  .showcase-card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 20px 60px var(--glow-1);
+    margin: 24px 0;
+  }
+  .showcase-frame {
+    position: relative;
+    background: var(--badge-bg);
+    border-bottom: 1px solid var(--line);
+    cursor: pointer;
+  }
+  .showcase-frame__bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 14px;
+    background: var(--badge-bg);
+    border-bottom: 1px solid var(--line);
+  }
+  .showcase-frame__dot { width: 11px; height: 11px; border-radius: 50%; display: inline-block; }
+  .showcase-frame__dot:nth-child(1) { background: #ff5f57; }
+  .showcase-frame__dot:nth-child(2) { background: #febc2e; }
+  .showcase-frame__dot:nth-child(3) { background: #28c840; }
+  .showcase-frame__url {
+    flex: 1;
+    margin-left: 8px;
+    padding: 4px 12px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    font-size: 12px;
+    color: var(--text-dim, inherit);
+    text-align: center;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .showcase-frame__screen {
+    position: relative;
+    height: 340px;
+    overflow: hidden;
+    background:
+      linear-gradient(160deg, #2b1a10 0%, #4a2c18 45%, #7a4a26 100%);
+  }
+  .showcase-frame__screen img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform .6s ease;
+  }
+  .showcase-frame:hover .showcase-frame__screen img { transform: scale(1.04); }
+  .showcase-frame__overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(10, 6, 4, 0.45);
+    opacity: 0;
+    transition: opacity .25s ease;
+  }
+  .showcase-frame:hover .showcase-frame__overlay,
+  .showcase-frame:focus-within .showcase-frame__overlay { opacity: 1; }
+  .showcase-frame__open {
+    padding: 12px 22px;
+    border-radius: 12px;
+    background: #fff;
+    color: #2b1a10;
+    font-weight: 700;
+    font-size: 15px;
+    box-shadow: 0 8px 24px rgba(0,0,0,.35);
+  }
+  .showcase-body { padding: 22px 24px 24px; }
+  .showcase-body h2 { margin: 0 0 6px; }
+  .showcase-tags { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 14px; }
+  .showcase-tag {
+    font-size: 12px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--badge-bg);
+    border: 1px solid var(--line);
+  }
+  .showcase-cta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
+  .showcase-note { font-size: 13px; opacity: .7; margin-top: 12px; }
+  .placeholder-card {
+    border: 1px dashed var(--line);
+    border-radius: 14px;
+    padding: 26px;
+    text-align: center;
+    color: var(--text-dim, inherit);
+    opacity: .85;
+  }
+  @media (max-width: 600px) {
+    .showcase-frame__screen { height: 220px; }
+  }
+</style>
+
+<section class="hero">
+  <h1>Примеры сайтов, созданных ИИ</h1>
+  <p class="lead">
+    Это не скриншоты «из будущего», а живые сайты — вы можете открыть каждый и пощупать.
+    NeoBrain генерирует сайт из текстового описания и сразу деплоит его на отдельный адрес.
+  </p>
+  <div class="cta">
+    <a class="btn" href="/neobrain/uslugi#site-create">Создать такой же сайт</a>
+    <a class="btn-ghost" href="/neobrain/plans">Тарифы</a>
+  </div>
+</section>
+
+<h2 class="section-title" data-reveal>Работы</h2>
+
+<!-- Пример №1: Кофейня «Утро» -->
+<section class="showcase-card" data-reveal>
+  <a class="showcase-frame" href="https://utro.neobrain.site" target="_blank" rel="noopener" aria-label="Открыть демо-сайт кофейни «Утро»">
+    <div class="showcase-frame__bar">
+      <span class="showcase-frame__dot"></span>
+      <span class="showcase-frame__dot"></span>
+      <span class="showcase-frame__dot"></span>
+      <span class="showcase-frame__url">utro.neobrain.site</span>
+    </div>
+    <div class="showcase-frame__screen">
+      <img src="https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=1200&q=80" alt="Превью сайта кофейни «Утро»" loading="lazy">
+      <div class="showcase-frame__overlay">
+        <span class="showcase-frame__open">Открыть демо ↗</span>
+      </div>
+    </div>
+  </a>
+  <div class="showcase-body">
+    <h2>Кофейня «Утро» — сайт-визитка</h2>
+    <p>Уютный лендинг кофейни: меню, галерея с лайтбоксом, «о нас», контакты и бронь.
+       Сгенерирован нейросетью по описанию в несколько предложений.</p>
+    <div class="showcase-tags">
+      <span class="showcase-tag">🌐 Лендинг</span>
+      <span class="showcase-tag">☕ HoReCa</span>
+      <span class="showcase-tag">⚡ Деплой за 30 сек</span>
+    </div>
+    <div class="showcase-cta">
+      <a class="btn btn-sm" href="https://utro.neobrain.site" target="_blank" rel="noopener">Открыть демо</a>
+      <a class="btn-ghost btn-sm" href="/neobrain/uslugi#site-create">Сделать такой же</a>
+    </div>
+    <p class="showcase-note">
+      👉 Это демо-сайт: флажок «создан ИИ» и ссылка на NeoBrain видны на самом лендинге.
+    </p>
+  </div>
+</section>
+
+<!-- Пример №2: Барбершоп «Классика» -->
+<section class="showcase-card" data-reveal>
+  <a class="showcase-frame" href="https://neobrain.site/p/f2df42ef-ea24-4b78-a81e-eb7f3aaa6f4e/" target="_blank" rel="noopener" aria-label="Открыть демо-сайт барбершопа «Классика»">
+    <div class="showcase-frame__bar">
+      <span class="showcase-frame__dot"></span>
+      <span class="showcase-frame__dot"></span>
+      <span class="showcase-frame__dot"></span>
+      <span class="showcase-frame__url">neobrain.site/p/f2df42ef-ea24-4b78-a81e-eb7f3aaa6f4e/</span>
+    </div>
+    <div class="showcase-frame__screen">
+      <img src="https://neobrain.site/p/f2df42ef-ea24-4b78-a81e-eb7f3aaa6f4e/og-cover.jpg" alt="Превью сайта барбершопа «Классика»" loading="lazy">
+      <div class="showcase-frame__overlay">
+        <span class="showcase-frame__open">Открыть демо ↗</span>
+      </div>
+    </div>
+  </a>
+  <div class="showcase-body">
+    <h2>Барбершоп «Классика» — премиальный лендинг</h2>
+    <p>Тёмный сайт с золотыми акцентами: услуги и цены, мастера с опытом от 5 лет,
+       адрес на Тверской и запись онлайн. Сгенерирован нейросетью по описанию.</p>
+    <div class="showcase-tags">
+      <span class="showcase-tag">🌐 Лендинг</span>
+      <span class="showcase-tag">💈 Бьюти-услуги</span>
+      <span class="showcase-tag">⚡ Деплой за 30 сек</span>
+    </div>
+    <div class="showcase-cta">
+      <a class="btn btn-sm" href="https://neobrain.site/p/f2df42ef-ea24-4b78-a81e-eb7f3aaa6f4e/" target="_blank" rel="noopener">Открыть демо</a>
+      <a class="btn-ghost btn-sm" href="/neobrain/uslugi#site-create">Сделать такой же</a>
+    </div>
+    <p class="showcase-note">
+      👉 Это демо-сайт: флажок «создан ИИ» и ссылка на NeoBrain видны на самом лендинге.
+    </p>
+  </div>
+</section>
+
+<!-- Пример №3: Пекарня «Зерно» -->
+<section class="showcase-card" data-reveal>
+  <a class="showcase-frame" href="https://neobrain.site/p/d43c57b9-64f3-4471-9117-5df976a250f0/" target="_blank" rel="noopener" aria-label="Открыть демо-сайт пекарни «Зерно»">
+    <div class="showcase-frame__bar">
+      <span class="showcase-frame__dot"></span>
+      <span class="showcase-frame__dot"></span>
+      <span class="showcase-frame__dot"></span>
+      <span class="showcase-frame__url">neobrain.site/p/d43c57b9-64f3-4471-9117-5df976a250f0/</span>
+    </div>
+    <div class="showcase-frame__screen">
+      <img src="https://neobrain.site/p/d43c57b9-64f3-4471-9117-5df976a250f0/og-cover.jpg" alt="Превью сайта пекарни «Зерно»" loading="lazy">
+      <div class="showcase-frame__overlay">
+        <span class="showcase-frame__open">Открыть демо ↗</span>
+      </div>
+    </div>
+  </a>
+  <div class="showcase-body">
+    <h2>Пекарня «Зерно» — уютный сайт-визитка</h2>
+    <p>Тёплый лендинг домашней пекарни: выпечка на живой закваске, цены, доставка
+       за 30 минут и торты на заказ. Сгенерирован нейросетью по описанию.</p>
+    <div class="showcase-tags">
+      <span class="showcase-tag">🌐 Лендинг</span>
+      <span class="showcase-tag">🥖 HoReCa</span>
+      <span class="showcase-tag">⚡ Деплой за 30 сек</span>
+    </div>
+    <div class="showcase-cta">
+      <a class="btn btn-sm" href="https://neobrain.site/p/d43c57b9-64f3-4471-9117-5df976a250f0/" target="_blank" rel="noopener">Открыть демо</a>
+      <a class="btn-ghost btn-sm" href="/neobrain/uslugi#site-create">Сделать такой же</a>
+    </div>
+    <p class="showcase-note">
+      👉 Это демо-сайт: флажок «создан ИИ» и ссылка на NeoBrain видны на самом лендинге.
+    </p>
+  </div>
+</section>
+
+<!-- Пример №4: Фитнес-клуб «Импульс» -->
+<section class="showcase-card" data-reveal>
+  <a class="showcase-frame" href="https://neobrain.site/p/f8c55541-c2b7-4662-a23d-a75ff03a9a70/" target="_blank" rel="noopener" aria-label="Открыть демо-сайт фитнес-клуба «Импульс»">
+    <div class="showcase-frame__bar">
+      <span class="showcase-frame__dot"></span>
+      <span class="showcase-frame__dot"></span>
+      <span class="showcase-frame__dot"></span>
+      <span class="showcase-frame__url">neobrain.site/p/f8c55541-c2b7-4662-a23d-a75ff03a9a70/</span>
+    </div>
+    <div class="showcase-frame__screen">
+      <img src="https://neobrain.site/p/f8c55541-c2b7-4662-a23d-a75ff03a9a70/og-cover.jpg" alt="Превью сайта фитнес-клуба «Импульс»" loading="lazy">
+      <div class="showcase-frame__overlay">
+        <span class="showcase-frame__open">Открыть демо ↗</span>
+      </div>
+    </div>
+  </a>
+  <div class="showcase-body">
+    <h2>Фитнес-клуб «Импульс» — сайт с абонементами</h2>
+    <p>Энергичный лендинг: абонементы, залы и зоны, бассейн 25 м, персональные
+       тренировки и пробное занятие бесплатно. Сгенерирован нейросетью по описанию.</p>
+    <div class="showcase-tags">
+      <span class="showcase-tag">🌐 Лендинг</span>
+      <span class="showcase-tag">🏋️ Фитнес</span>
+      <span class="showcase-tag">⚡ Деплой за 30 сек</span>
+    </div>
+    <div class="showcase-cta">
+      <a class="btn btn-sm" href="https://neobrain.site/p/f8c55541-c2b7-4662-a23d-a75ff03a9a70/" target="_blank" rel="noopener">Открыть демо</a>
+      <a class="btn-ghost btn-sm" href="/neobrain/uslugi#site-create">Сделать такой же</a>
+    </div>
+    <p class="showcase-note">
+      👉 Это демо-сайт: флажок «создан ИИ» и ссылка на NeoBrain видны на самом лендинге.
+    </p>
+  </div>
+</section>
+
+<!-- Плейсхолдеры под будущие примеры -->
+<section class="cards" data-reveal>
+  <div class="card placeholder-card">
+    <h3>Ваш проект здесь</h3>
+    <p>Создайте сайт через NeoBrain — и он появится в этой витрине как живой пример.</p>
+    <a class="btn-ghost" href="/neobrain/chat">Начать бесплатно</a>
+  </div>
+</section>
+
+<script>
+  // Лёгкая аналитика витрины: клики «Открыть демо» и «Сделать такой же».
+  // GET-пиксель 1x1 — не читаем ответ, поэтому CORS не требуется.
+  (function () {
+    var TRACK = 'https://neobrain.site/api/track?event=';
+    function hit(event) {
+      try { new Image().src = TRACK + encodeURIComponent(event) + '&source=showcase'; } catch (e) {}
+    }
+    document.addEventListener('click', function (e) {
+      var el = e.target;
+      var a = el && el.closest ? el.closest('a') : null;
+      if (!a) return;
+      var href = a.getAttribute('href') || '';
+      if (href.indexOf('utro.neobrain.site') !== -1 || href.indexOf('/p/') !== -1) hit('click_demo');
+      else if (href.indexOf('/neobrain/uslugi') !== -1) hit('click_offer');
+      else if (href.indexOf('/neobrain/chat') !== -1) hit('click_create');
+    });
+  })();
+</script>
+
+<%- include('../partials/foot') %>

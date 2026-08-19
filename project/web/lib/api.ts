@@ -55,7 +55,6 @@ export type SiteInfo = {
   size_bytes: number;
   has_index: boolean;
   domain?: string | null;
-  is_wordpress?: boolean;
   top_entries?: { name: string; type: string; size?: number | null }[];
   suggested_webroot?: string | null;
 };
@@ -572,7 +571,6 @@ export type SiteContext = {
   card?: string;
   tree?: string[];
   can_edit?: boolean;
-  is_wordpress?: boolean;
   domain?: string | null;
   has_index?: boolean;
   url?: string;

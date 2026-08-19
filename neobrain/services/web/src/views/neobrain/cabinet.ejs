@@ -42,6 +42,12 @@
   <a class="btn-ghost" href="/neobrain/reports">Отчёты</a>
 </div>
 <script>
+  // Цель пикселя «login» после входа через OAuth (VK и Яндекс): провайдеры
+  // ведут сюда редиректом (?vk=1 / ?yandex=1), поэтому цель шлём здесь,
+  // а не в auth.js (см. vkOauthController / yandexOauthController).
+  if (new URLSearchParams(location.search).get("vk") === "1") tmrGoal("login");
+  if (new URLSearchParams(location.search).get("yandex") === "1") tmrGoal("login");
+
   const PLAN_LABEL = { free: "Free", starter: "Starter", pro: "Pro" };
   const STATUS_LABEL = { inactive: "нет активной подписки", active: "активна", cancelled: "отменена" };
   fetch("/api/subscription/me").then((r) => r.json()).then(({ subscription: s }) => {

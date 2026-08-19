@@ -31,11 +31,11 @@ app.post("/quote", (req, res) => {
 // Выполнить запрос. Возвращает текст + модель + токены + цену в рублях.
 app.post("/complete", async (req, res) => {
   try {
-    const { taskType, messages, forceModel } = req.body || {};
+    const { taskType, messages, forceModel, temperature } = req.body || {};
     if (!Array.isArray(messages) || messages.length === 0) {
       return res.status(400).json({ ok: false, error: "messages[] обязателен" });
     }
-    const result = await gateway.complete({ taskType, messages, forceModel });
+    const result = await gateway.complete({ taskType, messages, forceModel, temperature });
     res.json(result);
   } catch (err) {
     res.status(502).json({ ok: false, error: err.message });
@@ -47,7 +47,7 @@ app.post("/complete", async (req, res) => {
 //   {type:"done", model, tier, promptTokens, outputTokens, costRub, usedFallback}
 //   {type:"error", error}
 app.post("/complete/stream", async (req, res) => {
-  const { taskType, messages, forceModel } = req.body || {};
+  const { taskType, messages, forceModel, temperature } = req.body || {};
   if (!Array.isArray(messages) || messages.length === 0) {
     return res.status(400).json({ ok: false, error: "messages[] обязателен" });
   }
@@ -57,7 +57,7 @@ app.post("/complete/stream", async (req, res) => {
   res.flushHeaders?.();
 
   try {
-    for await (const event of gateway.completeStream({ taskType, messages, forceModel })) {
+    for await (const event of gateway.completeStream({ taskType, messages, forceModel, temperature })) {
       res.write(`data: ${JSON.stringify(event)}\n\n`);
       if (event.type === "done" || event.type === "error") break;
     }

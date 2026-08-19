@@ -1,4 +1,5 @@
 <%- include('../partials/head', { title: title, user: user, site: 'neobrain', description: (typeof description !== 'undefined' ? description : undefined) }) %>
+<link rel="stylesheet" href="/static/neobrain/css/learn.css">
 <%- include('../partials/breadcrumbs', { breadcrumbs: [{ label: 'Главная', href: '/neobrain' }, { label: 'Обучение', href: '/neobrain/learn' }, { label: course.title }] }) %>
 <section class="hero">
   <% if (course.track === 'projects') { %><span class="learn-badge-project">Реальный проект</span><% } %>

@@ -1,12 +1,22 @@
 <%- include('../partials/head', { title: title, user: user, site: 'games', description: (typeof description !== 'undefined' ? description : undefined) }) %>
 <h1>Каталог игр</h1>
-<p class="lead">Все проекты студии 5MB2.</p>
-<div class="catalog">
+<p class="lead">Все проекты студии 5MB2. Фильтр по статусу — мгновенно, без перезагрузки.</p>
+
+<div class="filter-row" id="catalogFilters" role="group" aria-label="Фильтр по статусу игры">
+  <button type="button" class="filter-chip active" data-filter="all">Все</button>
+  <button type="button" class="filter-chip" data-filter="released">Релиз</button>
+  <button type="button" class="filter-chip" data-filter="dev">В разработке</button>
+  <button type="button" class="filter-chip" data-filter="soon">Скоро</button>
+</div>
+
+<p class="hint" id="catalogCount" style="margin:0 0 12px" aria-live="polite">Всего игр: <%= (games||[]).length %></p>
+
+<div class="catalog" id="catalogGrid">
   <% if (!games || games.length === 0) { %>
     <p class="hint">Игр пока нет — загляни чуть позже.</p>
   <% } %>
   <% (games||[]).forEach(function(g){ %>
-    <a class="game-card reveal" href="/games/game/<%= g.slug %>">
+    <a class="game-card reveal" href="/games/game/<%= g.slug %>" data-status="<%= g.status %>">
       <div class="cover" <% if (g.accent) { %>style="background:linear-gradient(135deg,<%= g.accent %>55,#0a100c)"<% } %>>
         <% if (g.coverUrl) { %><img src="<%= g.coverUrl %>" alt="<%= g.title %>"><% } else { %><%= g.title %><% } %>
       </div>
@@ -18,5 +28,54 @@
     </a>
   <% }) %>
 </div>
+
+<p class="hint" id="catalogEmpty" hidden>Ничего не нашлось в этой категории — загляни позже.</p>
+
+<!-- CTA под каталогом: конвертация посетителя в заказ игры. -->
+<section class="game-cta">
+  <h3>Нужна игра под ваш проект?</h3>
+  <p class="hint" style="max-width:560px;margin:6px auto 0">Разработка браузерных игр под ключ:
+     концепт, арт, программирование, ассеты. Напишите — обсудим идею.</p>
+  <div class="row" style="justify-content:center;margin-top:14px">
+    <a class="btn" href="/games/about">О студии</a>
+    <a class="btn-ghost" href="https://vk.com/5mb2online" target="_blank" rel="noopener">Написать в VK</a>
+  </div>
+</section>
+
 <script src="/static/games/js/anim.js"></script>
+<script>
+  /* Фильтр каталога по статусу — скрытие карточек без запросов, плюс живой
+     счётчик «Всего игр: N» и пустое состояние, когда в категории ничего нет. */
+  (function () {
+    var row = document.getElementById('catalogFilters');
+    var grid = document.getElementById('catalogGrid');
+    var count = document.getElementById('catalogCount');
+    var empty = document.getElementById('catalogEmpty');
+    if (!row || !grid) return;
+    var cards = grid.querySelectorAll('.game-card');
+    function plural(n) {
+      var m10 = n % 10, m100 = n % 100;
+      if (m10 === 1 && m100 !== 11) return 'игра';
+      if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return 'игры';
+      return 'игр';
+    }
+    function refresh(f) {
+      var visible = 0;
+      cards.forEach(function (c) {
+        var show = (f === 'all') || (c.dataset.status === f);
+        c.style.display = show ? '' : 'none';
+        if (show) { visible++; c.classList.add('visible'); } /* не прятать карточки от reveal-анимации */
+      });
+      if (count) count.textContent = 'Всего игр: ' + visible + ' ' + plural(visible);
+      if (empty) empty.hidden = visible > 0;
+    }
+    row.addEventListener('click', function (e) {
+      var b = e.target.closest('.filter-chip');
+      if (!b) return;
+      row.querySelectorAll('.filter-chip').forEach(function (x) { x.classList.toggle('active', x === b); });
+      refresh(b.dataset.filter);
+    });
+    refresh('all');
+  })();
+</script>
 <%- include('../partials/foot') %>

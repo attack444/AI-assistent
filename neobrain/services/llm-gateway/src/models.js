@@ -23,13 +23,14 @@ const MODELS = {
     usdPer1MInput: 3.0,
     usdPer1MOutput: 15.0,
   },
-  // Локальная Ollama на VPS — $0, приоритет для рутины.
-  "ollama-qwen3b": {
-    provider: "ollama",
-    tier: "cheap",
-    usdPer1MInput: 0,
-    usdPer1MOutput: 0,
-  },
+  // Локальная Ollama на VPS — $0. ОТКЛЮЧЕНА по решению: используем облачный
+  // DeepSeek (стабильнее и качественнее). Можно вернуть, раскомментировав.
+  // "ollama-qwen3b": {
+  //   provider: "ollama",
+  //   tier: "cheap",
+  //   usdPer1MInput: 0,
+  //   usdPer1MOutput: 0,
+  // },
   // MOCK — виртуальная модель для локальной разработки без ключей и без денег.
   // Считает «токены» и возвращает предсказуемый ответ.
   mock: {
@@ -43,16 +44,18 @@ const MODELS = {
 // Какую модель выбирать по типу задачи.
 // routine → дешёвая; сложная логика → мощная.
 // Если ключей провайдера нет — gateway сам подставит "mock" (см. gateway.js).
+// DeepSeek — основной провайдер (ключ задан в .env). Claude — опциональный
+// резерв (ключ ANTHROPIC_API_KEY пока не задан).
 const TASK_MODEL = {
-  "meta-gen": "ollama-qwen3b", // генерация мета — локально
-  "seo-audit": "ollama-qwen3b", // SEO разбор — локально
-  agent: "claude-3-5-sonnet", // правки кода — мощная (или deepseek при отсутствии Claude)
-  support: "ollama-qwen3b", // техподдержка — локально
-  learn_mentor: "ollama-qwen3b", // наставник в NeoBrain Learn
-  default: "ollama-qwen3b",
+  "meta-gen": "deepseek-chat", // генерация мета
+  "seo-audit": "deepseek-chat", // SEO разбор
+  agent: "deepseek-chat", // правки кода / диалог чата
+  support: "deepseek-chat", // техподдержка
+  learn_mentor: "deepseek-chat", // наставник в NeoBrain Learn
+  default: "deepseek-chat",
 };
 
-// Порядок fallback: local → cloud → mock.
-const FALLBACK_ORDER = ["ollama-qwen3b", "deepseek-chat", "claude-3-5-sonnet", "mock"];
+// Порядок fallback: deepseek → claude → mock. Ollama удалена из цепочки.
+const FALLBACK_ORDER = ["deepseek-chat", "claude-3-5-sonnet", "mock"];
 
 module.exports = { MODELS, TASK_MODEL, FALLBACK_ORDER };

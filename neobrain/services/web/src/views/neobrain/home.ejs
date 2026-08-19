@@ -1,19 +1,30 @@
 <%- include('../partials/head', { title: title, user: user, site: 'neobrain', description: (typeof description !== 'undefined' ? description : undefined) }) %>
 <section class="hero">
-  <h1>Ваш сайт, продвижение и правки кода — под управлением ИИ</h1>
-  <p class="lead">NeoBrain — платформа 5MB2 Digital: деплой из git, бесплатные
-    <a href="/neobrain/seo-tools">SEO-инструменты</a>, обучение с ИИ-наставником и игры студии на
-    <a href="https://5mb2.ru/games/catalog" rel="noopener">5mb2.ru</a>. Цена видна заранее — платите только за действие.</p>
+  <h1>Сайт, продвижение и правки кода — под управлением ИИ</h1>
+  <p class="lead">NeoBrain — платформа 5MB2 Digital: ИИ-агент вносит правки и выкладывает сайт за минуты,
+    бесплатные <a href="/neobrain/seo-tools">SEO-инструменты</a>, обучение с ИИ-наставником и игры студии
+    на <a href="https://5mb2.ru/games/catalog" rel="noopener">5mb2.ru</a>. Старт бесплатный: 100 ₽ на баланс,
+    платите только за действие.</p>
   <div class="cta">
     <a class="btn" href="/neobrain/login">Начать бесплатно</a>
-    <a class="btn-ghost" href="/neobrain/seo-tools">SEO-инструменты</a>
-    <a class="btn-ghost" href="/neobrain/learn">Обучение</a>
+    <a class="btn-ghost" href="#how-it-works">Как это работает</a>
+    <a class="btn-ghost" href="/neobrain/plans">Тарифы</a>
+  </div>
+  <!-- Демо агента: «товар лицом» без скриншотов и видео (чистый CSS). -->
+  <div class="hero-demo" aria-hidden="true" data-reveal>
+    <div class="demo-bar"><span>🤖 NeoBrain · ИИ-агент</span><span class="demo-status">● онлайн</span></div>
+    <div class="demo-body">
+      <div class="demo-msg ai">Привет! Опишите задачу — например: «исправить заголовок H1 на главной и выложить».</div>
+      <div class="demo-msg user">Сделай H1 короче и добавь кнопку «Заказать».</div>
+      <div class="demo-msg ai">Готово ✅ Правка внесена, сайт пересобран и выложен. Задача заняла 42 секунды.</div>
+    </div>
   </div>
 </section>
 
 <%- include('../partials/ecosystem-banner', { site: 'neobrain' }) %>
 
-<section class="cards">
+<h2 class="section-title" data-reveal>Что умеет NeoBrain</h2>
+<section class="cards" data-reveal>
   <div class="card">
     <h3>🤖 ИИ-агент для правок сайта</h3>
     <p>Опишите задачу словами — агент вносит правку в код за минуты. Дешевле разработчика на мелкие задачи.
@@ -38,5 +49,51 @@
     <h3>💸 Честная оплата за результат</h3>
     <p>Видите цену до запуска задачи. Без абонементов «на всякий случай» — только за выполненные действия.</p>
   </div>
+</section>
+
+<!-- Витрина: живой пример «товар лицом» — сайт, созданный ИИ на NeoBrain. -->
+<h2 class="section-title" data-reveal>Живой пример — сайт, созданный ИИ</h2>
+<section class="cards" data-reveal>
+  <div class="card featured">
+    <h3>☕ Кофейня «Утро» — сайт-визитка</h3>
+    <p>Лендинг кофейни: меню, галерея с лайтбоксом, «о нас» и контакты. Сгенерирован нейросетью
+       по описанию и сразу задеплоен на отдельный адрес. Откройте — это настоящий живой сайт.</p>
+    <div class="cta" style="margin-top:14px">
+      <a class="btn btn-sm" href="https://utro.neobrain.site" target="_blank" rel="noopener">Открыть демо ↗</a>
+      <a class="btn-ghost btn-sm" href="/neobrain/examples">Все примеры</a>
+    </div>
+  </div>
+</section>
+
+<!-- Блок «Как это работает» — снимает фрикцию и страх «это сложно». -->
+<section class="how-block" id="how-it-works" data-reveal>
+  <h2>Как это работает</h2>
+  <p class="lead">Три шага — от идеи до живой правки на сайте.</p>
+  <div class="how-grid">
+    <div class="how-step">
+      <span class="num">1</span>
+      <h3>Войдите и опишите задачу</h3>
+      <p>Просто напишите, что нужно сделать — по-русски, как человеку. Примеры-подсказки под рукой.</p>
+    </div>
+    <div class="how-step">
+      <span class="num">2</span>
+      <h3>Увидьте цену и запустите</h3>
+      <p>Агент называет цену до старта. Запускаете — он вносит правку в код и показывает diff.</p>
+    </div>
+    <div class="how-step">
+      <span class="num">3</span>
+      <h3>Выложите на прод</h3>
+      <p>Деплой из git одной кнопкой: правка уезжает на боевой сайт за минуты. Проверьте и заберите результат.</p>
+    </div>
+  </div>
+</section>
+
+<!-- Цифры доверия: развеивают главные возражения. -->
+<h2 class="section-title" data-reveal>Почему нам доверяют</h2>
+<section class="trust-strip" data-reveal>
+  <div class="trust-item"><span class="t-num">100 ₽</span><span class="t-label">на баланс сразу после входа — попробовать бесплатно</span></div>
+  <div class="trust-item"><span class="t-num">0 ₽</span><span class="t-label">пока агент не сделал работу — платите за действие</span></div>
+  <div class="trust-item"><span class="t-num">1 аккаунт</span><span class="t-label">для игр, SaaS, SEO и обучения</span></div>
+  <div class="trust-item"><span class="t-num">2 мин</span><span class="t-label">от задачи до выкладки правки на прод</span></div>
 </section>
 <%- include('../partials/foot') %>

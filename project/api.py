@@ -76,7 +76,7 @@ SECRET_KEY = os.environ.get("SECRET_KEY", "dev-insecure-change-me").strip()
 ALLOW_INSECURE_NO_AUTH = os.environ.get("ALLOW_INSECURE_NO_AUTH", "").strip().lower() in {
     "1", "true", "yes", "on",
 }
-# Chunked uploads support up to 2 GB by default (WordPress backups)
+# Chunked uploads support up to 2 GB by default (hosting backups)
 MAX_UPLOAD_BYTES = int(os.environ.get("MAX_UPLOAD_BYTES", str(2 * 1024 * 1024 * 1024)))
 MAX_JSON_BODY = int(os.environ.get("MAX_JSON_BODY", str(20 * 1024 * 1024)))
 HOST_SITES_PATH = os.environ.get("HOST_SITES_PATH", "/var/ai-helper/sites")
@@ -233,7 +233,6 @@ def _site_info(name: str) -> Dict[str, Any]:
     domain_file = root / ".ai-helper-domain"
     if domain_file.is_file():
         domain = domain_file.read_text(encoding="utf-8").strip()
-    is_wp = pup.detect_wordpress(root)
     nested = pup.find_wp_or_public(root)
     return {
         "name": name,
@@ -248,7 +247,6 @@ def _site_info(name: str) -> Dict[str, Any]:
             or (root / "index.php").is_file()
         ),
         "domain": domain or None,
-        "is_wordpress": is_wp,
         "top_entries": pup.top_entries(root),
         "suggested_webroot": str(nested) if nested and nested.resolve() != root.resolve() else None,
     }
@@ -256,7 +254,7 @@ def _site_info(name: str) -> Dict[str, Any]:
 
 def _flatten_hosting_layout(root: Path) -> None:
     """Unwrap common hosting ZIP layouts: public_html, www, wordpress, domain folder."""
-    # Already flat WordPress at site root — do not touch
+    # Already flat site at root — do not touch
     if (root / "wp-config.php").is_file() or (root / "wp-load.php").is_file():
         return
     if (root / "index.php").is_file() and (root / "wp-content").is_dir():
@@ -1167,7 +1165,7 @@ class APIHandler(BaseHTTPRequestHandler):
             self._send(400, _json({"error": str(exc)}))
 
     def _get_sites_inspect(self):
-        """Where did my files go? Diagnose empty / nested / WP sites."""
+        """Where did my files go? Diagnose empty / nested sites."""
         qs = self._qs()
         name = (qs.get("name") or "").strip()
         root = _ensure_sites_root()
@@ -1208,11 +1206,7 @@ class APIHandler(BaseHTTPRequestHandler):
                 "Папка сайта пуста или не создана — ZIP не дошёл или не распаковался. "
                 "Залей заново через chunked-загрузку (большие архивы)."
                 if not exists or (info and info["files"] == 0)
-                else (
-                    "Похоже на WordPress-архив (распаковка сделана, запуск WP в панели отключён)."
-                    if info and info.get("is_wordpress")
-                    else "Файлы на месте."
-                )
+                else "Файлы на месте."
             ),
         }))
 
@@ -1282,7 +1276,7 @@ class APIHandler(BaseHTTPRequestHandler):
             self._send(400, _json({"error": str(exc)}))
 
     def _post_upload_complete(self):
-        """Assemble chunks and optionally extract into a site (WordPress-ready)."""
+        """Assemble chunks and optionally extract into a site."""
         tmp_assembled: Optional[Path] = None
         try:
             body = self._read_body()
@@ -1333,11 +1327,7 @@ class APIHandler(BaseHTTPRequestHandler):
                 "ok": True,
                 "site": info,
                 "assembled_path": str(assembled),
-                "message": (
-                    "WordPress-архив распакован (запуск WP в панели отключён)."
-                    if info.get("is_wordpress")
-                    else "Сайт развёрнут."
-                ),
+                "message": "Сайт развёрнут.",
             }))
         except Exception as exc:
             self._send(400, _json({"error": str(exc)}))
@@ -1455,7 +1445,7 @@ class APIHandler(BaseHTTPRequestHandler):
                         "ok": True,
                         "site": info,
                         "webroot_before": str(before) if before else None,
-                        "message": "Структура выровнена (wp-config должен быть в корне сайта)",
+                        "message": "Структура выровнена",
                     }
                 ),
             )
@@ -2291,7 +2281,6 @@ class APIHandler(BaseHTTPRequestHandler):
             "card": card,
             "tree": tree,
             "can_edit": bool(project_root),
-            "is_wordpress": bool(info.get("is_wordpress")),
             "domain": info.get("domain"),
             "has_index": info.get("has_index"),
             "url": info.get("url"),

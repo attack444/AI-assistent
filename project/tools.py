@@ -2080,13 +2080,13 @@ TOOLS_SCHEMA: List[Dict[str, Any]] = [
             },
         },
     },
-    # ── Hosting / WordPress (VPS panel) ───────────────────────────────────────
+    # ── Hosting (VPS panel) ──────────────────────────────────────────────────
     {
         "type": "function",
         "function": {
             "name": "site_status",
             "description": (
-                "Статус текущего сайта: WordPress?, домен, index, MySQL, siteurl/home. "
+                "Статус текущего сайта: домен, index, webroot, права. "
                 "Вызывай первым при проблемах с сайтом."
             ),
             "parameters": {
@@ -2094,26 +2094,6 @@ TOOLS_SCHEMA: List[Dict[str, Any]] = [
                 "properties": {
                     "path": {"type": "string", "default": ".", "description": "Корень сайта (обычно '.')"},
                 },
-            },
-        },
-    },
-    {
-        "type": "function",
-        "function": {
-            "name": "wp_replace_urls",
-            "description": (
-                "WordPress: заменить siteurl/home и URL в постах. "
-                "old_url='AUTO' — взять из БД. new_url например http://5mb2.ru"
-            ),
-            "parameters": {
-                "type": "object",
-                "properties": {
-                    "new_url": {"type": "string"},
-                    "old_url": {"type": "string", "default": "AUTO"},
-                    "table_prefix": {"type": "string", "default": ""},
-                    "path": {"type": "string", "default": "."},
-                },
-                "required": ["new_url"],
             },
         },
     },
@@ -2173,7 +2153,7 @@ TOOLS_SCHEMA: List[Dict[str, Any]] = [
         "function": {
             "name": "site_health_check",
             "description": (
-                "Автопроверка сайта: структура, WordPress/БД, viewport, съехавший header/float, "
+                "Автопроверка сайта: структура, viewport, съехавший header/float, "
                 "права. auto_fix=true — сразу исправить безопасные проблемы (clearfix, viewport, flatten, URL)."
             ),
             "parameters": {
@@ -2314,7 +2294,6 @@ def _hosting_fns() -> Dict[str, Any]:
     import hosting_tools as ht
     return {
         "site_status": ht.site_status,
-        "wp_replace_urls": ht.wp_replace_urls,
         "site_fix_perms": ht.site_fix_perms,
         "flatten_site_layout": ht.flatten_site_layout,
         "php_lint": ht.php_lint,
@@ -2364,7 +2343,7 @@ TOOL_FUNCTIONS: Dict[str, Any] = {
     "notify_windows": notify_windows,
     "format_code": format_code,
     "check_deps": check_deps,
-    # hosting / wordpress
+    # hosting
     **_hosting_fns(),
     # self-evolution
     "apply_self_improvement": apply_self_improvement,

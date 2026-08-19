@@ -31,13 +31,6 @@ CAPABILITIES: List[Dict[str, Any]] = [
         "note": "После правок api/web — docker compose build/up",
     },
     {
-        "id": "wordpress_db",
-        "label": "WordPress URL / БД",
-        "deepseek": True,
-        "panel": True,
-        "how": "wp_replace_urls, site_health_check, панель Sites → WordPress",
-    },
-    {
         "id": "nginx_write",
         "label": "Nginx vhost (запись)",
         "deepseek": False,

@@ -11,7 +11,7 @@
         "slug": "hello-print",
         "title": "Привет, Python!",
         "sortOrder": 1,
-        "content": "# Первый код\n\nPython — язык, с которого удобно начать.\n\n**Задание:** в файле main.py напишите программу, которая выводит строку «Привет, NeoBrain!» через print().",
+        "content": "# Первый код\n\n## Что такое Python?\n\nPython — один из самых популярных языков программирования. Его выбирают для **первых шагов**, потому что:\n\n- читается почти как обычный английский текст;\n- не требует сложной настройки — достаточно одного файла с кодом;\n- применяется повсюду: веб-сайты, анализ данных, искусственный интеллект, автоматизация.\n\n## Как Python выполняет код\n\nИнтерпретатор Python выполняет инструкции **сверху вниз**, по одной строке за раз. Первая строка — первой, последняя — последней.\n\n## Функция print()\n\n`print()` — это команда, которая **выводит текст** на экран. Текст передаётся внутри кавычек:\n\n```python\nprint(\"Привет, NeoBrain!\")\n```\n\nВывод:\n\n```\nПривет, NeoBrain!\n```\n\nКавычки могут быть одинарными или двойными — результат одинаковый:\n\n```python\nprint('Это тоже работает')\n```\n\n## Почему кавычки важны\n\nБез кавычек Python решит, что `Привет` — это имя переменной, и остановится с ошибкой. Кавычки сообщают: «это текстовая строка».\n\n## Задание\n\nВ файле `main.py` напишите программу, которая выводит строку «Привет, NeoBrain!» с помощью `print()`.\n\n## Подсказка\n\n```python\nprint(\"Привет, NeoBrain!\")\n```\n",
         "starterFiles": [
           {
             "path": "main.py",
@@ -37,7 +37,7 @@
         "slug": "variables",
         "title": "Переменные и числа",
         "sortOrder": 2,
-        "content": "# Переменные\n\nПеременная — «коробка» с именем.\n\n**Задание:** создай age с числом и выведи «Мне X лет».",
+        "content": "# Переменные и числа\n\n## Что такое переменная\n\nПеременная — это «коробка» с именем, в которую можно положить значение:\n\n```python\nage = 25\n```\n\nТеперь в программе имя `age` означает число 25. Прочитать значение можно с помощью `print()`:\n\n```python\nprint(age)   # 25\n```\n\n## Какие бывают числа\n\nВ Python два основных вида чисел:\n\n| Тип | Описание | Пример |\n|-----|----------|--------|\n| `int` | целые числа | `10`, `-3`, `0` |\n| `float` | дробные | `3.14`, `2.5` |\n\n## Несколько значений в print()\n\n`print()` умеет выводить сразу несколько значений через запятую:\n\n```python\nage = 25\nprint(\"Мне\", age, \"лет\")\n```\n\nВывод:\n\n```\nМне 25 лет\n```\n\n## f-строки (удобный способ)\n\nСовременный приём — подставить переменную прямо в текст с помощью f-строки:\n\n```python\nage = 25\nprint(f\"Мне {age} лет\")\n```\n\nБуква `f` перед кавычками включает подстановку `{...}`.\n\n## Задание\n\n1. Создай переменную `age` и запиши в неё любое число (например, 20).\n2. Выведи на экран строку вида «Мне 20 лет».\n\n## Подсказка\n\n```python\nage = 20\nprint(f\"Мне {age} лет\")\n```\n",
         "starterFiles": [
           {
             "path": "main.py",
@@ -66,7 +66,7 @@
         "slug": "conditions",
         "title": "Условия if / else",
         "sortOrder": 3,
-        "content": "# Условия\n\n**Задание:** score = 75. Если score >= 60 — «Сдал», иначе «Не сдал».",
+        "content": "# Условия if / else\n\n## Зачем нужны условия\n\nПрограмма должна уметь **принимать решения**: прошёл ли ученик экзамен, есть ли деньги на счёте, больше ли число нуля.\n\n## Синтаксис if\n\n```python\nscore = 75\n\nif score >= 60:\n    print(\"Сдал\")\n```\n\nРазбор конструкции:\n\n- после `if` идёт условие;\n- в конце строки — двоеточие `:`;\n- тело условия пишется с **отступом** в 4 пробела;\n- тело выполняется, только если условие истинно.\n\n## Ветка else\n\n`else` выполняется, когда условие ложно:\n\n```python\nscore = 40\n\nif score >= 60:\n    print(\"Сдал\")\nelse:\n    print(\"Не сдал\")\n```\n\n## Операторы сравнения\n\n| Оператор | Значение |\n|----------|----------|\n| `==` | равно |\n| `!=` | не равно |\n| `>` | больше |\n| `<` | меньше |\n| `>=` | больше или равно |\n| `<=` | меньше или равно |\n\n## Несколько вариантов: elif\n\nЕсли веток больше двух, используют `elif`:\n\n```python\nscore = 85\n\nif score >= 90:\n    print(\"Отлично\")\nelif score >= 60:\n    print(\"Сдал\")\nelse:\n    print(\"Не сдал\")\n```\n\n## Задание\n\nПеременная `score = 75` уже задана. Напиши условие: если `score >= 60` — выведи «Сдал», иначе — «Не сдал».\n\n## Подсказка\n\n```python\nscore = 75\n\nif score >= 60:\n    print(\"Сдал\")\nelse:\n    print(\"Не сдал\")\n```\n",
         "starterFiles": [
           {
             "path": "main.py",
@@ -95,7 +95,7 @@
         "slug": "loops",
         "title": "Цикл for",
         "sortOrder": 4,
-        "content": "# Циклы\n\n**Задание:** выведи числа 1..5 (for i in range(1, 6)).",
+        "content": "# Цикл for\n\n## Зачем нужны циклы\n\nКогда нужно повторить действие много раз, цикл `for` избавляет от копирования кода.\n\n## Функция range()\n\n`range(a, b)` генерирует числа от `a` до `b`, **не включая** `b`:\n\n```python\nrange(1, 6)   # 1, 2, 3, 4, 5\n```\n\n## Первый цикл\n\n```python\nfor i in range(1, 6):\n    print(i)\n```\n\nВывод:\n\n```\n1\n2\n3\n4\n5\n```\n\nПеременная `i` на каждом шаге получает следующее число из `range`. Как и в условиях, тело цикла пишется с отступом.\n\n## Цикл с текстом\n\n```python\nfor i in range(1, 6):\n    print(\"Шаг\", i)\n```\n\n## Накопление суммы\n\nЦикл удобен для подсчёта итога:\n\n```python\ntotal = 0\nfor i in range(1, 6):\n    total = total + i\nprint(total)   # 15\n```\n\n## Задание\n\nВыведи на экран числа от 1 до 5 с помощью цикла `for` и функции `range(1, 6)`.\n\n## Подсказка\n\n```python\nfor i in range(1, 6):\n    print(i)\n```\n",
         "starterFiles": [
           {
             "path": "main.py",
@@ -124,7 +124,7 @@
         "slug": "functions",
         "title": "Функции def",
         "sortOrder": 5,
-        "content": "# Функции\n\n**Задание:** функция greet(name) возвращает «Привет, {name}!». Вызови с «Аня».",
+        "content": "# Функции def\n\n## Что такое функция\n\nФункция — это **именованный блок кода**, который можно вызывать сколько угодно раз:\n\n```python\ndef greet(name):\n    return \"Привет, \" + name + \"!\"\n```\n\nРазбор:\n\n- `def` объявляет функцию;\n- `greet` — её имя;\n- `name` — параметр, значение которого передают при вызове;\n- `return` возвращает результат.\n\n## Вызов функции\n\n```python\nprint(greet(\"Аня\"))\n```\n\nВывод:\n\n```\nПривет, Аня!\n```\n\n## Функция с двумя параметрами\n\n```python\ndef add(a, b):\n    return a + b\n\nprint(add(2, 3))   # 5\n```\n\n## Зачем нужен return\n\nБез `return` функция вернёт `None` — «ничего». Именно `return` передаёт результат туда, где функцию вызвали, чтобы его можно было сохранить в переменную или напечатать.\n\n## f-строка внутри функции\n\n```python\ndef greet(name):\n    return f\"Привет, {name}!\"\n\nprint(greet(\"Аня\"))\n```\n\n## Задание\n\nНапиши функцию `greet(name)`, которая возвращает строку «Привет, {name}!», и вызови её с именем «Аня», выведя результат на экран.\n\n## Подсказка\n\n```python\ndef greet(name):\n    return f\"Привет, {name}!\"\n\nprint(greet(\"Аня\"))\n```\n",
         "starterFiles": [
           {
             "path": "main.py",
@@ -163,7 +163,7 @@
         "slug": "html-intro",
         "title": "Что такое HTML",
         "sortOrder": 1,
-        "content": "# HTML\n\n**Задание:** title, h1, p и ссылка a в index.html.",
+        "content": "# Что такое HTML\n\n## Роль HTML\n\nHTML (HyperText Markup Language) — язык **разметки** страницы. Он не «программирует» — он описывает **структуру**: что на странице заголовок, абзац, ссылка, картинка.\n\n## Теги\n\nСтраница состоит из тегов — «скобок» с именем:\n\n```html\n<h1>Заголовок</h1>\n<p>Абзац текста</p>\n<a href=\"https://example.com\">Ссылка</a>\n```\n\nУ большинства тегов есть **открывающий** `<h1>` и **закрывающий** `</h1>`. Внутри — содержимое.\n\n## Скелет страницы\n\n```html\n<!DOCTYPE html>\n<html lang=\"ru\">\n<head>\n  <meta charset=\"utf-8\">\n  <title>Моя страница</title>\n</head>\n<body>\n  <!-- то, что видит человек -->\n</body>\n</html>\n```\n\n- `head` — служебная информация для браузера (в т.ч. `<title>` — заголовок вкладки);\n- `body` — всё, что видит пользователь.\n\n## Основные теги\n\n| Тег | Назначение |\n|-----|-----------|\n| `<h1>` … `<h6>` | заголовки разных уровней |\n| `<p>` | абзац |\n| `<a href=\"...\">` | ссылка |\n| `<ul>` / `<li>` | маркированный список |\n| `<img src=\"...\">` | картинка |\n\n## Задание\n\nВ файле `index.html` добавьте в `<body>`: заголовок `<h1>`, абзац `<p>` и ссылку `<a>`. В `<title>` — название страницы.\n\n## Подсказка\n\n```html\n<body>\n  <h1>Мой первый сайт</h1>\n  <p>Я учусь верстать.</p>\n  <a href=\"https://neobrain.site\">NeoBrain</a>\n</body>\n```\n",
         "starterFiles": [
           {
             "path": "index.html",
@@ -197,7 +197,7 @@
         "slug": "css-layout",
         "title": "Вёрстка и CSS",
         "sortOrder": 2,
-        "content": "# CSS\n\n**Задание:** style.css + link в HTML, стили для .card.",
+        "content": "# Вёрстка и CSS\n\n## Зачем CSS\n\nCSS (Cascading Style Sheets) отвечает за **внешний вид**: цвета, шрифты, отступы, расположение. HTML — структура, CSS — оформление.\n\n## Как подключить\n\nCSS обычно выносят в отдельный файл и подключают в `head`:\n\n```html\n<link rel=\"stylesheet\" href=\"style.css\">\n```\n\n## Правило CSS\n\n```css\n.card {\n  padding: 16px;\n  background: #f5f5f5;\n  border-radius: 8px;\n}\n```\n\nПравило состоит из **селектора** (`.card` — класс), фигурных скобок и набора **свойств**. Каждое свойство — `имя: значение;`.\n\n## Селекторы\n\n| Селектор | Пример | Что выбирает |\n|----------|--------|--------------|\n| тег | `p` | все абзацы |\n| класс | `.card` | элементы с `class=\"card\"` |\n| id | `#header` | элемент с `id=\"header\"` |\n\n## Блочная модель\n\n- `margin` — внешний отступ (за пределами блока);\n- `padding` — внутренний отступ (внутри блока);\n- `border` — граница.\n\n## Задание\n\n1. Создайте `style.css`.\n2. Подключите его через `<link>` в `index.html`.\n3. Оформите блок `.card`: цвет фона и внутренний отступ.\n\n## Подсказка\n\n```css\n.card {\n  background: #eef3ff;\n  padding: 24px;\n  border-radius: 12px;\n}\n```\n",
         "starterFiles": [
           {
             "path": "index.html",
@@ -234,7 +234,7 @@
         "slug": "js-basics",
         "title": "JavaScript основы",
         "sortOrder": 3,
-        "content": "# JavaScript\n\n**Задание:** кнопка #btn, main.js, по клику меняй #msg.",
+        "content": "# JavaScript: основы\n\n## Зачем JavaScript\n\nJavaScript (JS) делает страницу **живой**: реагирует на клики, меняет текст, загружает данные. HTML — скелет, CSS — внешность, JS — поведение.\n\n## Подключение скрипта\n\n```html\n<script src=\"main.js\"></script>\n```\n\nСкрипт обычно подключают перед закрывающим `</body>`.\n\n## Выбор элемента\n\n```js\nconst button = document.getElementById('btn');\nconst message = document.getElementById('msg');\n```\n\n`document.getElementById('id')` находит элемент по `id`.\n\n## Событие клика\n\n```js\nbutton.addEventListener('click', () => {\n  message.textContent = 'Привет!';\n});\n```\n\n- `addEventListener('click', ...)` — «слушаем» клик по элементу;\n- стрелочная функция `() => { ... }` выполняется в момент клика;\n- `textContent` — текст внутри элемента.\n\n## Три шага интерактива\n\n1. Взять элемент (`getElementById`);\n2. Повесить событие (`addEventListener`);\n3. Изменить страницу (`textContent` и др.).\n\n## Задание\n\nВ `index.html` уже есть кнопка `#btn` и абзац `#msg`. Подключите `main.js` и сделайте так, чтобы по клику на кнопку текст в `#msg` менялся.\n\n## Подсказка\n\n```js\nconst btn = document.getElementById('btn');\nconst msg = document.getElementById('msg');\n\nbtn.addEventListener('click', () => {\n  msg.textContent = 'Вы нажали кнопку!';\n});\n```\n",
         "starterFiles": [
           {
             "path": "index.html",
@@ -271,7 +271,7 @@
         "slug": "flexbox",
         "title": "Flexbox",
         "sortOrder": 4,
-        "content": "# Flexbox\n\n**Задание:** для .row — display:flex и gap.",
+        "content": "# Flexbox\n\n## Что такое Flexbox\n\nFlexbox — способ **раскладывать элементы** в строку или колонку. Это база современной вёрстки: меню, карточки, панели.\n\n## Контейнер\n\nРодителю задают `display: flex`:\n\n```css\n.row {\n  display: flex;\n  gap: 16px;\n}\n```\n\nВсе прямые «дети» контейнера выстраиваются в ряд.\n\n## Основные свойства\n\n| Свойство | Что делает |\n|----------|-----------|\n| `display: flex` | включает flex-раскладку |\n| `gap` | расстояние между элементами |\n| `justify-content` | выравнивание по главной оси (`space-between`, `center`) |\n| `align-items` | выравнивание по поперечной оси (`center`) |\n| `flex-wrap: wrap` | перенос на новую строку |\n\n## Пример\n\n```html\n<div class=\"row\">\n  <div class=\"box\">A</div>\n  <div class=\"box\">B</div>\n</div>\n```\n\n```css\n.row {\n  display: flex;\n  gap: 12px;\n}\n.box {\n  padding: 8px;\n}\n```\n\n## Задание\n\nДля `.row` задайте `display: flex` и расстояние между `.box` через свойство `gap`.\n\n## Подсказка\n\n```css\n.row {\n  display: flex;\n  gap: 16px;\n}\n.box {\n  padding: 8px;\n}\n```\n",
         "starterFiles": [
           {
             "path": "index.html",
@@ -309,7 +309,7 @@
         "slug": "dom-list",
         "title": "Список из DOM",
         "sortOrder": 1,
-        "content": "# DOM\n\n**Задание:** createElement li, append в #list.",
+        "content": "# DOM: строим список\n\n## Что такое DOM\n\nDOM (Document Object Model) — «дерево» элементов страницы, с которым работает JavaScript. Каждый тег страницы — узел этого дерева.\n\n## createElement\n\nНовый элемент создают в памяти, вне страницы:\n\n```js\nconst li = document.createElement('li');\nli.textContent = 'Новый пункт';\n```\n\n## append\n\nЧтобы элемент появился на странице, его вставляют в контейнер:\n\n```js\nconst list = document.getElementById('list');\nlist.append(li);\n```\n\nТеперь `li` — последний ребёнок `<ul id=\"list\">`.\n\n## Паттерн «создать — заполнить — вставить»\n\n1. `createElement` — создать элемент;\n2. заполнить (`textContent`, классы, атрибуты);\n3. `append` — вставить в контейнер.\n\n```js\nfor (let i = 1; i <= 3; i++) {\n  const li = document.createElement('li');\n  li.textContent = 'Пункт ' + i;\n  document.getElementById('list').append(li);\n}\n```\n\n## Задание\n\nВ `main.js` создайте элемент `li` через `createElement`, заполните его текстом и добавьте в `#list` через `append`.\n\n## Подсказка\n\n```js\nconst li = document.createElement('li');\nli.textContent = 'Первый пункт';\ndocument.getElementById('list').append(li);\n```\n",
         "starterFiles": [
           {
             "path": "index.html",
@@ -337,7 +337,7 @@
         "slug": "fetch-json",
         "title": "fetch",
         "sortOrder": 2,
-        "content": "# fetch\n\n**Задание:** fetch + .json() в main.js.",
+        "content": "# fetch: получаем данные\n\n## Что такое fetch\n\n`fetch(url)` — встроенная функция браузера, которая **обращается к серверу** и возвращает ответ. Так страницы получают данные без перезагрузки.\n\n## Промис и ответ\n\n`fetch` работает асинхронно: ответ придёт позже. Его ждут через `await` (внутри `async`-функции) или через `.then()`.\n\n```js\nasync function load() {\n  const response = await fetch('https://api.example.com/data');\n  const data = await response.json();\n  console.log(data);\n}\n```\n\n## Метод json()\n\nТело ответа — это текст. `.json()` превращает его в объект JavaScript:\n\n```js\nconst response = await fetch('/api/learn/courses');\nconst data = await response.json();\n```\n\n## Обработка ошибок\n\n```js\ntry {\n  const response = await fetch('/api/learn/courses');\n  const data = await response.json();\n  console.log(data);\n} catch (error) {\n  console.error('Не получилось:', error);\n}\n```\n\n## Задание\n\nВ `main.js` напишите код, который через `fetch` получает данные и разбирает их через `.json()` (можно вывести в `console.log`).\n\n## Подсказка\n\n```js\nasync function load() {\n  const response = await fetch('/api/learn/courses');\n  const data = await response.json();\n  console.log(data);\n}\n\nload();\n```\n",
         "starterFiles": [
           {
             "path": "main.js",
@@ -375,7 +375,7 @@
         "slug": "modules",
         "title": "Модули",
         "sortOrder": 1,
-        "content": "# Модули\n\n**Задание:** math.js экспортирует sum, main.js require.",
+        "content": "# Модули в Node.js\n\n## Зачем модули\n\nБольшая программа делится на **модули** — отдельные файлы с понятной задачей. Так код легче читать, тестировать и переиспользовать.\n\n## Экспорт\n\nФайл `math.js` отдаёт наружу свои функции через `module.exports`:\n\n```js\n// math.js\nfunction sum(a, b) {\n  return a + b;\n}\n\nmodule.exports = { sum };\n```\n\n## Импорт\n\nДругой файл подключает модуль через `require`:\n\n```js\n// main.js\nconst math = require('./math.js');\n\nconsole.log(math.sum(2, 3)); // 5\n```\n\n`require('./math.js')` — путь относительно текущего файла.\n\n## Правило ответственности\n\nВ одном модуле — одна задача: `math.js` — вычисления, `server.js` — сервер, `db.js` — база данных.\n\n## Задание\n\nВ `math.js` создайте функцию `sum` и экспортируйте её через `module.exports`. В `main.js` подключите модуль через `require` и вызовите `sum`.\n\n## Подсказка\n\n```js\n// math.js\nfunction sum(a, b) {\n  return a + b;\n}\nmodule.exports = { sum };\n```\n\n```js\n// main.js\nconst math = require('./math.js');\nconsole.log(math.sum(2, 3));\n```\n",
         "starterFiles": [
           {
             "path": "math.js",
@@ -408,7 +408,7 @@
         "slug": "async-await",
         "title": "async/await",
         "sortOrder": 2,
-        "content": "# async\n\n**Задание:** async, await, Promise в main.js.",
+        "content": "# async / await\n\n## Проблема асинхронности\n\nЗапросы к сети, чтение файлов, таймеры занимают время. JS не «замирает» на время ожидания — он продолжает работать, а результат приходит позже (асинхронно).\n\n## Промис\n\n`Promise` — объект, который означает «результат появится позже». Пример с таймером:\n\n```js\nconst wait = new Promise((resolve) => {\n  setTimeout(() => resolve('готово'), 1000);\n});\n```\n\n## async / await\n\n`async` делает функцию асинхронной, а `await` ждёт промис внутри неё:\n\n```js\nasync function start() {\n  const result = await wait;\n  console.log(result); // 'готово'\n}\n```\n\nКод с `await` читается как обычный последовательный.\n\n## await работает только в async\n\n```js\nasync function load() {\n  const response = await fetch('/api/learn/courses');\n  const data = await response.json();\n  return data;\n}\n```\n\n## Задание\n\nВ `main.js` объявите `async`-функцию, внутри которой через `await` дождитесь выполнения `Promise` и выведите результат.\n\n## Подсказка\n\n```js\nconst wait = new Promise((resolve) => {\n  setTimeout(() => resolve('готово'), 500);\n});\n\nasync function start() {\n  const result = await wait;\n  console.log(result);\n}\n\nstart();\n```\n",
         "starterFiles": [
           {
             "path": "main.js",
@@ -437,7 +437,7 @@
         "slug": "express-route",
         "title": "Маршрут API",
         "sortOrder": 3,
-        "content": "# Express\n\n**Задание:** app.get('/api/hello', res.json).",
+        "content": "# Маршрут API на Express\n\n## Что такое Express\n\nExpress — популярный фреймворк для Node.js. Он создаёт HTTP-сервер и **маршруты**: какому URL какой ответ отдать.\n\n## Минимальный сервер\n\n```js\nconst express = require('express');\nconst app = express();\n\napp.get('/api/hello', (req, res) => {\n  res.json({ message: 'Привет!' });\n});\n\napp.listen(3000);\n```\n\n## Разбор маршрута\n\n- `app.get(path, handler)` — обработать GET-запрос на путь;\n- `req` — объект запроса (параметры, тело);\n- `res.json(...)` — отдать ответ в формате JSON.\n\n## Методы\n\n| Метод | Что делает |\n|-------|-----------|\n| `app.get` | прочитать |\n| `app.post` | создать |\n| `app.put` | обновить |\n| `app.delete` | удалить |\n\n## Задание\n\nВ `server.js` подключите Express, создайте маршрут `app.get('/api/hello', ...)`, который отвечает через `res.json`.\n\n## Подсказка\n\n```js\nconst express = require('express');\nconst app = express();\n\napp.get('/api/hello', (req, res) => {\n  res.json({ message: 'Привет!' });\n});\n\napp.listen(3000);\n```\n",
         "starterFiles": [
           {
             "path": "server.js",
@@ -476,7 +476,7 @@
         "slug": "module-pattern",
         "title": "Модуль IIFE",
         "sortOrder": 1,
-        "content": "# IIFE модуль\n\n**Задание:** (function(){ return ... })();",
+        "content": "# Модуль через IIFE\n\n## Что такое IIFE\n\nIIFE (Immediately Invoked Function Expression) — функция, которая вызывается **сразу** после создания:\n\n```js\n(function () {\n  const secret = 'не виден снаружи';\n})();\n```\n\nВнешние скобки `(function () {...})` превращают объявление функции в выражение, а `()` в конце — вызывают её.\n\n## Зачем это нужно\n\nIIFE создаёт **изолированную область видимости**: переменные внутри неё не попадают в глобальную. Так модуль не «пачкает» другие скрипты.\n\n## Возврат API\n\nМодуль отдаёт наружу только нужное:\n\n```js\nconst counter = (function () {\n  let count = 0;\n  return {\n    inc() {\n      count += 1;\n    },\n    get() {\n      return count;\n    }\n  };\n})();\n\ncounter.inc();\nconsole.log(counter.get()); // 1\n```\n\n## Где используется\n\nДо появления ES-модулей IIFE был главным способом «модульности» в браузере — файл не конфликтует с другими. Сейчас чаще используют ES-модули, но паттерн важно знать.\n\n## Задание\n\nВ `module.js` создайте IIFE `(function () { ... })();`, внутри которой есть переменная и `return` с функциями доступа к ней.\n\n## Подсказка\n\n```js\nconst module = (function () {\n  const message = 'привет';\n  return {\n    getMessage() {\n      return message;\n    }\n  };\n})();\n\nconsole.log(module.getMessage());\n```\n",
         "starterFiles": [
           {
             "path": "module.js",
@@ -500,7 +500,7 @@
         "slug": "factory",
         "title": "Фабрика",
         "sortOrder": 2,
-        "content": "# Factory\n\n**Задание:** createUser(name) с greet().",
+        "content": "# Фабрика (Factory)\n\n## Идея фабрики\n\nФабрика — функция, которая **создаёт и возвращает объекты**. Вместо `new` и классов — простая функция.\n\n## Простая фабрика\n\n```js\nfunction createUser(name) {\n  return {\n    name,\n    greet() {\n      return 'Привет, ' + this.name + '!';\n    }\n  };\n}\n\nconst anna = createUser('Аня');\nconsole.log(anna.greet()); // Привет, Аня!\n```\n\n## Зачем нужна\n\n- не дублировать код создания объектов;\n- новое свойство или метод добавляется в одном месте;\n- не нужно помнить про `new` и контекст `this` при вызове.\n\n## Фабрика с параметрами\n\n```js\nfunction createItem(title, price) {\n  return {\n    title,\n    price,\n    format() {\n      return title + ': ' + price + ' руб.';\n    }\n  };\n}\n```\n\n## Задание\n\nВ `factory.js` создайте функцию `createUser(name)`, которая возвращает объект с полем `name` и методом `greet()`.\n\n## Подсказка\n\n```js\nfunction createUser(name) {\n  return {\n    name,\n    greet() {\n      return 'Привет, ' + this.name + '!';\n    }\n  };\n}\n\nconsole.log(createUser('Аня').greet());\n```\n",
         "starterFiles": [
           {
             "path": "factory.js",
@@ -524,7 +524,7 @@
         "slug": "observer",
         "title": "Observer",
         "sortOrder": 3,
-        "content": "# Observer\n\n**Задание:** subscribe + notify.",
+        "content": "# Observer (наблюдатель)\n\n## Идея паттерна\n\nObserver — способ **уведомлять подписчиков** о событиях. Подписчики «слушают» объект, а когда что-то происходит, объект вызывает их функции (`notify`).\n\n## Реализация\n\n```js\nconst bus = {\n  listeners: [],\n  subscribe(fn) {\n    this.listeners.push(fn);\n  },\n  notify(data) {\n    this.listeners.forEach((fn) => fn(data));\n  }\n};\n\nbus.subscribe((msg) => console.log('Получено:', msg));\nbus.notify('привет'); // Получено: привет\n```\n\n## Разбор\n\n- `subscribe(fn)` — добавить подписчика в список;\n- `notify(data)` — вызвать всех подписчиков с данными.\n\n## Где применяется\n\n- обработчики кликов в браузере (`addEventListener` — тот же паттерн);\n- события в интерфейсах: «товар добавлен», «пользователь вошёл»;\n- шины событий в больших приложениях.\n\n## Задание\n\nВ `observer.js` создайте объект с методами `subscribe(fn)` (добавляет подписчика в список) и `notify(data)` (вызывает всех подписчиков).\n\n## Подсказка\n\n```js\nconst bus = {\n  listeners: [],\n  subscribe(fn) {\n    this.listeners.push(fn);\n  },\n  notify(data) {\n    this.listeners.forEach((fn) => fn(data));\n  }\n};\n\nbus.subscribe((msg) => console.log('Новость:', msg));\nbus.notify('урок готов');\n```\n",
         "starterFiles": [
           {
             "path": "observer.js",
@@ -558,7 +558,7 @@
         "slug": "layers",
         "title": "Слои",
         "sortOrder": 1,
-        "content": "# Слои\n\n**Задание:** в notes.md — Controller, Service, Data для заказа пиццы.",
+        "content": "# Слои архитектуры\n\n## Зачем слои\n\nКод, сваленный в один файл, трудно менять и тестировать. **Слои** разделяют программу на уровни, каждый отвечает за своё.\n\n## Три классических слоя\n\n| Слой | Отвечает за |\n|------|-------------|\n| Controller | приём запросов, HTTP, проверку входных данных |\n| Service | бизнес-логику: правила, расчёты, сценарии |\n| Data | хранение: базу данных, файлы, внешние API |\n\n## Поток данных\n\nПользователь → **Controller** (запрос) → **Service** (логика) → **Data** (сохранение) → обратно ответ.\n\nService не знает про HTTP, Data не знает про бизнес-правила. Каждый слой можно менять и тестировать отдельно.\n\n## Пример: заказ пиццы\n\n- **Controller**: принял `POST /order`, проверил, что указан адрес;\n- **Service**: посчитал стоимость, проверил наличие, оформил заказ;\n- **Data**: сохранил заказ в базу, обновил склад.\n\n## Задание\n\nВ `notes.md` опишите слои **Controller**, **Service** и **Data** для заказа пиццы: что делает каждый.\n\n## Подсказка\n\n```\nController — принимает запрос на заказ и проверяет данные.\nService — считает стоимость и оформляет заказ.\nData — сохраняет заказ в базу и списывает ингредиенты.\n```\n",
         "starterFiles": [
           {
             "path": "notes.md",
@@ -587,7 +587,7 @@
         "slug": "rest",
         "title": "REST",
         "sortOrder": 2,
-        "content": "# REST\n\n**Задание:** GET/POST/PUT/DELETE users в api.md.",
+        "content": "# REST API\n\n## Что такое REST\n\nREST — соглашение о том, как строить API. Ресурсы (пользователи, заказы) получают **URL**, а действия над ними — **методы HTTP**.\n\n## Ресурс и методы\n\n| Метод | URL | Действие |\n|-------|-----|----------|\n| `GET` | `/users` | список пользователей |\n| `GET` | `/users/1` | один пользователь |\n| `POST` | `/users` | создать |\n| `PUT` | `/users/1` | обновить |\n| `DELETE` | `/users/1` | удалить |\n\n## Правила\n\n- существительные во множественном числе: `/users`, а не `/getUsers`;\n- действия — это методы HTTP, а не слова в URL;\n- идентификатор ресурса — в пути: `/users/:id`.\n\n## Коды ответов\n\n- `200` — успех;\n- `201` — создано;\n- `400` — неверный запрос;\n- `404` — не найдено.\n\n## Задание\n\nВ `api.md` опишите методы `GET`, `POST`, `PUT`, `DELETE` для ресурса `users` с кратким описанием.\n\n## Подсказка\n\n```\nGET    /users      — список пользователей\nPOST   /users      — создать пользователя\nPUT    /users/:id  — обновить пользователя\nDELETE /users/:id  — удалить пользователя\n```\n",
         "starterFiles": [
           {
             "path": "api.md",
@@ -621,7 +621,7 @@
         "slug": "scaling",
         "title": "Масштабирование",
         "sortOrder": 3,
-        "content": "# Scaling\n\n**Задание:** балансировщик, кэш, реплика в scaling.md.",
+        "content": "# Масштабирование\n\n## Когда нужно масштабировать\n\nКогда один сервер не справляется: растёт число пользователей, база отвечает медленно, запросы падают. Масштабирование — про **рост без падения**.\n\n## Вертикальное и горизонтальное\n\n- **Вертикальное** — сделать сервер мощнее (больше CPU/RAM). Просто, но есть предел.\n- **Горизонтальное** — добавить ещё серверов и распределять нагрузку. Сложнее, но почти безгранично.\n\n## Ключевые механизмы\n\n| Механизм | Зачем |\n|----------|-------|\n| Балансировщик (load balancer) | распределяет запросы между серверами |\n| Кэш (Redis) | хранит частые данные в памяти, разгружает БД |\n| Репликация | копии базы для чтения и отказоустойчивости |\n\n## Очередь задач\n\nТяжёлые операции (отправка писем, обработка видео) уносят в очередь — сервер не «висит» на них.\n\n## Задание\n\nВ `scaling.md` опишите: балансировщик, кэш и репликацию — зачем каждый из них.\n\n## Подсказка\n\n```\nБалансировщик — распределяет запросы между серверами, чтобы ни один не перегружался.\nКэш (Redis) — хранит частые данные в памяти и разгружает базу.\nРепликация — копии базы: чтение с реплик, отказоустойчивость.\n```\n",
         "starterFiles": [
           {
             "path": "scaling.md",
@@ -660,7 +660,7 @@
         "slug": "lists",
         "title": "Списки list",
         "sortOrder": 1,
-        "content": "# Списки\n\n**Задание:** список fruits с 3 элементами, выведи второй (индекс 1).",
+        "content": "# Списки list\n\n## Что такое список\n\nСписок — **упорядоченный набор** значений. Элементы считаются с нуля.\n\n```python\nfruits = ['яблоко', 'банан', 'вишня']\n```\n\n## Доступ по индексу\n\nПервый элемент — индекс `0`, второй — `1` и так далее:\n\n```python\nprint(fruits[0])  # яблоко\nprint(fruits[1])  # банан\n```\n\n## Распространённые операции\n\n| Операция | Код | Результат |\n|----------|-----|-----------|\n| длина | `len(fruits)` | `3` |\n| добавить в конец | `fruits.append('груша')` | 4 элемента |\n| последний элемент | `fruits[-1]` | `вишня` |\n| срез | `fruits[1:3]` | `['банан', 'вишня']` |\n\n## Перебор\n\n```python\nfor fruit in fruits:\n    print(fruit)\n```\n\n## Задание\n\nСоздайте список `fruits` с тремя элементами и выведите на экран второй элемент (индекс 1).\n\n## Подсказка\n\n```python\nfruits = ['яблоко', 'банан', 'вишня']\nprint(fruits[1])\n```\n",
         "starterFiles": [
           {
             "path": "main.py",
@@ -684,7 +684,7 @@
         "slug": "dicts",
         "title": "Словари dict",
         "sortOrder": 2,
-        "content": "# Словари\n\n**Задание:** user = {'name': 'Аня', 'age': 20}, выведи name.",
+        "content": "# Словари dict\n\n## Что такое словарь\n\nСловарь хранит пары **«ключ — значение»**:\n\n```python\nuser = {'name': 'Аня', 'age': 20}\n```\n\n## Доступ по ключу\n\n```python\nprint(user['name'])  # Аня\n```\n\n## Свойства\n\n- ключи — строки или числа, они уникальны;\n- значения — любые типы;\n- порядок сохраняется (с Python 3.7).\n\n## Частые операции\n\n| Операция | Код | Результат |\n|----------|-----|-----------|\n| значение по ключу | `user['age']` | `20` |\n| безопасно (нет ключа) | `user.get('city')` | `None` |\n| добавить | `user['city'] = 'Москва'` | новый ключ |\n| все ключи | `user.keys()` | ключи |\n\n## Перебор\n\n```python\nfor key, value in user.items():\n    print(key, value)\n```\n\n## Задание\n\nСоздайте словарь `user` с ключами `name` (Аня) и `age` (20) и выведите имя.\n\n## Подсказка\n\n```python\nuser = {'name': 'Аня', 'age': 20}\nprint(user['name'])\n```\n",
         "starterFiles": [
           {
             "path": "main.py",
@@ -708,7 +708,7 @@
         "slug": "while-loop",
         "title": "Цикл while",
         "sortOrder": 3,
-        "content": "# while\n\n**Задание:** while n < 5: print(n), n += 1. Начни с n=0.",
+        "content": "# Цикл while\n\n## Чем while отличается от for\n\n`for` перебирает известный набор. `while` повторяет блок, **пока условие истинно**.\n\n```python\nn = 0\nwhile n < 5:\n    print(n)\n    n += 1\n```\n\nВывод: `0, 1, 2, 3, 4`.\n\n## Разбор\n\n- перед циклом задают начальное значение;\n- условие `n < 5` проверяется перед каждым шагом;\n- `n += 1` — приращение, без него цикл не закончится.\n\n## Когда использовать\n\n- неизвестно заранее число шагов: ожидание ввода, повтор до успеха;\n- чтение данных, пока они есть.\n\n## Осторожно: бесконечный цикл\n\n```python\nn = 0\nwhile n < 5:   # n не меняется!\n    print('бесконечно')\n```\n\nУбедитесь, что условие рано или поздно станет ложным.\n\n## Задание\n\nПеременная `n = 0` уже задана. Напишите цикл `while n < 5`, который печатает `n` и увеличивает его на 1.\n\n## Подсказка\n\n```python\nn = 0\nwhile n < 5:\n    print(n)\n    n += 1\n```\n",
         "starterFiles": [
           {
             "path": "main.py",
@@ -732,7 +732,7 @@
         "slug": "list-comp",
         "title": "List comprehension",
         "sortOrder": 4,
-        "content": "# Генератор списка\n\n**Задание:** squares = [x*x for x in range(1,4)], print(squares).",
+        "content": "# List comprehension\n\n## Что это\n\nList comprehension — **компактный способ создать список** одной строкой.\n\n```python\nsquares = [x * x for x in range(1, 4)]\nprint(squares)  # [1, 4, 9]\n```\n\n## Разбор\n\n`[выражение for переменная in набор]`:\n\n- `x * x` — что положить в список;\n- `for x in range(1, 4)` — откуда брать значения.\n\n## Эквивалент через for\n\n```python\nsquares = []\nfor x in range(1, 4):\n    squares.append(x * x)\n```\n\nList comprehension короче и быстрее читается.\n\n## С условием\n\n```python\neven = [x for x in range(10) if x % 2 == 0]\nprint(even)  # [0, 2, 4, 6, 8]\n```\n\n## Задание\n\nСоздайте список `squares = [x * x for x in range(1, 4)]` и выведите его.\n\n## Подсказка\n\n```python\nsquares = [x * x for x in range(1, 4)]\nprint(squares)\n```\n",
         "starterFiles": [
           {
             "path": "main.py",
@@ -756,7 +756,7 @@
         "slug": "try-except",
         "title": "try / except",
         "sortOrder": 5,
-        "content": "# Ошибки\n\n**Задание:** try int('42') except ValueError — выведи «ошибка».",
+        "content": "# try / except: работа с ошибками\n\n## Почему нужны\n\nПрограмма не должна падать при каждой ошибке. `try / except` перехватывает ошибку и продолжает работу.\n\n```python\ntry:\n    number = int('42')\n    print(number)\nexcept ValueError:\n    print('ошибка')\n```\n\n## Как работает\n\n- код в `try` выполняется;\n- если возникла ошибка нужного типа — выполняется блок `except`;\n- ошибки нет — блок `except` пропускается.\n\n## Конкретные типы\n\n- `ValueError` — неправильное значение (например, `int('abc')`);\n- `ZeroDivisionError` — деление на ноль;\n- `FileNotFoundError` — файл не найден.\n\n## Ловите конкретный тип\n\nНе «глотайте» все ошибки подряд — ловите конкретный, чтобы не спрятать настоящую проблему:\n\n```python\ntry:\n    number = int('abc')\nexcept ValueError:\n    print('это не число')\n```\n\n## Задание\n\nНапишите `try / except`: внутри `try` преобразуйте строку в число, а в `except ValueError` выведите «ошибка».\n\n## Подсказка\n\n```python\ntry:\n    number = int('42')\n    print(number)\nexcept ValueError:\n    print('ошибка')\n```\n",
         "starterFiles": [
           {
             "path": "main.py",
@@ -780,7 +780,7 @@
         "slug": "read-file",
         "title": "Чтение файла",
         "sortOrder": 6,
-        "content": "# Файлы\n\n**Задание:** with open('data.txt') as f: print(f.read()).",
+        "content": "# Чтение файла\n\n## Зачем\n\nПрограммы читают конфиги, логи, данные — всё это файлы. Чтение — база работы с данными.\n\n## with open\n\nПравильный способ — контекстный менеджер `with`: файл автоматически закрывается.\n\n```python\nwith open('data.txt') as f:\n    content = f.read()\n    print(content)\n```\n\n## Почему with\n\nБез `with` файл надо закрывать вручную (`f.close()`). `with` делает это сам — даже при ошибке.\n\n## Режимы\n\n| Режим | Что делает |\n|-------|-----------|\n| `'r'` | чтение (по умолчанию) |\n| `'w'` | запись (перезаписывает) |\n| `'a'` | дозапись в конец |\n\n## Построчно\n\n```python\nwith open('data.txt') as f:\n    for line in f:\n        print(line.strip())\n```\n\n## Задание\n\nВ `main.py` откройте `data.txt` через `with open(...) as f` и выведите содержимое через `f.read()`.\n\n## Подсказка\n\n```python\nwith open('data.txt') as f:\n    print(f.read())\n```\n",
         "starterFiles": [
           {
             "path": "main.py",
@@ -808,7 +808,7 @@
         "slug": "class-intro",
         "title": "Классы",
         "sortOrder": 7,
-        "content": "# class\n\n**Задание:** class Cat с методом speak возвращает «мяу».",
+        "content": "# Классы\n\n## Что такое класс\n\nКласс — **шаблон** для объектов. Он объединяет данные (поля) и поведение (методы).\n\n```python\nclass Cat:\n    def speak(self):\n        return 'мяу'\n```\n\n## Создание объекта\n\n```python\ncat = Cat()\nprint(cat.speak())  # мяу\n```\n\n## Конструктор __init__\n\nЗадаёт начальное состояние объекта:\n\n```python\nclass Cat:\n    def __init__(self, name):\n        self.name = name\n\n    def speak(self):\n        return self.name + ' говорит мяу'\n\ncat = Cat('Барсик')\nprint(cat.speak())  # Барсик говорит мяу\n```\n\n## self\n\n`self` — ссылка на текущий объект. Без него методы не знают, у кого их вызвали.\n\n## Задание\n\nСоздайте класс `Cat` с методом `speak(self)`, который возвращает строку «мяу».\n\n## Подсказка\n\n```python\nclass Cat:\n    def speak(self):\n        return 'мяу'\n\ncat = Cat()\nprint(cat.speak())\n```\n",
         "starterFiles": [
           {
             "path": "main.py",
@@ -832,7 +832,7 @@
         "slug": "import-module",
         "title": "import",
         "sortOrder": 8,
-        "content": "# import\n\n**Задание:** import math, print(math.sqrt(9)).",
+        "content": "# import: модули Python\n\n## Что такое модуль\n\nМодуль — файл с Python-кодом, который можно подключить. Стандартная библиотека — набор готовых модулей.\n\n## import\n\n```python\nimport math\n\nprint(math.sqrt(9))  # 3.0\n```\n\n## Откуда берутся модули\n\n1. стандартная библиотека (`math`, `random`, `datetime` и др.);\n2. установленные пакеты (через `pip`);\n3. ваши собственные файлы.\n\n## Частые формы\n\n| Форма | Пример | Что импортирует |\n|-------|--------|-----------------|\n| `import math` | `math.sqrt(9)` | весь модуль |\n| `from math import sqrt` | `sqrt(9)` | только функцию |\n| `import random` | `random.randint(1, 6)` | модуль random |\n\n## Пример с random\n\n```python\nimport random\nprint(random.randint(1, 6))  # случайное число 1..6\n```\n\n## Задание\n\nИмпортируйте модуль `math` и выведите `math.sqrt(9)`.\n\n## Подсказка\n\n```python\nimport math\nprint(math.sqrt(9))\n```\n",
         "starterFiles": [
           {
             "path": "main.py",
@@ -856,7 +856,7 @@
         "slug": "fstrings",
         "title": "f-строки",
         "sortOrder": 9,
-        "content": "# f-строки\n\n**Задание:** name='Борис', print(f'Привет, {name}!').",
+        "content": "# f-строки\n\n## Что такое f-строка\n\nf-строка (f-string) — способ **подставить значения в текст** прямо внутри строки. Буква `f` перед кавычками включает подстановку `{...}`.\n\n```python\nname = 'Борис'\nprint(f\"Привет, {name}!\")  # Привет, Борис!\n```\n\n## Почему удобно\n\nСравните с конкатенацией:\n\n```python\nprint('Привет, ' + name + '!')   # громоздко\nprint(f\"Привет, {name}!\")        # читаемо\n```\n\n## Внутри скобок — любое выражение\n\n```python\nprint(f\"2 + 2 = {2 + 2}\")      # 2 + 2 = 4\nprint(f\"Квадрат: {3 ** 2}\")    # Квадрат: 9\n```\n\n## Задание\n\nПеременная `name = 'Борис'` уже задана. Выведите через f-строку «Привет, Борис!».\n\n## Подсказка\n\n```python\nname = 'Борис'\nprint(f\"Привет, {name}!\")\n```\n",
         "starterFiles": [
           {
             "path": "main.py",
@@ -880,7 +880,7 @@
         "slug": "mini-project",
         "title": "Мини-проект",
         "sortOrder": 10,
-        "content": "# Итог\n\n**Задание:** функция total(nums) суммирует список, print(total([1,2,3])) → 6.",
+        "content": "# Мини-проект: сумма списка\n\n## Собираем всё вместе\n\nЗдесь используются функции, списки и циклы — всё, что вы прошли.\n\n## Функция с циклом\n\n```python\ndef total(nums):\n    result = 0\n    for n in nums:\n        result += n\n    return result\n\nprint(total([1, 2, 3]))  # 6\n```\n\n## Встроенная sum\n\nТу же задачу решает встроенная функция `sum`:\n\n```python\nprint(sum([1, 2, 3]))  # 6\n```\n\n## Разбор\n\n- `def total(nums)` — функция принимает список;\n- `result += n` — накапливаем сумму (`result = result + n`);\n- `return result` — возвращаем итог.\n\n## Задание\n\nНапишите функцию `total(nums)`, которая суммирует список, и выведите `total([1, 2, 3])`. Результат должен быть `6`.\n\n## Подсказка\n\n```python\ndef total(nums):\n    return sum(nums)\n\nprint(total([1, 2, 3]))\n```\n",
         "starterFiles": [
           {
             "path": "main.py",
@@ -919,7 +919,7 @@
         "slug": "git-init",
         "title": "Git: основы",
         "sortOrder": 1,
-        "content": "# Git\n\n**Задание:** в notes.md опиши команды git init, add, commit.",
+        "content": "# Git: основы\n\n## Что такое Git\n\nGit — система **контроля версий**. Она сохраняет историю изменений кода, позволяет откатываться и работать в команде.\n\n## git init\n\nСоздаёт репозиторий в текущей папке:\n\n```bash\ngit init\n```\n\nПоявляется скрытая папка `.git` — там хранится вся история.\n\n## git add\n\nДобавляет изменения в **staging** — «подготовку к коммиту»:\n\n```bash\ngit add main.py\ngit add .   # все изменения\n```\n\n## git commit\n\nСохраняет подготовленные изменения с сообщением:\n\n```bash\ngit commit -m \"Добавил калькулятор\"\n```\n\n## Полный цикл\n\n```bash\ngit init\ngit add .\ngit commit -m \"Первый коммит\"\n```\n\nКаждый коммит — точка в истории, к которой можно вернуться.\n\n## Задание\n\nВ `notes.md` опишите команды `git init`, `git add`, `git commit` — что делает каждая.\n\n## Подсказка\n\n```\ngit init    — создать репозиторий в папке\ngit add     — подготовить изменения к сохранению\ngit commit  — сохранить подготовленные изменения с сообщением\n```\n",
         "starterFiles": [
           {
             "path": "notes.md",
@@ -948,7 +948,7 @@
         "slug": "gitignore",
         "title": ".gitignore",
         "sortOrder": 2,
-        "content": "# .gitignore\n\n**Задание:** игнорируй node_modules и .env.",
+        "content": "# .gitignore\n\n## Зачем нужен\n\nНе всё в папке должно попадать в репозиторий: секреты, зависимости, мусор. `.gitignore` указывает Git, что **игнорировать**.\n\n## Пример\n\n```gitignore\nnode_modules/\n.env\n*.log\n```\n\n## Типичные правила\n\n| Правило | Что игнорирует |\n|---------|----------------|\n| `node_modules/` | папку зависимостей |\n| `.env` | секреты и ключи |\n| `*.log` | файлы логов |\n| `dist/` | результаты сборки |\n\n## Почему node_modules\n\nПапка зависимостей огромна и восстанавливается командой `npm install`. В Git хранят список зависимостей (`package.json`), а не сами файлы.\n\n## Задание\n\nВ `.gitignore` добавьте правила, чтобы игнорировать `node_modules` и `.env`.\n\n## Подсказка\n\n```gitignore\nnode_modules/\n.env\n```\n",
         "starterFiles": [
           {
             "path": ".gitignore",
@@ -972,7 +972,7 @@
         "slug": "git-branch",
         "title": "Ветки",
         "sortOrder": 3,
-        "content": "# branch\n\n**Задание:** в notes.md — git branch, checkout, merge.",
+        "content": "# Ветки Git\n\n## Что такое ветка\n\nВетка — отдельная **линия разработки**. Основная ветка обычно называется `main` (или `master`). Новые ветки делают для фич и исправлений, чтобы не ломать основную.\n\n## git branch\n\n```bash\ngit branch feature-login   # создать ветку\ngit branch                 # список веток\n```\n\n## git checkout\n\nПереключение между ветками:\n\n```bash\ngit checkout feature-login\n```\n\nСовременная короткая форма: `git switch feature-login`.\n\n## git merge\n\nВливает одну ветку в другую:\n\n```bash\ngit checkout main\ngit merge feature-login\n```\n\nИзменения из `feature-login` попадают в `main`.\n\n## Задание\n\nВ `notes.md` опишите команды `git branch`, `git checkout` и `git merge` — зачем каждая.\n\n## Подсказка\n\n```\ngit branch   — создать ветку или показать список веток\ngit checkout — переключиться на другую ветку\ngit merge    — влить изменения из ветки в текущую\n```\n",
         "starterFiles": [
           {
             "path": "notes.md",
@@ -1001,7 +1001,7 @@
         "slug": "commit-message",
         "title": "Хороший commit",
         "sortOrder": 4,
-        "content": "# Commit message\n\n**Задание:** в commit.txt — subject до 72 символов с feat: или fix:.",
+        "content": "# Хорошее сообщение коммита\n\n## Почему важно\n\nПо истории коммитов команда понимает, что и зачем менялось. Плохие сообщения («правки», «как было») бесполезны.\n\n## Conventional Commits\n\nРаспространённый формат — префикс-тип и краткое описание:\n\n```\nfeat: добавлен вход через Google\nfix: исправлена ошибка загрузки списка\ndocs: обновлён README\n```\n\n| Префикс | Значение |\n|---------|----------|\n| `feat:` | новая возможность |\n| `fix:` | исправление бага |\n| `docs:` | документация |\n| `refactor:` | улучшение кода без новой фичи |\n\n## Правила\n\n- subject — до 72 символов, с маленькой буквы;\n- описание — что сделано (ещё лучше: зачем);\n- один коммит = одно логическое изменение.\n\n## Задание\n\nВ `commit.txt` напишите subject коммита до 72 символов, начинающийся с `feat:` или `fix:`.\n\n## Подсказка\n\n```\nfix: исправлена ошибка добавления задачи\n```\n",
         "starterFiles": [
           {
             "path": "commit.txt",
@@ -1020,7 +1020,7 @@
         "slug": "dockerfile",
         "title": "Dockerfile",
         "sortOrder": 5,
-        "content": "# Docker\n\n**Задание:** FROM node, WORKDIR /app, CMD.",
+        "content": "# Dockerfile\n\n## Что такое Docker\n\nDocker упаковывает приложение **вместе с окружением** в образ. Образ запускается одинаково на любом сервере — проблема «работает на моей машине» исчезает.\n\n## Простой Dockerfile\n\n```dockerfile\nFROM node:20\nWORKDIR /app\nCOPY . .\nCMD [\"node\", \"server.js\"]\n```\n\n## Разбор инструкций\n\n| Инструкция | Что делает |\n|------------|-----------|\n| `FROM` | базовый образ (что взять за основу) |\n| `WORKDIR` | рабочая папка внутри контейнера |\n| `COPY` | скопировать файлы в образ |\n| `RUN` | выполнить команду при сборке |\n| `CMD` | команда запуска контейнера |\n\n## Пример с зависимостями\n\n```dockerfile\nFROM node:20\nWORKDIR /app\nCOPY package*.json ./\nRUN npm install\nCOPY . .\nCMD [\"node\", \"server.js\"]\n```\n\n## Задание\n\nВ `Dockerfile` укажите `FROM`, `WORKDIR` и `CMD`.\n\n## Подсказка\n\n```dockerfile\nFROM node:20\nWORKDIR /app\nCMD [\"node\", \"server.js\"]\n```\n",
         "starterFiles": [
           {
             "path": "Dockerfile",
@@ -1049,7 +1049,7 @@
         "slug": "docker-compose",
         "title": "docker-compose",
         "sortOrder": 6,
-        "content": "# Compose\n\n**Задание:** services: web + db в docker-compose.yml.",
+        "content": "# docker-compose\n\n## Зачем compose\n\nОдно приложение — часто несколько контейнеров: веб-сервер, база данных, кэш. `docker-compose.yml` описывает их **в одном файле**.\n\n## Простой пример\n\n```yaml\nservices:\n  web:\n    image: node:20\n    ports:\n      - \"3000:3000\"\n  db:\n    image: postgres:16\n```\n\n## Разбор\n\n- `services:` — список сервисов;\n- `web`, `db` — имена сервисов (каждый = контейнер);\n- `image` — какой образ использовать;\n- `ports` — проброс портов наружу.\n\n## Запуск\n\n```bash\ndocker compose up -d\n```\n\n## Задание\n\nВ `docker-compose.yml` опишите два сервиса: `web` и `db` (можно только с `image`).\n\n## Подсказка\n\n```yaml\nservices:\n  web:\n    image: node:20\n  db:\n    image: postgres:16\n```\n",
         "starterFiles": [
           {
             "path": "docker-compose.yml",
@@ -1073,7 +1073,7 @@
         "slug": "ci-pipeline",
         "title": "CI pipeline",
         "sortOrder": 7,
-        "content": "# CI\n\n**Задание:** в ci.yml — steps: test и deploy.",
+        "content": "# CI pipeline\n\n## Что такое CI\n\nCI (Continuous Integration) — **автоматическая проверка** кода при каждом изменении: тесты, сборка, линтер. Ошибки ловят до деплоя, а не в проде.\n\n## Workflow-файл\n\nПример на GitHub Actions:\n\n```yaml\nname: CI\non: [push]\njobs:\n  build:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - name: Run tests\n        run: npm test\n      - name: Deploy\n        run: ./deploy.sh\n```\n\n## Основные понятия\n\n- `on` — событие, запускающее пайплайн (push, pull request);\n- `jobs` — набор работ;\n- `steps` — шаги: checkout, тесты, сборка, деплой.\n\n## Почему шаг test обязателен\n\nТесты — первая линия защиты. Если тесты падают, деплой не запускается.\n\n## Задание\n\nВ `ci.yml` опишите шаги `test` и `deploy`.\n\n## Подсказка\n\n```yaml\nname: CI\non: [push]\njobs:\n  build:\n    runs-on: ubuntu-latest\n    steps:\n      - name: Run tests\n        run: npm test\n      - name: Deploy\n        run: ./deploy.sh\n```\n",
         "starterFiles": [
           {
             "path": "ci.yml",
@@ -1097,7 +1097,7 @@
         "slug": "env-secrets",
         "title": "Секреты и .env",
         "sortOrder": 8,
-        "content": "# Секреты\n\n**Задание:** в security.md — не коммитить секреты, использовать env.",
+        "content": "# Секреты и .env\n\n## Что такое секреты\n\nПароли, ключи API, строки подключения к базе — **секреты**. Их нельзя хранить в коде и коммитить в репозиторий.\n\n## Переменные окружения\n\nСекреты передают через переменные окружения:\n\n```bash\nDATABASE_URL=postgres://user:pass@db:5432/app\nAPI_KEY=abc123\n```\n\nВ Node.js: `process.env.DATABASE_URL`, в Python: `os.environ['API_KEY']`.\n\n## Файл .env\n\nУдобно держать секреты в файле `.env` локально:\n\n```env\nDATABASE_URL=postgres://...\nAPI_KEY=abc123\n```\n\n## Правила безопасности\n\n- `.env` — в `.gitignore`, не коммитить;\n- в репозиторий кладут только `.env.example` с примерами без значений;\n- в CI секреты задают через защищённые переменные (Secrets).\n\n## Задание\n\nВ `security.md` опишите правило: секреты не коммитить в Git, использовать переменные окружения / `.env`.\n\n## Подсказка\n\n```\nСекреты нельзя хранить в коде: их передают через переменные окружения.\nФайл .env добавляют в .gitignore и не коммитят в репозиторий.\n```\n",
         "starterFiles": [
           {
             "path": "security.md",
@@ -1243,7 +1243,7 @@
         "kind": "project",
         "sortOrder": 1,
         "mentorGuide": "Ученик знает HTML формы и id. Объясни: input + button — стандартный UX для «добавить». ul#list — контейнер, куда JS потом добавит элементы. Разделение «форма сверху, список ниже» — типичная разметка.",
-        "content": "# Todo — разметка\n\n**Сделайте:** input#taskInput, button#addBtn, ul#taskList (пустой).",
+        "content": "# Todo — разметка\n\n## Как устроен интерфейс «добавить»\n\nКлассический UX: поле ввода (`input`) + кнопка (`button`) сверху, список ниже. JS позже наполнит список элементами.\n\n**Сделайте:** в `index.html` добавьте `input#taskInput`, `button#addBtn` и пустой `ul#taskList`.\n\n## Подсказка\n\n```html\n<input id=\"taskInput\" placeholder=\"Задача\">\n<button type=\"button\" id=\"addBtn\">Добавить</button>\n<ul id=\"taskList\"></ul>\n```",
         "starterFiles": [
           {
             "path": "index.html",
@@ -1274,7 +1274,7 @@
         "kind": "project",
         "sortOrder": 2,
         "mentorGuide": "Объясни поток: читаем value из input → createElement('li') → textContent → append в list → очистить input. Это классический DOM-паттерн. Почему addEventListener на кнопку: клик — событие. Не выдавай весь код — спроси «что должно произойти при клике по шагам?»",
-        "content": "# Todo — добавление\n\nПодключите main.js. По клику на #addBtn: взять текст из #taskInput, создать li, добавить в #taskList.",
+        "content": "# Todo — добавление\n\n## Поток события\n\nКлик по кнопке — событие. Обработчик должен: прочитать текст из `#taskInput` → создать `li` → вставить в `#taskList` → очистить поле. Это классический DOM-паттерн «создать — заполнить — вставить».\n\n**Сделайте:** подключите `main.js` и по клику на `#addBtn` добавляйте задачу в список.\n\n## Подсказка\n\n```js\nconst input = document.getElementById('taskInput');\nconst list = document.getElementById('taskList');\nconst btn = document.getElementById('addBtn');\n\nbtn.addEventListener('click', () => {\n  const li = document.createElement('li');\n  li.textContent = input.value;\n  list.append(li);\n  input.value = '';\n});\n```",
         "starterFiles": [
           {
             "path": "index.html",
@@ -1309,7 +1309,7 @@
         "kind": "project",
         "sortOrder": 3,
         "mentorGuide": "Объясни classList.toggle('done') или смену стиля — состояние задачи хранится в DOM (для учебного проекта ок). В проде часто state в JS-объекте, но идея та же: «отметили → изменили отображение». CSS .done { opacity или line-through } — визуальная обратная связь.",
-        "content": "# Todo — выполнено\n\nКлик по li переключает класс done. В style.css стилизуйте .done (зачёркивание или серый цвет).",
+        "content": "# Todo — выполнено\n\n## Состояние в DOM\n\n«Выполнено» — состояние задачи. Его хранят в DOM через класс: клик переключает класс `done`, а CSS рисует зачёркивание. Так работает визуальная обратная связь.\n\n**Сделайте:** по клику на `li` переключайте класс `done` через `classList` и стилизуйте `.done` в `style.css`.\n\n## Подсказка\n\n```js\ndocument.getElementById('taskList').addEventListener('click', (event) => {\n  if (event.target.tagName === 'LI') {\n    event.target.classList.toggle('done');\n  }\n});\n```\n\n```css\n.done {\n  text-decoration: line-through;\n  opacity: 0.6;\n}\n```",
         "starterFiles": [
           {
             "path": "index.html",
@@ -1353,7 +1353,7 @@
         "kind": "project",
         "sortOrder": 1,
         "mentorGuide": "Ученик знает while и input. Объясни: бесконечный цикл с break по команде «выход» — стандарт для CLI. input() всегда строка — важное правило Python.",
-        "content": "# Блокнот — ввод\n\nwhile True: спросить заметку; если ввод «выход» — break; иначе print(заметку).",
+        "content": "# Блокнот — ввод\n\n## Цикл CLI\n\nКонсольные приложения живут в цикле: спросить → получить ответ → выполнить → снова. Команда «выход» останавливает цикл через `break`.\n\n**Сделайте:** `while True:` спрашивайте заметку через `input()`. Если ввод «выход» — `break`, иначе `print` заметку.\n\n## Подсказка\n\n```python\nwhile True:\n    note = input('Заметка: ')\n    if note == 'выход':\n        break\n    print('Сохраняю:', note)\n```",
         "starterFiles": [
           {
             "path": "main.py",
@@ -1384,7 +1384,7 @@
         "kind": "project",
         "sortOrder": 2,
         "mentorGuide": "Объясни with open(..., 'a') — append не стирает файл. Это правило: 'w' перезаписывает, 'a' дописывает. Реальные логи и заметки почти всегда append.",
-        "content": "# Сохранение\n\nКаждую заметку дописывайте в notes.txt (режим a), потом print «сохранено».",
+        "content": "# Сохранение\n\n## Режим a против w\n\n`'w'` перезаписывает файл, `'a'` дописывает в конец. Для заметок нужен `'a'` — иначе каждая новая заметка сотрёт предыдущие.\n\n**Сделайте:** каждую заметку дописывайте в `notes.txt` через `open('notes.txt', 'a')` и выводите «сохранено».\n\n## Подсказка\n\n```python\nwith open('notes.txt', 'a') as f:\n    f.write(note + '\\n')\nprint('сохранено')\n```",
         "starterFiles": [
           {
             "path": "main.py",
@@ -1415,7 +1415,7 @@
         "kind": "project",
         "sortOrder": 3,
         "mentorGuide": "Объясни: команда «список» читает файл целиком read() — для маленького блокнота норм. Проект готов: ввод → сохранение → чтение — минимальный жизненный цикл данных.",
-        "content": "# Чтение\n\nЕсли ввод «список» — прочитать notes.txt и вывести. Иначе — сохранить как раньше.",
+        "content": "# Чтение\n\n## Жизненный цикл данных\n\nВвод → сохранение → чтение — минимальный цикл работы с данными. Команда «список» читает файл целиком через `read()`.\n\n**Сделайте:** если ввод «список» — прочитайте `notes.txt` и выведите содержимое, иначе сохраняйте как раньше.\n\n## Подсказка\n\n```python\nif cmd == 'список':\n    with open('notes.txt') as f:\n        print(f.read())\n```",
         "starterFiles": [
           {
             "path": "main.py",
@@ -1455,7 +1455,7 @@
         "kind": "project",
         "sortOrder": 1,
         "mentorGuide": "Ученик знает REST из архитектуры. Объясни: сначала контракт API (пути + методы), потом код — так в команде. GET /tasks читает, POST /tasks создаёт — правило REST.",
-        "content": "# API — дизайн\n\nВ api.md перечислите: GET /tasks, POST /tasks, DELETE /tasks/:id с кратким описанием.",
+        "content": "# API — дизайн\n\n## Сначала контракт, потом код\n\nВ команде API проектируют до написания кода: пути, методы, что возвращают. Это контракт между фронтом и бэком. `GET` читает, `POST` создаёт, `DELETE` удаляет.\n\n**Сделайте:** в `api.md` перечислите `GET /tasks`, `POST /tasks`, `DELETE /tasks/:id` с кратким описанием.\n\n## Подсказка\n\n```\nGET    /tasks       — список задач\nPOST   /tasks       — создать задачу\nDELETE /tasks/:id   — удалить задачу\n```",
         "starterFiles": [
           {
             "path": "api.md",
@@ -1491,7 +1491,7 @@
         "kind": "project",
         "sortOrder": 2,
         "mentorGuide": "Объясни: app.get — маршрут сопоставляет URL и функцию. req/res — объекты запроса и ответа. res.json — стандарт для API. Не нужен полный сервер — скелет показывает структуру.",
-        "content": "# Express\n\nserver.js: express, app.get('/api/tasks', ... res.json({ ok: true, tasks: [] })).",
+        "content": "# Express\n\n## Маршрут и ответ\n\n`app.get(path, handler)` сопоставляет URL и функцию. `req` — объект запроса, `res.json(...)` — JSON-ответ. Скелет API показывает структуру, которую потом наполняют логикой.\n\n**Сделайте:** в `server.js` подключите express и создайте `app.get('/api/tasks', ...)` с `res.json({ ok: true, tasks: [] })`.\n\n## Подсказка\n\n```js\nconst express = require('express');\nconst app = express();\n\napp.get('/api/tasks', (req, res) => {\n  res.json({ ok: true, tasks: [] });\n});\n\napp.listen(3000);\n```",
         "starterFiles": [
           {
             "path": "server.js",
@@ -1532,7 +1532,7 @@
         "kind": "project",
         "sortOrder": 1,
         "mentorGuide": "Ученик знает HTML/CSS/JS. Объясни: canvas — «рисунок в пикселях», getContext('2d') — кисть. fillRect рисует прямоугольник игрока. В реальных 2D-играх часто canvas или WebGL — для старта canvas идеален.",
-        "content": "# Мини-игра\n\n## Шаг 1\n\nCanvas 400×300, нарисуйте квадрат игрока (fillRect) в game.js. Подключите скрипт в index.html.",
+        "content": "# Мини-игра\n\n## Canvas — рисование в пикселях\n\n`canvas` — область, где код рисует фигуры. `getContext('2d')` даёт «кисть», `fillRect(x, y, w, h)` рисует прямоугольник. Так рисуются игроки и цели в 2D-играх.\n\n**Сделайте:** подключите `game.js` в `index.html` (canvas 400×300 уже есть) и нарисуйте квадрат игрока через `fillRect`.\n\n## Подсказка\n\n```js\nconst canvas = document.getElementById('game');\nconst ctx = canvas.getContext('2d');\nctx.fillRect(50, 50, 20, 20);\n```",
         "starterFiles": [
           {
             "path": "index.html",
@@ -1572,7 +1572,7 @@
         "kind": "project",
         "sortOrder": 2,
         "mentorGuide": "Объясни переменные playerX/playerY — состояние игрока. Клавиши или кнопки меняют координаты, потом перерисовка. Это игровой loop вручную: «обновить позицию → очистить → нарисовать». requestAnimationFrame придёт в следующем шаге.",
-        "content": "# Движение\n\nПеременные x,y. Стрелки или кнопки меняют позицию, каждый раз перерисуйте игрока.",
+        "content": "# Движение\n\n## Состояние и перерисовка\n\nПозиция игрока — переменные `x`, `y`. Кнопки меняют координаты, затем игрок перерисовывается: очистить поле → нарисовать на новом месте.\n\n**Сделайте:** переменные `x`, `y` уже есть. Повесьте `addEventListener` на кнопки и перерисуйте игрока после изменения позиции.\n\n## Подсказка\n\n```js\nlet x = 50, y = 50;\n\nfunction draw() {\n  ctx.clearRect(0, 0, 400, 300);\n  ctx.fillRect(x, y, 20, 20);\n}\n\ndocument.getElementById('left').addEventListener('click', () => {\n  x = x - 10;\n  draw();\n});\ndocument.getElementById('right').addEventListener('click', () => {\n  x = x + 10;\n  draw();\n});\n```",
         "starterFiles": [
           {
             "path": "index.html",
@@ -1602,7 +1602,7 @@
         "kind": "project",
         "sortOrder": 3,
         "mentorGuide": "requestAnimationFrame — «перерисуй 60 раз в секунду» — стандарт браузерных игр. Счёт score++ при сборе цели — ученик видит связь событие→число. Похвали: это уже архитектура простой аркады.",
-        "content": "# Цикл и счёт\n\nrequestAnimationFrame для перерисовки. Цель (второй прямоугольник). При «сборе» score++ и показать в DOM (#score).",
+        "content": "# Игровой цикл и счёт\n\n## requestAnimationFrame\n\n`requestAnimationFrame(callback)` просит браузер перерисовывать кадры (~60 раз в секунду). Внутри callback: обновить логику → нарисовать → запросить следующий кадр. Так работает цикл любой аркады.\n\n**Сделайте:** используйте `requestAnimationFrame` для перерисовки, добавьте цель (второй прямоугольник) и счёт `score`, который растёт при «сборе» цели и выводится в `#score`.\n\n## Подсказка\n\n```js\nlet score = 0;\n\nfunction update() {\n  // проверка столкновения → score++\n  document.getElementById('score').textContent = score;\n  requestAnimationFrame(update);\n}\nrequestAnimationFrame(update);\n```",
         "starterFiles": [
           {
             "path": "index.html",
@@ -1647,7 +1647,7 @@
         "kind": "project",
         "sortOrder": 1,
         "mentorGuide": "Ученик знает flex/grid. Контейнер #catalog — пустой, JS наполнит. Объясни: в проде HTML часто «скелет», данные приходят с API.",
-        "content": "# Каталог\n\n#catalog пустой div. style.css: display:flex или grid, gap, карточка .card с padding.",
+        "content": "# Каталог\n\n## Скелет под данные\n\nВ продакшене HTML часто — пустой скелет, а карточки наполняет JS данными с API. `#catalog` — контейнер, `flex`/`grid` — сетка карточек.\n\n**Сделайте:** в `index.html` добавьте пустой `#catalog`, в `style.css` задайте `display: flex` (или grid), `gap` и стиль `.card`.\n\n## Подсказка\n\n```css\n#catalog {\n  display: flex;\n  gap: 12px;\n  flex-wrap: wrap;\n}\n.card {\n  padding: 12px;\n  border: 1px solid #ccc;\n}\n```",
         "starterFiles": [
           {
             "path": "index.html",
@@ -1682,7 +1682,7 @@
         "kind": "project",
         "sortOrder": 2,
         "mentorGuide": "fetch('/api/learn/courses') — реальный API NeoBrain, ученик видит живой JSON. async/await или .then — объясни что промис = «ответ придёт позже». Это тот же паттерн, что каталог игр на 5mb2.ru.",
-        "content": "# fetch\n\nmain.js: fetch('/api/learn/courses'), .json(), console.log или проверка data.courses.",
+        "content": "# fetch\n\n## Живой JSON\n\n`fetch('/api/learn/courses')` — реальный API NeoBrain: вернёт список курсов. Промис — «ответ придёт позже», его ждут через `await`.\n\n**Сделайте:** в `main.js` через `fetch` получите `/api/learn/courses`, разберите `.json()` и проверьте данные (например, `console.log`).\n\n## Подсказка\n\n```js\nasync function load() {\n  const response = await fetch('/api/learn/courses');\n  const data = await response.json();\n  console.log(data);\n}\nload();\n```",
         "starterFiles": [
           {
             "path": "index.html",
@@ -1717,7 +1717,7 @@
         "kind": "project",
         "sortOrder": 3,
         "mentorGuide": "map/forEach по courses → createElement div.card → title в textContent → append в #catalog. Это классический «fetch + render» во всех SPA. Не давай React — ученик поймёт фундамент.",
-        "content": "# Render\n\nИз data.courses создайте .card с названием курса в #catalog.",
+        "content": "# Render\n\n## Паттерн fetch + render\n\nЛюбой каталог — один паттерн: получить данные (`fetch`) → создать элементы (`createElement`) → вставить в контейнер (`append`).\n\n**Сделайте:** из полученных данных создайте карточки `.card` с названием курса и добавьте в `#catalog`.\n\n## Подсказка\n\n```js\nconst catalog = document.getElementById('catalog');\n\nasync function load() {\n  const response = await fetch('/api/learn/courses');\n  const data = await response.json();\n  data.courses.forEach((course) => {\n    const card = document.createElement('div');\n    card.className = 'card';\n    card.textContent = course.title;\n    catalog.append(card);\n  });\n}\nload();\n```",
         "starterFiles": [
           {
             "path": "index.html",
@@ -1766,7 +1766,7 @@
         "kind": "project",
         "sortOrder": 1,
         "mentorGuide": "Объясни честно: в сторы редко кладут «голый сайт», но PWA — первый шаг: иконка, manifest, установка на телефон. Ученик уже делал лендинг — это продолжение. Не обещай что PWA = в сторе, но это реальный навык.",
-        "content": "# PWA\n\nВ pwa-plan.md опишите: manifest.json (name, icons), service worker «зачем», offline — 3 пункта.",
+        "content": "# PWA — сайт как приложение\n\n## Что такое PWA\n\nPWA (Progressive Web App) — это сайт, который можно «установить» на телефон и открывать как обычное приложение: со своей иконкой, на весь экран и даже без интернета. Никакого отдельного приложения писать не нужно — это ваш уже готовый лендинг или todo.\n\n## Три кита PWA\n\n1. **manifest.json** — файл, который рассказывает браузеру об имени приложения (`name`), иконках (`icons`) и как его открывать (`start_url`, `display`).\n2. **Service Worker** — скрипт-«посредник» между сайтом и интернетом. Он умеет ловить запросы и отдавать сохранённые копии, поэтому приложение работает офлайн.\n3. **Offline** — кэш страниц и данных. Пока нет сети, пользователь видит сохранённые экраны вместо «Нет соединения».\n\n**Сделайте:** в `pwa-plan.md` опишите три пункта: что укажете в `manifest.json` (name, icons), зачем нужен service worker, и как приложение будет работать offline.\n\n## Подсказка\n\n```\nmanifest — name, icons, start_url, display: standalone\nservice worker — перехватывает запросы, кэширует и отдаёт офлайн\noffline — страницы и стили в кэше, работа без сети\n```",
         "starterFiles": [
           {
             "path": "pwa-plan.md",
@@ -1797,7 +1797,7 @@
         "kind": "project",
         "sortOrder": 2,
         "mentorGuide": "Capacitor / React Native / Flutter — обёртка вокруг веба или нативного UI. Объясни: один код → два стора через сборку. NeoBrain и 5mb2 сейчас web-first — так начинают многие студии.",
-        "content": "# Native wrap\n\nВ mobile-plan.md: Capacitor или RN, что упаковывается, какие нативные API нужны (push, камера).",
+        "content": "# Обёртка для iOS/Android\n\n## Проблема\n\nСайт работает в браузере, но в сторах нужны «настоящие» приложения. Переписывать всё с нуля для iOS и Android — дорого. Решение — обёртка: ваш веб-код упаковывается в нативное приложение.\n\n## Три подхода\n\n| Инструмент | Что это | Когда брать |\n| --- | --- | --- |\n| **Capacitor** | Обёртка вокруг вашего веб-кода (WebView) | У вас уже есть сайт — быстрее всего |\n| **React Native** | Нативный UI, пишете на JS/React | Нужны сложные интерфейсы и жесты |\n| **Flutter** | Нативный UI на языке Dart | Один код для iOS, Android, десктопа |\n\nЧто именно упаковывается: собранный сайт (HTML/CSS/JS) в папке webDir — для Capacitor; или JS-код с нативными компонентами — для React Native и Flutter.\n\n## Нативные API\n\nОбычный сайт не имеет доступа к телефону. Обёртка открывает нативные возможности: push-уведомления, камера, геолокация, файловая система, биометрия.\n\n**Сделайте:** в `mobile-plan.md` выберите обёртку (Capacitor или React Native), опишите, что упаковывается, и какие нативные API нужны (например push и камера) — для iOS и Android.\n\n## Подсказка\n\n```\nОбёртка: Capacitor (веб в WebView) или React Native (нативный UI)\nЧто упаковывается: собранный сайт + конфиг обёртки\nНативные API: push, камера, геолокация\nПлатформы: iOS и Android\n```",
         "starterFiles": [
           {
             "path": "mobile-plan.md",
@@ -1828,7 +1828,7 @@
         "kind": "project",
         "sortOrder": 3,
         "mentorGuide": "App Store Review Guidelines, Play Console — политики, возраст, privacy policy URL. Это не код, но без этого релиз не пройдёт. Упомяни оферту NeoBrain как пример legal страницы.",
-        "content": "# Сторы\n\nstore-checklist.md: privacy policy, скриншоты, возрастной маркер, тест на устройстве.",
+        "content": "# Сторы\n\n## Что проверяют сторы\n\nApp Store и Google Play модераторы проверяют не только код: нужны политика конфиденциальности, скриншоты, корректный возрастной маркер. Это не код, но без этого релиз не пройдёт.\n\n**Сделайте:** в `store-checklist.md` перечислите: политику конфиденциальности (privacy policy), скриншоты, возрастной маркер, тест на устройстве.\n\n## Подсказка\n\n```\nprivacy policy — ссылка на страницу конфиденциальности\nскриншоты — 3+ экрана приложения\nвозрастной маркер — заполнить в консоли\nтест на устройстве — проверить перед отправкой\n```",
         "starterFiles": [
           {
             "path": "store-checklist.md",
@@ -1859,7 +1859,7 @@
         "kind": "project",
         "sortOrder": 4,
         "mentorGuide": "MVP = одна главная фича, работает стабильно. v1.0 в сторе ≠ «всё из мечты». Похвали ambition, направь к итерациям. Связь с проектами NeoBrain Learn: лендинг + todo + игрушка = portfolio для стажировки.",
-        "content": "# MVP\n\nmvp.md: одна фича v1, что в v1.1, как собирать фидбек. Идея приложения в 2 предложениях.",
+        "content": "# MVP\n\n## Что такое MVP\n\nMVP (Minimum Viable Product) — версия с **одной главной фичей**, которая работает стабильно. v1.0 в сторе ≠ «всё из мечты»: сначала одна ценная функция, потом итерации по фидбеку.\n\n**Сделайте:** в `mvp.md` опишите идею приложения (2 предложения), что в v1.0, что добавить в v1.1 и как собирать фидбек.\n\n## Подсказка\n\n```\nИдея: приложение для списка привычек с напоминаниями.\nv1.0: создание привычки + ежедневное напоминание.\nv1.1: статистика и отчёты.\nФидбек: форма в приложении и отзывы в сторе.\n```",
         "starterFiles": [
           {
             "path": "mvp.md",
@@ -1900,7 +1900,7 @@
         "kind": "project",
         "sortOrder": 1,
         "mentorGuide": "Фронт, API, БД, домен — как neobrain.site. Ученик рисует стрелки: пользователь → nginx → node → postgres. Это то, что джуны рисуют на собеседованиях.",
-        "content": "# Архитектура\n\narchitecture.md: Frontend, Backend API, Database, Deploy — кто с кем говорит.",
+        "content": "# Архитектура\n\n## Карта системы\n\nПолноценный сайт — несколько частей: Frontend (что видит пользователь), API (обработка запросов), Database (хранение), Deploy (как всё запускается). Так устроен и neobrain.site.\n\n**Сделайте:** в `architecture.md` опишите Frontend, API, Database и Deploy — кто с кем говорит.\n\n## Подсказка\n\n```\nПользователь → Frontend (браузер) → API (Node) → Database (Postgres).\nDeploy: Docker + домен + HTTPS.\n```",
         "starterFiles": [
           {
             "path": "architecture.md",
@@ -1931,7 +1931,7 @@
         "kind": "project",
         "sortOrder": 2,
         "mentorGuide": "Связка каталог-fetch + mini-api: фронт только UI, данные с /api. Разделение — правило для больших приложений.",
-        "content": "# Клиент\n\napp.js: fetch('/api/items'), отрисовка в #app. items.json как mock описание в comments.",
+        "content": "# Клиент\n\n## Фронт только UI\n\nПравило больших приложений: фронтенд — только интерфейс, данные приходят с API. Связка из прошлых проектов (каталог-fetch + mini-api) собирается здесь в одно.\n\n**Сделайте:** в `app.js` через `fetch('/api/items')` получите данные и отрисуйте их в `#app`.\n\n## Подсказка\n\n```js\nasync function load() {\n  const response = await fetch('/api/items');\n  const data = await response.json();\n  document.getElementById('app').textContent = JSON.stringify(data);\n}\nload();\n```",
         "starterFiles": [
           {
             "path": "index.html",
@@ -1966,7 +1966,7 @@
         "kind": "project",
         "sortOrder": 3,
         "mentorGuide": "Docker compose, VPS, домен, HTTPS — как project/deploy у NeoBrain. Ученик не деплоит реально, но план = готовность к продакшену.",
-        "content": "# Деплой\n\ndeploy.md: docker, домен, HTTPS (Let's Encrypt), бэкап БД.",
+        "content": "# Деплой\n\n## Как код попадает на сервер\n\nПродакшен-схема: Docker (упаковка) + VPS (сервер) + домен + HTTPS через Let's Encrypt + бэкапы базы. Это план, который потом выполняют инженеры.\n\n**Сделайте:** в `deploy.md` опишите: docker, домен, HTTPS, бэкап БД.\n\n## Подсказка\n\n```\nDocker — образ приложения и docker-compose.\nДомен — привязать к серверу.\nHTTPS — Let's Encrypt (бесплатные сертификаты).\nБэкап — ежедневный дамп базы.\n```",
         "starterFiles": [
           {
             "path": "deploy.md",
@@ -2007,7 +2007,7 @@
         "kind": "project",
         "sortOrder": 1,
         "mentorGuide": "Capacitor упаковывает веб в WebView — сначала сайт должен жить на телефоне: viewport, manifest, иконки. Ученик уже делал лендинг и todo — это тот же HTML, но mobile-first. Объясни: без viewport приложение «как десктоп в окошке».",
-        "content": "# Mobile web\n\nВ index.html: meta viewport. Создайте manifest.json (name, icons, start_url) и подключите в HTML.",
+        "content": "# Веб-приложение для телефона\n\n## viewport — главный тег\n\nТелефонный браузер по умолчанию «уменьшает» десктопную вёрстку. Тег viewport говорит: показывай страницу в натуральном масштабе.\n\n```html\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n```\n\nБез него приложение выглядит как «десктоп в окошке» — мелко и неудобно.\n\n## manifest.json\n\nЭто «паспорт» приложения: имя, иконки и как открывать.\n\n```json\n{\n  \"name\": \"Моё приложение\",\n  \"start_url\": \"/\",\n  \"display\": \"standalone\",\n  \"icons\": []\n}\n```\n\n- `name` — имя, которое увидит пользователь.\n- `icons` — иконки для рабочего стола (разные размеры).\n- `start_url` — какой адрес открывать при запуске.\n- `display: standalone` — без адресной строки браузера.\n\n## Подключение в HTML\n\n```html\n<link rel=\"manifest\" href=\"manifest.json\">\n```\n\n**Сделайте:** добавьте в `index.html` мета-тег `viewport` и подключите `manifest.json`. В `manifest.json` укажите `name`, `icons` и `start_url`.\n\n## Подсказка\n\n```html\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n<link rel=\"manifest\" href=\"manifest.json\">\n```\n\n```json\n{\n  \"name\": \"Моё приложение\",\n  \"start_url\": \"/\",\n  \"display\": \"standalone\",\n  \"icons\": [{\"src\": \"icon.png\", \"sizes\": \"192x192\"}]\n}\n```",
         "starterFiles": [
           {
             "path": "index.html",
@@ -2047,7 +2047,7 @@
         "kind": "project",
         "sortOrder": 2,
         "mentorGuide": "capacitor.config.json — appId (com.company.app), webDir (www/dist), appName. appId совпадает с bundle id в сторах. webDir — папка после сборки веба. Не путать с package.json name.",
-        "content": "# Конфиг Capacitor\n\nЗаполните capacitor.config.json: appId, appName, webDir (например www).",
+        "content": "# Конфиг Capacitor\n\n## appId, appName, webDir\n\n`capacitor.config.json` — настройки обёртки: `appId` (домен в обратном порядке, совпадает с bundle id в сторах), `appName` (имя в меню), `webDir` (папка после сборки веба, например `www`).\n\n**Сделайте:** заполните `capacitor.config.json`: appId вида `com.имя.приложение`, appName, webDir (например `www`).\n\n## Подсказка\n\n```json\n{\n  \"appId\": \"com.example.myapp\",\n  \"appName\": \"My App\",\n  \"webDir\": \"www\"\n}\n```",
         "starterFiles": [
           {
             "path": "capacitor.config.json",
@@ -2078,7 +2078,7 @@
         "kind": "project",
         "sortOrder": 3,
         "mentorGuide": "Реальный workflow: npm i @capacitor/core @capacitor/cli, npx cap init, npx cap add android/ios, npx cap sync копирует webDir в нативные проекты. Ученик пишет команды в build-steps.md и scripts в package.json — на локальном Mac/PC потом выполнит.",
-        "content": "# Capacitor CLI\n\nВ build-steps.md — пошаговые команды install/init/add/sync. В package.json — script cap:sync.",
+        "content": "# CLI: init, add, sync\n\n## Установка\n\nCapacitor ставится как обычные npm-пакеты:\n\n```\nnpm i @capacitor/core @capacitor/cli\n```\n\n`@capacitor/core` — библиотека для запуска веба в нативной обёртке, `@capacitor/cli` — команды для управления проектом.\n\n## init — создать конфиг\n\n```\nnpx cap init\n```\n\nСоздаёт `capacitor.config.json` с appId и appName.\n\n## add — добавить платформу\n\n```\nnpx cap add android\nnpx cap add ios\n```\n\nПоявляется нативная папка `android/` или `ios/` — это отдельный нативный проект (Gradle для Android, Xcode для iOS).\n\n## sync — скопировать веб\n\n```\nnpx cap sync\n```\n\nКопирует собранный сайт из webDir в нативные проекты и подтягивает плагины. Повторяйте `sync` после каждого изменения веба.\n\n## Скрипт в package.json\n\nЧтобы не печатать команды каждый раз, добавьте скрипт:\n\n```json\n\"scripts\": { \"cap:sync\": \"cap sync\" }\n```\n\n**Сделайте:** в `build-steps.md` запишите пошаговые команды: установка (`@capacitor/core` и `@capacitor/cli`), `npx cap init`, `npx cap add` для android/ios, `npx cap sync`. В `package.json` добавьте скрипт `cap:sync`.\n\n## Подсказка\n\n```\nnpm i @capacitor/core @capacitor/cli\nnpx cap init\nnpx cap add android\nnpx cap add ios\nnpx cap sync\n```\n\n```json\n\"scripts\": { \"cap:sync\": \"cap sync\" }\n```",
         "starterFiles": [
           {
             "path": "package.json",
@@ -2118,7 +2118,7 @@
         "kind": "project",
         "sortOrder": 4,
         "mentorGuide": "TestFlight (iOS) и Internal testing (Play) — первый релиз без паники. Упомяни: веб можно хостить на NeoBrain deploy, Capacitor — обёртка вокруг того же кода. Android Studio / Xcode для финальной сборки.",
-        "content": "# Релиз Capacitor\n\nship-plan.md: тест на телефоне, TestFlight / Play internal, где хостится веб (NeoBrain или VPS).",
+        "content": "# Тест на устройстве и сторы\n\n## Сначала — тест на телефоне\n\nПодключите телефон к компьютеру и запустите приложение на нём: на Android через Android Studio, на iOS — через Xcode. Проверьте: открываются ли все экраны, работает ли кнопка «назад», нет ли лагов. Лучше поймать баг сейчас, чем после модерации.\n\n## TestFlight — iOS\n\nTestFlight — закрытое тестирование iOS от Apple: загружаете билд в App Store Connect, приглашаете тестеров по почте, они ставят приложение через TestFlight.\n\n## Internal testing — Android\n\nInternal testing в Play Console — закрытое тестирование Android: загружаете AAB, приглашаете до 100 тестеров, они обновляют приложение по ссылке.\n\n## Где хостится веб\n\nПриложение — это обёртка. Сам веб живёт на хостинге: на NeoBrain deploy или на своём VPS с доменом. Если веб изменится — просто пересоберите `cap sync` и обновите билд.\n\n**Сделайте:** в `ship-plan.md` опишите тест на устройстве, выбор TestFlight или Internal testing и где хостится веб (NeoBrain или VPS).\n\n## Подсказка\n\n```\nТест на устройстве: запустить на реальном телефоне (Android/iOS)\niOS: TestFlight — пригласить тестеров по почте\nAndroid: Internal testing — загрузить AAB в Play Console\nВеб: хостится на NeoBrain или VPS с доменом\n```",
         "starterFiles": [
           {
             "path": "ship-plan.md",
@@ -2159,7 +2159,7 @@
         "kind": "project",
         "sortOrder": 1,
         "mentorGuide": "React Native — не HTML: View вместо div, Text вместо span. StyleSheet — как CSS, но в JS. Expo — быстрый старт без Xcode сразу. Ученик пишет код как в реальном RN проекте, проверка по структуре файла.",
-        "content": "# React Native\n\nApp.js: import View, Text, StyleSheet из react-native. export default function App с заголовком в Text.",
+        "content": "# Первый экран React Native\n\n## Не HTML, но почти JS\n\nReact Native пишется на JavaScript, но вместо HTML-тегов — нативные компоненты: `View` вместо `div`, `Text` вместо `span` или `p`. Стили — объекты в `StyleSheet` (похоже на CSS, но в JS).\n\n## Минимальный экран\n\n```jsx\nimport { View, Text, StyleSheet } from 'react-native';\n\nexport default function App() {\n  return (\n    <View style={styles.container}>\n      <Text style={styles.title}>Привет, NeoBrain!</Text>\n    </View>\n  );\n}\n\nconst styles = StyleSheet.create({\n  container: {\n    flex: 1,\n    alignItems: 'center',\n    justifyContent: 'center',\n  },\n  title: {\n    fontSize: 24,\n  },\n});\n```\n\n- `import { View, Text, StyleSheet } from 'react-native'` — берём компоненты.\n- `export default function App` — корневой компонент приложения.\n- `style={styles.title}` — применяем стиль из StyleSheet.\n\n**Сделайте:** в `App.js` импортируйте `View`, `Text`, `StyleSheet` из `react-native` и верните экран с заголовком в `Text`.\n\n## Подсказка\n\n```jsx\nimport { View, Text, StyleSheet } from 'react-native';\n\nexport default function App() {\n  return (\n    <View style={styles.container}>\n      <Text style={styles.title}>Привет!</Text>\n    </View>\n  );\n}\n\nconst styles = StyleSheet.create({\n  container: { flex: 1 },\n  title: { fontSize: 24 },\n});\n```",
         "starterFiles": [
           {
             "path": "App.js",
@@ -2195,7 +2195,7 @@
         "kind": "project",
         "sortOrder": 2,
         "mentorGuide": "Реальные приложения — несколько экранов. @react-navigation/native + stack или tabs. Ученик создаёт Home.js и Profile.js и описывает навигацию в navigation.md — даже без полного кода navigator это план как в спеке.",
-        "content": "# Навигация\n\nscreens/Home.js и screens/Profile.js с View+Text. navigation.md — stack или tabs, какие экраны.",
+        "content": "# Экраны и навигация\n\n## Зачем навигация\n\nОдноэкранное приложение — это редкость. Реальные приложения состоят из нескольких экранов: «Главная», «Профиль», «Настройки». Между ними нужно переключаться — это и есть навигация.\n\n## Два популярных типа\n\n- **Stack** — стопка экранов: открываете новый экран, он «накрывает» предыдущий, кнопка «назад» возвращает. Подходит для потоков: список → детали.\n- **Tabs** — вкладки внизу экрана: «Главная», «Профиль», «Настройки» всегда под рукой.\n\n## Экраны\n\nКаждый экран — обычный компонент:\n\n```jsx\nimport { View, Text } from 'react-native';\n\nexport default function Home() {\n  return <View><Text>Home</Text></View>;\n}\n```\n\nТак же делается `Profile.js`. Дальше навигатор связывает экраны в `navigation.md` — план как в спеке: тип навигации и список экранов.\n\n**Сделайте:** создайте `screens/Home.js` и `screens/Profile.js` (View + Text). В `navigation.md` укажите тип (stack или tabs) и перечислите экраны Home и Profile.\n\n## Подсказка\n\n```\nТип: stack (экраны «накрывают» друг друга) или tabs (вкладки)\nЭкраны: Home — главная, Profile — профиль\n```\n\n```jsx\nimport { View, Text } from 'react-native';\nexport default function Home() {\n  return <View><Text>Home</Text></View>;\n}\n```",
         "starterFiles": [
           {
             "path": "screens/Home.js",
@@ -2239,7 +2239,7 @@
         "kind": "project",
         "sortOrder": 3,
         "mentorGuide": "app.json — сердце Expo: name, slug, version, ios.bundleIdentifier, android.package — те же id что в Capacitor appId. orientation, icon — для сторов. Связь с store-checklist из production-stores.",
-        "content": "# Expo config\n\napp.json: expo.name, slug, version, ios и android bundle id / package.",
+        "content": "# app.json — сердце Expo\n\n## Зачем этот файл\n\n`app.json` описывает приложение для Expo: как оно называется, какая версия, какие идентификаторы у iOS и Android. Без корректных id приложение не соберётся для сторов.\n\n## Ключевые поля\n\n```json\n{\n  \"expo\": {\n    \"name\": \"Моё приложение\",\n    \"slug\": \"my-app\",\n    \"version\": \"1.0.0\",\n    \"ios\": {\n      \"bundleIdentifier\": \"com.example.myapp\"\n    },\n    \"android\": {\n      \"package\": \"com.example.myapp\"\n    }\n  }\n}\n```\n\n- `name` — имя в меню и в сторах.\n- `slug` — короткий уникальный адрес проекта в Expo.\n- `version` — версия приложения, например `1.0.0`.\n- `ios.bundleIdentifier` — уникальный id для iOS (как appId у Capacitor).\n- `android.package` — уникальный пакет для Android.\n\nЭти id нельзя менять после публикации — от них зависит «владение» приложением в сторах. Это те же идентификаторы, что в `store-checklist` из курса про сторы.\n\n**Сделайте:** заполните `app.json`: `name`, `slug`, `version` (`1.0.0`), `ios.bundleIdentifier` и `android.package`.\n\n## Подсказка\n\n```json\n{\n  \"expo\": {\n    \"name\": \"Моё приложение\",\n    \"slug\": \"my-app\",\n    \"version\": \"1.0.0\",\n    \"ios\": { \"bundleIdentifier\": \"com.example.myapp\" },\n    \"android\": { \"package\": \"com.example.myapp\" }\n  }\n}\n```",
         "starterFiles": [
           {
             "path": "app.json",
@@ -2275,7 +2275,7 @@
         "kind": "project",
         "sortOrder": 4,
         "mentorGuide": "eas build --platform all в облаке Expo — не нужен свой Mac для первого IPA (с лимитами). eas submit — в сторы. Упомяни credentials, Apple Developer Program, Google Play Console — деньги и время как в store-checklist.",
-        "content": "# EAS\n\neas-plan.md: eas build, eas submit, credentials, чеклист перед отправкой.",
+        "content": "# EAS Build и submit\n\n## Что такое EAS\n\nEAS (Expo Application Services) — облачная сборка от Expo. Обычно, чтобы собрать iOS-приложение, нужен Mac с Xcode; EAS делает сборку в облаке — не нужен свой Mac для первого IPA.\n\n## eas build\n\nСобирает приложение в облаке:\n\n```\neas build --platform all\n```\n\nМожно выбрать платформу: `--platform android`, `--platform ios` или `all`. Первая сборка создаст билды, которые можно скачать и установить на устройство.\n\n## eas submit\n\nОтправляет готовый билд в сторы:\n\n```\neas submit --platform all\n```\n\nДля этого нужны credentials — учётные данные: для iOS — Apple Developer Program (платная подписка Apple), для Android — аккаунт в Play Console.\n\n## Чеклист перед отправкой\n\n- Версия приложения и идентификаторы из `app.json` заполнены.\n- Иконки и скриншоты готовы (см. `store-checklist`).\n- Политика конфиденциальности доступна по ссылке.\n- Протестировано на устройстве.\n\n**Сделайте:** в `eas-plan.md` опишите команды `eas build` и `eas submit`, а также какие credentials нужны (Apple Developer / Play Console) и чеклист перед отправкой.\n\n## Подсказка\n\n```\neas build --platform all\n\nпосле сборки:\neas submit --platform all\n\ncredentials: Apple Developer Program (iOS), Play Console (Android)\nчеклист: app.json заполнен, скриншоты, privacy policy, тест на устройстве\n```",
         "starterFiles": [
           {
             "path": "eas-plan.md",
@@ -2316,7 +2316,7 @@
         "kind": "project",
         "sortOrder": 1,
         "mentorGuide": "На neobrain.site пользователь создаёт проект и жмёт deploy — worker тянет код и поднимает контейнер. Ученик описывает шаги в neobrain-deploy.md: репозиторий/git, docker, домен. Это тот же deploy.md что в fullstack, но явно NeoBrain.",
-        "content": "# NeoBrain Deploy\n\nneobrain-deploy.md: как выложить лендинг/todo на NeoBrain (проект, deploy, домен, HTTPS).",
+        "content": "# Деплой веб-проекта на NeoBrain\n\n## Как это работает\n\nNeoBrain — платформа, где вы создаёте проект и нажимаете deploy: worker подтягивает код и поднимает контейнер с сайтом. В итоге лендинг или todo получают живой адрес в интернете.\n\n## Шаги\n\n1. **Проект** — создайте проект на neobrain.site и укажите репозиторий с кодом (git).\n2. **Deploy** — нажмите кнопку деплоя: worker склонирует код и соберёт контейнер (Docker).\n3. **Домен и HTTPS** — платформа выдаёт адрес; при необходимости подключаете свой домен. HTTPS (замок в адресной строке) включается автоматически.\n\n## Почему это важно\n\nРаньше деплой был рутиной: настроить сервер, nginx, сертификаты. NeoBrain берёт это на себя — вы сосредотачиваетесь на коде. Готовый сайт затем можно обернуть в Capacitor и отправить в сторы.\n\n**Сделайте:** в `neobrain-deploy.md` опишите шаги деплоя на NeoBrain: создание проекта, команду deploy, подключение домена и HTTPS.\n\n## Подсказка\n\n```\nПроект: создать на neobrain.site, указать репозиторий (git)\nDeploy: нажать deploy — worker поднимет контейнер\nДомен: свой домен + HTTPS автоматически\n```",
         "starterFiles": [
           {
             "path": "neobrain-deploy.md",
@@ -2347,7 +2347,7 @@
         "kind": "project",
         "sortOrder": 2,
         "mentorGuide": "Скриншоты в сторах — из реальных проектов Learn: лендинг, todo, мини-игра, каталог fetch. portfolio.md — список URL/описаний. Capacitor оборачивает тот же лендинг; Expo — отдельное RN приложение. Мотивация: portfolio = стажировка и первый релиз.",
-        "content": "# Portfolio\n\nportfolio.md: 3+ проекта из Learn (slug или название), что показать в App Store / Play, ссылки на живые версии.",
+        "content": "# Portfolio для сторов\n\n## Зачем portfolio\n\nСторы просят скриншоты, а работодатели — примеры работы. К концу Learn у вас уже есть реальные проекты: лендинг, todo-приложение, мини-игра, каталог с fetch. Portfolio — это список этих проектов с описанием и ссылками.\n\n## Что взять из Learn\n\n- **project-landing** — лендинг с адаптивной вёрсткой.\n- **project-todo** — todo на JavaScript.\n- **project-mini-game** — мини-игра на canvas.\n- **project-catalog-fetch** — каталог с загрузкой данных через fetch.\n\nКаждый проект: название, 1–2 предложения, что умеет, и ссылка на живую версию (URL).\n\n## Куда это подать\n\n- **App Store** / **Google Play** — скриншоты приложения, если обернули веб в Capacitor или Expo.\n- **Play Market** — то же самое для Android.\n- Портфолио-страница на neobrain.site — для стажировки и резюме.\n\n**Сделайте:** в `portfolio.md` перечислите 3+ проекта из Learn (лендинг, todo, мини-игра), что показать в сторах, и ссылки (URL) на живые версии.\n\n## Подсказка\n\n```\nЛендинг — project-landing, адаптивная вёрстка\nTodo — project-todo, добавление и удаление задач\nМини-игра — project-mini-game, управление на canvas\nСторы: App Store / Google Play / Play Market\nСсылки: живые URL на neobrain.site\n```",
         "starterFiles": [
           {
             "path": "portfolio.md",
@@ -2388,7 +2388,7 @@
         "kind": "project",
         "sortOrder": 1,
         "mentorGuide": "Открой /neobrain/guides/first-apk — там видео-слоты и шаги. Объясни: APK = Android package, Capacitor не пишет Kotlin с нуля — упаковывает веб. Ученик заполняет checklist.md что уже готово из прошлых курсов.",
-        "content": "# Видео-гайд\n\nОткройте [гайд на сайте](/neobrain/guides/first-apk). В checklist.md: что уже сделано (лендинг/todo), что нужно для Capacitor.",
+        "content": "# Введение и подготовка\n\n## Что будет в гайде\n\nОткройте видео-гайд на сайте: `/neobrain/guides/first-apk`. Там по шагам показано, как из вашего веб-проекта сделать первый APK (Android-приложение) и поставить его на телефон.\n\n## APK — это просто файл\n\nAPK (Android Package) — файл, который устанавливается на Android. Capacitor не пишет Kotlin с нуля: он упаковывает ваш готовый HTML/CSS/JS в нативное приложение.\n\n## Что уже готово\n\nК этому моменту из прошлых курсов у вас есть:\n\n- лендинг и todo — веб, который можно обернуть;\n- базовые знания HTML и JavaScript;\n- понимание manifest.json и viewport (mobile-first вёрстка).\n\n## Что нужно для Capacitor\n\n- Собранный веб (webDir).\n- `capacitor.config.json` с appId и appName.\n- Android Studio — для финальной сборки и теста на устройстве.\n\n**Сделайте:** в `checklist.md` отметьте, что уже сделано (лендинг/todo, веб готов) и что нужно для Capacitor (manifest, viewport, сам Capacitor).\n\n## Подсказка\n\n```\nВеб готов: лендинг и todo на HTML/JS\nmanifest и viewport — mobile-first уже пройдено\nCapacitor — обёртка для APK: конфиг, Android Studio, cap sync\n```",
         "starterFiles": [
           {
             "path": "checklist.md",
@@ -2419,7 +2419,7 @@
         "kind": "project",
         "sortOrder": 2,
         "mentorGuide": "Шаг 2–3 гайда: cap add android, cap sync, open android. Ученик пишет commands.md — реальные команды которые выполнит на своём ПК.",
-        "content": "# Sync\n\ncommands.md: cap add, cap sync, cap open android — как в гайде шаг 2–3.",
+        "content": "# Sync\n\n## Шаг 2–3 гайда\n\n`cap add android` создаёт нативную папку, `cap sync` копирует собранный веб в нативные проекты, `cap open android` открывает Android Studio. Это реальные команды, которые вы выполните на своём ПК.\n\n**Сделайте:** в `commands.md` запишите команды `cap add`, `cap sync`, `cap open android`.\n\n## Подсказка\n\n```\nnpx cap add android\nnpx cap sync\nnpx cap open android\n```",
         "starterFiles": [
           {
             "path": "commands.md",
@@ -2445,7 +2445,7 @@
         "kind": "project",
         "sortOrder": 3,
         "mentorGuide": "Run на устройстве, signed AAB, Play internal. Связь с ship-plan из production-capacitor. Похвали: это уже путь в стор.",
-        "content": "# Релиз\n\nrelease-notes.md: что в v1, как тестировали на телефоне, план Internal testing.",
+        "content": "# Релиз\n\n## Путь в стор\n\nФинальный маршрут: запуск на телефоне/эмуляторе → сборка подписанного AAB → загрузка в Play Console → Internal testing (закрытое тестирование) → публикация. Это уже реальный путь в стор.\n\n**Сделайте:** в `release-notes.md` опишите, что в v1, как тестировали на телефоне и план Internal testing.\n\n## Подсказка\n\n```\nv1.0: описание версии и её возможностей.\nТест на устройстве: проверено на Android 13.\nInternal testing: загрузить AAB в Play Console, добавить тестеров.\n```",
         "starterFiles": [
           {
             "path": "release-notes.md",

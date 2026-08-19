@@ -1,10 +1,11 @@
 <%- include('../partials/head', { title: title, user: user, site: 'neobrain', description: (typeof description !== 'undefined' ? description : undefined) }) %>
 <h1>💬 ИИ-агент — ваш личный разработчик на подхвате</h1>
-<p class="lead">Опишите задачу своими словами — «поменяй цвет кнопки», «добавь форму заявки»,
-   «почини баг с оплатой» — и через минуту получите готовую правку прямо в чате, красиво
-   оформленную как diff (зелёным — что добавилось, красным — что убралось), совсем как в Cursor.
-   Прикрепите файл или свой проект скрепкой, если хочется, чтобы агент сразу видел контекст —
-   и никаких сюрпризов со счётом: цену показываем ДО запуска, платите только за то, что реально сделано.</p>
+<p class="lead">Живой диалог с ИИ на DeepSeek: опишите задачу — «поменяй цвет кнопки», «добавь форму
+   заявки», «почини баг с оплатой» — и получите готовую правку прямо в чате. Ответ понятным языком:
+   обычный текст и списки, а изменения кода — красиво оформленным diff (зелёным — что добавилось,
+   красным — что убралось). Диалог помнит контекст, можно уточнять и продолжать. Прикрепите файл или
+   свой проект скрепкой, если хотите, чтобы агент сразу видел контекст — и никаких сюрпризов со
+   счётом: цену показываем ДО запуска, платите только за то, что реально сделано.</p>
 <% if (!user) { %>
   <p class="hint">Демо-режим без регистрации: 3 бесплатных запроса в день. <a href="/neobrain/login">Зарегистрируйтесь</a> — станет 5 в день, а на платном тарифе дневного лимита не будет (действует только месячная квота).</p>
 <% } else if (!chatPlan) { %>
@@ -12,12 +13,114 @@
 <% } %>
 
 <div class="agent-chat">
-  <div class="agent-messages" id="agentMessages">
-    <div class="agent-msg agent-msg-ai">
-      Привет! 👋 Я помогу поправить код вашего сайта — просто опишите, что нужно сделать, ниже.
-      Например: «добавь обработку ошибок в контроллер платежей». Если у задачи уже есть
-      незакоммиченные изменения — вставьте <code>git diff</code> кнопкой «diff» или прикрепите
-      файл/проект скрепкой «📎», чтобы я сразу видел контекст.
+  <div class="agent-chat-topbar">
+    <span class="agent-topbar-title">💬 Диалог с ИИ-агентом</span>
+    <span class="agent-topbar-actions">
+      <button type="button" class="agent-icon-btn" id="deployPanelBtn" title="Деплой сайта и GitHub" aria-label="Деплой и GitHub">🚀</button>
+      <button type="button" class="agent-icon-btn agent-icon-btn-text" id="clearChatBtn" title="Начать новый диалог (очистить историю)">🧹 Новый диалог</button>
+      <button type="button" class="agent-icon-btn" id="settingsBtn" title="Настройки чата" aria-label="Настройки чата">⚙</button>
+    </span>
+  </div>
+
+  <div class="agent-messages" id="agentMessages"></div>
+
+  <div class="agent-settings" id="agentSettings" hidden>
+    <div class="agent-settings-title">Настройки ИИ-чата</div>
+    <div class="agent-settings-grid">
+      <label class="agent-settings-field">
+        <span>Модель</span>
+        <select id="setModel"></select>
+        <small id="setModelNote" hidden>На демо/бесплатном тарифе модель задаётся сервером</small>
+      </label>
+      <label class="agent-settings-field">
+        <span>Стиль ответа</span>
+        <select id="setTone">
+          <option value="assistant">Дружелюбный</option>
+          <option value="engineer">Лаконичный (инженер)</option>
+        </select>
+      </label>
+      <label class="agent-settings-field">
+        <span>Температура: <b id="setTempVal">0.7</b></span>
+        <input type="range" id="setTemp" min="0" max="1" step="0.05" value="0.7">
+        <small>0 — строго и точно, 1 — свободно и креативно</small>
+      </label>
+      <label class="agent-settings-check">
+        <input type="checkbox" id="setDialogue" checked>
+        <span>Помнить историю диалога (многоходовость)</span>
+      </label>
+    </div>
+    <div class="agent-settings-actions">
+      <button type="button" class="btn" id="saveSettingsBtn">Сохранить</button>
+      <span class="agent-settings-note" id="settingsNote"></span>
+    </div>
+  </div>
+
+  <!-- Панель «🚀»: деплой собранного в чате сайта + GitHub (см. deploy-panel.js). -->
+  <div class="agent-deploy" id="agentDeploy" hidden>
+    <div class="agent-deploy-grid">
+      <!-- Проект и деплой -->
+      <div class="agent-deploy-col">
+        <div class="agent-deploy-title">🌐 Проект и деплой</div>
+        <p class="agent-deploy-note">Собранный в чате код сохраняется в проект (файлы), затем выкладывается
+           на наш хостинг одной кнопкой. Под каждым ответом с кодом — кнопка «Сохранить и развернуть».</p>
+        <label class="agent-deploy-field">
+          <span>Проект</span>
+          <select id="deployProjectSelect"><option value="">Загрузка…</option></select>
+        </label>
+        <label class="agent-deploy-field">
+          <span>Или создайте новый</span>
+          <input id="deployNewProjectName" placeholder="Имя нового проекта">
+        </label>
+        <div class="agent-deploy-actions">
+          <button type="button" class="btn" id="deployRunBtn">🚀 Развернуть</button>
+          <button type="button" class="btn-ghost" id="deployRefreshBtn">⟳ Обновить</button>
+        </div>
+        <div class="agent-deploy-status" id="deployStatus"></div>
+
+        <div class="agent-deploy-gen">
+          <div class="agent-deploy-title">✨ Создать сайт по описанию</div>
+          <p class="agent-deploy-note">Опишите сайт — ИИ соберёт и сразу развернёт готовый статический сайт
+            (index.html + CSS/JS), ничего писать вручную не нужно.</p>
+          <label class="agent-deploy-field">
+            <span>Описание сайта</span>
+            <textarea id="genSiteDescription" rows="3" maxlength="4000"
+              placeholder="Например: сайт-визитку для кофейни «Утро» — тёплые тона, меню, контакты"></textarea>
+          </label>
+          <div class="agent-deploy-actions">
+            <button type="button" class="btn" id="genSiteBtn">✨ Сгенерировать и развернуть</button>
+          </div>
+          <div class="agent-deploy-status" id="genSiteStatus"></div>
+        </div>
+      </div>
+
+      <!-- GitHub -->
+      <div class="agent-deploy-col">
+        <div class="agent-deploy-title">🐙 GitHub</div>
+        <div class="agent-deploy-status" id="githubStatus">Загрузка…</div>
+
+        <div id="githubConnect" hidden>
+          <p class="agent-deploy-note">Подключите GitHub, чтобы пушить собранные в чате сайты в
+             репозиторий (бэкап + деплой). Два способа:</p>
+          <button type="button" class="btn" id="githubOauthBtn">🔑 Войти через GitHub</button>
+          <form class="agent-deploy-form" id="githubPatForm">
+            <input id="githubPatInput" placeholder="Или вставьте Personal Access Token (ghp_…)" autocomplete="off" spellcheck="false">
+            <button type="submit" class="btn-ghost">Сохранить</button>
+          </form>
+          <div class="agent-deploy-status" id="githubPatMsg"></div>
+        </div>
+
+        <div id="githubBody" hidden>
+          <label class="agent-deploy-field">
+            <span>Репозиторий</span>
+            <select id="githubRepoSel"><option value="">Загрузка…</option></select>
+          </label>
+          <div class="agent-deploy-actions">
+            <button type="button" class="btn" id="githubPushBtn">🐙 Запушить и развернуть</button>
+          </div>
+          <div class="agent-deploy-status" id="githubRepoStatus"></div>
+          <button type="button" class="btn-ghost agent-deploy-disconnect" id="githubDisconnectBtn">Отключить GitHub</button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -45,14 +148,68 @@
     <button type="submit" class="btn" id="runBtn" aria-label="Отправить"><span class="agent-send-full">Отправить</span><span class="agent-send-compact" aria-hidden="true">➤</span></button>
     <button type="button" class="btn-ghost" id="stopBtn" hidden>Стоп</button>
   </form>
-  <div class="row" style="margin-top:8px;justify-content:space-between">
-    <button type="button" class="btn-ghost" id="quoteBtn">Показать цену без отправки</button>
-    <span class="price-badge" id="priceBadge"></span>
+  <div class="row agent-input-hint">
+    <span class="agent-kbd-hint">Enter — отправить · Shift+Enter — новая строка</span>
+    <span class="agent-hint-row">
+      <button type="button" class="btn-ghost" id="quoteBtn">Показать цену без отправки</button>
+      <span class="price-badge" id="priceBadge"></span>
+    </span>
   </div>
 </div>
 
 <p class="hint" style="margin-top:14px">Есть вопросы про агента, цену или деплой? Смотрите <a href="/neobrain/faq">частые вопросы</a>.</p>
 
+<!-- Как это работает: короткая инструкция, снимает страх «а что дальше?». -->
+<section class="how-block" data-reveal>
+  <h2>Как это работает</h2>
+  <p class="lead">Четыре шага — от задачи до выложенной правки.</p>
+  <div class="how-grid">
+    <div class="how-step">
+      <span class="num">1</span>
+      <h3>Опишите задачу</h3>
+      <p>Напишите своими словами, что нужно сделать. Диалог помнит контекст — можно уточнять и продолжать. Можно прикрепить файл или проект — агент сразу увидит контекст.</p>
+    </div>
+    <div class="how-step">
+      <span class="num">2</span>
+      <h3>Увидьте цену до старта</h3>
+      <p>Агент оценивает задачу и показывает стоимость до запуска. Никаких сюрпризов в счёте.</p>
+    </div>
+    <div class="how-step">
+      <span class="num">3</span>
+      <h3>Проверьте diff</h3>
+      <p>Правка оформлена как diff: зелёным — добавленное, красным — удалённое. Понятно, что именно меняется.</p>
+    </div>
+    <div class="how-step">
+      <span class="num">4</span>
+      <h3>Выложите на прод</h3>
+      <p>Готовую правку деплойте на боевой сайт одной кнопкой — за минуты, и проверяйте результат.</p>
+    </div>
+  </div>
+</section>
+
+<!-- CTA на тарифы: для тех, кто упёрся в дневной лимит запросов. -->
+<section class="cta-panel" data-reveal>
+  <h2>Упираетесь в дневной лимит?</h2>
+  <p>На платном тарифе дневного ограничения нет — работает только месячная квота.
+     Платите за реальные действия, баланс всегда под контролем.</p>
+  <div class="cta">
+    <a class="btn btn-cta" href="/neobrain/plans">Выбрать тариф</a>
+    <a class="btn-ghost" href="/neobrain/faq">Вопросы и ответы</a>
+  </div>
+</section>
+
+<!-- Глобальные настройки чата: личные (профиль/гость) + внутренние (админ) + каталог моделей. -->
+<script>
+window.CHAT_SETTINGS = {
+  loggedIn: <%- JSON.stringify(Boolean(user)) %>,
+  paid: <%- JSON.stringify(Boolean(chatPlan)) %>,
+  settings: <%- JSON.stringify(chatSettings || null) %>,
+  internal: <%- JSON.stringify(llmSettings.internal) %>,
+  availableModels: <%- JSON.stringify(llmSettings.availableModels) %>
+};
+</script>
+<script src="/static/neobrain/js/common.js"></script>
 <script src="/static/neobrain/js/diff-render.js"></script>
 <script src="/static/neobrain/js/chat.js"></script>
+<script src="/static/neobrain/js/deploy-panel.js"></script>
 <%- include('../partials/foot') %>

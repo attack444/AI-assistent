@@ -1,11 +1,11 @@
 <%- include('../partials/head', { title: title, user: user, site: 'neobrain', description: (typeof description !== 'undefined' ? description : undefined) }) %>
 <h1>Тарифы ИИ-агента и чата</h1>
-<p class="lead">Это тарифы для <a href="/neobrain/chat">ИИ-агента</a> (правки кода, деплой из Studio) —
-   не путать с ручным <a href="/neobrain/uslugi">SEO-продвижением</a>, у него отдельное
-   ценообразование по брифу. Здесь платите за выполненные задачи — баланс тратится только
-   когда агент реально что-то сделал. Подписка Starter/Pro — фиксированный период 30 дней
-   с автопродлением (рекуррентный платёж Robokassa, можно отключить в поддержке).</p>
-<section class="cards">
+<p class="lead">Выберите объём задач в месяц. Платите только за выполненные задачи: баланс тратится,
+   когда агент реально что-то сделал. Starter/Pro — подписка на 30 дней с автопродлением
+   (рекуррентный платёж Robokassa, отключается в поддержке).</p>
+<p class="hint">Это тарифы для <a href="/neobrain/chat">ИИ-агента</a> (правки кода, деплой из Studio) —
+   не путать с ручным <a href="/neobrain/uslugi">SEO-продвижением</a>: у него отдельное ценообразование по брифу.</p>
+<section class="cards" data-reveal>
   <div class="card">
     <h3>Free</h3>
     <p class="price">0 ₽</p>
@@ -50,5 +50,29 @@
   <a href="/neobrain/refund">правилах возврата</a>. Вопросы:
   <a href="mailto:hello@5mb2.ru">hello@5mb2.ru</a>
 </p>
+
+<!-- Подсказка по выбору тарифа — снижает барьер «какой брать?». -->
+<section class="how-block" data-reveal>
+  <h2>Какой тариф выбрать</h2>
+  <div class="how-grid">
+    <div class="how-step">
+      <span class="num">Free</span>
+      <h3>Пробую — до 50 задач/мес</h3>
+      <p>Типовые правки и первые ответы агента. 100 ₽ на баланс — попробовать бесплатно.</p>
+    </div>
+    <div class="how-step">
+      <span class="num">Starter</span>
+      <h3>Работаю регулярно — до 200 задач</h3>
+      <p>Повторные вопросы решаются мгновенно и бесплатно. Хватит для регулярных правок сайта.</p>
+    </div>
+    <div class="how-step">
+      <span class="num">Pro</span>
+      <h3>Сложные задачи — до 1000 задач</h3>
+      <p>Мощный ИИ для многошаговых правок и полный деплой сайтов из git.</p>
+    </div>
+  </div>
+  <p class="lead" style="font-size:15px">Не уверены? Спросите агента прямо в
+    <a href="/neobrain/chat">чате</a> или посмотрите <a href="/neobrain/faq">частые вопросы</a>.</p>
+</section>
 <script src="/static/neobrain/js/payment.js"></script>
 <%- include('../partials/foot') %>

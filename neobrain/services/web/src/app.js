@@ -43,6 +43,9 @@ app.use(csrfIssue);
 app.use(loadUser); // прикрепляет req.user (SSO)
 app.use((req, res, next) => {
   res.locals.legal = config.legal;
+  // VK Pixel (Top.Mail.Ru ретаргетинг): id из env. Пусто → пиксель не рендерится
+  // (head.ejs проверяет vkPixelId), сайт работает без интеграции как раньше.
+  res.locals.vkPixelId = config.vk.pixelId || "";
   next();
 });
 
@@ -135,7 +138,17 @@ app.get("/", (req, res, next) => {
 });
 
 // 404 и обработчик ошибок.
-app.use((req, res) => res.status(404).render("partials/404", { title: "404", user: req.user }));
+// Страница «не найдено» — по сайту: 5mb2.ru (или путь /games) → игровая тема,
+// иначе — SaaS-тема. Раньше всегда отдавался neobrain-шаблон даже на 5mb2.ru.
+app.use((req, res) => {
+  const isGames = req.path === "/games" || req.path.startsWith("/games/") || isGamesHost(req);
+  res.status(404).render(isGames ? "games/404" : "partials/404", {
+    title: "404",
+    user: req.user,
+    site: isGames ? "games" : "neobrain",
+    description: "Страница не найдена — перейдите на главную"
+  });
+});
 app.use((err, _req, res, _next) => {
   console.error("[web] ошибка:", err);
   res.status(500).json({ error: "внутренняя ошибка сервера" });

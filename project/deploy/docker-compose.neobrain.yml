@@ -31,7 +31,7 @@ services:
     container_name: neobrain-web
     restart: unless-stopped
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
     env_file:
       - ../.env
     environment:
@@ -68,6 +68,8 @@ services:
       - ${DEPLOY_SITES_HOST_DIR:-/opt/neobrain/deployed-sites}:/data/sites
       # Обложки игр / APK-билды, загруженные админом через CMS (multer).
       - neobrain_uploads:/data/uploads
+      # Внутренние настройки ИИ-чата (llm-settings.json) — переживают пересборку.
+      - neobrain_llm_settings:/app/data
     networks:
       - ai-net
       - sandbox-net
@@ -109,6 +111,7 @@ services:
   # React UI: /admin (хостинг-админка) и /ide (ИИ-среда). /api -> neobrain-web.
 volumes:
   neobrain_uploads:
+  neobrain_llm_settings:
 
 networks:
   ai-net:
