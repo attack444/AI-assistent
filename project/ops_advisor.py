@@ -52,6 +52,33 @@ _ROOT = Path(__file__).resolve().parent
 if str(_ROOT) not in sys.path:
     sys.path.insert(0, str(_ROOT))
 
+
+def _load_env(path: Path) -> None:
+    """Минимальный загрузчик .env: KEY=VALUE в os.environ (без перезаписи).
+
+    Нужен потому, что хостовый python3 не экспортирует .env в shell
+    (в Docker это делает env_file). Не тянем python-dotenv — только stdlib.
+    """
+    if not path.is_file():
+        return
+    try:
+        for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+            line = line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            key, _, value = line.partition("=")
+            key = key.strip()
+            value = value.strip()
+            if len(value) >= 2 and value[0] == value[-1] and value[0] in {'"', "'"}:
+                value = value[1:-1]
+            if key and key not in os.environ:
+                os.environ[key] = value
+    except Exception:
+        pass
+
+
+_load_env(_ROOT / ".env")
+
 DATA_DIR = Path(os.environ.get("AI_HELPER_DATA", str(Path.home() / ".ai-helper")))
 RECOMMENDATIONS_FILE = DATA_DIR / "ops_advisor_recommendations.jsonl"
 INCIDENTS_FILE = DATA_DIR / "system_incidents.jsonl"
