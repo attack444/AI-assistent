@@ -380,8 +380,9 @@ def _vk_send(message: str) -> Dict[str, Any]:
         "random_id": str(int(time.time() * 1000) + random.randint(0, 999)),
     }
     from urllib.parse import urlencode
-    url = f"https://api.vk.com/method/messages.send?{urlencode(params)}"
-    req = urllib.request.Request(url, method="POST")
+    # Параметры — в теле POST (в query string VK отдаёт HTTP 414 при длинных сообщениях).
+    url = "https://api.vk.com/method/messages.send"
+    req = urllib.request.Request(url, data=urlencode(params).encode("utf-8"), method="POST")
     try:
         with urllib.request.urlopen(req, timeout=15) as resp:
             data = json.loads(resp.read().decode("utf-8"))
