@@ -222,11 +222,23 @@ CORS: если API вызывается кросс-доменно — разре
 
 ---
 
-## 12. CI/CD
+## 12. Деплой на прод
 
-Файл: [`.github/workflows/deploy.yml`](./.github/workflows/deploy.yml). Пуш в `main` → прогон
-юнит-логики шлюза → деплой на VPS по SSH (`scripts/deploy.sh`). Секреты: `SSH_HOST`, `SSH_USER`,
-`SSH_KEY`, `APP_DIR`. Запасной ручной деплой из Termius: [`scripts/deploy.sh`](./scripts/deploy.sh).
+**Фактический стек (проверено 2026-08-19):** весь проект живёт на одном VPS в `/opt/ai-helper`,
+оркестрация — `project/deploy/docker-compose.prod.yml` + `project/deploy/docker-compose.neobrain.yml`
+(общая сеть `deploy_ai-net`), а НЕ `docker-compose.yml` из этой папки и НЕ `/opt/neobrain`.
+
+CI/CD (`.github/workflows/deploy.yml`) пока не настроен. Деплой — одной командой через скрипт
+на сервере:
+
+```bash
+ssh -i <ключ> root@80.78.248.195 "bash /opt/ai-helper/project/deploy/deploy.sh"
+```
+
+(скрипт делает `git pull origin main` → пересборку всех контейнеров → `docker ps` → логи).
+
+Запасной ручной скрипт (устаревший, путь `/opt/neobrain` не актуален):
+[`scripts/deploy.sh`](./scripts/deploy.sh).
 
 ---
 
