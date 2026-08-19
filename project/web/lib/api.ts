@@ -216,6 +216,42 @@ export function runSystemWatchdog(opts?: {
   });
 }
 
+export type OpsAdvisorReport = {
+  ok?: boolean;
+  ts?: string;
+  focus?: string;
+  snapshot?: {
+    metrics?: Record<string, unknown>;
+    disk?: Record<string, unknown>;
+    docker_ps?: { name?: string; status?: string; ports?: string }[];
+    nginx_test?: { ok?: boolean; skipped?: boolean; stderr?: string };
+    recent_incidents?: unknown[];
+    recent_recommendations?: unknown[];
+  };
+  llm?: { ok?: boolean; model?: string; error?: string };
+  advice?: string;
+  notify?: unknown;
+  duration_s?: number;
+};
+
+export type OpsAdvisorHistoryItem = {
+  ts?: string;
+  focus?: string;
+  advice?: string;
+  model?: string;
+};
+
+export function runOpsAdvisor(focus?: "" | "memory") {
+  const qs = focus ? `?focus=${encodeURIComponent(focus)}` : "";
+  return request<OpsAdvisorReport>(`/ops/advisor/report${qs}`);
+}
+
+export function listOpsAdvisorHistory(limit = 20) {
+  return request<{ ok: boolean; items: OpsAdvisorHistoryItem[]; count: number }>(
+    `/ops/advisor/history?limit=${encodeURIComponent(String(limit))}`,
+  );
+}
+
 export type DnsInfo = {
   ok?: boolean;
   domain?: string;
