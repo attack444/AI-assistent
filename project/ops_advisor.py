@@ -442,11 +442,17 @@ def summarize_for_vk(text: str) -> str:
     return t[:4000] + "\n… (обрезано, полный отчёт в журнале)"
 
 
+def _has_problem_markers(text: str) -> bool:
+    """Есть ли в совете [P0]/[P1] — критические/важные проблемы (для условного уведомления)."""
+    return "[P0]" in text or "[P1]" in text
+
+
 def run_advisor(*, focus: str = "", notify: bool = False) -> Dict[str, Any]:
     """Один проход советника. Возвращает полный результат."""
     started = time.time()
     notify = notify or os.environ.get("OPS_ADVISOR_NOTIFY", "0").strip().lower() in {"1", "true", "yes"}
-    _log(f"start focus={focus!r} notify={notify}")
+    notify_on_problems = os.environ.get("OPS_ADVISOR_NOTIFY_ON_PROBLEMS", "0").strip().lower() in {"1", "true", "yes"}
+    _log(f"start focus={focus!r} notify={notify} notify_on_problems={notify_on_problems}")
 
     snapshot = _collect_snapshot(focus=focus)
     advice = _deepseek_think(SYSTEM_PROMPT, build_advice_text(snapshot))
@@ -472,7 +478,10 @@ def run_advisor(*, focus: str = "", notify: bool = False) -> Dict[str, Any]:
 
     # Уведомление в VK — только когда есть содержательный ответ.
     if notify and advice.get("ok"):
-        result["notify"] = _vk_send("🤖 Инфра-советник\n\n" + summarize_for_vk(result["advice"]))
+        if notify_on_problems and not _has_problem_markers(result["advice"]):
+            result["notify"] = {"ok": False, "skipped": True, "reason": "нет [P0]/[P1] — уведомление пропущено"}
+        else:
+            result["notify"] = _vk_send("🤖 Инфра-советник\n\n" + summarize_for_vk(result["advice"]))
     elif notify:
         result["notify"] = {"ok": False, "skipped": True, "reason": "LLM не ответил — не шлём пустое"}
 
