@@ -57,19 +57,47 @@ RECOMMENDATIONS_FILE = DATA_DIR / "ops_advisor_recommendations.jsonl"
 INCIDENTS_FILE = DATA_DIR / "system_incidents.jsonl"
 LOG_FILE = DATA_DIR / "ops_advisor.log"
 
-# --- Прямой вызов DeepSeek (как в public_chat.py через agent._groq_stream) -----
-def _deepseek_think(system_prompt: str, user_text: str, *, max_tokens: int = 2200) -> Dict[str, Any]:
-    """Однократный запрос к DeepSeek (без ReAct). Возвращает {ok, text} или {ok:False, error}."""
-    try:
-        from agent import DEEPSEEK_API_URL, DEEPSEEK_DEFAULT_MODEL, _groq_stream
-        from core import load_settings
-    except Exception as exc:  # pragma: no cover
-        return {"ok": False, "error": f"импорт agent/core не удался: {exc}"}
+# --- Прямой вызов DeepSeek (без тяжёлых зависимостей: только urllib) ----------
+# URL/модель совпадают с agent.py (DEEPSEEK_API_URL / DEEPSEEK_DEFAULT_MODEL).
+# Не импортируем agent/core, чтобы советник работал на голом python3
+# (без pydantic/llama-index), которые ставятся только в Docker.
+DEEPSEEK_API_URL = "https://api.deepseek.com/chat/completions"
+DEEPSEEK_DEFAULT_MODEL = "deepseek-chat"
 
-    settings = load_settings()
-    api_key = (settings.deepseek_api_key or os.environ.get("DEEPSEEK_API_KEY", "")).strip()
-    model = (settings.deepseek_model or os.environ.get("DEEPSEEK_MODEL", "") or DEEPSEEK_DEFAULT_MODEL).strip()
-    proxy = (settings.http_proxy or os.environ.get("AI_HELPER_HTTP_PROXY", "")).strip()
+
+def _http_post_json(url: str, payload: Dict[str, Any], headers: Dict[str, str], timeout: float = 120.0) -> Dict[str, Any]:
+    """POST JSON через urllib (без внешних зависимостей)."""
+    body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+    req = urllib.request.Request(url, data=body, headers=headers, method="POST")
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        return {"ok": True, "data": data}
+    except urllib.error.HTTPError as exc:
+        try:
+            detail = exc.read().decode("utf-8", errors="replace")[:500]
+        except Exception:
+            detail = ""
+        return {"ok": False, "error": f"HTTP {exc.code}: {detail}"}
+    except Exception as exc:
+        return {"ok": False, "error": str(exc)[:400]}
+
+
+def _deepseek_think(system_prompt: str, user_text: str, *, max_tokens: int = 2200) -> Dict[str, Any]:
+    """Однократный запрос к DeepSeek (без ReAct-цикла). Возвращает {ok, text}."""
+    api_key = os.environ.get("DEEPSEEK_API_KEY", "").strip()
+    model = os.environ.get("DEEPSEEK_MODEL", "").strip() or DEEPSEEK_DEFAULT_MODEL
+    # Не полагаемся только на env: если ключ лежит в файле настроек core,
+    # пробуем прочитать и оттуда (без импорта core — только чтение settings.json).
+    if not api_key:
+        try:
+            settings_file = Path.home() / ".ai-helper" / "settings.json"
+            if settings_file.is_file():
+                data = json.loads(settings_file.read_text(encoding="utf-8"))
+                api_key = str(data.get("deepseek_api_key") or "").strip() or api_key
+                model = str(data.get("deepseek_model") or "").strip() or model
+        except Exception:
+            pass
 
     if not api_key:
         return {"ok": False, "error": "Нет DEEPSEEK_API_KEY — советник не может работать. Задай в .env."}
@@ -78,26 +106,29 @@ def _deepseek_think(system_prompt: str, user_text: str, *, max_tokens: int = 220
         {"role": "system", "content": system_prompt},
         {"role": "user", "content": user_text[:12000]},
     ]
+    payload = {
+        "model": model,
+        "messages": messages,
+        "max_tokens": max_tokens,
+        "temperature": 0.2,
+        "stream": False,
+    }
+    headers = {
+        "Authorization": f"Bearer {api_key}",
+        "Content-Type": "application/json",
+    }
+    res = _http_post_json(DEEPSEEK_API_URL, payload, headers)
+    if not res.get("ok"):
+        return {"ok": False, "error": res.get("error", "DeepSeek недоступен")}
+    data = res.get("data") or {}
     try:
-        chunks: List[str] = []
-        for chunk in _groq_stream(
-            api_key,
-            model,
-            messages,
-            max_tokens=max_tokens,
-            temperature=0.2,
-            timeout=120.0,
-            proxy=proxy,
-            _api_url=DEEPSEEK_API_URL,
-        ):
-            if chunk:
-                chunks.append(chunk)
-        text = "".join(chunks).strip()
-        if not text:
-            return {"ok": False, "error": "DeepSeek вернул пустой ответ"}
-        return {"ok": True, "text": text, "model": model}
+        text = (data.get("choices") or [{}])[0].get("message", {}).get("content") or ""
+        text = text.strip()
     except Exception as exc:
-        return {"ok": False, "error": str(exc)[:400]}
+        return {"ok": False, "error": f"неожиданный формат ответа DeepSeek: {exc}"}
+    if not text:
+        return {"ok": False, "error": "DeepSeek вернул пустой ответ"}
+    return {"ok": True, "text": text, "model": model}
 
 
 # --- Сбор фактов (read-only) ---------------------------------------------------
