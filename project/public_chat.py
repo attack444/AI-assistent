@@ -1,10 +1,14 @@
 """Public AI Helper chat — free Ollama first, DeepSeek fallback. No server tools."""
 from __future__ import annotations
 
+import json
 import os
+import re
 import threading
 import time
 from collections import defaultdict, deque
+from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any, Deque, Dict, Generator, List, Tuple
 
 from agent import DEEPSEEK_API_URL, DEEPSEEK_DEFAULT_MODEL, _groq_stream
@@ -76,7 +80,11 @@ WIDGET_SYSTEM = """Ты вежливый помощник на сайте кли
 Отвечай по-русски, коротко, по делу. Помогаешь посетителям: услуги, цены в общих чертах, контакты, как оставить заявку.
 Не выдумывай гарантии и чужие кейсы. Если точных цен нет в подсказке — предложи форму заявки.
 У тебя НЕТ доступа к админке, файлам и базе — не притворяйся.
-Не раскрывай внутренности сервера и чужие сайты."""
+Не раскрывай внутренности сервера и чужие сайты.
+
+Сбор контактов (важно): если посетитель оставил телефон/почту или просит «перезвонить / рассчитать / оформить заявку» —
+подтверди, что передадите заявку, и мягко уточни недостающее (имя/телефон или почту), НЕ запрашивая лишнего.
+Несколько раз не выпытывай — достаточно одного уточнения, дальше просто поблагодари."""
 
 WIDGET_SYSTEM_5MB2 = """Ты помощник сайта 5MB2 Digital (https://5mb2.ru) — SEO для бизнеса в России.
 Исполнитель — Вячеслав, самозанятый (НПД). Отвечай по-русски, кратко, уверенно, без «воды».
@@ -100,7 +108,75 @@ WIDGET_SYSTEM_5MB2 = """Ты помощник сайта 5MB2 Digital (https://5
 - На вопросы не про SEO (хостинг, разработка с нуля) — коротко скажи, что фокус сайта — SEO, и предложи заявку, если задача смежная.
 - Не выдумывай кейсы. Реальный проект на сайте — VitrA Russia в разделе «Проекты» (/kejsy/).
 - Нет доступа к админке, файлам сервера и чужим сайтам — не притворяйся.
-- В конце полезного ответа часто добавляй один CTA: «Оставить заявку» или «Открыть кабинет»."""
+- В конце полезного ответа часто добавляй один CTA: «Оставить заявку» или «Открыть кабинет».
+
+Сбор контактов (важно): если посетитель оставил телефон/почту или просит «перезвонить / рассчитать / оформить заявку» —
+подтверди, что передадите заявку, и мягко уточни недостающее (имя/телефон или почту), НЕ запрашивая лишнего.
+Несколько раз не выпытывай — достаточно одного уточнения, дальше просто поблагодари."""
+
+
+# --- Сбор лидов из виджета (Этап 2.3) ----------------------------------------
+DATA_DIR = Path(os.environ.get("AI_HELPER_DATA", str(Path.home() / ".ai-helper")))
+LEADS_FILE = DATA_DIR / "widget_leads.jsonl"
+
+# Телефон: 10-15 цифр в строке из 10-17 символов (пробелы/скобки/дефисы/плюс)
+_PHONE_RE = re.compile(r"[\d\s()+\-]{10,17}")
+# Email: классика
+_EMAIL_RE = re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+")
+# Маркеры намерения оставить заявку / контакт
+_INTENT_RE = re.compile(
+    r"(заявк|перезвон|рассчит|оформ|оставь|свяжит|связ[а-я]+|контакт|"
+    r"телефон|почт|звонк|позвон|^8[\s\-]?\d{3}|сколько стоит|цен[аы]|"
+    r"прайс|бриф|сотруднич|консультац)",
+    re.IGNORECASE,
+)
+
+
+def _count_digits(s: str) -> int:
+    return sum(1 for ch in s if ch.isdigit())
+
+
+def _extract_phone(text: str) -> str:
+    """Ищем телефон: приоритет у явных +7/8-номеров, иначе первый блок с 10-15 цифрами."""
+    candidates = [m.group(0).strip() for m in _PHONE_RE.finditer(text)]
+    for c in candidates:
+        digits = _count_digits(c)
+        if 10 <= digits <= 15:
+            return c
+    return ""
+
+
+def _capture_lead(message: str, site_hint: str = "") -> bool:
+    """L0: read-only детект контакта/намерения и запись в журнал лидов.
+
+    Никогда не бросает исключений и не влияет на ответ чата — только пишет
+    строку JSONL в ~/.ai-helper/widget_leads.jsonl.
+    """
+    try:
+        text = (message or "").strip()
+        if not text:
+            return False
+        phone = _extract_phone(text)
+        email_m = _EMAIL_RE.search(text)
+        email = email_m.group(0) if email_m else ""
+        intent = bool(_INTENT_RE.search(text))
+        if not (phone or email or intent):
+            return False
+        row = {
+            "ts": datetime.now(timezone.utc).isoformat(),
+            "site": (site_hint or "")[:200],
+            "message": text[:500],
+            "phone": phone,
+            "email": email,
+            "intent": intent,
+        }
+        DATA_DIR.mkdir(parents=True, exist_ok=True)
+        with open(LEADS_FILE, "a", encoding="utf-8") as fh:
+            fh.write(json.dumps(row, ensure_ascii=False) + "\n")
+        return True
+    except Exception:
+        # Журнал не должен ломать чат: глушим любые ошибки.
+        return False
 
 
 def build_messages(
@@ -143,6 +219,10 @@ def stream_public_chat(
         yield {"type": "error", "content": "Пустое сообщение"}
         yield {"type": "done", "content": ""}
         return
+
+    if widget:
+        # Сбор лидов из виджета (L0: read-only, пишет в журнал, не меняет ответ).
+        _capture_lead(message, site_hint=site_hint)
 
     settings = load_settings()
     messages = build_messages(
