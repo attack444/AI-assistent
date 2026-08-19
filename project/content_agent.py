@@ -100,7 +100,23 @@ def _validate(draft: Dict[str, Any], keywords: List[str]) -> List[str]:
     if draft.get("include_text") and len(text) < 200:
         issues.append(f"SEO-текст слишком короткий ({len(text)} симв.)")
     joined = f"{title}\n{desc}\n{draft.get('h1', '')}\n{text}".lower()
-    missing = [kw for kw in keywords if kw and kw.lower() not in joined]
+
+
+    def _kw_ok(kw: str) -> bool:
+        """Слово/фраза есть в тексте с учётом русской морфологии:
+        сравниваем по основе (первые 4 символа для слов длиннее 4)."""
+        k = kw.lower()
+        if k in joined:
+            return True
+        # Фраза: проверяем каждое слово по основе
+        for word in k.split():
+            if len(word) > 4:
+                word = word[:4]
+            if word not in joined:
+                return False
+        return True
+
+    missing = [kw for kw in keywords if kw and not _kw_ok(kw)]
     if missing:
         issues.append(f"нет ключевых слов в черновике: {', '.join(missing)}")
     if re.search(r"[#*`\[\]]", title + desc):
