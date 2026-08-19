@@ -1,15 +1,15 @@
 services:
 
-  # ── AI Helper API + Streamlit (legacy chat) ─────────────────
+  # ── AI Helper API ────────────────────────────────────────────
+  # Streamlit (legacy, 8501) отключён 2026-08-19 — мёртв (0 обращений).
   app:
     build:
       context: ..
       dockerfile: deploy/Dockerfile
     container_name: ai-helper-app
     restart: unless-stopped
-    # Only loopback: host nginx proxies /api and /legacy. Never publish to 0.0.0.0.
+    # Only loopback: host nginx proxies /api. Never publish to 0.0.0.0.
     ports:
-      - "127.0.0.1:8501:8501"   # Streamlit (legacy)
       - "127.0.0.1:8502:8502"   # REST API
     volumes:
       - ai_helper_data:/root/.ai-helper

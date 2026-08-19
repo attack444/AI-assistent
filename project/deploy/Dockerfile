@@ -31,7 +31,8 @@ ENV AI_HELPER_API_HOST=0.0.0.0
 ENV AI_HELPER_API_PORT=8502
 ENV SITES_ROOT=/opt/sites
 
-EXPOSE 8501 8502
+EXPOSE 8502
 
-# Streamlit (legacy) + API. Next.js panel runs in separate `web` service.
-CMD ["sh", "-c", "python api.py & python -m streamlit run app.py --server.port=8501 --server.address=0.0.0.0 --server.headless=true"]
+# API. Streamlit (legacy app.py / 8501) отключён 2026-08-19 — мёртв (0 обращений).
+# Next.js panel runs in separate `web` service.
+CMD ["python", "api.py"]

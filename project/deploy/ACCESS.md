@@ -52,8 +52,8 @@ bash /opt/ai-helper/project/deploy/update.sh
 |---|---|
 | API статус | `http://IP/api/status` |
 | Панель напрямую (без Nginx) | `http://IP:3000` |
-| Старый Streamlit | `http://IP/legacy/` или `http://IP:8501` |
 | API напрямую | `http://IP:8502/status` |
+| Legacy Streamlit | отключён 2026-08-19 (был мёртв), `/legacy/` → 410 Gone |
 | Здоровье (панель) | `http://IP/health` |
 | Watchdog | `bash project/deploy/system-watchdog.sh` (см. `SYSTEM_HEALTH_RU.md`) |
 
