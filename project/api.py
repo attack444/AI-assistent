@@ -2174,6 +2174,40 @@ class APIHandler(BaseHTTPRequestHandler):
         )
         self._send(200, _json(overview))
 
+    def _get_ops_advisor_report(self):
+        import ops_advisor as oa
+
+        qs = self._qs()
+        focus = (qs.get("focus") or "").strip()
+        if focus not in ("", "memory"):
+            focus = ""
+        # run_advisor синхронно зовёт DeepSeek — может занять 30-60 c.
+        result = oa.run_advisor(focus=focus, notify=False)
+        self._send(200, _json({"ok": True, **result}))
+
+    def _get_ops_advisor_history(self):
+        import ops_advisor as oa
+
+        qs = self._qs()
+        try:
+            limit = int(qs.get("limit") or 20)
+        except ValueError:
+            limit = 20
+        items = []
+        if oa.RECOMMENDATIONS_FILE.is_file():
+            for line in oa.RECOMMENDATIONS_FILE.read_text(
+                encoding="utf-8", errors="replace"
+            ).splitlines():
+                line = line.strip()
+                if not line:
+                    continue
+                try:
+                    items.append(json.loads(line))
+                except json.JSONDecodeError:
+                    continue
+        items = items[-limit:]
+        self._send(200, _json({"ok": True, "items": items, "count": len(items)}))
+
     def _get_system_dns(self):
         import dns_tools as dt
 
@@ -2562,6 +2596,10 @@ class APIHandler(BaseHTTPRequestHandler):
             self._get_system_overview()
         elif path == "/system/dns":
             self._get_system_dns()
+        elif path == "/ops/advisor/report":
+            self._get_ops_advisor_report()
+        elif path == "/ops/advisor/history":
+            self._get_ops_advisor_history()
         else:
             self._send(404, _json({"error": f"Unknown endpoint: {path}"}))
 
