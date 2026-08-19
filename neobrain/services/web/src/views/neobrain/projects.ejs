@@ -1,30 +1,29 @@
 <%- include('../partials/head', { title: title, user: user, site: 'neobrain', description: (typeof description !== 'undefined' ? description : undefined) }) %>
-<h1>Деплой — публикация сайтов</h1>
+<h1>🌐 Мои сайты</h1>
 <p class="lead">
-  Здесь публикуется готовый сайт: либо по ссылке на git-репозиторий (мы сами подтягиваем
-  обновления при повторном деплое), либо разовой загрузкой готового ZIP-архива, если
-  репозитория нет. Опубликованный сайт открывается по адресу вида
-  <code>neobrain.site/p/&lt;проект&gt;/</code>.
+  Здесь живут все твои опубликованные сайты — созданные в чате ИИ или собранные
+  вручную. Нажми <strong>«Открыть сайт»</strong> и покажи его миру,
+  <strong>«Перезапустить»</strong> опубликует заново, а <strong>«Удалить»</strong>
+  уберёт проект (сайт перестанет открываться).
 </p>
 
 <form class="card inline" id="projectForm">
   <input name="name" placeholder="название проекта" required>
-  <input name="repoUrl" placeholder="git-репозиторий (https://...)">
+  <input name="repoUrl" placeholder="git-репозиторий (https://...) — необязательно">
   <input name="domain" placeholder="домен (пока не привязывается автоматически)">
-  <button class="btn" type="submit">Добавить проект</button>
+  <button class="btn" type="submit">Создать проект</button>
 </form>
 <p class="hint">
-  Публикуется готовая статика (файл <code>index.html</code> в корне репозитория, папке
-  <code>public/</code>, <code>dist/</code> или <code>build/</code>). Автосборка (<code>npm run build</code>)
-  пока не поддерживается — если сайту нужна сборка, соберите его локально и загрузите
-  результат ZIP-архивом (кнопка «Загрузить ZIP» на карточке проекта ниже).
+  Сайт из чата сохраняется автоматически — он сразу появится в списке ниже.
+  Также можно загрузить готовый сайт ZIP-архивом (кнопка «Загрузить ZIP» на
+  карточке). Публикуется готовая статика (файл <code>index.html</code> в корне,
+  <code>public/</code>, <code>dist/</code> или <code>build/</code>).
 </p>
-<p class="hint">Есть вопросы про деплой? Смотрите <a href="/neobrain/faq">частые вопросы</a>.</p>
 <div id="projectList" class="list">Загрузка…</div>
 
 <input type="file" id="zipInput" accept=".zip" hidden>
 
-<!-- Модалка "Поделиться" — показывает реальную рабочую ссылку опубликованного сайта. -->
+<!-- Модалка "Поделиться" — реальная рабочая ссылка опубликованного сайта. -->
 <div id="shareModal" class="modal-overlay" hidden>
   <div class="modal-card">
     <h3>🔗 Поделиться сайтом</h3>

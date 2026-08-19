@@ -32,3 +32,7 @@ project/sites/
 *.env.*
 project/sites/5mb2/
 neobrain/web-ui/
+
+# Бэкапы развёртывания (VK/Яндекс и т.п.) — не часть репозитория
+*vk-backup-*/
+*yandex-backup-*/

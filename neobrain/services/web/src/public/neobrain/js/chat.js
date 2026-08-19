@@ -1,251 +1,505 @@
 // =============================================================================
-//  ИИ-агент: чат-лента (как в Cursor) + вложения (файлы/свой проект) + diff-вид
-//  ответа. Каждое сообщение — независимый запуск агента (без памяти между
-//  сообщениями на сервере), но визуально выглядит как обычный чат.
+//  ИИ-агент: живой диалог с памятью + вложения (файлы/свой проект) + markdown/
+//  diff-вид ответа + личные настройки. Цель — удобный чат без инструкций:
+//
+//    - многоходовый диалог: история хранится в localStorage и переживает F5,
+//      каждый запрос уходит с `history` → модель помнит контекст;
+//    - настройки (модель, стиль, температура, память): для вошедших — на
+//      сервере (PUT /api/agent/settings), для гостей — в localStorage, и
+//      передаются в каждом запросе (`settings` в payload);
+//    - стартовые подсказки-кнопки, «Копировать» у ответа, «Новый диалог»;
+//    - Enter отправляет, Shift+Enter — перенос строки (как в мессенджерах);
+//    - прозрачная цена: кнопка «Показать цену без отправки» и мета-строка
+//      (модель · токены · стоимость) под каждым ответом.
+//
+//  ПРИМЕЧАНИЕ про порядок загрузки: common.js (nbFetch/escapeHtml) грузится
+//  в foot.ejs ПОСЛЕ этого файла, поэтому вся логика обёрнута в boot() и
+//  запускается на DOMContentLoaded — к этому моменту common.js уже выполнен.
 // =============================================================================
-const messagesEl = document.getElementById("agentMessages");
-const chipsEl = document.getElementById("agentChips");
-const instructionEl = document.getElementById("instruction");
-const diffPanelEl = document.getElementById("diffPanel");
-const diffTextEl = document.getElementById("diffText");
-const attachMenuEl = document.getElementById("attachMenu");
-const fileInputEl = document.getElementById("fileInput");
-const projectPickerEl = document.getElementById("projectPicker");
-const projectSelectEl = document.getElementById("projectSelect");
-const priceBadgeEl = document.getElementById("priceBadge");
+(function () {
+  "use strict";
 
-let attachedFiles = []; // [{ name, content }]
-let attachedProjectId = "";
-let attachedProjectName = "";
-let projectsLoaded = false;
+  function boot() {
+    const messagesEl = document.getElementById("agentMessages");
+    const chipsEl = document.getElementById("agentChips");
+    const instructionEl = document.getElementById("instruction");
+    const diffPanelEl = document.getElementById("diffPanel");
+    const diffTextEl = document.getElementById("diffText");
+    const attachMenuEl = document.getElementById("attachMenu");
+    const fileInputEl = document.getElementById("fileInput");
+    const projectPickerEl = document.getElementById("projectPicker");
+    const projectSelectEl = document.getElementById("projectSelect");
+    const priceBadgeEl = document.getElementById("priceBadge");
 
-function addMsg(role, html) {
-  const div = document.createElement("div");
-  div.className = `agent-msg agent-msg-${role}`;
-  div.innerHTML = html;
-  messagesEl.appendChild(div);
-  messagesEl.scrollTop = messagesEl.scrollHeight;
-  return div;
-}
+    const CS = window.CHAT_SETTINGS || { loggedIn: false, settings: null, internal: {}, availableModels: [], paid: false };
 
-function renderChips() {
-  const chips = [
-    ...attachedFiles.map((f, i) => ({ label: `📄 ${f.name}`, onRemove: () => attachedFiles.splice(i, 1) && renderChips() })),
-    ...(attachedProjectId ? [{ label: `📁 ${attachedProjectName}`, onRemove: () => { attachedProjectId = ""; attachedProjectName = ""; renderChips(); } }] : []),
-  ];
-  chipsEl.hidden = chips.length === 0;
-  chipsEl.innerHTML = "";
-  chips.forEach((c) => {
-    const chip = document.createElement("span");
-    chip.className = "agent-chip";
-    chip.innerHTML = `${escapeHtml(c.label)} <button type="button" aria-label="Убрать">✕</button>`;
-    chip.querySelector("button").addEventListener("click", () => {
-      c.onRemove();
+    // --- Настройки чата (эффективные): сохранённые + внутренние дефолты. ---
+    const STORAGE_KEY = "nb_agent_history";
+    const PREFS_KEY = "nb_agent_prefs_guest";
+    const HISTORY_MAX = 40; // совпадает с максимумом истории на сервере (agentController)
+
+    const defaultPrefs = () => ({
+      model: CS.internal.agentModel || "deepseek-chat",
+      temperature: typeof CS.internal.temperature === "number" ? CS.internal.temperature : 0.7,
+      tone: CS.internal.systemPreset || "assistant",
+      dialogue: CS.internal.dialogueEnabled !== false,
     });
-    chipsEl.appendChild(chip);
-  });
-}
 
-// --- Автоувеличение textarea инструкции, как в обычных чатах. ---
-instructionEl.addEventListener("input", () => {
-  instructionEl.style.height = "auto";
-  instructionEl.style.height = Math.min(instructionEl.scrollHeight, 200) + "px";
-});
-// Enter отправляет, Shift+Enter — перенос строки. На сенсорных устройствах
-// Enter оставляем переносом строки (Shift там нет), отправка — кнопкой.
-const isCoarsePointer = window.matchMedia("(pointer: coarse)").matches;
-instructionEl.addEventListener("keydown", (e) => {
-  if (e.key === "Enter" && !e.shiftKey && !isCoarsePointer) {
-    e.preventDefault();
-    document.getElementById("agentForm").requestSubmit();
-  }
-});
-
-// --- Кнопка "⎇" — показать/скрыть поле для ручного git diff. ---
-document.getElementById("diffToggleBtn").addEventListener("click", () => {
-  diffPanelEl.hidden = !diffPanelEl.hidden;
-  if (!diffPanelEl.hidden) diffTextEl.focus();
-});
-
-// --- Кнопка "📎" — открыть меню вложений. ---
-document.getElementById("attachBtn").addEventListener("click", () => {
-  attachMenuEl.hidden = !attachMenuEl.hidden;
-});
-
-document.getElementById("attachFileTrigger").addEventListener("click", () => fileInputEl.click());
-
-fileInputEl.addEventListener("change", async () => {
-  const files = Array.from(fileInputEl.files || []).slice(0, 5 - attachedFiles.length);
-  for (const file of files) {
-    if (file.size > 50 * 1024) {
-      addMsg("ai", `⚠️ Файл «${escapeHtml(file.name)}» больше 50 КБ — пропускаю (лимит на вложение).`);
-      continue;
+    function loadPrefs() {
+      if (CS.loggedIn && CS.settings) return { ...defaultPrefs(), ...CS.settings };
+      try {
+        const raw = localStorage.getItem(PREFS_KEY);
+        if (raw) return { ...defaultPrefs(), ...JSON.parse(raw) };
+      } catch (e) { /* ignore */ }
+      return defaultPrefs();
     }
-    const content = await file.text();
-    attachedFiles.push({ name: file.name, content });
-  }
-  fileInputEl.value = "";
-  attachMenuEl.hidden = true;
-  renderChips();
-});
 
-document.getElementById("attachProjectTrigger").addEventListener("click", async () => {
-  projectPickerEl.hidden = !projectPickerEl.hidden;
-  if (projectPickerEl.hidden || projectsLoaded) return;
-  projectsLoaded = true;
-  try {
-    const res = await nbFetch("/api/projects");
-    if (!res.ok) throw new Error();
-    const { projects } = await res.json();
-    if (!projects || !projects.length) {
-      projectSelectEl.innerHTML = '<option value="">Нет проектов — создайте на странице "Деплой"</option>';
-      return;
+    function savePrefsLocal() {
+      try { localStorage.setItem(PREFS_KEY, JSON.stringify(chatPrefs)); } catch (e) { /* ignore */ }
     }
-    projectSelectEl.innerHTML =
-      '<option value="">Выберите проект…</option>' +
-      projects.map((p) => `<option value="${p.id}">${escapeHtml(p.name)}</option>`).join("");
-  } catch {
-    projectSelectEl.innerHTML = '<option value="">Не вошли в аккаунт — доступно после регистрации</option>';
-  }
-});
 
-projectSelectEl.addEventListener("change", () => {
-  const opt = projectSelectEl.selectedOptions[0];
-  if (!opt || !opt.value) return;
-  attachedProjectId = opt.value;
-  attachedProjectName = opt.textContent;
-  attachMenuEl.hidden = true;
-  projectPickerEl.hidden = true;
-  renderChips();
-});
-
-function currentPayload() {
-  return {
-    instruction: instructionEl.value.trim(),
-    diffText: diffTextEl.value.trim() || undefined,
-    attachments: attachedFiles.length ? attachedFiles : undefined,
-    projectId: attachedProjectId || undefined,
-  };
-}
-
-document.getElementById("quoteBtn").addEventListener("click", async () => {
-  if (!instructionEl.value.trim()) { instructionEl.focus(); return; }
-  const res = await nbFetch("/api/agent/quote", { method: "POST", body: JSON.stringify(currentPayload()) });
-  const q = await res.json();
-  priceBadgeEl.textContent = `≈ ${q.costRub} ₽ · модель ${q.model} · ~${q.promptTokens} вход. токенов`;
-});
-
-let activeAbort = null;
-
-document.getElementById("stopBtn").addEventListener("click", () => {
-  activeAbort?.abort();
-});
-
-document.getElementById("agentForm").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const payload = currentPayload();
-  if (!payload.instruction) { instructionEl.focus(); return; }
-
-  const runBtn = document.getElementById("runBtn");
-  const stopBtn = document.getElementById("stopBtn");
-  runBtn.disabled = true;
-  runBtn.hidden = true;
-  stopBtn.hidden = false;
-  activeAbort = new AbortController();
-
-  // Пузырь пользователя — сразу видно, что отправили (включая вложения).
-  const attachedNote = [
-    ...attachedFiles.map((f) => `📄 ${f.name}`),
-    ...(attachedProjectId ? [`📁 ${attachedProjectName}`] : []),
-  ];
-  addMsg(
-    "user",
-    escapeHtml(payload.instruction) +
-      (attachedNote.length ? `<div class="agent-msg-attach">${attachedNote.map(escapeHtml).join(" · ")}</div>` : "")
-  );
-
-  // Пузырь ответа — заполняется по мере стрима. Эскалация текста "думает" ->
-  // "ещё думает" через 2 сек, если модель не начала отвечать (см. рекомендации
-  // по UX стриминга: не оставлять пользователя смотреть на пустой спиннер).
-  const aiMsg = addMsg("ai", '<span class="agent-typing">Печатает<span class="agent-caret">▍</span></span>');
-  const metaDiv = document.createElement("div");
-  metaDiv.className = "agent-msg-meta";
-  aiMsg.appendChild(metaDiv);
-  const slowTimer = setTimeout(() => {
-    const typing = aiMsg.querySelector(".agent-typing");
-    if (typing) typing.firstChild.textContent = "Ещё думаю, иногда занимает до 10 сек";
-  }, 2000);
-
-  instructionEl.value = "";
-  instructionEl.style.height = "auto";
-  diffTextEl.value = "";
-  diffPanelEl.hidden = true;
-  attachedFiles = [];
-  attachedProjectId = "";
-  attachedProjectName = "";
-  renderChips();
-  priceBadgeEl.textContent = "";
-
-  let fullText = "";
-  try {
-    const res = await nbFetch("/api/agent/run/stream", {
-      method: "POST",
-      body: JSON.stringify(payload),
-      signal: activeAbort.signal,
-    });
-    if (!res.ok || !res.body) {
-      const err = await res.json().catch(() => ({}));
-      if (res.status === 429 && err.code === "quota_exceeded") {
-        aiMsg.innerHTML = `${escapeHtml(err.error)}<br><a class="btn" href="${err.upgradeUrl || "/neobrain/plans"}">Посмотреть тарифы</a>`;
-        aiMsg.appendChild(metaDiv);
-        clearTimeout(slowTimer);
-        runBtn.disabled = false;
-        runBtn.hidden = false;
-        stopBtn.hidden = true;
-        return;
-      }
-      throw new Error(err.error || `HTTP ${res.status}`);
-    }
-    const reader = res.body.getReader();
-    const decoder = new TextDecoder();
-    let buffer = "";
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      buffer += decoder.decode(value, { stream: true });
-      const parts = buffer.split("\n\n");
-      buffer = parts.pop() || "";
-      for (const part of parts) {
-        const line = part.split("\n").find((l) => l.startsWith("data: "));
-        if (!line) continue;
-        const event = JSON.parse(line.slice(6));
-        if (event.type === "delta") {
-          clearTimeout(slowTimer);
-          fullText += event.delta;
-          aiMsg.innerHTML = window.renderAgentAnswer(fullText);
-          aiMsg.appendChild(metaDiv);
-          messagesEl.scrollTop = messagesEl.scrollHeight;
-        } else if (event.type === "done") {
-          metaDiv.textContent =
-            `${event.model} · ${event.promptTokens}/${event.outputTokens} токенов · ` +
-            `${event.costRub} ₽ ${event.cached ? "(из кэша, 0 ₽)" : ""}`;
-        } else if (event.type === "error") {
-          throw new Error(event.error);
+    function loadHistory() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const a = JSON.parse(raw);
+          return Array.isArray(a) ? a.slice(-HISTORY_MAX) : [];
         }
+      } catch (e) { /* ignore */ }
+      return [];
+    }
+
+    function saveHistory() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(dialogHistory.slice(-HISTORY_MAX))); } catch (e) { /* ignore */ }
+    }
+
+    let chatPrefs = loadPrefs();
+    let dialogHistory = loadHistory();
+
+    // --- Приветствие + стартовые подсказки (показываются, пока диалог пуст). ---
+    const WELCOME_HTML =
+      '<div class="agent-msg agent-msg-ai" id="agentWelcome">' +
+      '<div class="agent-answer">Привет! 👋 Я — ИИ-ассистент NeoBrain на DeepSeek. ' +
+      "Могу починить код, объяснить, написать текст или спроектировать фичу — " +
+      "просто опишите задачу своими словами. Диалог сохраняется, можно уточнять " +
+      "и продолжать с того же места. Если есть незакоммиченные правки — вставьте " +
+      '<code>git diff</code> кнопкой «diff» или прикрепите файл/проект скрепкой «📎».</div>' +
+      '<div class="agent-starters" id="agentStarters">' +
+      '<button type="button" class="agent-starter" data-q="Почини ошибку на странице">💡 Почини ошибку на странице</button>' +
+      '<button type="button" class="agent-starter" data-q="Добавь форму заявки">📝 Добавь форму заявки</button>' +
+      '<button type="button" class="agent-starter" data-q="Объясни, что делает этот код">🤔 Объясни, что делает этот код</button>' +
+      '<button type="button" class="agent-starter" data-q="Помоги оформить текст для блока «О нас»">✍️ Оформи текст для блока «О нас»</button>' +
+      "</div>" +
+      "</div>";
+
+    function renderHistory() {
+      messagesEl.innerHTML = "";
+      dialogHistory.forEach((m) => {
+        if (m.role === "user") {
+          addMsg("user", escapeHtml(m.content));
+        } else if (m.role === "assistant") {
+          const ai = addMsg("ai", "");
+          const answer = document.createElement("div");
+          answer.className = "agent-answer";
+          answer.innerHTML = window.renderAgentAnswer(m.content);
+          const copyBtn = makeCopyBtn();
+          copyBtn.dataset.text = m.content;
+          ai.append(answer, copyBtn);
+        }
+      });
+      const starters = document.getElementById("agentStarters");
+      if (starters) starters.hidden = true;
+    }
+
+    function initChat() {
+      if (dialogHistory.length) renderHistory();
+      else messagesEl.innerHTML = WELCOME_HTML;
+      instructionEl.focus();
+    }
+
+    // Стартовые подсказки: клик заполняет поле и сразу отправляет.
+    messagesEl.addEventListener("click", (e) => {
+      const st = e.target.closest(".agent-starter");
+      if (!st || !st.dataset.q) return;
+      instructionEl.value = st.dataset.q;
+      instructionEl.style.height = "auto";
+      instructionEl.style.height = Math.min(instructionEl.scrollHeight, 200) + "px";
+      document.getElementById("agentForm").requestSubmit();
+    });
+
+    // --- Вспомогательные элементы сообщений. ---
+    function addMsg(role, html) {
+      const div = document.createElement("div");
+      div.className = "agent-msg agent-msg-" + role;
+      if (html) div.innerHTML = html;
+      messagesEl.appendChild(div);
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+      return div;
+    }
+
+    function makeCopyBtn() {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "agent-copy";
+      b.textContent = "⧉ Копировать";
+      b.hidden = true;
+      b.addEventListener("click", () => {
+        const txt = b.dataset.text || "";
+        if (!txt) return;
+        navigator.clipboard
+          ?.writeText(txt)
+          .then(() => {
+            b.textContent = "✓ Скопировано";
+            setTimeout(() => { b.textContent = "⧉ Копировать"; }, 1500);
+          })
+          .catch(() => {});
+      });
+      return b;
+    }
+
+    function renderChips() {
+      const chips = [
+        ...attachedFiles.map((f, i) => ({ label: "📄 " + f.name, onRemove: () => attachedFiles.splice(i, 1) && renderChips() })),
+        ...(attachedProjectId ? [{ label: "📁 " + attachedProjectName, onRemove: () => { attachedProjectId = ""; attachedProjectName = ""; renderChips(); } }] : []),
+      ];
+      chipsEl.hidden = chips.length === 0;
+      chipsEl.innerHTML = "";
+      chips.forEach((c) => {
+        const chip = document.createElement("span");
+        chip.className = "agent-chip";
+        chip.innerHTML = escapeHtml(c.label) + ' <button type="button" aria-label="Убрать">✕</button>';
+        chip.querySelector("button").addEventListener("click", () => c.onRemove());
+        chipsEl.appendChild(chip);
+      });
+    }
+
+    let attachedFiles = []; // [{ name, content }]
+    let attachedProjectId = "";
+    let attachedProjectName = "";
+    let projectsLoaded = false;
+
+    // --- Автоувеличение textarea, как в обычных чатах. ---
+    instructionEl.addEventListener("input", () => {
+      instructionEl.style.height = "auto";
+      instructionEl.style.height = Math.min(instructionEl.scrollHeight, 200) + "px";
+    });
+    // Enter отправляет, Shift+Enter — перенос строки. На сенсорных устройствах
+    // Enter оставляем переносом строки (Shift там нет), отправка — кнопкой.
+    const isCoarsePointer = window.matchMedia("(pointer: coarse)").matches;
+    instructionEl.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey && !isCoarsePointer) {
+        e.preventDefault();
+        document.getElementById("agentForm").requestSubmit();
       }
+    });
+
+    // --- Кнопка "diff" — поле для ручного git diff. ---
+    document.getElementById("diffToggleBtn").addEventListener("click", () => {
+      diffPanelEl.hidden = !diffPanelEl.hidden;
+      if (!diffPanelEl.hidden) diffTextEl.focus();
+    });
+
+    // --- Кнопка "📎" — меню вложений. ---
+    document.getElementById("attachBtn").addEventListener("click", () => {
+      attachMenuEl.hidden = !attachMenuEl.hidden;
+    });
+    document.getElementById("attachFileTrigger").addEventListener("click", () => fileInputEl.click());
+
+    fileInputEl.addEventListener("change", async () => {
+      const files = Array.from(fileInputEl.files || []).slice(0, 5 - attachedFiles.length);
+      for (const file of files) {
+        if (file.size > 50 * 1024) {
+          addMsg("ai", "⚠️ Файл «" + escapeHtml(file.name) + "» больше 50 КБ — пропускаю (лимит на вложение).");
+          continue;
+        }
+        const content = await file.text();
+        attachedFiles.push({ name: file.name, content });
+      }
+      fileInputEl.value = "";
+      attachMenuEl.hidden = true;
+      renderChips();
+    });
+
+    document.getElementById("attachProjectTrigger").addEventListener("click", async () => {
+      projectPickerEl.hidden = !projectPickerEl.hidden;
+      if (projectPickerEl.hidden || projectsLoaded) return;
+      projectsLoaded = true;
+      try {
+        const res = await nbFetch("/api/projects");
+        if (!res.ok) throw new Error();
+        const { projects } = await res.json();
+        if (!projects || !projects.length) {
+          projectSelectEl.innerHTML = '<option value="">Нет проектов — создайте на странице "Деплой"</option>';
+          return;
+        }
+        projectSelectEl.innerHTML =
+          '<option value="">Выберите проект…</option>' +
+          projects.map((p) => '<option value="' + p.id + '">' + escapeHtml(p.name) + "</option>").join("");
+      } catch {
+        projectSelectEl.innerHTML = '<option value="">Не вошли в аккаунт — доступно после регистрации</option>';
+      }
+    });
+
+    projectSelectEl.addEventListener("change", () => {
+      const opt = projectSelectEl.selectedOptions[0];
+      if (!opt || !opt.value) return;
+      attachedProjectId = opt.value;
+      attachedProjectName = opt.textContent;
+      attachMenuEl.hidden = true;
+      projectPickerEl.hidden = true;
+      renderChips();
+    });
+
+    function currentPayload() {
+      return {
+        instruction: instructionEl.value.trim(),
+        diffText: diffTextEl.value.trim() || undefined,
+        attachments: attachedFiles.length ? attachedFiles : undefined,
+        projectId: attachedProjectId || undefined,
+      };
     }
-  } catch (err) {
-    if (err.name === "AbortError") {
-      metaDiv.textContent = "Остановлено пользователем" + (fullText ? "" : " — ответ не сформирован");
-      if (!fullText) aiMsg.innerHTML = "⏹️ Остановлено";
-    } else {
-      aiMsg.innerHTML = `⚠️ ${escapeHtml(err.message || String(err))}`;
+
+    // --- Цена до запуска. ---
+    document.getElementById("quoteBtn").addEventListener("click", async () => {
+      if (!instructionEl.value.trim()) { instructionEl.focus(); return; }
+      const res = await nbFetch("/api/agent/quote", { method: "POST", body: JSON.stringify(currentPayload()) });
+      const q = await res.json();
+      priceBadgeEl.textContent = "≈ " + q.costRub + " ₽ · модель " + q.model + " · ~" + q.promptTokens + " вход. токенов";
+    });
+
+    // --- Стоп. ---
+    let activeAbort = null;
+    document.getElementById("stopBtn").addEventListener("click", () => {
+      activeAbort?.abort();
+    });
+
+    // --- Отправка (диалог + настройки + вложения + diff). ---
+    document.getElementById("agentForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = currentPayload();
+      if (!payload.instruction) { instructionEl.focus(); return; }
+
+      // Личные настройки на этот запрос (перекрывают сохранённые на сервере).
+      payload.settings = {
+        model: chatPrefs.model,
+        temperature: chatPrefs.temperature,
+        tone: chatPrefs.tone,
+        dialogue: chatPrefs.dialogue,
+      };
+      // История диалога — только если память включена (экономит токены).
+      if (chatPrefs.dialogue && dialogHistory.length) payload.history = dialogHistory.slice(-HISTORY_MAX);
+
+      const runBtn = document.getElementById("runBtn");
+      const stopBtn = document.getElementById("stopBtn");
+      runBtn.disabled = true;
+      runBtn.hidden = true;
+      stopBtn.hidden = false;
+      activeAbort = new AbortController();
+
+      // Подсказки-кнопки больше не нужны — диалог пошёл.
+      const starters = document.getElementById("agentStarters");
+      if (starters) starters.hidden = true;
+
+      // Пузырь пользователя — сразу видно, что отправили (включая вложения).
+      const attachedNote = [
+        ...attachedFiles.map((f) => "📄 " + f.name),
+        ...(attachedProjectId ? ["📁 " + attachedProjectName] : []),
+      ];
+      addMsg(
+        "user",
+        escapeHtml(payload.instruction) +
+          (attachedNote.length ? '<div class="agent-msg-attach">' + attachedNote.map(escapeHtml).join(" · ") + "</div>" : "")
+      );
+
+      // Пузырь ответа: контейнер под markdown + кнопка «Копировать» + мета.
+      const aiMsg = addMsg("ai", "");
+      const answerEl = document.createElement("div");
+      answerEl.className = "agent-answer";
+      answerEl.innerHTML = '<span class="agent-typing">Печатает<span class="agent-caret">▍</span></span>';
+      const copyBtn = makeCopyBtn();
+      const metaDiv = document.createElement("div");
+      metaDiv.className = "agent-msg-meta";
+      aiMsg.append(answerEl, copyBtn, metaDiv);
+
+      // Эскалация "думает" -> "ещё думает" через 2 сек, если модель молчит.
+      const slowTimer = setTimeout(() => {
+        const typing = aiMsg.querySelector(".agent-typing");
+        if (typing) typing.firstChild.textContent = "Ещё думаю, иногда занимает до 10 сек";
+      }, 2000);
+
+      instructionEl.value = "";
+      instructionEl.style.height = "auto";
+      diffTextEl.value = "";
+      diffPanelEl.hidden = true;
+      attachedFiles = [];
+      attachedProjectId = "";
+      attachedProjectName = "";
+      renderChips();
+      priceBadgeEl.textContent = "";
+
+      let fullText = "";
+      try {
+        const res = await nbFetch("/api/agent/run/stream", {
+          method: "POST",
+          body: JSON.stringify(payload),
+          signal: activeAbort.signal,
+        });
+        if (!res.ok || !res.body) {
+          const err = await res.json().catch(() => ({}));
+          if (res.status === 429 && err.code === "quota_exceeded") {
+            aiMsg.innerHTML = escapeHtml(err.error) + '<br><a class="btn" href="' + (err.upgradeUrl || "/neobrain/plans") + '">Посмотреть тарифы</a>';
+            aiMsg.appendChild(metaDiv);
+            clearTimeout(slowTimer);
+            runBtn.disabled = false;
+            runBtn.hidden = false;
+            stopBtn.hidden = true;
+            return;
+          }
+          throw new Error(err.error || "HTTP " + res.status);
+        }
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = "";
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const parts = buffer.split("\n\n");
+          buffer = parts.pop() || "";
+          for (const part of parts) {
+            const line = part.split("\n").find((l) => l.startsWith("data: "));
+            if (!line) continue;
+            const event = JSON.parse(line.slice(6));
+            if (event.type === "delta") {
+              clearTimeout(slowTimer);
+              fullText += event.delta;
+              answerEl.innerHTML = window.renderAgentAnswer(fullText);
+              messagesEl.scrollTop = messagesEl.scrollHeight;
+            } else if (event.type === "done") {
+              metaDiv.textContent =
+                event.model + " · " + event.promptTokens + "/" + event.outputTokens + " токенов · " +
+                event.costRub + " ₽ " + (event.cached ? "(из кэша, 0 ₽)" : "");
+              if (fullText) {
+                copyBtn.hidden = false;
+                copyBtn.dataset.text = fullText;
+              }
+            } else if (event.type === "error") {
+              throw new Error(event.error);
+            }
+          }
+        }
+      } catch (err) {
+        if (err.name === "AbortError") {
+          metaDiv.textContent = "Остановлено пользователем" + (fullText ? "" : " — ответ не сформирован");
+          if (!fullText) aiMsg.innerHTML = "⏹️ Остановлено";
+        } else {
+          aiMsg.innerHTML = "⚠️ " + escapeHtml(err.message || String(err));
+        }
+        aiMsg.appendChild(metaDiv);
+      }
+      clearTimeout(slowTimer);
+
+      // Запомнить диалог (только при включённой памяти и удачном ответе).
+      if (chatPrefs.dialogue && fullText) {
+        dialogHistory.push({ role: "user", content: payload.instruction });
+        dialogHistory.push({ role: "assistant", content: fullText });
+        dialogHistory = dialogHistory.slice(-HISTORY_MAX);
+        saveHistory();
+      }
+
+      runBtn.disabled = false;
+      runBtn.hidden = false;
+      stopBtn.hidden = true;
+      activeAbort = null;
+    });
+
+    // --- Настройки чата (шестерёнка). ---
+    const settingsPanel = document.getElementById("agentSettings");
+    document.getElementById("settingsBtn").addEventListener("click", () => {
+      settingsPanel.hidden = !settingsPanel.hidden;
+      if (!settingsPanel.hidden) populateSettings();
+    });
+
+    function populateSettings() {
+      const modelSel = document.getElementById("setModel");
+      const toneSel = document.getElementById("setTone");
+      const tempRange = document.getElementById("setTemp");
+      const tempVal = document.getElementById("setTempVal");
+      const dialogueChk = document.getElementById("setDialogue");
+      const modelNote = document.getElementById("setModelNote");
+
+      const models = (CS.availableModels && CS.availableModels.length)
+        ? CS.availableModels
+        : [{ id: "deepseek-chat", label: "DeepSeek Chat" }];
+      modelSel.innerHTML = models.map((m) => '<option value="' + m.id + '">' + escapeHtml(m.label) + "</option>").join("");
+      modelSel.value = chatPrefs.model;
+      // Гости и бесплатный тариф — модель фиксируется сервером (FREE_TIER_MODEL).
+      modelSel.disabled = !CS.paid;
+      if (modelNote) modelNote.hidden = CS.paid;
+
+      toneSel.value = chatPrefs.tone;
+      tempRange.value = String(chatPrefs.temperature);
+      tempVal.textContent = Number(chatPrefs.temperature).toFixed(1);
+      dialogueChk.checked = chatPrefs.dialogue;
     }
-    aiMsg.appendChild(metaDiv);
+
+    document.getElementById("setTemp").addEventListener("input", (e) => {
+      document.getElementById("setTempVal").textContent = Number(e.target.value).toFixed(1);
+    });
+
+    document.getElementById("saveSettingsBtn").addEventListener("click", async () => {
+      const next = {
+        model: document.getElementById("setModel").value,
+        tone: document.getElementById("setTone").value,
+        temperature: parseFloat(document.getElementById("setTemp").value),
+        dialogue: document.getElementById("setDialogue").checked,
+      };
+      chatPrefs = next;
+      const note = document.getElementById("settingsNote");
+      if (CS.loggedIn) {
+        try {
+          const res = await nbFetch("/api/agent/settings", {
+            method: "PUT",
+            body: JSON.stringify({ settings: next }),
+          });
+          if (res.ok) {
+            const d = await res.json();
+            if (d && d.settings) chatPrefs = { ...defaultPrefs(), ...d.settings };
+            note.textContent = "✓ Сохранено";
+          } else {
+            note.textContent = "Не сохранилось — попробуйте ещё раз";
+          }
+        } catch {
+          note.textContent = "Сеть недоступна";
+        }
+      } else {
+        savePrefsLocal();
+        note.textContent = "✓ Сохранено (на этом устройстве)";
+      }
+      setTimeout(() => { note.textContent = ""; }, 2500);
+    });
+
+    // --- Новый диалог: очистить историю и начать заново. ---
+    document.getElementById("clearChatBtn").addEventListener("click", () => {
+      dialogHistory = [];
+      saveHistory();
+      attachedFiles = [];
+      attachedProjectId = "";
+      attachedProjectName = "";
+      diffTextEl.value = "";
+      diffPanelEl.hidden = true;
+      renderChips();
+      messagesEl.innerHTML = WELCOME_HTML;
+      priceBadgeEl.textContent = "";
+      instructionEl.focus();
+    });
   }
-  clearTimeout(slowTimer);
-  runBtn.disabled = false;
-  runBtn.hidden = false;
-  stopBtn.hidden = true;
-  activeAbort = null;
-});
+
+  // common.js грузится в foot.ejs после chat.js — ждём DOMContentLoaded,
+  // чтобы nbFetch/escapeHtml были доступны, а DOM был готов.
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", boot);
+  } else {
+    boot();
+  }
+})();

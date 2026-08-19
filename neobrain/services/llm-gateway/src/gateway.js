@@ -47,7 +47,9 @@ function buildChain(primary) {
 }
 
 // Основной вызов: прогоняем цепочку моделей, пока какая-то не ответит.
-async function complete({ taskType = "default", messages = [], forceModel } = {}) {
+// temperature — «температура» генерации (0 — строго, 1 — креативно).
+// Пробрасывается провайдерам, которые её поддерживают (deepseek/claude).
+async function complete({ taskType = "default", messages = [], forceModel, temperature } = {}) {
   const primary = pickModel(taskType, forceModel);
   const chain = buildChain(primary);
 
@@ -55,7 +57,7 @@ async function complete({ taskType = "default", messages = [], forceModel } = {}
   for (const modelId of chain) {
     const provider = providers[MODELS[modelId].provider];
     try {
-      const r = await provider.complete({ model: modelId, messages });
+      const r = await provider.complete({ model: modelId, messages, temperature });
       return {
         ok: true,
         model: modelId,
@@ -81,7 +83,7 @@ async function complete({ taskType = "default", messages = [], forceModel } = {}
 // кусок клиенту — если модель начала отвечать и упала посередине, стрим
 // просто завершается ошибкой (переиграть с другой моделью посреди уже
 // показанного клиенту текста было бы хуже, чем честно сообщить об ошибке).
-async function* completeStream({ taskType = "default", messages = [], forceModel } = {}) {
+async function* completeStream({ taskType = "default", messages = [], forceModel, temperature } = {}) {
   const primary = pickModel(taskType, forceModel);
   const chain = buildChain(primary);
 
@@ -91,7 +93,7 @@ async function* completeStream({ taskType = "default", messages = [], forceModel
     if (typeof provider.completeStream !== "function") continue;
     let startedStreaming = false;
     try {
-      for await (const chunk of provider.completeStream({ model: modelId, messages })) {
+      for await (const chunk of provider.completeStream({ model: modelId, messages, temperature })) {
         if (chunk.done) {
           yield {
             type: "done",

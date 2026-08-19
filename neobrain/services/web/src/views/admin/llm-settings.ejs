@@ -1,0 +1,116 @@
+<%- include('../partials/head', { title: title, user: user, site: 'neobrain', description: (typeof description !== 'undefined' ? description : undefined) }) %>
+<h1>⚙️ Настройки ИИ-чата</h1>
+<p class="lead">Внутренние настройки чата (влияют на всех пользователей, если у того нет своей). Меняются без правки кода и пересборки.</p>
+
+<section class="cards" style="max-width:720px">
+  <div class="card" style="padding:18px">
+    <label>Модель агента по умолчанию (для платных тарифов)</label>
+    <select id="agentModel"><option value="">Загрузка…</option></select>
+    <p class="hint">Используется, если пользователь не выбрал свою модель в настройках чата.</p>
+
+    <label>Модель для гостей и бесплатных аккаунтов</label>
+    <select id="freeTierModel"><option value="">Загрузка…</option></select>
+    <p class="hint">Демо-доступ не должен тратить деньги — сейчас это дешёвая DeepSeek Chat.</p>
+
+    <label>Температура генерации <span id="temperatureVal"></span></label>
+    <input type="range" id="temperature" min="0" max="1" step="0.05">
+    <p class="hint">0 — строго и по делу, 1 — креативно и разговорчиво.</p>
+
+    <label>Сколько сообщений диалога помнить</label>
+    <input type="number" id="maxHistoryMessages" min="0" max="40" step="1">
+    <p class="hint">0 — отключить многоходовой диалог (модель не видит предыдущие реплики).</p>
+
+    <label style="display:flex;align-items:center;gap:8px;margin-top:12px">
+      <input type="checkbox" id="dialogueEnabled" style="width:auto">
+      Многоходовой диалог включён
+    </label>
+
+    <label>Стиль ответа</label>
+    <select id="systemPreset">
+      <option value="assistant">Дружелюбный помощник (assistant)</option>
+      <option value="engineer">Лаконичный инженер (engineer)</option>
+    </select>
+
+    <label>Системный промпт (полностью заменит стандартный, если непусто)</label>
+    <textarea id="systemPromptOverride" rows="4" placeholder="Оставьте пустым, чтобы использовать стандартный промпт"></textarea>
+
+    <div class="row" style="margin-top:16px;justify-content:space-between;flex-wrap:wrap;gap:8px">
+      <button type="button" class="btn" id="saveBtn">Сохранить</button>
+      <button type="button" class="btn-ghost" id="resetBtn">Сбросить к дефолтам</button>
+      <span class="hint" id="status"></span>
+    </div>
+  </div>
+</section>
+
+<script>
+(async function () {
+  const status = document.getElementById("status");
+  let availableModels = {};
+  let settings = {};
+
+  async function load() {
+    const res = await fetch("/api/admin/llm-settings");
+    const d = await res.json();
+    settings = d.settings;
+    availableModels = d.availableModels || {};
+    const opts = (sel) =>
+      Object.entries(availableModels)
+        .map(([id, label]) => `<option value="${id}">${label}</option>`)
+        .join("");
+    document.getElementById("agentModel").innerHTML = opts();
+    document.getElementById("freeTierModel").innerHTML = opts();
+    fill();
+  }
+
+  function fill() {
+    document.getElementById("agentModel").value = settings.agentModel || "";
+    document.getElementById("freeTierModel").value = settings.freeTierModel || "";
+    const temp = document.getElementById("temperature");
+    temp.value = String(settings.temperature ?? 0.7);
+    document.getElementById("temperatureVal").textContent = `(${temp.value})`;
+    document.getElementById("maxHistoryMessages").value = settings.maxHistoryMessages ?? 12;
+    document.getElementById("dialogueEnabled").checked = settings.dialogueEnabled !== false;
+    document.getElementById("systemPreset").value = settings.systemPreset || "assistant";
+    document.getElementById("systemPromptOverride").value = settings.systemPromptOverride || "";
+  }
+
+  document.getElementById("temperature").addEventListener("input", (e) => {
+    document.getElementById("temperatureVal").textContent = `(${e.target.value})`;
+  });
+
+  document.getElementById("saveBtn").addEventListener("click", async () => {
+    const body = {
+      settings: {
+        agentModel: document.getElementById("agentModel").value,
+        freeTierModel: document.getElementById("freeTierModel").value,
+        temperature: Number(document.getElementById("temperature").value),
+        maxHistoryMessages: Number(document.getElementById("maxHistoryMessages").value),
+        dialogueEnabled: document.getElementById("dialogueEnabled").checked,
+        systemPreset: document.getElementById("systemPreset").value,
+        systemPromptOverride: document.getElementById("systemPromptOverride").value,
+      },
+    };
+    const res = await fetch("/api/admin/llm-settings", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json", "X-CSRF-Token": getCookie("csrf") || "" },
+      body: JSON.stringify(body),
+    });
+    const d = await res.json();
+    status.textContent = res.ok ? "✅ Сохранено" : `⚠️ ${d.error || "Ошибка"}`;
+    if (res.ok) settings = d.settings;
+  });
+
+  document.getElementById("resetBtn").addEventListener("click", async () => {
+    const res = await fetch("/api/admin/llm-settings/reset", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-CSRF-Token": getCookie("csrf") || "" },
+    });
+    const d = await res.json();
+    if (res.ok) { settings = d.settings; fill(); status.textContent = "✅ Сброшено к дефолтам"; }
+    else status.textContent = `⚠️ ${d.error || "Ошибка"}`;
+  });
+
+  load();
+})();
+</script>
+<%- include('../partials/foot') %>

@@ -1,13 +1,40 @@
-// Список проектов + создание + кнопка деплоя.
-// Деплой реальный (см. services/worker): git clone готовой статики → /p/<id>/.
-// Пока status="deploying" — опрашиваем список раз в 2 сек, чтобы обновить карточку.
+// =============================================================================
+//  «Мои сайты»: список проектов, статус деплоя, ссылка на опубликованный сайт,
+//  кнопки «Открыть / Перезапустить / Загрузить ZIP / Поделиться / Удалить».
+//
+//  Умный деплой: у проекта есть git-репозиторий → /deploy (git clone); сайт
+//  собран в чате (без репозитория) → /deploy-local (тот же пайплайн
+//  безопасности по папке проекта). Пока статус "deploying" — опрашиваем
+//  список раз в 2 сек, чтобы карточка обновилась.
+// =============================================================================
 let pollTimer = null;
 
-function statusLabel(p) {
-  if (p.status === "deploying") return "⏳ Деплой идёт…";
-  if (p.status === "live") return `✅ Опубликован: <a href="${escapeHtml(p.deployUrl)}" target="_blank" rel="noopener">${escapeHtml(p.deployUrl)}</a>`;
-  if (p.status === "error") return `❌ Ошибка: ${escapeHtml(p.lastError || "неизвестная ошибка")}`;
-  return "Ещё не деплоился";
+function statusBadge(p) {
+  if (p.status === "deploying") return '<span class="badge badge-deploying">⏳ Деплой…</span>';
+  if (p.status === "live") return '<span class="badge badge-live">✅ Опубликован</span>';
+  if (p.status === "error") return '<span class="badge badge-error">❌ Ошибка</span>';
+  return '<span class="badge badge-idle">Создан</span>';
+}
+
+function siteUrl(p) {
+  // deployUrl — относительный /p/<id>/. Полный абсолютный адрес строим от origin.
+  if (!p.deployUrl) return "";
+  try {
+    return new URL(p.deployUrl, window.location.origin).toString();
+  } catch {
+    return "";
+  }
+}
+
+function fmtDate(iso) {
+  if (!iso) return "";
+  try {
+    return new Date(iso).toLocaleString("ru-RU", {
+      day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit",
+    });
+  } catch {
+    return "";
+  }
 }
 
 async function loadProjects() {
@@ -15,36 +42,59 @@ async function loadProjects() {
   const { projects } = await res.json();
   const box = document.getElementById("projectList");
   if (!projects || projects.length === 0) {
-    box.innerHTML = '<p class="hint">Проектов пока нет — добавь первый выше.</p>';
+    box.innerHTML =
+      '<p class="hint">Пока нет ни одного сайта. Создай сайт в чате ИИ — он появится здесь, и его можно будет опубликовать.</p>';
     stopPolling();
     return;
   }
   box.innerHTML = projects
-    .map(
-      (p) => `<div class="card">
-        <h3>${escapeHtml(p.name)}</h3>
-        <p class="hint">${escapeHtml(p.repoUrl || "без репозитория")} · ${escapeHtml(p.domain || "без домена")}</p>
-        <p class="msg">${statusLabel(p)}</p>
+    .map((p) => {
+      const url = siteUrl(p);
+      return `<div class="card">
+        <div class="site-card-top">
+          <h3>${escapeHtml(p.name)}</h3>
+          ${statusBadge(p)}
+        </div>
+        <p class="hint">
+          ${escapeHtml(p.repoUrl ? "репозиторий: " + p.repoUrl : "создан в чате")}
+          ${p.lastDeployedAt ? " · опубликован " + fmtDate(p.lastDeployedAt) : ""}
+        </p>
+        ${
+          p.status === "error" && p.lastError
+            ? `<p class="msg site-error">Ошибка деплоя: ${escapeHtml(p.lastError)}</p>`
+            : ""
+        }
         <div class="stack" style="flex-direction:row;gap:8px;flex-wrap:wrap">
+          ${
+            p.status === "live" && url
+              ? `<a class="btn" href="${escapeHtml(url)}" target="_blank" rel="noopener">🚀 Открыть сайт</a>`
+              : ""
+          }
           <button class="btn-ghost deploy-btn" data-id="${p.id}" ${p.status === "deploying" ? "disabled" : ""}>
-            ${p.status === "live" ? "Передеплоить" : "Деплой"}
+            ${p.status === "live" ? "Перезапустить" : "Опубликовать"}
           </button>
           <button class="btn-ghost zip-btn" data-id="${p.id}" ${p.status === "deploying" ? "disabled" : ""}>
             📦 Загрузить ZIP
           </button>
           ${
-            p.status === "live" && p.deployUrl
-              ? `<button class="btn-ghost share-btn" data-url="${escapeHtml(p.deployUrl)}">🔗 Поделиться</button>`
+            p.status === "live" && url
+              ? `<button class="btn-ghost share-btn" data-url="${escapeHtml(url)}">🔗 Поделиться</button>`
               : ""
           }
+          <button class="btn-danger delete-btn" data-id="${p.id}" data-name="${escapeHtml(p.name)}">🗑 Удалить</button>
         </div>
-      </div>`
-    )
+      </div>`;
+    })
     .join("");
+
   box.querySelectorAll(".deploy-btn").forEach((b) =>
     b.addEventListener("click", async () => {
+      const id = b.dataset.id;
       b.disabled = true;
-      const res = await nbFetch(`/api/projects/${b.dataset.id}/deploy`, { method: "POST" });
+      // Умный деплой: git-репозиторий → /deploy, сайт из чата → /deploy-local.
+      const project = projects.find((pr) => pr.id === id);
+      const endpoint = project && project.repoUrl ? `/api/projects/${id}/deploy` : `/api/projects/${id}/deploy-local`;
+      const res = await nbFetch(endpoint, { method: "POST" });
       const d = await res.json();
       if (!res.ok) {
         alert(d.error || "не удалось поставить деплой в очередь");
@@ -64,7 +114,26 @@ async function loadProjects() {
   box.querySelectorAll(".share-btn").forEach((b) =>
     b.addEventListener("click", () => openShareModal(b.dataset.url))
   );
-  // Пока есть проекты в статусе "deploying" — продолжаем опрос.
+  box.querySelectorAll(".delete-btn").forEach((b) =>
+    b.addEventListener("click", async () => {
+      if (!confirm(`Удалить сайт «${b.dataset.name}»? Сайт перестанет открываться.`)) return;
+      b.disabled = true;
+      try {
+        const res = await nbFetch(`/api/projects/${b.dataset.id}`, { method: "DELETE" });
+        const d = await res.json();
+        if (!res.ok) {
+          alert(d.error || "не удалось удалить проект");
+          b.disabled = false;
+          return;
+        }
+        loadProjects();
+      } catch (err) {
+        alert("Ошибка удаления: " + (err.message || err));
+        b.disabled = false;
+      }
+    })
+  );
+
   if (projects.some((p) => p.status === "deploying")) startPolling();
   else stopPolling();
 }
@@ -82,11 +151,10 @@ function stopPolling() {
 
 // --- Модалка "Поделиться" (реальная рабочая ссылка опубликованного сайта) ---
 function openShareModal(deployUrl) {
-  const fullUrl = new URL(deployUrl, window.location.origin).toString();
   const modal = document.getElementById("shareModal");
   const input = document.getElementById("shareLinkInput");
   document.getElementById("shareCopyMsg").textContent = "";
-  input.value = fullUrl;
+  input.value = deployUrl;
   modal.hidden = false;
   input.select();
 }

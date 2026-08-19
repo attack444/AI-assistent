@@ -25,9 +25,11 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 // см. PLAN_PRICE_RUB в subscriptionController.js — та же пропорция здесь).
 const PLAN_TOKEN_QUOTA_USD = { starter: 10, pro: 30 };
 
-// Гостю и зарегистрированным без подписки — принудительно бесплатная
-// локальная модель: демо-доступ не должен тратить реальные деньги платформы.
-const FREE_TIER_MODEL = "ollama-qwen3b";
+// Гостю и зарегистрированным без подписки — бесплатная модель DeepSeek
+// (убрали локальную Ollama; DeepSeek стабильнее и заметно лучше отвечает).
+// Демо-доступ не должен тратить деньги: DeepSeek-chat стоит копейки,
+// а лимит запросов в сутки ограничен выше (3/5 на день).
+const FREE_TIER_MODEL = "deepseek-chat";
 
 function quotaExceededResponse(res, message, extra = {}) {
   return res.status(429).json({

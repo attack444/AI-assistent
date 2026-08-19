@@ -697,7 +697,6 @@ body {
   <div id="hints">
     <button class="hint-chip" onclick="useHint('Что скажешь о сайте? Разбери по файлам на сервере.')">О сайте</button>
     <button class="hint-chip" onclick="useHint('Поменяй заголовок в index.html / главной на более заметный')">Правка</button>
-    <button class="hint-chip" onclick="useHint('Проверь WordPress siteurl/home и скажи что чинить')">WP</button>
     <button class="hint-chip" onclick="useHint('Выставь права 755/644 на сайте')">Права</button>
     <button class="hint-chip" onclick="smartCommit()">Commit</button>
   </div>

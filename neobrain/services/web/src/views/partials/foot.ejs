@@ -2,24 +2,96 @@
   <% var _footSite = (typeof site !== 'undefined') ? site : 'neobrain'; %>
   <footer class="footer">
     <% if (_footSite === 'games') { %>
-      <span>© <%= new Date().getFullYear() %> 5MB2 GAMES · игровая студия</span>
-      <span>· <a href="https://neobrain.site/neobrain/seo-tools">SEO-инструменты</a></span>
-      <span>· <a href="https://neobrain.site/neobrain/learn">Обучение</a></span>
+      <div class="footer-grid">
+        <div class="footer-col footer-brand">
+          <div class="footer-logo"><span class="brand-emoji">🎮</span> 5MB2 GAMES</div>
+          <p class="footer-desc">Инди-студия 5MB2 Digital: яркие браузерные игры без скачивания. Разработка игр под заказ.</p>
+          <div class="footer-social">
+            <a href="https://vk.com/5mb2online" target="_blank" rel="noopener">VK</a>
+            <a href="mailto:hello@5mb2.ru">hello@5mb2.ru</a>
+          </div>
+        </div>
+        <div class="footer-col">
+          <h4>Игры</h4>
+          <a href="/games/catalog">Каталог игр</a>
+          <a href="/games/releases">Релизы</a>
+          <a href="/games/updates">Обновления</a>
+          <a href="/games/blog">Блог</a>
+        </div>
+        <div class="footer-col">
+          <h4>Студия</h4>
+          <a href="/games/about">О студии</a>
+          <a href="/games/assets">Ассеты и исходники</a>
+          <a href="https://neobrain.site/neobrain/learn" target="_blank" rel="noopener">Обучение программированию</a>
+        </div>
+        <div class="footer-col">
+          <h4>Экосистема</h4>
+          <a href="https://neobrain.site/neobrain" target="_blank" rel="noopener">NeoBrain — деплой и SEO</a>
+          <a href="https://neobrain.site/neobrain/seo-tools" target="_blank" rel="noopener">SEO-инструменты</a>
+        </div>
+        <div class="footer-col">
+          <h4>Документы</h4>
+          <a href="/neobrain/oferta">Оферта</a>
+          <a href="/neobrain/privacy">Конфиденциальность</a>
+          <a href="/neobrain/refund">Возврат средств</a>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© <%= new Date().getFullYear() %> 5MB2 GAMES · игровая студия 5MB2 Digital</span>
+        <% if (typeof legal !== 'undefined' && legal && legal.inn) { %>
+          <span class="muted"><%= legal.fullName %> · ИНН <%= legal.inn %><% if (legal.phone) { %> · <a href="tel:<%= legal.phone.replace(/\s/g,'') %>"><%= legal.phone %></a><% } %></span>
+        <% } %>
+        <% if (typeof legal !== 'undefined' && legal && legal.email) { %>
+          <span class="muted">· <a href="mailto:<%= legal.email %>"><%= legal.email %></a></span>
+        <% } %>
+      </div>
     <% } else { %>
-      <span>© <%= new Date().getFullYear() %> NeoBrain · деплой, SEO и AI-агент</span>
-      <span>· <a href="https://5mb2.ru/games/catalog">5MB2 GAMES</a></span>
-      <span>· <a href="/neobrain/faq">Частые вопросы</a></span>
-    <% } %>
-    <!-- Обязательны для подключения оплаты (ЮKassa/Robokassa и т.п. проверяют
-         их при регистрации продавца) — общие для обоих сайтов, один продавец. -->
-    <span>· <a href="/neobrain/oferta">Оферта</a></span>
-    <span>· <a href="/neobrain/privacy">Конфиденциальность</a></span>
-    <span>· <a href="/neobrain/refund">Возврат средств</a></span>
-    <% if (typeof legal !== 'undefined' && legal && legal.inn) { %>
-      <span class="footer-legal muted">· <%= legal.fullName %> · ИНН <%= legal.inn %><% if (legal.phone) { %> · <a href="tel:<%= legal.phone.replace(/\s/g,'') %>"><%= legal.phone %></a><% } %></span>
-    <% } %>
-    <% if (typeof legal !== 'undefined' && legal && legal.email) { %>
-      <span class="muted">· <a href="mailto:<%= legal.email %>"><%= legal.email %></a></span>
+      <div class="footer-grid">
+        <div class="footer-col footer-brand">
+          <div class="footer-logo"><span class="brand-emoji">🧠</span> NeoBrain</div>
+          <p class="footer-desc">Деплой сайтов, бесплатные SEO-инструменты, ИИ-агент и обучение. Экосистема 5MB2 Digital.</p>
+          <div class="footer-social">
+            <a href="https://vk.com/5mb2online" target="_blank" rel="noopener">VK</a>
+            <a href="mailto:hello@5mb2.ru">hello@5mb2.ru</a>
+          </div>
+        </div>
+        <div class="footer-col">
+          <h4>Продукт</h4>
+          <a href="/neobrain/chat">ИИ-агент</a>
+          <a href="/neobrain/projects">Деплой</a>
+          <a href="/neobrain/plans">Тарифы</a>
+          <a href="/neobrain/learn">Обучение</a>
+        </div>
+        <div class="footer-col">
+          <h4>SEO</h4>
+          <a href="/neobrain/uslugi">Продвижение под ключ</a>
+          <a href="/neobrain/seo-tools">SEO-инструменты</a>
+          <a href="/neobrain/seo">Пакетный аудит</a>
+          <a href="/neobrain/faq">Частые вопросы</a>
+        </div>
+        <div class="footer-col">
+          <h4>Компания</h4>
+          <a href="/neobrain">О сервисе</a>
+          <a href="https://5mb2.ru/games/catalog" target="_blank" rel="noopener">5MB2 GAMES</a>
+          <a href="/neobrain/login">Личный кабинет</a>
+          <% if (typeof user === 'undefined' || !user) { %><a href="/neobrain/login">Начать бесплатно</a><% } %>
+        </div>
+        <div class="footer-col">
+          <h4>Документы</h4>
+          <a href="/neobrain/oferta">Оферта</a>
+          <a href="/neobrain/privacy">Конфиденциальность</a>
+          <a href="/neobrain/refund">Возврат средств</a>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© <%= new Date().getFullYear() %> NeoBrain · деплой, SEO и AI-агент · 5MB2 Digital</span>
+        <% if (typeof legal !== 'undefined' && legal && legal.inn) { %>
+          <span class="muted"><%= legal.fullName %> · ИНН <%= legal.inn %><% if (legal.phone) { %> · <a href="tel:<%= legal.phone.replace(/\s/g,'') %>"><%= legal.phone %></a><% } %></span>
+        <% } %>
+        <% if (typeof legal !== 'undefined' && legal && legal.email) { %>
+          <span class="muted">· <a href="mailto:<%= legal.email %>"><%= legal.email %></a></span>
+        <% } %>
+      </div>
     <% } %>
   </footer>
   <!-- Кнопка "наверх" — появляется после прокрутки, см. initScrollTop() в common.js. -->

@@ -172,7 +172,26 @@ label{font-weight:700;font-size:14px;display:block;margin-top:8px}
 .timeline .item::before{content:"";position:absolute;left:-25px;top:6px;width:10px;height:10px;border-radius:50%;background:var(--accent);box-shadow:0 0 10px var(--glow)}
 
 canvas{max-width:100%;background:var(--bg);border-radius:8px;margin-top:8px}
-.footer{border-top:1px solid var(--line);padding:20px;text-align:center;color:var(--muted);font-size:14px}
+/* Полноценный футер: сетка колонок + нижняя строка (разметка — foot.ejs). */
+.footer{border-top:1px solid var(--line);padding:44px 22px 20px;color:var(--muted);font-size:14px;background:linear-gradient(180deg,transparent,rgba(118,185,0,.06))}
+.footer-grid{max-width:1080px;margin:0 auto;display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1fr;gap:28px;padding-bottom:28px}
+.footer-col{display:flex;flex-direction:column;gap:8px;min-width:0}
+.footer-col h4{margin:0 0 4px;color:var(--ink);font-size:13px;text-transform:uppercase;letter-spacing:.05em}
+.footer-col a{color:var(--muted);text-decoration:none;transition:color .15s}
+.footer-col a:hover{color:#fff;text-shadow:0 0 8px var(--glow)}
+.footer-logo{display:flex;align-items:center;gap:8px;font-weight:800;font-size:18px;color:#fff}
+.footer-desc{color:var(--muted);font-size:13px;line-height:1.6;margin:0;max-width:280px}
+.footer-social{display:flex;gap:10px;flex-wrap:wrap;margin-top:4px}
+.footer-social a{border:1px solid var(--line);border-radius:20px;padding:5px 12px;font-size:13px;font-weight:700;color:var(--accent2)}
+.footer-social a:hover{color:#fff;border-color:var(--accent)}
+.footer-bottom{max-width:1080px;margin:0 auto;padding-top:18px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:space-between;font-size:13px}
+@media (max-width:880px){
+  .footer-grid{grid-template-columns:1fr 1fr;gap:20px}
+  .footer-bottom{flex-direction:column;gap:4px}
+}
+@media (max-width:480px){
+  .footer-grid{grid-template-columns:1fr}
+}
 .row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:12px 0}
 .msg{color:var(--muted);font-size:14px;min-height:18px}
 .prose{max-width:760px}
@@ -221,3 +240,32 @@ canvas{max-width:100%;background:var(--bg);border-radius:8px;margin-top:8px}
 .support-form{display:flex;gap:6px;padding:10px;border-top:1px solid var(--line)}
 .support-form input{flex:1;margin:0}
 .support-form button{width:38px;border-radius:var(--radius);background:var(--accent);color:var(--accent-ink);border:none;cursor:pointer;font-size:16px}
+
+/* ============ UI-UX полировка каталога и CTA ============ */
+.filter-row{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}
+.filter-chip{background:transparent;border:1px solid var(--line);color:var(--muted);padding:7px 14px;border-radius:20px;cursor:pointer;font-weight:700;font-size:13px;font-family:inherit;transition:border-color .15s,color .15s,background .15s}
+.filter-chip:hover{border-color:var(--accent);color:#fff}
+.filter-chip.active{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);box-shadow:0 0 12px var(--glow)}
+
+.game-cta{margin:28px 0;padding:26px 24px;border-radius:14px;text-align:center;border:1px solid var(--line);background:var(--bg2);box-shadow:inset 0 0 0 1px rgba(255,255,255,.02)}
+.game-cta h3{margin:0;font-size:1.15rem}
+.game-cta .row{justify-content:center}
+
+/* ============ UI-UX этап 2: анимации и «красочность» ============ */
+
+/* Выравнивание иконок-эмодзи в пунктах меню (см. head.ejs). */
+.topbar-menu nav a{display:inline-flex;align-items:center;gap:6px}
+
+/* Блик, пробегающий по кнопкам — «технологичность» студии. */
+.btn{position:relative;overflow:hidden}
+.btn::after{content:"";position:absolute;top:0;left:-120%;width:60%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.35),transparent);transform:skewX(-20deg);animation:shine 3.5s ease-in-out infinite}
+@keyframes shine{0%{left:-120%}55%{left:160%}100%{left:160%}}
+
+/* Пульс активного фильтра и усиленное свечение карточек при наведении. */
+.filter-chip.active{animation:chipPulse 2.4s ease-in-out infinite}
+@keyframes chipPulse{0%,100%{box-shadow:0 0 8px var(--glow)}50%{box-shadow:0 0 18px 2px var(--glow)}}
+.feed-card:hover,.game-card:hover{transform:translateY(-4px);box-shadow:0 12px 34px var(--glow),0 0 26px var(--glow)}
+
+@media (prefers-reduced-motion: reduce){
+  .btn::after,.filter-chip.active{animation:none}
+}

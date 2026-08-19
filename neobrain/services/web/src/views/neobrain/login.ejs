@@ -4,6 +4,24 @@
   <p class="hint">Один аккаунт на всё: игры и отзывы 5MB2, а также сервисы NeoBrain (деплой, SEO, ИИ-агент).</p>
 <% } %>
 <div class="cards">
+  <% if ((typeof vkConfigured !== 'undefined' && vkConfigured) || (typeof yandexConfigured !== 'undefined' && yandexConfigured)) { %>
+  <form class="card vk-card" id="socialForm">
+    <h3>Быстрый вход</h3>
+    <% if (typeof vkConfigured !== 'undefined' && vkConfigured) { %>
+    <button type="button" class="btn vk-btn" id="vkLoginBtn">
+      <span class="vk-logo">VK</span> Войти через VK
+    </button>
+    <p class="msg" id="vkMsg"></p>
+    <% } %>
+    <% if (typeof yandexConfigured !== 'undefined' && yandexConfigured) { %>
+    <button type="button" class="btn ya-btn" id="yandexLoginBtn">
+      <span class="ya-logo">Я</span> Войти через Яндекс
+    </button>
+    <p class="msg" id="yandexMsg"></p>
+    <% } %>
+    <p class="hint">Один клик — и вы в аккаунте NeoBrain и 5MB2 GAMES. Email и пароль не нужны.</p>
+  </form>
+  <% } %>
   <form class="card" id="loginForm">
     <h3>Уже есть аккаунт</h3>
     <input name="email" type="email" placeholder="email" required>

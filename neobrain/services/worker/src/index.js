@@ -36,6 +36,16 @@ const SANDBOX_NETWORK = process.env.SANDBOX_NETWORK || "neobrain_sandbox";
 const SITE_MEMORY_LIMIT = process.env.SITE_MEMORY_LIMIT || "200m";
 const SITE_CPU_LIMIT = process.env.SITE_CPU_LIMIT || "0.1";
 
+// --- Автосборка из репозитория (изолированный build-контейнер) -------------
+// Если в клоне/архиве нет готовой статики (index.html), но есть package.json
+// с build-скриптом — собираем в отдельном docker-контейнере node:alpine:
+// интернет только наружу (NAT), без сетей стека, cap-drop ALL, read-only ФС.
+// Так произвольный package.json (RCE-риск) изолирован от хоста/БД/Redis.
+const BUILD_IMAGE = process.env.BUILD_IMAGE || "node:22-alpine";
+const BUILD_MEMORY_LIMIT = process.env.BUILD_MEMORY_LIMIT || "1024m";
+const BUILD_CPU_LIMIT = process.env.BUILD_CPU_LIMIT || "1";
+const BUILD_TIMEOUT_MS = Number(process.env.BUILD_TIMEOUT_MS || 600_000);
+
 // ---------------------------------------------------------------------------
 //  1) SEO-АУДИТ: качаем каждый URL, вытаскиваем базовые SEO-сигналы.
 //     (Парсинг регуляркой — упрощённо и наглядно; для прода взять cheerio.)
@@ -184,6 +194,59 @@ async function findSiteRoot(dir) {
   return null;
 }
 
+// Есть ли build-скрипт в package.json (значит, проект нужно собрать)?
+async function hasBuildScript(dir) {
+  try {
+    const pkg = JSON.parse(await fs.readFile(path.join(dir, "package.json"), "utf8"));
+    return Boolean(pkg && pkg.scripts && typeof pkg.scripts.build === "string" && pkg.scripts.build.trim());
+  } catch {
+    return false;
+  }
+}
+
+// Сборка проекта в ИЗОЛИРОВАННОМ контейнере (node:alpine):
+//  - read-only ФС + tmpfs для кэша npm; каталог проекта монтируется в /build
+//    (rw) — туда npm пишет node_modules, туда же build-скрипт кладёт dist/;
+//  - сеть по умолчанию (NAT → интернет для npm registry), НЕ сети стека —
+//    контейнер физически не достанет до БД/Redis/внутренних сервисов;
+//  - cap-drop ALL, no-new-privileges, лимиты памяти/CPU/процессов, таймаут.
+//
+// ВАЖНО про Docker-out-of-Docker: sourceDir здесь — путь ВНУТРИ контейнера воркера
+// (базируется на SITES_ROOT=/data/sites), а демон Docker интерпретирует `-v`
+// относительно ХОСТА, где каталог лежит по DEPLOY_SITES_HOST_DIR
+// (/opt/neobrain/deployed-sites). Без пересчёта docker молча создаёт на хосте
+// пустую папку и монтирует её в /build → npm: ENOENT /build/package.json.
+// Тот же приём, что в launchSandboxContainer (DEPLOY_SITES_HOST_DIR).
+// Возвращает путь, который поймёт docker daemon на хосте.
+function toHostPath(p) {
+  const rel = path.relative(SITES_ROOT, p);
+  if (rel && !rel.startsWith("..") && !path.isAbsolute(rel)) {
+    return path.join(DEPLOY_SITES_HOST_DIR, rel);
+  }
+  return p; // вне SITES_ROOT — оставляем как есть
+}
+
+async function buildInSandbox(sourceDir) {
+  const opts = [
+    "run", "--rm",
+    "--memory", BUILD_MEMORY_LIMIT,
+    "--memory-swap", BUILD_MEMORY_LIMIT,
+    "--cpus", BUILD_CPU_LIMIT,
+    "--pids-limit", "256",
+    "--cap-drop", "ALL",
+    "--security-opt", "no-new-privileges",
+    "--read-only",
+    "--tmpfs", "/root/.npm:size=128m",
+    "--tmpfs", "/tmp:size=256m",
+    "-v", `${toHostPath(sourceDir)}:/build`,
+    "-w", "/build",
+    BUILD_IMAGE,
+    "sh", "-lc",
+    "npm ci --no-audit --no-fund --loglevel=error 2>/dev/null || npm install --no-audit --no-fund --loglevel=error && npm run build --loglevel=error",
+  ];
+  await run("docker", opts, { timeout: BUILD_TIMEOUT_MS, maxBuffer: 20 * 1024 * 1024 });
+}
+
 async function setProjectStatus(projectId, data) {
   await prisma.project.update({ where: { id: projectId }, data }).catch((err) => {
     console.error("[deploy] не удалось обновить статус проекта", projectId, err.message);
@@ -265,6 +328,26 @@ async function walkFiles(dir) {
   return out;
 }
 
+// Пост-проверка на плейсхолдеры/заглушки. Когда модель «не вписалась» в лимит
+// токенов, она иногда вместо полного CSS/JS подставляет «...»,
+// «/* ... компактно ... */», «остальное аналогично» — синтаксически такой файл
+// валиден, линтер его не поймает, но сайт выходит сломанным (так сломались
+// демо-сайты фитнеса и пекарни). Поэтому сканируем КОД на маркеры пропусков.
+function hasPlaceholder(filename, content) {
+  if (!content) return false;
+  // CSS: многоточие в принципе недопустимо синтаксически (в отличие от JS spread) — всегда заглушка.
+  if (/\.css$/i.test(filename) && /\.{3,}|…/.test(content)) return true;
+  // Блок-комментарий с многоточием: /* ... */, /* ... компактно ... */ (JS/CSS).
+  if (/\/\*[^*]*(?:\.{3,}|…)/.test(content)) return true;
+  // Строчный комментарий-заглушка: // ... (JS).
+  if (/\/\/\s*(?:\.{3,}|…)/.test(content)) return true;
+  // HTML-комментарий-заглушка: <!-- ... -->.
+  if (/<!--\s*(?:\.{3,}|…)/.test(content)) return true;
+  // Слова-маркеры заглушек/пропусков (только сильные, чтобы не ловить прозу).
+  if (/(?:остальн[а-я]*\s+аналогичн[а-я]*|здесь\s+будет|вставьт[а-я]*|допишит[а-я]*|заглушк[а-я]*|placeholder|lorem\s+ipsum)/i.test(content)) return true;
+  return false;
+}
+
 async function validateSiteFiles(destDir) {
   const askAi = async (prompt) => {
     const r = await callGateway("code-fix", [
@@ -280,16 +363,50 @@ async function validateSiteFiles(destDir) {
   const failedFiles = [];
   for (const file of files) {
     if (!codeValidator.isLintable(file)) continue;
-    const content = await fs.readFile(file, "utf8").catch(() => null);
+    const rel = path.relative(destDir, file);
+    let content = await fs.readFile(file, "utf8").catch(() => null);
     if (content == null) continue;
+
+    // 1) Плейсхолдеры/заглушки (модель «сэкономила» токены). Линтер их не
+    //    видит, поэтому чиним отдельно: до 3 попыток ИИ, пока маркеры не исчезнут.
+    let placeholderAttempts = 0;
+    if (hasPlaceholder(file, content)) {
+      console.warn(`[deploy] ${rel}: найдены плейсхолдеры — прошу ИИ переписать файл целиком`);
+      while (placeholderAttempts < 3 && hasPlaceholder(file, content)) {
+        placeholderAttempts += 1;
+        const fixPrompt =
+          `Файл «${rel}» сайта содержит плейсхолдеры/заглушки: многоточия «...», комментарии-пропуски ` +
+          `(например «/* ... */», «// ...», «<!-- ... -->»), фразы «остальное аналогично», «здесь будет», ` +
+          `«вставьте/допишите», lorem ipsum, TODO. Это НЕ «сокращение для краткости», а брак: сайт с такими ` +
+          `файлами не будет задеплоен. Перепиши файл ПОЛНОСТЬЮ: разверни каждую заглушку в реальный рабочий ` +
+          `код (все секции, все стили, все функции целиком), БЕЗ «...», БЕЗ многоточий в коде и БЕЗ ` +
+          `комментариев-заглушек. Верни ТОЛЬКО полный код файла без пояснений и markdown-обрамления.`;
+        try {
+          const fixed = await askAi(fixPrompt);
+          if (fixed) content = fixed;
+        } catch { /* gateway недоступен — ещё одна попытка; в конце уйдём в failedFiles */ }
+      }
+      if (hasPlaceholder(file, content)) {
+        failedFiles.push({
+          file: rel,
+          error: "в файле остались плейсхолдеры/заглушки (…, /* … */, «остальное аналогично» и т.п.)",
+          attempts: placeholderAttempts,
+        });
+        continue;
+      }
+      await fs.writeFile(file, content, "utf8");
+      fixedFiles.push({ file: rel, attempts: placeholderAttempts });
+    }
+
+    // 2) Штатный линтинг (синтаксис JS/HTML/CSS) с до-3 ИИ-исправлениями.
     const result = await codeValidator.validateAndFix(file, content, askAi, 3);
     if (!result.ok) {
-      failedFiles.push({ file: path.relative(destDir, file), error: result.error, attempts: result.attempts });
+      failedFiles.push({ file: rel, error: result.error, attempts: result.attempts });
       continue;
     }
     if (result.attempts > 0) {
       await fs.writeFile(file, result.content, "utf8");
-      fixedFiles.push({ file: path.relative(destDir, file), attempts: result.attempts });
+      fixedFiles.push({ file: rel, attempts: result.attempts });
     }
   }
   return { ok: failedFiles.length === 0, fixedFiles, failedFiles };
@@ -302,9 +419,19 @@ new Worker(
     // projectController.deployZip): пропускаем git-клон, но дальше — тот же
     // самый пайплайн (watermark, code_validator, песочница), что и для
     // git-репозиториев, чтобы оба способа деплоя были одинаково безопасны.
-    const { projectId, repoUrl, zipStagingDir } = job.data;
+    const { projectId, repoUrl, zipStagingDir, source, action } = job.data;
+    const isLocal = source === "local";
 
-    if (!zipStagingDir && (!repoUrl || !isSafeRepoUrl(repoUrl))) {
+    // Удаление проекта (кнопка «Удалить» на странице «Мои сайты»): web уже
+    // удалил запись в БД и папку SITES_ROOT/<id>, здесь только снимаем
+    // изолированный Sandbox-контейнер site-<projectId> — у web-контейнера нет
+    // docker.sock, поэтому снятие контейнера делегировано воркеру.
+    if (action === "delete") {
+      await run("docker", ["rm", "-f", `site-${projectId}`]).catch(() => {});
+      return { deleted: true, projectId };
+    }
+
+    if (!isLocal && !zipStagingDir && (!repoUrl || !isSafeRepoUrl(repoUrl))) {
       const lastError = !repoUrl
         ? "у проекта не указан repoUrl — нечего клонировать"
         : "поддерживаются только https:// git-репозитории";
@@ -313,34 +440,59 @@ new Worker(
     }
 
     await job.updateProgress(10);
-    const tmpDir = zipStagingDir ? null : await fs.mkdtemp(path.join(os.tmpdir(), "deploy-"));
-    const sourceDir = zipStagingDir || tmpDir;
+    // Клонируем репозиторий в .build-tmp ВНУТРИ SITES_ROOT: этот каталог
+    // смонтирован в воркер и виден на ХОСТЕ по тому же пути (Docker-out-of-
+    // Docker), поэтому build-контейнер может смонтировать его как /build.
+    let tmpDir = null;
+    if (!isLocal && !zipStagingDir) {
+      await fs.mkdir(path.join(SITES_ROOT, ".build-tmp"), { recursive: true });
+      tmpDir = await fs.mkdtemp(path.join(SITES_ROOT, ".build-tmp", "deploy-"));
+    }
+    // source:"local" — папка проекта уже на месте (файлы пишут web/чат напрямую
+    // в SITES_ROOT/<projectId>, см. projectFilesController): не клонируем,
+    // а прогоняем тот же пайплайн (watermark, code_validator, песочница) in-place.
+    const sourceDir = isLocal ? path.join(SITES_ROOT, projectId) : zipStagingDir || tmpDir;
     try {
-      if (!zipStagingDir) {
+      if (!isLocal && !zipStagingDir) {
         await run("git", ["clone", "--depth", "1", "--single-branch", repoUrl, tmpDir]);
       }
       await job.updateProgress(50);
 
-      const siteRoot = await findSiteRoot(sourceDir);
+      // Сначала ищем готовую статику (корень/public/dist/build). Если её нет
+      // и это не локальная папка чата, а в проекте есть build-скрипт —
+      // собираем в изолированном контейнере и ищем артефакты снова.
+      let siteRoot = await findSiteRoot(sourceDir);
+      if (!siteRoot && !isLocal && (await hasBuildScript(sourceDir))) {
+        await job.updateProgress(55);
+        await buildInSandbox(sourceDir);
+        siteRoot = await findSiteRoot(sourceDir);
+      }
       if (!siteRoot) {
         throw new Error(
-          `в ${zipStagingDir ? "архиве" : "репозитории"} не найден index.html (корень, public/, dist/ или build/) — ` +
-            "MVP публикует только готовую статику, автосборка (npm run build) пока не поддерживается"
+          `в ${zipStagingDir ? "архиве" : isLocal ? "папке проекта" : "репозитории"} не найден index.html — ` +
+            "нет готовой статики (корень/public/dist/build) и нечего собрать (нет npm build-скрипта или сборка не дала index.html)"
         );
       }
 
       const destDir = path.join(SITES_ROOT, projectId);
-      await fs.rm(destDir, { recursive: true, force: true });
-      await fs.mkdir(SITES_ROOT, { recursive: true });
-      await fs.cp(siteRoot, destDir, { recursive: true });
-      // nginx в Sandbox-контейнере работает под uid/gid 101 (пользователь nginx),
-      // поэтому каталог сайта должен быть читаем для 'other' — иначе nginx отдаёт 403.
-      // a+rX: read для всех, execute — только для каталогов (файлы не делаем исполняемыми).
-      await run("chmod", ["-R", "a+rX", destDir]);
-      // Стейджинг из zip больше не нужен сразу после копирования — чистим здесь
-      // (а не только в finally), чтобы повторные попытки (BullMQ attempts=3)
-      // при сбое ПОСЛЕ этого шага не путались с уже удалённой папкой раньше времени.
-      if (zipStagingDir) await fs.rm(zipStagingDir, { recursive: true, force: true }).catch(() => {});
+      if (isLocal) {
+        // Локальный деплой: сайт уже в destDir (web/чат писали файлы напрямую),
+        // перезаписывать нечего — только гарантируем права для nginx в песочнице.
+        await fs.mkdir(destDir, { recursive: true });
+        await run("chmod", ["-R", "a+rX", destDir]);
+      } else {
+        await fs.rm(destDir, { recursive: true, force: true });
+        await fs.mkdir(SITES_ROOT, { recursive: true });
+        await fs.cp(siteRoot, destDir, { recursive: true });
+        // nginx в Sandbox-контейнере работает под uid/gid 101 (пользователь nginx),
+        // поэтому каталог сайта должен быть читаем для 'other' — иначе nginx отдаёт 403.
+        // a+rX: read для всех, execute — только для каталогов (файлы не делаем исполняемыми).
+        await run("chmod", ["-R", "a+rX", destDir]);
+        // Стейджинг из zip больше не нужен сразу после копирования — чистим здесь
+        // (а не только в finally), чтобы повторные попытки (BullMQ attempts=3)
+        // при сбое ПОСЛЕ этого шага не путались с уже удалённой папкой раньше времени.
+        if (zipStagingDir) await fs.rm(zipStagingDir, { recursive: true, force: true }).catch(() => {});
+      }
       await injectWatermark(destDir);
       await job.updateProgress(65);
 
@@ -402,6 +554,8 @@ module.exports = {
   callGateway,
   isSafeRepoUrl,
   findSiteRoot,
+  hasBuildScript,
+  buildInSandbox,
   launchSandboxContainer,
   injectWatermark,
   validateSiteFiles,

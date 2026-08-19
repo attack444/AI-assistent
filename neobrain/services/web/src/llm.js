@@ -69,7 +69,8 @@ async function quote({ taskType, inputText, expectedOutputTokens }) {
 
 // Выполнить задачу через gateway и записать расход в token_logs.
 // cached-результат (см. middleware/cache.js И ai_cache ниже) логируем costRub=0.
-async function complete({ taskType, messages, userId, projectId, forceModel }) {
+// temperature — опционально, «температура» генерации (см. настройки чата).
+async function complete({ taskType, messages, userId, projectId, forceModel, temperature }) {
   const cacheEligible = !forceModel && !CACHE_EXCLUDED_TASK_TYPES.has(taskType);
   if (cacheEligible) {
     const hit = await findCachedResponse(taskType, messages);
@@ -91,7 +92,7 @@ async function complete({ taskType, messages, userId, projectId, forceModel }) {
   const resp = await fetch(`${config.llmGatewayUrl}/complete`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ taskType, messages, forceModel }),
+    body: JSON.stringify({ taskType, messages, forceModel, temperature }),
   });
   if (!resp.ok) {
     const body = await resp.text();
@@ -134,7 +135,7 @@ async function complete({ taskType, messages, userId, projectId, forceModel }) {
 // {type:"delta"|"done"|"error", ...} — тот же контракт, что и у gateway,
 // плюс запись биллинга в token_logs/balanceRub после получения финального
 // события "done" (сумма токенов известна только когда ответ модели завершён).
-async function* completeStream({ taskType, messages, userId, projectId, forceModel }) {
+async function* completeStream({ taskType, messages, userId, projectId, forceModel, temperature }) {
   const cacheEligible = !forceModel && !CACHE_EXCLUDED_TASK_TYPES.has(taskType);
   if (cacheEligible) {
     const hit = await findCachedResponse(taskType, messages);
@@ -157,7 +158,7 @@ async function* completeStream({ taskType, messages, userId, projectId, forceMod
   const resp = await fetch(`${config.llmGatewayUrl}/complete/stream`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ taskType, messages, forceModel }),
+    body: JSON.stringify({ taskType, messages, forceModel, temperature }),
   });
   if (!resp.ok || !resp.body) {
     const body = await resp.text().catch(() => "");

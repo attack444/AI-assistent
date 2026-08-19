@@ -19,6 +19,7 @@ const reviewC = require("../controllers/reviewController");
 const subC = require("../controllers/subscriptionController");
 const uploadC = require("../controllers/uploadController");
 const supportC = require("../controllers/supportController");
+const adminLlmC = require("../controllers/adminLlmSettingsController");
 const { requireAuth, requireRole } = require("../middleware/auth");
 const { validate } = require("../middleware/validate");
 const { csrfCheck } = require("../middleware/security");
@@ -47,6 +48,9 @@ router.get("/neobrain/admin/vps", ...onlyAdmin, (req, res) =>
 );
 router.get("/neobrain/admin/support", ...onlyAdmin, (req, res) =>
   res.render("admin/support", { title: "Техподдержка", user: req.user })
+);
+router.get("/neobrain/admin/llm-settings", ...onlyAdmin, (req, res) =>
+  res.render("admin/llm-settings", { title: "Настройки ИИ-чата", user: req.user })
 );
 
 // --- API дашборда ---
@@ -95,5 +99,10 @@ router.get("/api/admin/support/tickets", ...onlyAdmin, ah(supportC.listTickets))
 router.get("/api/admin/support/faq", ...onlyAdmin, ah(supportC.listFaq));
 router.post("/api/admin/support/faq", ...onlyAdmin, csrfCheck, validate(supportC.faqSchema), ah(supportC.createFaq));
 router.delete("/api/admin/support/faq/:id", ...onlyAdmin, csrfCheck, ah(supportC.deleteFaq));
+
+// --- API внутренних настроек ИИ-чата ---
+router.get("/api/admin/llm-settings", ...onlyAdmin, ah(adminLlmC.get));
+router.put("/api/admin/llm-settings", ...onlyAdmin, csrfCheck, ah(adminLlmC.update));
+router.post("/api/admin/llm-settings/reset", ...onlyAdmin, csrfCheck, ah(adminLlmC.reset));
 
 module.exports = router;

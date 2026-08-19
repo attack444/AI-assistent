@@ -25,6 +25,14 @@ const supportC = require("../controllers/supportController");
 const reportC = require("../controllers/reportController");
 const projFilesC = require("../controllers/projectFilesController");
 const paymentC = require("../controllers/paymentController");
+const agentSettingsC = require("../controllers/agentSettingsController");
+const llmSettings = require("../llmSettings");
+const githubC = require("../controllers/githubController");
+const siteGenC = require("../controllers/siteGeneratorController");
+const showcaseC = require("../controllers/showcaseController");
+const vkC = require("../controllers/vkOauthController");
+const vkAppC = require("../controllers/vkAppController");
+const yandexC = require("../controllers/yandexOauthController");
 
 const { requireAuth } = require("../middleware/auth");
 const { validate } = require("../middleware/validate");
@@ -58,6 +66,12 @@ router.get("/uslugi", (req, res) => res.render("neobrain/uslugi", {
   description: "SEO-аудит, продвижение и Local SEO для бизнеса от NeoBrain. Фикс-цены от 29 000 ₽, отчёт по итогам работы.",
   user: req.user,
 }));
+// Витрина примеров — живые сайты, созданные ИИ (демо «Кофейня Утро» на utro.neobrain.site).
+router.get("/examples", (req, res) => res.render("neobrain/examples", {
+  title: "Примеры сайтов, созданных ИИ — NeoBrain",
+  description: "Живые примеры сайтов, созданных ИИ на NeoBrain: кофейня «Утро» и другие. Открывайте и создавайте свой за 30 секунд.",
+  user: req.user,
+}));
 // Один общий аккаунт на оба продукта — но кнопка «Вход» на 5mb2.ru раньше
 // вела на эту же страницу с брендингом NeoBrain (светлая тема, чужой логотип)
 // поверх тёмно-зелёной игровой темы, что выглядело как переход на другой
@@ -68,6 +82,12 @@ router.get("/login", (req, res) => {
     title: fromGames ? "Вход — 5MB2 GAMES" : "Вход в NeoBrain",
     site: fromGames ? "games" : "neobrain",
     user: req.user,
+    // Кнопка «Войти через VK» показывается только если OAuth настроен на
+    // сервере (VK_APP_ID + VK_CLIENT_SECRET + VK_REDIRECT_URI) — иначе скрыта.
+    vkConfigured: require("../vk-oauth").oauthConfigured(),
+    // Кнопка «Войти через Яндекс» — по тем же правилам graceful degradation
+    // (YANDEX_CLIENT_ID + YANDEX_CLIENT_SECRET + YANDEX_REDIRECT_URI).
+    yandexConfigured: require("../yandex-oauth").oauthConfigured(),
   });
 });
 // Восстановление пароля — раньше отсутствовало полностью.
@@ -81,6 +101,11 @@ router.get("/reset-password", (req, res) =>
     token: typeof req.query.token === "string" ? req.query.token : "",
   })
 );
+// VK Mini App — страница встраивается в iframe vk.com (снимаем X-Frame-Options
+// прямо в контроллере). Публичная: вход происходит по launch params VK, а не по
+// паролю. Если подпись не сошлась или приложение не настроено — показываем
+// понятную заглушку вместо кабинета.
+router.get("/vk-app", ah(vkAppC.page));
 
 // --- Страницы личного кабинета (нужен вход) ---------------------------------
 router.get("/cabinet", requireAuth, (req, res) => res.render("neobrain/cabinet", { title: "Кабинет", user: req.user }));
@@ -92,11 +117,19 @@ router.get(
   "/chat",
   ah(async (req, res) => {
     const chatPlan = req.user ? await subC.getActivePlan(req.user.id) : null;
+    // Пользовательские настройки чата (модель, температура, тон, диалог) —
+    // для инициализации панели настроек без лишнего запроса с фронта.
+    const chatSettings = req.user ? await agentSettingsC.getUserSettings(req.user.id) : null;
     res.render("neobrain/chat", {
       title: "ИИ-агент для правок кода — NeoBrain",
-      description: "Опишите задачу словами — ИИ-агент внесёт правку в код в виде diff, прямо в чате. Цена видна заранее, 3 бесплатных запроса в день без регистрации.",
+      description: "Опишите задачу словами — ИИ-агент ответит в чате и внесёт правку в код в виде diff. Цена видна заранее, 3 бесплатных запроса в день без регистрации.",
       user: req.user,
       chatPlan,
+      chatSettings,
+      llmSettings: {
+        internal: llmSettings.get(),
+        availableModels: Object.entries(llmSettings.AVAILABLE_MODELS).map(([id, label]) => ({ id, label })),
+      },
     });
   })
 );
@@ -186,6 +219,25 @@ api.post("/projects/:id/deploy", requireAuth, enforceQuota(), ah(projC.deploy));
 // как обычно, фронтенд просто не должен трогать Content-Type сам (его ставит
 // браузер с правильным boundary для FormData).
 api.post("/projects/:id/deploy-zip", requireAuth, enforceQuota(), ah(projC.deployZip));
+// Деплой "из коробки чата" — сайт собран прямо в папке проекта (worker,
+// режим source:"local"): тот же пайплайн безопасности, без git-клона и ZIP.
+api.post("/projects/:id/deploy-local", requireAuth, enforceQuota(), ah(projC.deployLocal));
+// Генерация целого сайта по описанию (П.3): LLM возвращает JSON-мапу файлов,
+// сервер пишет их в папку проекта и ставит деплой source:"local" (worker):
+// тот же пайплайн безопасности, что и ручная сборка (watermark→validator→sandbox).
+api.post(
+  "/projects/:id/generate",
+  requireAuth,
+  enforceQuota(),
+  rateLimit({ windowSec: 60, max: 10 }),
+  validate(siteGenC.generateSchema),
+  ah(siteGenC.generate)
+);
+// Текущее состояние проекта (статус деплоя, публичный URL, ошибки) — для UI.
+api.get("/projects/:id/status", requireAuth, ah(projC.status));
+// Удаление проекта (страница «Мои сайты»): запись БД + папка SITES_ROOT/<id>,
+// а Sandbox-контейнер site-<id> снимает worker (задача action:"delete").
+api.delete("/projects/:id", requireAuth, ah(projC.remove));
 
 // --- Файлы проекта (IDE: дерево, чтение, сохранение) ---
 api.get("/projects/:id/files", requireAuth, ah(projFilesC.listFiles));
@@ -199,6 +251,11 @@ api.put("/projects/:id/file", requireAuth, validate(projFilesC.writeSchema), ah(
 //   (enforceTokenQuota) поверх обычного pay-per-action биллинга.
 // quote — бесплатная смета, НЕ считается в дневной лимит (не дёргает модель).
 api.post("/agent/quote", ah(agentC.quote));
+
+// --- Пользовательские настройки чата (модель/температура/тон/диалог) ---
+// Чтение доступно любому авторизованному; изменение — только ему (requireAuth).
+api.get("/agent/settings", requireAuth, ah(agentSettingsC.getSettings));
+api.put("/agent/settings", requireAuth, ah(agentSettingsC.putSettings));
 api.post(
   "/agent/run",
   chatTierGate,
@@ -278,5 +335,48 @@ api.post("/support/ask", rateLimit({ windowSec: 3600, max: 15 }), validate(suppo
 
 // --- FAQ (публично, без входа — для страницы /neobrain/faq и подсказок на других страницах) ---
 api.get("/faq", ah(supportC.listFaqPublic));
+
+// --- Аналитика витрины демо-сайтов (Block C.2) ---
+// GET /api/track — публичный пиксель 1x1 (CSRF для GET не нужен, см.
+// middleware/security.js). Шлём с демо-сайта и со страницы /neobrain/examples.
+// Rate-limit по IP защищает от накрутки счётчиков.
+api.get("/track", rateLimit({ windowSec: 60, max: 120 }), ah(showcaseC.track));
+// GET /api/track/stats — текущие показатели (для владельца, нужен вход).
+api.get("/track/stats", requireAuth, ah(showcaseC.stats));
+
+// --- GitHub (ядро: чат → GitHub → деплой сайта) ---
+// Публичный OAuth-колбэк — GitHub редиректит сюда после авторизации
+// (без входа; state в Redis сопоставляет ответ с нашим пользователем).
+api.get("/github/callback", ah(githubC.callback));
+api.get("/github/status", requireAuth, ah(githubC.status));
+api.get("/github/auth-url", requireAuth, ah(githubC.authUrl));
+api.post("/github/token", requireAuth, rateLimit({ windowSec: 3600, max: 20 }), ah(githubC.saveToken));
+api.post("/github/disconnect", requireAuth, ah(githubC.disconnect));
+api.get("/github/repos", requireAuth, ah(githubC.repos));
+api.post("/github/repos", requireAuth, rateLimit({ windowSec: 60, max: 30 }), ah(githubC.createRepo));
+api.get("/github/repos/:owner/:repo/branches", requireAuth, ah(githubC.branches));
+// «Запушить и развернуть»: файлы проекта → GitHub → деплой (как и другие
+// деплои — под оплачиваемой квотой enforceQuota, чтобы не дарить бесплатно).
+api.post("/github/push", requireAuth, enforceQuota(), ah(githubC.pushProject));
+
+// --- Вход через VK (OAuth 2.0) ---
+// Публичная ссылка для страницы входа — пользователь ЕЩЁ НЕ авторизован,
+// поэтому без requireAuth (в отличие от /github/auth-url, где привязываем
+// уже вошедшего). Оба маршрута GET → csrfCheck их пропускает (см. security.js).
+api.get("/vk/auth-url", ah(vkC.authUrl));
+// Публичный OAuth-колбэк — VK редиректит браузер сюда после авторизации
+// (state в Redis проверяется одноразово, защита от CSRF-подделки колбэка).
+api.get("/vk/callback", ah(vkC.callback));
+// Клиентский вход мини-приложения: launch params пришли с клиента (vk-bridge)
+// во фрагменте URL, а не в query. Подпись MD5 проверяется на сервере, поэтому
+// подделать вход нельзя. rate-limit — против перебора/нагрузки.
+api.post("/vk/mini-login", rateLimit({ windowSec: 60, max: 20 }), ah(vkAppC.miniLogin));
+
+// --- Вход через Яндекс ID (OAuth 2.0) ---
+// Та же схема, что у VK: публичная ссылка для страницы входа (пользователь
+// ЕЩЁ НЕ авторизован, поэтому без requireAuth) + публичный колбэк, куда
+// Яндекс редиректит браузер. Оба маршрута GET → csrfCheck их пропускает.
+api.get("/yandex/auth-url", ah(yandexC.authUrl));
+api.get("/yandex/callback", ah(yandexC.callback));
 
 module.exports = { pages: router, api };

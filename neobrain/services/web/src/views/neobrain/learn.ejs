@@ -1,12 +1,21 @@
 <%- include('../partials/head', { title: title, user: user, site: 'neobrain', description: (typeof description !== 'undefined' ? description : undefined) }) %>
+<link rel="stylesheet" href="/static/neobrain/css/learn.css">
 <%- include('../partials/breadcrumbs', { breadcrumbs: [{ label: 'Главная', href: '/neobrain' }, { label: 'Обучение' }] }) %>
-<% var trackOrder = ['projects', 'production', 'foundations', 'web', 'backend', 'patterns', 'architecture', 'devops']; %>
-<section class="hero">
+<% var trackOrder = ['projects', 'production', 'foundations', 'web', 'backend', 'patterns', 'architecture', 'devops'];
+   var totalLessons = 0;
+   courses && courses.forEach(function(c){ totalLessons += (c._count && c._count.lessons) || 0; });
+%>
+<section class="hero learn-hero">
+  <span class="learn-pill">Все курсы бесплатно · без лимитов</span>
   <h1>Учитесь программировать с ИИ-наставником</h1>
   <p class="lead">Практика в браузере, реальные проекты и путь до приложений в сторах. ИИ объясняет <em>почему</em> код пишется так —
      чтобы вы чувствовали себя готовым, а не «я это не учил».</p>
-  <p class="hint learn-free-banner"><strong>Всё обучение бесплатно</strong> — без подписки, без лимитов на уроки, проекты и наставника.</p>
   <p class="muted learn-vision">Цель: от первых строк кода до <strong>реальных сайтов и приложений</strong> — Capacitor и Expo, <a href="/neobrain/guides/first-apk">видео-гайд APK</a>, деплой на NeoBrain, релиз в App Store / Google Play.</p>
+  <div class="row learn-hero-cta">
+    <a class="btn" href="#program">Программа курсов</a>
+    <a class="btn btn-cta" href="/neobrain/learn/python-start">Начать бесплатно</a>
+  </div>
+  <p class="hint learn-free-banner"><strong>Всё обучение бесплатно</strong> — без подписки, без лимитов на уроки, проекты и наставника.</p>
   <% if (learnProfile && (learnProfile.xp > 0 || learnProfile.streak > 0)) { %>
     <div class="learn-stats-bar">
       <span class="learn-stat"><strong><%= learnProfile.xp %></strong> XP · ур. <%= learnProfile.level %></span>
@@ -21,37 +30,145 @@
     <p class="hint" id="learnGuestStats" hidden></p>
   <% } %>
 </section>
-<% trackOrder.forEach(function(trackKey) {
-  var list = byTrack && byTrack[trackKey];
-  if (!list || !list.length) return;
-  var meta = tracks[trackKey] || { title: trackKey };
-%>
-<section class="learn-track<%= trackKey === 'projects' ? ' learn-track-projects' : '' %><%= trackKey === 'production' ? ' learn-track-production' : '' %>">
-  <h2><%= meta.title %></h2>
-  <% if (meta.hint) { %><p class="muted"><%= meta.hint %></p><% } %>
+
+<section class="trust-strip learn-trust-strip">
+  <div class="trust-item"><span class="t-num"><%= courses ? courses.length : 0 %></span><span class="t-label">курсов — от новичка до продакшена</span></div>
+  <div class="trust-item"><span class="t-num"><%= totalLessons %></span><span class="t-label">уроков с теорией и практикой</span></div>
+  <div class="trust-item"><span class="t-num">100%</span><span class="t-label">практика в браузере — без установки</span></div>
+  <div class="trust-item"><span class="t-num">ИИ</span><span class="t-label">наставник объясняет «почему» так пишется код</span></div>
+</section>
+
+<section class="learn-section">
+  <h2>Как устроено обучение</h2>
+  <p class="muted learn-section-lead">Короткие шаги вместо лекций на два часа. Каждый урок — объяснение, пример и задание, которое проверяется автоматически.</p>
   <div class="cards">
-    <% list.forEach(function(c) {
-      var pct = c.progressTotal ? Math.round((c.progressDone / c.progressTotal) * 100) : 0;
-    %>
-      <a class="card learn-course-card<%= c.track === 'projects' ? ' learn-course-project' : '' %>" href="/neobrain/learn/<%= c.slug %>" style="text-decoration:none;color:inherit">
-        <h3><%= c.title %><% if (c.track === 'projects') { %> <span class="learn-badge-project">проект</span><% } %><% if (c.track === 'production') { %> <span class="learn-badge-production">продакшен</span><% } %></h3>
-        <p><%= c.description %></p>
-        <span class="muted"><%= levelLabels[c.level] || c.level %> · <%= c._count.lessons %> уроков</span>
-        <% if (user && c.progressTotal) { %>
-          <div class="learn-progress-bar" aria-label="Прогресс <%= pct %>%">
-            <div class="learn-progress-fill" style="width:<%= pct %>%"></div>
-          </div>
-          <span class="muted learn-progress-label"><%= c.progressDone %> / <%= c.progressTotal %> выполнено</span>
-        <% } %>
-      </a>
-    <% }) %>
+    <div class="card how-step">
+      <span class="num">1</span>
+      <h3>Теория короткими шагами</h3>
+      <p>Каждый урок — объяснение и примеры кода. Вы понимаете не только «что», но и «почему» так принято писать в индустрии.</p>
+    </div>
+    <div class="card how-step">
+      <span class="num">2</span>
+      <h3>Практика прямо в браузере</h3>
+      <p>Редактор, запуск и автоматическая проверка задания. Ничего устанавливать не нужно — всё работает в браузере.</p>
+    </div>
+    <div class="card how-step">
+      <span class="num">3</span>
+      <h3>ИИ-наставник рядом</h3>
+      <p>Застряли? Наставник посмотрит ваш код, объяснит ошибку и подскажет — но не даст списать готовое решение.</p>
+    </div>
+    <div class="card how-step">
+      <span class="num">4</span>
+      <h3>Реальные проекты</h3>
+      <p>От лендинга и todo до приложения в сторах — собираете готовые кейсы для портфолио по пути.</p>
+    </div>
   </div>
 </section>
-<% }) %>
 
-<% if (!courses || !courses.length) { %>
-<section><p class="hint">Курсы скоро появятся — загляните чуть позже.</p></section>
-<% } %>
+<section class="learn-section" id="program">
+  <h2>Программа курсов</h2>
+  <p class="muted learn-section-lead">Восемь треков и <%= courses ? courses.length : 0 %> курсов: от первых строк кода на Python до релиза приложений в App Store и Google Play.</p>
+  <% trackOrder.forEach(function(trackKey) {
+    var list = byTrack && byTrack[trackKey];
+    if (!list || !list.length) return;
+    var meta = tracks[trackKey] || { title: trackKey };
+  %>
+  <section class="learn-track<%= trackKey === 'projects' ? ' learn-track-projects' : '' %><%= trackKey === 'production' ? ' learn-track-production' : '' %>">
+    <h3 class="learn-track-title"><%= meta.title %></h3>
+    <% if (meta.hint) { %><p class="muted"><%= meta.hint %></p><% } %>
+    <div class="cards">
+      <% list.forEach(function(c) {
+        var pct = c.progressTotal ? Math.round((c.progressDone / c.progressTotal) * 100) : 0;
+      %>
+        <a class="card learn-course-card<%= c.track === 'projects' ? ' learn-course-project' : '' %>" href="/neobrain/learn/<%= c.slug %>" style="text-decoration:none;color:inherit">
+          <h3><%= c.title %><% if (c.track === 'projects') { %> <span class="learn-badge-project">проект</span><% } %><% if (c.track === 'production') { %> <span class="learn-badge-production">продакшен</span><% } %></h3>
+          <p><%= c.description %></p>
+          <span class="muted"><%= levelLabels[c.level] || c.level %> · <%= c._count.lessons %> уроков</span>
+          <% if (user && c.progressTotal) { %>
+            <div class="learn-progress-bar" aria-label="Прогресс <%= pct %>%">
+              <div class="learn-progress-fill" style="width:<%= pct %>%"></div>
+            </div>
+            <span class="muted learn-progress-label"><%= c.progressDone %> / <%= c.progressTotal %> выполнено</span>
+          <% } %>
+        </a>
+      <% }) %>
+    </div>
+  </section>
+  <% }) %>
+
+  <% if (!courses || !courses.length) { %>
+  <section><p class="hint">Курсы скоро появятся — загляните чуть позже.</p></section>
+  <% } %>
+</section>
+
+<section class="learn-section">
+  <h2>Что вы соберёте за время обучения</h2>
+  <p class="muted learn-section-lead">Не абстрактные упражнения, а реальные проекты — их можно показать в портфолио и на стажировке.</p>
+  <div class="cards learn-outcome-cards">
+    <div class="card learn-outcome"><h3>🌐 Лендинг</h3><p>Адаптивная страница с современной вёрсткой — как у настоящих сайтов.</p></div>
+    <div class="card learn-outcome"><h3>✅ Todo-приложение</h3><p>Добавление, выполнение и удаление задач на JavaScript.</p></div>
+    <div class="card learn-outcome"><h3>🐍 Приложение на Python</h3><p>Консольная программа с файлами, списками и классами.</p></div>
+    <div class="card learn-outcome"><h3>🎮 Мини-игра</h3><p>Своя игра на canvas с управлением и игровым циклом.</p></div>
+    <div class="card learn-outcome"><h3>📦 Каталог с API</h3><p>Загрузка данных через fetch и отрисовка интерфейса.</p></div>
+    <div class="card learn-outcome"><h3>📱 Приложение в сторах</h3><p>Capacitor или Expo: обернёте веб в нативное приложение и подготовите релиз.</p></div>
+  </div>
+</section>
+
+<section class="learn-section learn-demo-section">
+  <h2>Живой пример: сайт на NeoBrain</h2>
+  <p class="muted learn-section-lead">Это не макет — реальный работающий сайт-визитка, который ИИ собрал по короткому описанию. Откройте его и посмотрите, что умеет платформа.</p>
+  <div class="learn-demo">
+    <a class="learn-demo-preview" href="https://neobrain.site/p/4df5b090-eced-468e-9c11-6c4bc8e37e84/" target="_blank" rel="noopener">
+      <span class="learn-demo-bar">
+        <span class="learn-demo-dot"></span><span class="learn-demo-dot"></span><span class="learn-demo-dot"></span>
+        <span class="learn-demo-url">Кофейня «Утро» — сайт-визитка</span>
+      </span>
+      <span class="learn-demo-body">
+        <span class="learn-demo-hero"><b>☕ Свежая обжарка каждое утро</b><i>Авторские напитки, уютная атмосфера и аромат, который будит лучше будильника.</i></span>
+        <span class="learn-demo-row">
+          <span class="learn-demo-card"><b>☕ Эспрессо</b><i>150 ₽</i></span>
+          <span class="learn-demo-card"><b>🥛 Капучино</b><i>220 ₽</i></span>
+          <span class="learn-demo-card"><b>🍰 Чизкейк</b><i>250 ₽</i></span>
+        </span>
+      </span>
+    </a>
+    <div class="learn-demo-info">
+      <h3>Кофейня «Утро»</h3>
+      <p>Адаптивный сайт-визитка с меню, контактами и мобильной навигацией. Собран и задеплоен на NeoBrain — можно открыть и показать клиенту.</p>
+      <ul class="learn-demo-list">
+        <li>Адаптивная вёрстка под телефон и десктоп</li>
+        <li>Плавные анимации и мобильное меню</li>
+        <li>Готов к публикации под своим доменом</li>
+      </ul>
+      <div class="row learn-demo-cta">
+        <a class="btn btn-cta" href="https://neobrain.site/p/4df5b090-eced-468e-9c11-6c4bc8e37e84/" target="_blank" rel="noopener">Открыть живой сайт →</a>
+        <a class="btn" href="/neobrain/learn/python-start">Создать такой же</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="learn-section learn-path-section">
+  <h2>Путь до App Store и Google Play</h2>
+  <p class="muted learn-section-lead">Цель программы — не «выучить синтаксис», а довести свой проект до реального релиза.</p>
+  <ol class="learn-path">
+    <li><span class="learn-path-num">1</span><div><strong>Веб в браузере</strong><p class="muted">HTML, CSS, JavaScript — ваш первый сайт.</p></div></li>
+    <li><span class="learn-path-num">2</span><div><strong>Реальные проекты</strong><p class="muted">Лендинг, todo, мини-игра — готовое портфолио.</p></div></li>
+    <li><span class="learn-path-num">3</span><div><strong>PWA и обёртка</strong><p class="muted">Capacitor упаковывает веб в нативное приложение.</p></div></li>
+    <li><span class="learn-path-num">4</span><div><strong>Expo / React Native</strong><p class="muted">Нативный интерфейс и облачная сборка EAS.</p></div></li>
+    <li><span class="learn-path-num">5</span><div><strong>Релиз в сторах</strong><p class="muted">TestFlight и Internal testing — путь к публикации.</p></div></li>
+  </ol>
+  <p class="hint"><a href="/neobrain/guides/first-apk">Видео-гайд: первый APK →</a></p>
+</section>
+
+<section class="learn-section">
+  <h2>Для кого</h2>
+  <div class="cards">
+    <div class="card"><h3>С нуля</h3><p>Никогда не писали код? Начните с основ Python и логики — дальше будет проще.</p></div>
+    <div class="card"><h3>Уже что-то умеете</h3><p>Переходите сразу к вебу, бэкенду или проектам — треки выстроены по уровням.</p></div>
+    <div class="card"><h3>Хотите в продакшен</h3><p>Готовые курсы по Capacitor, Expo и деплою через NeoBrain.</p></div>
+  </div>
+</section>
 
 <section class="card learn-donate-card" style="margin-top:24px">
   <h2>Поддержать проект по желанию</h2>

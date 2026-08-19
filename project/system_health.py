@@ -131,15 +131,14 @@ def check_targets(
     panel["label"] = "Панель сервера"
     checks.append(panel)
 
-    # 4) 5mb2 homepage (NeoBrain games studio; WP mu-plugin mb2_health выведен
-    #    из эксплуатации вместе с WordPress — проверки эндпоинта больше нет)
+    # 4) 5mb2 homepage (NeoBrain games studio; проверки эндпоинта больше нет)
     site5 = _http(f"{base}/", host=host, timeout=15)
     site5["id"] = "5mb2"
     site5["priority"] = 2
     site5["label"] = "Сайт 5mb2"
     checks.append(site5)
 
-    # Кабинет WordPress-агентства (5mb2_cabinet) выведен из эксплуатации:
+    # Кабинет (5mb2_cabinet) выведен из эксплуатации:
     # 5mb2.ru теперь отдаёт игровую студию NeoBrain (см. nginx 5mb2.ru).
     # Витрина AI Helper живёт на default-server ai-helper (порт 80), а не
     # на https с Host:5mb2.ru (443 -> NeoBrain). Проверяем реальный URL.

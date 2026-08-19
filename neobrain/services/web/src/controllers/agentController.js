@@ -1,10 +1,18 @@
 // =============================================================================
-//  AI-АГЕНТ: правки кода через diff + прозрачная стоимость.
+//  AI-АГЕНТ: правки кода через diff + прозрачная стоимость + живой диалог.
 //
 //  Поток:
 //    1) /api/agent/quote  — считаем цену задачи ДО запуска (клиент подтверждает).
-//    2) /api/agent/run    — собираем контекст (только git diff!), проверяем кэш,
+//    2) /api/agent/run    — собираем контекст (git diff/файлы/историю диалога),
 //       вызываем модель через gateway, списываем деньги, логируем расход.
+//
+//  Диалог: клиент присылает `history` — прошлые сообщения (роль+текст).
+//  Сервер собирает [system, ...history, новое сообщение] и отдаёт модели,
+//  поэтому чат помнит контекст (многоходовость), а не отвечает на каждый
+//  запрос «с нуля». Число запоминаемых сообщений — во внутренних настройках.
+//
+//  Настройки: внутренние (админ) + пользовательские (см. agentSettingsController)
+//  влияют на модель, температуру и стиль ответа.
 // =============================================================================
 const path = require("path");
 const fs = require("fs");
@@ -15,6 +23,8 @@ const config = require("../config");
 const prisma = require("../db");
 const { collectDiff, diffToPrompt } = require("../utils/diff");
 const { forceModelForTier } = require("../middleware/chatQuota");
+const llmSettings = require("../llmSettings");
+const agentSettingsC = require("./agentSettingsController");
 
 // Вложение файла из "скрепки" в чате — только текстовые файлы (код/конфиги),
 // без изображений: модель их не видит (нет мультимодального провайдера в
@@ -33,6 +43,25 @@ const runSchema = z.object({
   // git diff любого репозитория на диске.
   diffText: z.string().optional(),
   attachments: z.array(attachmentSchema).max(5).optional(),
+  // История диалога: прошлые реплики (роль + текст) — для многоходовости.
+  history: z
+    .array(
+      z.object({
+        role: z.enum(["user", "assistant"]),
+        content: z.string().min(1).max(20000),
+      })
+    )
+    .max(40)
+    .optional(),
+  // Персональные настройки на этот запрос (перекрывают сохранённые в профиле).
+  settings: z
+    .object({
+      model: z.enum(["deepseek-chat", "claude-3-5-sonnet"]).optional(),
+      temperature: z.number().min(0).max(2).optional(),
+      tone: z.enum(["assistant", "engineer"]).optional(),
+      dialogue: z.boolean().optional(),
+    })
+    .optional(),
 });
 
 // projectId → каталог репозитория на диске (см. SITES_ROOT в services/worker).
@@ -55,9 +84,24 @@ function attachmentsToPrompt(attachments) {
   );
 }
 
-// Построить сообщения для модели из инструкции, diff (свой проект или ручной
-// текст) и приложенных файлов.
-async function buildMessages({ instruction, diffText, attachments, userId, projectId }) {
+// Системный промпт — понятный, человеческий. Отвечай обычным текстом/markdown;
+// diff — ТОЛЬКО когда задача про правку кода, и в блоке ```diff. Раньше промпт
+// требовал отвечать патчем всегда, из-за чего даже «привет» превращался в
+// бессвязный псевдо-diff (см. замер: guest-ответ модели на приветствие).
+function systemPromptFor(tone, hasCodeContext) {
+  const base =
+    tone === "engineer"
+      ? "Ты — лаконичный senior-инженер в чате NeoBrain. Отвечай по делу, без воды, на русском языке."
+      : "Ты — дружелюбный и аккуратный ИИ-ассистент NeoBrain. Отвечаешь понятным русским языком, как живой собеседник.";
+  const codeRules =
+    "Если задача связана с изменением кода, приложи готовую правку отдельным блоком в ```diff. " +
+    "Простые вопросы и объяснения оформляй обычным текстом или markdown (заголовки, списки, код в ```).";
+  return `${base} ${codeRules}` + (hasCodeContext ? " Пользователь прислал изменения кода (diff) — учти их в ответе." : "");
+}
+
+// Построить сообщения для модели: system + история диалога + новый запрос
+// (с diff/вложениями). Возвращает массив сообщений для gateway.
+async function buildMessages({ instruction, diffText, attachments, userId, projectId, history, settings }) {
   const ownedRepoDir = await resolveOwnedRepoDir(projectId, userId);
   let userContent;
   if (ownedRepoDir) {
@@ -69,10 +113,40 @@ async function buildMessages({ instruction, diffText, attachments, userId, proje
     userContent = `Задача: ${instruction}`;
   }
   userContent += attachmentsToPrompt(attachments);
-  return [
-    { role: "system", content: "Ты — аккуратный senior-инженер. Отвечай патчем в формате diff." },
-    { role: "user", content: userContent },
-  ];
+
+  const internal = llmSettings.get();
+  const tone = settings?.tone || internal.systemPreset;
+  const hasCodeContext = Boolean(ownedRepoDir || diffText);
+  const system = internal.systemPromptOverride || systemPromptFor(tone, hasCodeContext);
+
+  const messages = [{ role: "system", content: system }];
+
+  // История диалога: учитываем и внутреннюю настройку, и персональную.
+  const dialogue = typeof settings?.dialogue === "boolean" ? settings.dialogue : internal.dialogueEnabled;
+  if (dialogue && internal.maxHistoryMessages > 0 && Array.isArray(history) && history.length) {
+    messages.push(...history.slice(-internal.maxHistoryMessages));
+  }
+  messages.push({ role: "user", content: userContent });
+  return messages;
+}
+
+// Какая модель ответит: гость/бесплатный → FREE_TIER_MODEL (настройка),
+// платный → выбор пользователя из профиля или внутренняя по умолчанию.
+async function resolveModel(req) {
+  const forced = forceModelForTier(req); // guest/free
+  if (forced) return forced;
+  const user = await agentSettingsC.getUserSettings(req.user?.id);
+  const internal = llmSettings.get();
+  return (req.body?.settings?.model) || user.model || internal.agentModel || undefined;
+}
+
+// «Температура» генерации: настройка запроса > профиль пользователя > внутренняя.
+async function resolveTemperature(req) {
+  const fromReq = req.body?.settings?.temperature;
+  if (typeof fromReq === "number") return fromReq;
+  const user = await agentSettingsC.getUserSettings(req.user?.id);
+  const internal = llmSettings.get();
+  return typeof user.temperature === "number" ? user.temperature : internal.temperature;
 }
 
 // Смета цены (для кнопки «Показать цену» перед запуском).
@@ -92,10 +166,11 @@ async function quote(req, res) {
 // FREE_TIER_MODEL (0 ₽), поэтому userId=null просто не на что списывать.
 async function run(req, res) {
   try {
-    const { projectId, instruction, diffText, attachments } = req.body;
+    const { projectId, instruction, diffText, attachments, history, settings } = req.body;
     const userId = req.user?.id || null;
-    const forceModel = forceModelForTier(req);
-    const messages = await buildMessages({ instruction, diffText, attachments, userId, projectId });
+    const messages = await buildMessages({ instruction, diffText, attachments, userId, projectId, history, settings });
+    const forceModel = await resolveModel(req);
+    const temperature = await resolveTemperature(req);
 
     // 1) Кэш: одинаковый запрос не оплачиваем повторно.
     const cacheKey = cache.key("agent", messages);
@@ -113,6 +188,7 @@ async function run(req, res) {
       userId,
       projectId,
       forceModel,
+      temperature,
     });
 
     // 3) Кладём в кэш на сутки.
@@ -128,9 +204,8 @@ async function run(req, res) {
 // Кэш-хиты по-прежнему отдаём одним куском — нет смысла "стримить" то, что
 // уже есть целиком и бесплатно.
 async function runStream(req, res) {
-  const { projectId, instruction, diffText, attachments } = req.body;
+  const { projectId, instruction, diffText, attachments, history, settings } = req.body;
   const userId = req.user?.id || null;
-  const forceModel = forceModelForTier(req);
   res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
   res.setHeader("Cache-Control", "no-cache");
   res.setHeader("Connection", "keep-alive");
@@ -138,7 +213,10 @@ async function runStream(req, res) {
   const send = (obj) => res.write(`data: ${JSON.stringify(obj)}\n\n`);
 
   try {
-    const messages = await buildMessages({ instruction, diffText, attachments, userId, projectId });
+    const messages = await buildMessages({ instruction, diffText, attachments, userId, projectId, history, settings });
+    const forceModel = await resolveModel(req);
+    const temperature = await resolveTemperature(req);
+
     const cacheKey = cache.key("agent", messages);
     const cached = await cache.get(cacheKey);
     if (cached) {
@@ -149,11 +227,24 @@ async function runStream(req, res) {
     }
 
     let fullText = "";
-    for await (const event of llm.completeStream({ taskType: "agent", messages, userId, projectId, forceModel })) {
+    for await (const event of llm.completeStream({
+      taskType: "agent",
+      messages,
+      userId,
+      projectId,
+      forceModel,
+      temperature,
+    })) {
       if (event.type === "delta") fullText += event.delta;
       send(event);
       if (event.type === "done") {
-        await cache.set(cacheKey, { text: fullText, model: event.model, promptTokens: event.promptTokens, outputTokens: event.outputTokens, costRub: event.costRub });
+        await cache.set(cacheKey, {
+          text: fullText,
+          model: event.model,
+          promptTokens: event.promptTokens,
+          outputTokens: event.outputTokens,
+          costRub: event.costRub,
+        });
       }
     }
   } catch (err) {

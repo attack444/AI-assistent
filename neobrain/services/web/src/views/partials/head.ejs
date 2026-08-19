@@ -55,10 +55,26 @@
   <script>
     (function () {
       var site = "<%= _site %>";
-      var m = document.cookie.match(new RegExp("(?:^|; )nb_theme_" + site + "=([^;]*)"));
-      var value = m ? decodeURIComponent(m[1]) : "default";
+      // Класс "js" включает анимации и появление блоков (см. common.js).
+      // Без JS контент остаётся видимым — деградация безопасна.
+      document.documentElement.classList.add("js");
       document.documentElement.dataset.themeSite = site;
-      if (value && value !== "default") document.documentElement.setAttribute("data-theme", value);
+      var m = document.cookie.match(new RegExp("(?:^|; )nb_theme_" + site + "=([^;]*)"));
+      var value = m ? decodeURIComponent(m[1]) : (site === "neobrain" ? "auto" : "default");
+      // Нормализация легаси-куки: старые 3 темы (default/nb-light/nb-violet) →
+      // новый набор (auto/dark/light). «Авто» — по времени суток: день 07:00–20:00.
+      if (site === "neobrain") {
+        if (value === "default" || value === "nb-violet") value = "auto";
+        else if (value === "nb-light") value = "light";
+        else if (value === "nb-dark") value = "dark";
+        if (value === "auto") {
+          var h = new Date().getHours();
+          value = (h >= 7 && h < 20) ? "light" : "dark";
+        }
+        if (value && value !== "default") document.documentElement.setAttribute("data-theme", "nb-" + value);
+      } else {
+        if (value && value !== "default") document.documentElement.setAttribute("data-theme", value);
+      }
     })();
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -72,6 +88,25 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <% } %>
   <link rel="stylesheet" href="/static/<%= _site %>/css/style.css">
+
+  <!-- VK Pixel / Top.Mail.Ru — ретаргетинг на оба сайта экосистемы. Рендерится
+       только если на сервере задан VK_PIXEL_ID (см. app.js res.locals.vkPixelId). -->
+  <% if (typeof vkPixelId !== 'undefined' && vkPixelId) { %>
+  <script type="text/javascript">
+    (function () {
+      var _tmr = window._tmr || (window._tmr = []);
+      _tmr.push({ id: "<%= vkPixelId %>", type: "pageView", start: (new Date()).getTime() });
+      (function (d, w, id) {
+        if (d.getElementById(id)) return;
+        var ts = d.createElement("script"); ts.type = "text/javascript"; ts.async = true; ts.id = id;
+        ts.src = "https://top-fwz1.mail.ru/js/code.js";
+        var f = function () { var s = d.getElementsByTagName("script")[0]; s.parentNode.insertBefore(ts, s); };
+        if (w.opera == "[object Opera]") { d.addEventListener("DOMContentLoaded", f, false); } else { f(); }
+      })(document, window, "topmailru-code");
+    })();
+  </script>
+  <noscript><div><img src="https://top-fwz1.mail.ru/counter?id=<%= vkPixelId %>;js=na" style="position:absolute;left:-9999px" alt="Top.Mail.Ru"></div></noscript>
+  <% } %>
 </head>
 <body class="<%= _site %>">
   <header class="topbar">
@@ -93,21 +128,29 @@
       <% if (_cp === '/') { _cp = (_site === 'games') ? '/games' : '/neobrain'; } %>
       <nav>
         <% if (_site === 'games') { %>
-          <a href="/games" class="<%= navActive(_cp, '/games') %>">Главная</a>
-          <a href="/games/catalog" class="<%= navActive(_cp, '/games/catalog') %>">Игры</a>
-          <a href="/games/releases" class="<%= navActive(_cp, '/games/releases') %>">Релизы</a>
-          <a href="/games/blog" class="<%= navActive(_cp, '/games/blog') %>">Блог</a>
-          <a href="/games/assets" class="<%= navActive(_cp, '/games/assets') %>">Ассеты и исходники</a>
-          <a href="/games/about" class="<%= navActive(_cp, '/games/about') %>">О студии</a>
+          <a href="/games" class="<%= navActive(_cp, '/games') %>">🏠 Главная</a>
+          <a href="/games/catalog" class="<%= navActive(_cp, '/games/catalog') %>">🎮 Игры</a>
+          <a href="/games/releases" class="<%= navActive(_cp, '/games/releases') %>">🚀 Релизы</a>
+          <a href="/games/blog" class="<%= navActive(_cp, '/games/blog') %>">📰 Блог</a>
+          <a href="/games/assets" class="<%= navActive(_cp, '/games/assets') %>">📦 Ассеты и исходники</a>
+          <a href="/games/about" class="<%= navActive(_cp, '/games/about') %>">🏢 О студии</a>
         <% } else { %>
-          <a href="/neobrain" class="<%= navActive(_cp, '/neobrain') %>">Главная</a>
-          <a href="/neobrain/chat" class="<%= navActive(_cp, '/neobrain/chat') %>">ИИ-агент</a>
-          <a href="/neobrain/projects" class="<%= navActive(_cp, '/neobrain/projects') %>">Деплой</a>
-          <a href="/neobrain/uslugi" class="<%= navActive(_cp, '/neobrain/uslugi') %>">SEO-продвижение</a>
-          <a href="/neobrain/seo-tools" class="<%= navActive(_cp, '/neobrain/seo-tools') %>">SEO-инструменты</a>
-          <a href="/neobrain/seo" class="<%= navActive(_cp, '/neobrain/seo') %>">SEO-аудит</a>
-          <a href="/neobrain/plans" class="<%= navActive(_cp, '/neobrain/plans') %>">Тарифы</a>
-          <a href="/neobrain/learn" class="<%= navActive(_cp, '/neobrain/learn') %>">Обучение</a>
+          <% var _seoActive = (_cp.indexOf('/neobrain/uslugi') === 0 || _cp.indexOf('/neobrain/seo-tools') === 0 || _cp.indexOf('/neobrain/seo') === 0); %>
+          <a href="/neobrain" class="<%= navActive(_cp, '/neobrain') %>">🏠 Главная</a>
+          <a href="/neobrain/chat" class="<%= navActive(_cp, '/neobrain/chat') %>">🤖 ИИ-агент</a>
+          <a href="/neobrain/projects" class="<%= navActive(_cp, '/neobrain/projects') %>">🚀 Деплой</a>
+          <a href="/neobrain/examples" class="<%= navActive(_cp, '/neobrain/examples') %>">🖼️ Примеры</a>
+          <!-- Три SEO-страницы сгруппированы в выпадающее меню, чтобы разгрузить шапку. -->
+          <details class="seo-menu" <%= _seoActive ? 'open' : '' %>>
+            <summary class="<%= _seoActive ? 'active' : '' %>">🔍 SEO</summary>
+            <div class="seo-menu-list">
+              <a href="/neobrain/uslugi" class="<%= navActive(_cp, '/neobrain/uslugi') %>">Продвижение под ключ</a>
+              <a href="/neobrain/seo-tools" class="<%= navActive(_cp, '/neobrain/seo-tools') %>">SEO-инструменты</a>
+              <a href="/neobrain/seo" class="<%= navActive(_cp, '/neobrain/seo') %>">Пакетный аудит</a>
+            </div>
+          </details>
+          <a href="/neobrain/plans" class="<%= navActive(_cp, '/neobrain/plans') %>">💎 Тарифы</a>
+          <a href="/neobrain/learn" class="<%= navActive(_cp, '/neobrain/learn') %>">🎓 Обучение</a>
         <% } %>
       </nav>
       <div class="auth">
@@ -133,12 +176,17 @@
                 <a href="/neobrain/admin/reviews">Отзывы</a>
                 <a href="/neobrain/admin/subscriptions">Подписки</a>
                 <a href="/neobrain/admin/support">Поддержка</a>
+                <a href="/neobrain/admin/llm-settings">ИИ-чат</a>
                 <a href="/neobrain/admin/vps">VPS</a>
               </div>
             </details>
           <% } %>
           <button id="logoutBtn" class="btn-ghost">Выйти</button>
         <% } else { %>
+          <% if (_site === 'neobrain') { %>
+            <!-- CTA в шапке для неавторизованных — конверсия из «посмотреть» в «попробовать». -->
+            <a class="btn btn-sm btn-cta" href="/neobrain/login">Начать бесплатно</a>
+          <% } %>
           <a class="btn-ghost" href="/neobrain/login<%= _site === 'games' ? '?from=games' : '' %>">Вход</a>
         <% } %>
       </div>

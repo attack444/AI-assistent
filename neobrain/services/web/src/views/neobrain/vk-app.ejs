@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<!--
+  VK Mini App NeoBrain — лёгкая страница для iframe внутри VK (vk.com/appN).
+  Не подключает общие head/foot-партиалы: в iframe не нужны шапка, футер и
+  брендинг сайта — только компактный кабинет.
+
+  Авторизация (два пути, оба с проверкой MD5-подписи VK_APP_SECRET):
+  1. VK открывает приложение с launch params в QUERY → сервер (vkAppController.page)
+     проверяет sign и сразу создаёт SSO-сессию → рендерим кабинет (vkUser задан).
+  2. VK кладёт launch params во ФРАГМЕНТ URL (часто в вебе) → сервер их не видит,
+     клиент (public/neobrain/js/vk-app.js) получает их через vk-bridge и шлёт на
+     POST /api/vk/mini-login, где подпись проверяется повторно.
+
+  Состояния: не настроен (VK_APP_SECRET пуст) / вошёл / ошибка подписи / загрузка.
+-->
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NeoBrain — мини-приложение</title>
+  <link rel="stylesheet" href="/static/neobrain/css/style.css">
+  <style>
+    /* Компактная обёртка мини-приложения (живёт в iframe VK, без topbar). */
+    .vkapp-wrap{max-width:520px;margin:0 auto;padding:18px 16px 28px;display:flex;flex-direction:column;gap:14px}
+    .vkapp-head{display:flex;flex-direction:column;gap:2px;padding:4px 2px 0}
+    .vkapp-head .brand{font-size:22px}
+    .vkapp-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px}
+    .vkapp-actions .btn,.vkapp-actions .btn-ghost{width:100%;text-align:center;justify-content:center;margin:0}
+    .vkapp-actions .btn-ghost{grid-column:span 1}
+    .vkapp-footer{margin-top:6px;text-align:center}
+    .vkapp-footer a{color:var(--muted);font-size:13px}
+  </style>
+  <script>
+    // Тема мини-приложения: следуем за темой устройства/VK (светлая/тёмная),
+    // как и основной сайт. Переключения внутри iframe нет — берём системную.
+    (function () {
+      var d = document.documentElement;
+      var h = new Date().getHours();
+      var dark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+      d.setAttribute("data-theme", dark || h >= 20 || h < 7 ? "nb-dark" : "nb-light");
+    })();
+  </script>
+</head>
+<body class="vkapp"
+      data-vk-authed="<%= vkUser ? 'true' : 'false' %>"
+      data-vk-needs-login="<%= miniApp.configured && !vkUser && !miniApp.error ? 'true' : 'false' %>">
+  <main class="vkapp-wrap">
+    <% if (!miniApp.configured) { %>
+      <section class="card">
+        <h3>Мини-приложение не настроено</h3>
+        <p class="msg"><%= miniApp.error %></p>
+        <p class="hint">Добавьте VK_APP_SECRET в переменные окружения сервера и перезапустите контейнер.</p>
+      </section>
+
+    <% } else if (vkUser) { %>
+      <header class="vkapp-head">
+        <div class="brand"><span class="brand-emoji">🧠</span><span class="brand-text">NeoBrain</span></div>
+        <p class="hint">Вы вошли через VK</p>
+      </header>
+
+      <section class="cards">
+        <div class="card">
+          <h3>Баланс</h3>
+          <p class="price"><%= Number(vkUser.balanceRub).toFixed(2) %> ₽</p>
+          <p class="hint">Списывается только за выполненные задачи.</p>
+        </div>
+        <div class="card">
+          <h3>Роль</h3>
+          <p class="price"><%= vkUser.role === "admin" ? "Владелец" : "Клиент" %></p>
+          <p class="hint">Тот же аккаунт, что на neobrain.site и 5mb2.ru.</p>
+        </div>
+      </section>
+
+      <nav class="vkapp-actions">
+        <a class="btn" href="/neobrain/chat">ИИ-агент</a>
+        <a class="btn-ghost" href="/neobrain/projects">Мои сайты</a>
+        <a class="btn-ghost" href="/neobrain/cabinet">Кабинет</a>
+        <a class="btn-ghost" href="https://vk.com/5mb2online" target="_blank" rel="noopener">Сообщество</a>
+      </nav>
+
+      <p class="vkapp-footer"><a href="https://neobrain.site/neobrain" target="_blank" rel="noopener">Открыть полную версию</a></p>
+
+    <% } else if (miniApp.error) { %>
+      <section class="card">
+        <h3>Не удалось войти</h3>
+        <p class="msg"><%= miniApp.error %></p>
+        <p class="hint">Откройте приложение через VK, чтобы автоматически войти в аккаунт NeoBrain.</p>
+      </section>
+
+    <% } else { %>
+      <section class="card" id="vkAppLoading">
+        <h3>Вход через VK</h3>
+        <p class="msg">Проверяем подпись и входим в аккаунт…</p>
+        <p class="hint">Если загрузка затянулась — откройте приложение в клиенте VK (в веб-версии браузер может не отдавать launch params).</p>
+      </section>
+      <section class="card" id="vkAppFallback" hidden>
+        <h3>Не удалось получить данные VK</h3>
+        <p class="msg" id="vkAppFallbackMsg"></p>
+        <p class="hint"><a href="https://neobrain.site/neobrain/login" target="_blank" rel="noopener">Войти на сайте обычным способом</a></p>
+      </section>
+    <% } %>
+  </main>
+
+  <% if (miniApp.configured) { %>
+    <!-- vk-bridge: берём launch params у VK, когда они не пришли серверу в query. -->
+    <script src="https://cdn.jsdelivr.net/npm/@vkontakte/vk-bridge/dist/browser.min.js"></script>
+    <script src="/static/neobrain/js/vk-app.js"></script>
+  <% } %>
+</body>
+</html>
