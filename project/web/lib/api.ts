@@ -252,6 +252,62 @@ export function listOpsAdvisorHistory(limit = 20) {
   );
 }
 
+export type KbHit = {
+  doc_id?: string;
+  title?: string;
+  source?: string;
+  kind?: string;
+  score?: number;
+  preview?: string;
+};
+
+export type KbSearchResult = {
+  ok: boolean;
+  query?: string;
+  count?: number;
+  hits?: KbHit[];
+  error?: string;
+};
+
+export type KbAskResult = {
+  ok: boolean;
+  query?: string;
+  answer?: string;
+  model?: string;
+  error?: string;
+  hits?: { title?: string; source?: string; score?: number }[];
+};
+
+export type KbStatsResult = {
+  ok: boolean;
+  built?: boolean;
+  built_at?: string;
+  n_docs?: number;
+  n_sources?: number;
+  n_terms?: number;
+  sources?: string[];
+  by_kind?: Record<string, number>;
+  error?: string;
+};
+
+export function kbSearch(q: string, topK = 5) {
+  const qs = new URLSearchParams({ q, top_k: String(topK) });
+  return request<KbSearchResult>(`/ops/kb/search?${qs}`);
+}
+
+export function kbAsk(q: string, topK = 5) {
+  const qs = new URLSearchParams({ q, top_k: String(topK) });
+  return request<KbAskResult>(`/ops/kb/ask?${qs}`);
+}
+
+export function kbStats() {
+  return request<KbStatsResult>("/ops/kb/stats");
+}
+
+export function kbRebuild() {
+  return request<KbStatsResult>("/ops/kb/rebuild", { method: "POST" });
+}
+
 export type DnsInfo = {
   ok?: boolean;
   domain?: string;

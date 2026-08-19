@@ -2208,6 +2208,48 @@ class APIHandler(BaseHTTPRequestHandler):
         items = items[-limit:]
         self._send(200, _json({"ok": True, "items": items, "count": len(items)}))
 
+    def _get_ops_kb_search(self):
+        import knowledge_base as kb
+
+        qs = self._qs()
+        q = (qs.get("q") or "").strip()
+        try:
+            top_k = int(qs.get("top_k") or 5)
+        except ValueError:
+            top_k = 5
+        if not q:
+            self._send(400, _json({"ok": False, "error": "q обязателен"}))
+            return
+        hits = kb.search(q, top_k=max(1, min(top_k, 20)))
+        self._send(200, _json({"ok": True, "query": q, "count": len(hits), "hits": hits}))
+
+    def _get_ops_kb_ask(self):
+        import knowledge_base as kb
+
+        qs = self._qs()
+        q = (qs.get("q") or "").strip()
+        try:
+            top_k = int(qs.get("top_k") or 5)
+        except ValueError:
+            top_k = 5
+        if not q:
+            self._send(400, _json({"ok": False, "error": "q обязателен"}))
+            return
+        # ask синхронно зовёт DeepSeek — может занять 10-30 c.
+        result = kb.ask(q, top_k=max(1, min(top_k, 10)))
+        self._send(200, _json(result))
+
+    def _get_ops_kb_stats(self):
+        import knowledge_base as kb
+
+        self._send(200, _json({"ok": True, **kb.stats()}))
+
+    def _post_ops_kb_rebuild(self):
+        import knowledge_base as kb
+
+        result = kb.rebuild()
+        self._send(200 if result.get("ok") else 500, _json(result))
+
     def _get_system_dns(self):
         import dns_tools as dt
 
@@ -2600,6 +2642,12 @@ class APIHandler(BaseHTTPRequestHandler):
             self._get_ops_advisor_report()
         elif path == "/ops/advisor/history":
             self._get_ops_advisor_history()
+        elif path == "/ops/kb/search":
+            self._get_ops_kb_search()
+        elif path == "/ops/kb/ask":
+            self._get_ops_kb_ask()
+        elif path == "/ops/kb/stats":
+            self._get_ops_kb_stats()
         else:
             self._send(404, _json({"error": f"Unknown endpoint: {path}"}))
 
@@ -2694,6 +2742,7 @@ class APIHandler(BaseHTTPRequestHandler):
             "/upload/init": self._post_upload_init,
             "/upload/chunk": self._post_upload_chunk,
             "/upload/complete": self._post_upload_complete,
+            "/ops/kb/rebuild": self._post_ops_kb_rebuild,
         }
         handler = routes.get(path)
         if handler:
