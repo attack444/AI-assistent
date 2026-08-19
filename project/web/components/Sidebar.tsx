@@ -11,6 +11,7 @@ const LINKS = [
   { href: "/sites", label: "Сайты" },
   { href: "/health", label: "Здоровье" },
   { href: "/advisor", label: "Советник" },
+  { href: "/kb", label: "База знаний" },
   { href: "/feedback", label: "Обратная связь" },
 ];
 
