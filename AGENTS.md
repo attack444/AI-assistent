@@ -140,23 +140,25 @@ migrate deploy`, потому что это то, что реально выпо
 
 ## Деплой на прод
 
-Прямого CI/CD сейчас нет (workflow `.github/workflows/deploy.yml` существует,
-но секреты `SSH_HOST/SSH_USER/SSH_KEY/APP_DIR` в GitHub Actions не заведены)
-— деплой руками по SSH (креды — `VPS_HOST`/`VPS_USER`/`VPS_PASSWORD` в
-Cursor Secrets):
+Прямого CI/CD сейчас нет (`.github/workflows/deploy.yml` не реализован) —
+деплой одной командой через скрипт на сервере:
 
 ```bash
-sshpass -e ssh -o StrictHostKeyChecking=no "$VPS_USER@$VPS_HOST" \
-  "cd /opt/ai-helper && git pull --ff-only origin main"
-sshpass -e ssh -o StrictHostKeyChecking=no "$VPS_USER@$VPS_HOST" \
-  "cd /opt/ai-helper/project/deploy && \
-   docker compose -f docker-compose.prod.yml -f docker-compose.neobrain.yml build neobrain-web && \
-   docker compose -f docker-compose.prod.yml -f docker-compose.neobrain.yml up -d neobrain-web"
+# с локальной машины (SSH-ключ в Cursor Secrets / ~/.ssh):
+ssh -i <ключ> root@80.78.248.195 "bash /opt/ai-helper/project/deploy/deploy.sh"
 ```
 
+Скрипт делает: `git pull origin main` → `docker compose ... up -d --build`
+(все контейнеры) → `docker ps` → последние логи. Проверяет здоровье вручную
+в конце (`docker logs neobrain-web --tail 30`): должно быть
+"All migrations have been successfully applied" / "No pending migrations".
+
+Секреты — только в `/opt/ai-helper/project/.env` (perms 600).
+`project/deploy/.env` — симлинк на него (см. `setup.sh`), НЕ редактируй
+как отдельный файл и не создавай реальный файл на этом пути.
+
 Миграции (`prisma migrate deploy`) применяются автоматически при старте
-контейнера — проверь это в `docker logs neobrain-web --tail 60` после
-деплоя ("All migrations have been successfully applied").
+контейнера `neobrain-web` (см. `command` в `docker-compose.neobrain.yml`).
 
 ## Ветки и коммиты
 
