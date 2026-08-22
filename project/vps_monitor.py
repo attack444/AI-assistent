@@ -24,9 +24,10 @@ vps_monitor.py — мониторинг VPS: диск, CPU/RAM, статус Pos
      Автоперезапуск контейнеров ПО УМОЛЧАНИЮ ВЫКЛЮЧЕН (только очистка кэша +
      алерт) — рестарт контейнеров обрывает активные запросы клиентов, это
      не должно происходить молча без явного согласия администратора.
-  5) Присылает алерт в Telegram (sendAdminAlert-эквивалент) ТОЛЬКО когда
-     что-то не в порядке (RAM/диск в тревоге, Postgres/Nginx не отвечают) —
-     не шлёт "всё ок" каждый час, чтобы не превращаться в спам.
+  5) Присылает алерт через ЕДИНЫЙ оркестратор инцидентов (пирамида E1,
+     VK-канал) ТОЛЬКО когда что-то не в порядке (RAM/диск в тревоге,
+     Postgres/Nginx не отвечают) — не шлёт "всё ок" каждый час, чтобы
+     не превращаться в спам. Telegram больше не используется.
 """
 from __future__ import annotations
 
@@ -35,9 +36,8 @@ import os
 import shutil
 import subprocess
 import sys
-import urllib.error
-import urllib.request
 from datetime import datetime, timezone
+from pathlib import Path
 
 try:
     import psutil
@@ -56,29 +56,44 @@ RESTART_CONTAINERS = [
 ]
 POSTGRES_CONTAINER = os.environ.get("VPS_MONITOR_POSTGRES_CONTAINER", "ai-helper-db")
 
-TELEGRAM_BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "")
-TELEGRAM_ADMIN_CHAT_ID = os.environ.get("TELEGRAM_ADMIN_CHAT_ID", "")
+# Единый оркестратор инцидентов (пирамида E1) — дедуп + единый VK-канал.
+ORCHESTRATOR = Path(__file__).resolve().parent / "incident_orchestrator.py"
 
 
-def send_admin_alert(message: str) -> bool:
-    """Тот же контракт, что у telegram.js::sendAdminAlert — отдельная
-    Python-реализация, чтобы этот cron-скрипт не зависел от Node-сервиса."""
-    if not TELEGRAM_BOT_TOKEN or not TELEGRAM_ADMIN_CHAT_ID:
-        print(f"[telegram] TELEGRAM_BOT_TOKEN/TELEGRAM_ADMIN_CHAT_ID не заданы — алерт НЕ отправлен:\n{message}")
-        return False
-    url = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage"
-    payload = json.dumps({"chat_id": TELEGRAM_ADMIN_CHAT_ID, "text": message, "parse_mode": "HTML"}).encode()
-    req = urllib.request.Request(url, data=payload, headers={"Content-Type": "application/json"})
+def send_orchestrator(message: str, problems: list[str]) -> dict:
+    """Зарегистрировать проблему через единый оркестратор (VK-канал).
+
+    severity: down если nginx/postgres не в порядке (критично), иначе degradation.
+    fingerprint стабилен на набор проблем — оркестратор гасит повторы.
+    ORCH_DRY=1 — режим dry-run (без реальной отправки).
+    """
+    critical = any("nginx" in p or "postgres" in p for p in problems)
+    severity = "down" if critical else "degradation"
+    fp = "vps:" + ",".join(sorted(problems))
+    cmd = [
+        sys.executable, str(ORCHESTRATOR), "report",
+        "--component", "vps",
+        "--severity", severity,
+        "--title", "Проблема на VPS (ресурсы/сервисы)",
+        "--detail", message,
+        "--fingerprint", fp,
+        "--who", "vps_monitor",
+    ]
+    if os.environ.get("ORCH_DRY", "0").strip().lower() in {"1", "true", "yes"}:
+        cmd.append("--dry")
     try:
-        with urllib.request.urlopen(req, timeout=15) as resp:
-            data = json.loads(resp.read().decode())
-        if not data.get("ok"):
-            print(f"[telegram] Bot API отказал: {data}", file=sys.stderr)
-            return False
-        return True
-    except urllib.error.URLError as exc:
-        print(f"[telegram] сеть недоступна: {exc}", file=sys.stderr)
-        return False
+        p = subprocess.run(cmd, capture_output=True, text=True, timeout=90)
+        out = (p.stdout or "") + "\n" + (p.stderr or "")
+        start = out.find("{")
+        end = out.rfind("}")
+        if start != -1 and end > start:
+            try:
+                return json.loads(out[start:end + 1])
+            except json.JSONDecodeError:
+                pass
+        return {"ok": False, "error": (p.stderr or "пустой ответ оркестратора").strip()[:300]}
+    except Exception as exc:
+        return {"ok": False, "error": str(exc)[:300]}
 
 
 def check_disk(path: str = "/") -> dict:
@@ -201,7 +216,7 @@ def main() -> None:
         )
         if remediation_lines:
             report += "\n" + "\n".join(remediation_lines)
-        send_admin_alert(report)
+        send_orchestrator(report, problems)
 
 
 if __name__ == "__main__":

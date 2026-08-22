@@ -1,13 +1,12 @@
 // =============================================================================
-//  VK OAuth-контроллер: вход на neobrain.site / 5mb2.ru через ВКонтакте.
+//  VK OAuth-контроллер: вход на neobrain.site / 5mb2.ru через VK ID.
 //
-//  Два маршрута (см. routes/neobrain.js):
-//    GET /api/vk/auth-url  — публичный (пользователь ЕЩЁ НЕ вошёл): отдаёт
-//                            { url } на oauth.vk.com для страницы входа;
-//    GET /api/vk/callback  — публичный OAuth-колбэк: VK редиректит браузер
-//                            сюда с code+state. Сервер находит или создаёт
-//                            пользователя по vkId, ставит SSO-сессию и
-//                            редиректит в кабинет.
+//  Единственный маршрут (см. routes/neobrain.js):
+//    POST /api/vk/token  — публичный (пользователь ЕЩЁ НЕ вошёл): виджет VK ID
+//                          SDK в LOGIN_SUCCESS присылает code+device_id+state,
+//                          фронтенд добавляет PKCE code_verifier. Сервер обменивает
+//                          код на токен через id.vk.com/oauth2/auth (по документации),
+//                          находит или создаёт пользователя по vkId и ставит SSO-сессию.
 //
 //  Новый пользователь создаётся как client со стартовым балансом 100 ₽ —
 //  ровно как при обычной регистрации по email (см. authController.register).
@@ -17,25 +16,28 @@ const vk = require("../vk-oauth");
 const prisma = require("../db");
 const auth = require("../middleware/auth");
 const { sendAdminAlert } = require("../notify");
-const { publicUser } = require("./authController");
 
-// --- Ссылка на OAuth-авторизацию VK (страница входа) -------------------------
-async function authUrl(_req, res) {
-  if (!vk.oauthConfigured()) {
-    return res.status(400).json({ error: "Вход через VK не настроен на сервере." });
+// --- Обмен кода на токен через сервер (VK ID, PKCE) --------------------------
+// Клиент (виджет VK ID SDK) в обработчике LOGIN_SUCCESS присылает сюда
+// code + device_id + state + code_verifier (PKCE, сгенерирован на фронтенде).
+// Сервер с VK_ID_CLIENT_SECRET / VK_ID_SERVICE_TOKEN делает POST
+// id.vk.com/oauth2/auth (по документации), находит/создаёт пользователя по
+// vkId и ставит SSO-сессию. Секреты в браузер не уходят.
+async function token(req, res) {
+  const { code, device_id: deviceId, state, code_verifier: codeVerifier } = req.body || {};
+  if (!code || !deviceId || !state || !codeVerifier) {
+    return res.status(400).json({ error: "Не хватает параметров обмена VK ID (code, device_id, state, code_verifier)." });
   }
-  res.json({ url: vk.authUrl() });
-}
-
-// --- OAuth-колбэк VK (публичный) ---------------------------------------------
-async function callback(req, res) {
-  const { code, state, error } = req.query;
-  if (error || !code || !state) return res.redirect("/neobrain/login?vk=error");
-  const stateOk = await vk.consumeState(String(state));
-  if (!stateOk) return res.redirect("/neobrain/login?vk=error");
   try {
-    const { userId: vkId, accessToken, email } = await vk.exchangeCode(String(code));
-    if (!vkId) return res.redirect("/neobrain/login?vk=error");
+    const { userId: vkId, accessToken, email } = await vk.exchangeVkIdCode({
+      code: String(code),
+      device_id: String(deviceId),
+      state: String(state),
+      code_verifier: String(codeVerifier),
+    });
+    if (!vkId) {
+      return res.status(400).json({ error: "VK не вернул идентификатор пользователя." });
+    }
 
     let user = await prisma.user.findUnique({ where: { vkId } });
     if (!user) {
@@ -53,18 +55,15 @@ async function callback(req, res) {
           balanceRub: 100,
         },
       });
-      // Уведомление админу о новом входе — тем же каналом, что работает.
       await sendAdminAlert(`🎉 Новый вход через VK: ${displayName} (id ${vkId})`);
     }
 
     await auth.createSession(user, req, res);
-    // ?vk=1 — маркер для кабинета: фронт засчитает цель пикселя "login"
-    // (VK OAuth редиректит сюда целиком, клиентский auth.js не участвует).
-    res.redirect("/neobrain/cabinet?vk=1");
+    res.json({ ok: true });
   } catch (e) {
-    console.error("[vk] callback:", e.message);
-    res.redirect("/neobrain/login?vk=error");
+    console.error("[vk] token:", e.message);
+    res.status(400).json({ error: "Не удалось войти через VK. Попробуйте ещё раз." });
   }
 }
 
-module.exports = { authUrl, callback };
+module.exports = { token };

@@ -19,6 +19,10 @@ SSH_PORT="${SSH_PORT:-22}"
 STATE_FILE="${STATE_FILE:-/var/lib/watchdog-alert.state}"
 DISK_WARN_PCT="${DISK_WARN_PCT:-85}"
 MEM_WARN_PCT="${MEM_WARN_PCT:-90}"
+# Оркестратор инцидентов (E1, единый реестр + единый VK-формат).
+ORCH="${ORCH:-/opt/ai-helper/project/incident_orchestrator.py}"
+COMPONENT="${COMPONENT:-alert}"   # имя сенсора в реестре
+ORCH_DRY="${ORCH_DRY:-0}"          # 1 = печатать, не слать в VK
 
 log() { echo "[$(date '+%Y-%m-%d %H:%M:%S')] $*"; }
 
@@ -70,25 +74,47 @@ if command -v free >/dev/null 2>&1; then
   fi
 fi
 
-# ---------- состояние и уведомление ----------
+# ---------- состояние и уведомление (через оркестратор, единый формат) ----------
 mkdir -p "$(dirname "$STATE_FILE")"
 prev="$(cat "$STATE_FILE" 2>/dev/null || echo "ok")"
 
+ORCH_EXTRA=()
+if [[ "$ORCH_DRY" == "1" ]]; then
+  ORCH_EXTRA+=(--dry)
+fi
+
 if [[ -n "$problems" ]]; then
   current="problem"
-  msg="⚠️  [neobrain] ПРОБЛЕМЫ:
-$(printf -- "$problems")"
+  # Единая строка проблем (для fingerprint — стабильно на один и тот же набор).
+  problems_flat="$(printf -- "$problems" | tr '\n' ' ' | sed 's/  */ /g')"
   if [[ "$prev" != "problem" ]]; then
-    send_vk "$msg"
-    log "PROBLEM -> VK-уведомление отправлено"
+    # Сбой: единый формат [🟥 СБОЙ] через оркестратор.
+    /usr/bin/python3 "$ORCH" report \
+      --component "$COMPONENT" \
+      --severity down \
+      --title "Проблемы на VPS (необр. канал)" \
+      --detail "$problems_flat" \
+      --fingerprint "vps" \
+      --action "проверка: сайт/SSH/диск/память" \
+      --recheck "проверю при следующем запуске" \
+      --who "watchdog-alert" \
+      "${ORCH_EXTRA[@]}" >/dev/null 2>&1 || log "!! оркестратор: сбой не удалось передать"
+    log "PROBLEM -> VK-уведомление через оркестратор"
   else
     log "PROBLEM (повтор, без спама)"
   fi
 else
   current="ok"
   if [[ "$prev" == "problem" ]]; then
-    send_vk "✅ [neobrain] Всё восстановлено."
-    log "OK -> восстановление, VK-уведомление отправлено"
+    # Восстановление: единый формат [🟩 ВОССТАНОВЛЕНО] через оркестратор.
+    /usr/bin/python3 "$ORCH" recover \
+      --component "$COMPONENT" \
+      --fingerprint "vps" \
+      --title "Всё восстановлено (необр. канал)" \
+      --detail "сайт/SSH/диск/память в норме" \
+      --who "watchdog-alert" \
+      "${ORCH_EXTRA[@]}" >/dev/null 2>&1 || log "!! оркестратор: восстановление не удалось передать"
+    log "OK -> восстановление, VK-уведомление через оркестратор"
   else
     log "OK"
   fi

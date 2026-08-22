@@ -269,3 +269,242 @@ canvas{max-width:100%;background:var(--bg);border-radius:8px;margin-top:8px}
 @media (prefers-reduced-motion: reduce){
   .btn::after,.filter-chip.active{animation:none}
 }
+
+/* ================= ИММЕРСИВ (добавлено Roo) ================= */
+/* Анимированные неоновые пятна в hero 5MB2 — в стилистике crt/glitch.
+   Чистая декорация: pointer-events:none, z-index:-1. */
+@keyframes nbGameDrift {
+  0%   { transform: translate(-30%, -20%) scale(1);    opacity: .5;  }
+  50%  { transform: translate(14%, 16%)   scale(1.2);  opacity: .75; }
+  100% { transform: translate(-30%, -20%) scale(1);    opacity: .5;  }
+}
+@keyframes nbGameDrift2 {
+  0%   { transform: translate(24%, 14%)  scale(1);     opacity: .4;  }
+  50%  { transform: translate(-14%, -14%) scale(1.22); opacity: .65; }
+  100% { transform: translate(24%, 14%)  scale(1);     opacity: .4;  }
+}
+.game-hero {
+  position: relative;
+}
+.game-hero::before,
+.game-hero::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  translate: -50% 0;
+  width: min(680px, 140%);
+  height: 300px;
+  pointer-events: none;
+  z-index: -1;
+  filter: blur(36px);
+}
+.game-hero::before {
+  background:
+    radial-gradient(closest-side, color-mix(in oklab, var(--accent)  55%, transparent), transparent 70%),
+    radial-gradient(closest-side, color-mix(in oklab, var(--accent2) 45%, transparent), transparent 70%);
+  background-position: 15% 30%, 85% 70%;
+  background-repeat: no-repeat;
+  animation: nbGameDrift 16s ease-in-out infinite;
+}
+.game-hero::after {
+  width: 360px;
+  height: 240px;
+  top: -6%;
+  left: auto;
+  right: 2%;
+  translate: 0 0;
+  background: radial-gradient(closest-side, color-mix(in oklab, var(--glow) 50%, transparent), transparent 70%);
+  animation: nbGameDrift2 19s ease-in-out infinite;
+}
+
+/* 3D-tilt карточек игр: лёгкий наклон за курсором.
+   transform применяется через JS (CSS-переменные --rx/--ry), здесь только сброс. */
+.game-card {
+  transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(var(--ty, 0px));
+  transform-style: preserve-3d;
+  will-change: transform;
+  transition: transform .35s ease, box-shadow .35s ease;
+}
+.game-card:hover {
+  box-shadow: 0 18px 44px var(--glow);
+}
+.game-card .cover,
+.game-card .body {
+  transform: translateZ(18px);
+}
+/* На тач-устройствах tilt не работает (нет hover) — оставляем дефолт. */
+
+/* Доступность: off animations for reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .game-hero::before,
+  .game-hero::after {
+    animation: none;
+    opacity: .35;
+  }
+  .game-card {
+    transform: none;
+    transition: box-shadow .3s ease;
+  }
+}
+
+
+/* ============================================================
+   ПУНКТ 3: Появление при скролле + параллакс (добавлено Roo)
+   Stagger-каскад: каждый .reveal-элемент появляется с задержкой
+   (--i задаёт JS в anim.js). Параллакс hero-свечения.
+   ============================================================ */
+.reveal {
+  transition: opacity .5s ease, transform .5s ease;
+  transition-delay: calc(var(--i, 0) * 55ms);
+}
+.reveal.visible {
+  opacity: 1;
+  transform: none;
+}
+
+/* Параллакс hero: свойство translate (не конфликтует с transform-анимацией
+   nbGameDrift). Значения выставляет JS-блок в anim.js. */
+.game-hero {
+  translate: var(--gpx, 0) var(--gpy, 0);
+}
+.game-hero::before {
+  translate: var(--g1x, 0) var(--g1y, 0);
+}
+.game-hero::after {
+  translate: var(--g2x, 0) var(--g2y, 0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  .game-hero,
+  .game-hero::before,
+  .game-hero::after {
+    translate: 0 0;
+  }
+}
+
+
+
+/* ============================================================
+   ПУНКТ 5: Микроанимации интерактива (добавлено Roo)
+   Ripple-волна при клике + неоновая обводка карточек игр.
+   JS-часть — блок в anim.js (initRipple).
+   ============================================================ */
+.btn,
+.btn-ghost,
+.filter-chip {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.ripple-ink {
+  position: absolute;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.4);
+  transform: scale(0);
+  animation: nbGameRipple 0.55s ease-out forwards;
+  pointer-events: none;
+  z-index: 0;
+}
+@keyframes nbGameRipple {
+  to {
+    transform: scale(4);
+    opacity: 0;
+  }
+}
+.btn > *,
+.btn-ghost > *,
+.filter-chip > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* Неоновая обводка game-card при hover (усиление глубины) */
+.game-card {
+  position: relative;
+}
+.game-card::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: 15px;
+  padding: 1px;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  pointer-events: none;
+}
+.game-card:hover::after {
+  opacity: 0.6;
+}
+.game-card:hover {
+  box-shadow: 0 18px 44px var(--glow), 0 0 30px var(--glow);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ripple-ink {
+    animation: none;
+    display: none;
+  }
+  .game-card::after {
+    display: none;
+  }
+}
+
+
+
+/* ===== ПУНКТ 6: глубокая атмосфера v2 (блобы + spotlight + виньетка) ===== */
+.neo-aurora,.neo-spotlight,.neo-vignette{position:fixed;inset:0;pointer-events:none;z-index:-1;opacity:0;transition:opacity .8s ease}
+.neo-aurora{
+  background:
+    radial-gradient(38% 30% at 12% 18%,color-mix(in srgb,var(--accent) 26%,transparent),transparent 70%),
+    radial-gradient(34% 28% at 86% 22%,color-mix(in srgb,var(--accent2) 22%,transparent),transparent 70%),
+    radial-gradient(42% 34% at 50% 115%,color-mix(in srgb,var(--accent) 16%,transparent),transparent 72%);
+  animation:neoGameAurora 46s ease-in-out infinite alternate;
+  overflow:hidden;
+}
+.neo-aurora::before,.neo-aurora::after{content:"";position:absolute;border-radius:50%;filter:blur(70px);will-change:transform}
+.neo-aurora::before{
+  width:46vmax;height:46vmax;left:-12vmax;top:-10vmax;
+  background:color-mix(in srgb,var(--accent) 36%,transparent);
+  animation:neoGameBlob1 34s ease-in-out infinite alternate;
+}
+.neo-aurora::after{
+  width:38vmax;height:38vmax;right:-10vmax;bottom:-8vmax;
+  background:color-mix(in srgb,var(--accent2) 30%,transparent);
+  animation:neoGameBlob2 40s ease-in-out infinite alternate;
+}
+.neo-spotlight{
+  background:
+    radial-gradient(340px 340px at var(--sx,50vw) var(--sy,28vh),color-mix(in srgb,#ffffff 8%,transparent),transparent 70%),
+    radial-gradient(680px 680px at var(--sx,50vw) var(--sy,28vh),color-mix(in srgb,var(--accent) 32%,transparent),transparent 72%);
+}
+.neo-vignette{background:radial-gradient(130% 130% at 50% 42%,transparent 56%,rgba(0,0,0,.46))}
+.neo-aurora.is-on,.neo-spotlight.is-on,.neo-vignette.is-on{opacity:1}
+@keyframes neoGameAurora{
+  0%{transform:translate3d(-1.5%,-1%,0) rotate(0deg)}
+  100%{transform:translate3d(1.5%,1%,0) rotate(7deg)}
+}
+@keyframes neoGameBlob1{
+  0%{transform:translate(0,0) scale(1)}
+  50%{transform:translate(9vmax,7vmax) scale(1.15)}
+  100%{transform:translate(3vmax,12vmax) scale(.95)}
+}
+@keyframes neoGameBlob2{
+  0%{transform:translate(0,0) scale(1)}
+  50%{transform:translate(-8vmax,-6vmax) scale(1.1)}
+  100%{transform:translate(-12vmax,2vmax) scale(.9)}
+}
+@media (prefers-reduced-motion:reduce){
+  .neo-aurora{animation:none}
+  .neo-aurora::before,.neo-aurora::after{animation:none}
+  .neo-spotlight,.neo-vignette{display:none}
+}

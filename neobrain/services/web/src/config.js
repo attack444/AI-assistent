@@ -43,6 +43,11 @@ module.exports = {
     address: process.env.LEGAL_ADDRESS || "",
     email: process.env.LEGAL_EMAIL || process.env.OWNER_EMAIL || "hello@5mb2.ru",
     phone: process.env.LEGAL_PHONE || "",
+    // Банковские реквизиты для страницы «Реквизиты» (LEGAL_BANK_* в .env).
+    bankName: process.env.LEGAL_BANK_NAME || "",
+    bankBik: process.env.LEGAL_BANK_BIK || "",
+    bankCorr: process.env.LEGAL_BANK_CORR || "",
+    bankAccount: process.env.LEGAL_BANK_ACCOUNT || "",
   },
 
   // Robokassa — см. src/robokassa.js и paymentController.js

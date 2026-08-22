@@ -9,17 +9,22 @@ from __future__ import annotations
 
 import json
 import os
+import socket
 import ssl
 import subprocess
+import sys
 import time
 import urllib.error
 import urllib.request
+from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 DATA_DIR = Path(os.environ.get("AI_HELPER_DATA", str(Path.home() / ".ai-helper")))
 INCIDENTS_FILE = DATA_DIR / "system_incidents.jsonl"
 LAST_OK_FILE = DATA_DIR / "system_health_last.json"
+# Единый оркестратор инцидентов (пирамида E1): дедуп + единый VK-канал.
+ORCHESTRATOR = Path(__file__).resolve().parent / "incident_orchestrator.py"
 
 DEFAULT_BASE = os.environ.get("WATCHDOG_BASE_URL", "http://127.0.0.1").rstrip("/")
 DEFAULT_HOST = os.environ.get("WATCHDOG_HOST_HEADER", "5mb2.ru")
@@ -86,6 +91,61 @@ def _http(
         }
 
 
+def _ssl_days_left(host: str, port: int = 443) -> Optional[int]:
+    """Число дней до истечения SSL-сертификата домена (None — не удалось)."""
+    try:
+        ctx = ssl.create_default_context()
+        ctx.check_hostname = False
+        ctx.verify_mode = ssl.CERT_NONE
+        with ctx.wrap_socket(socket.socket(), server_hostname=host) as sock:
+            sock.settimeout(8)
+            sock.connect((host, port))
+            cert = sock.getpeercert()
+        if not cert or "notAfter" not in cert:
+            return None
+        na = cert["notAfter"].replace(" GMT", "")
+        not_after = datetime.strptime(na, "%b %d %H:%M:%S %Y")
+        return (not_after - datetime.utcnow()).days
+    except Exception:
+        return None
+
+
+def _docker_containers() -> List[Dict[str, Any]]:
+    """Состояние и RestartCount всех docker-контейнеров (read-only)."""
+    out: List[Dict[str, Any]] = []
+    try:
+        names_r = subprocess.run(
+            ["docker", "ps", "-a", "--format", "{{.Names}}"],
+            capture_output=True, text=True, timeout=15,
+        )
+        if names_r.returncode != 0:
+            return out
+        names = names_r.stdout.split()
+        if not names:
+            return out
+        r = subprocess.run(
+            [
+                "docker", "inspect", *names,
+                "--format", "{{.Name}}|{{.RestartCount}}|{{.State.Status}}",
+            ],
+            capture_output=True, text=True, timeout=40,
+        )
+        for line in r.stdout.strip().splitlines():
+            parts = line.split("|")
+            if len(parts) >= 3:
+                name = parts[0].lstrip("/")
+                state = parts[2].strip()
+                out.append({
+                    "name": name,
+                    "restarts": int(parts[1] or 0),
+                    "state": state,
+                    "status": "restarting" if "restarting" in state else state,
+                })
+    except Exception:
+        pass
+    return out
+
+
 def check_targets(
     base_url: str = "",
     host: str = "",
@@ -148,6 +208,96 @@ def check_targets(
     ai["priority"] = 2
     ai["label"] = "Сайт AI Helper"
     checks.append(ai)
+
+    # 5) neobrain.site (кабинет NeoBrain)
+    neobrain = _http("https://neobrain.site/", timeout=15)
+    neobrain["id"] = "neobrain"
+    neobrain["priority"] = 2
+    neobrain["label"] = "Сайт neobrain.site"
+    checks.append(neobrain)
+
+    # 6) utro.neobrain.site (витрина проекта)
+    utro = _http("https://utro.neobrain.site/", timeout=15)
+    utro["id"] = "utro"
+    utro["priority"] = 2
+    utro["label"] = "Сайт utro.neobrain.site"
+    checks.append(utro)
+
+    # 7) site-контейнеры (песочницы клиентов)
+    containers = _docker_containers()
+    site_containers = [c for c in containers if c.get("name", "").startswith("site-")]
+    sites_ok = all(
+        c.get("state") == "running" and c.get("status") != "restarting"
+        for c in site_containers
+    )
+    if site_containers:
+        checks.append({
+            "id": "site_containers",
+            "priority": 3,
+            "label": f"Сайты-контейнеры ({len(site_containers)})",
+            "ok": sites_ok,
+            "status": 200 if sites_ok else 0,
+            "bytes": 0,
+            "ms": 0,
+            "url": "docker ps",
+            "error": None if sites_ok else (
+                ", ".join(
+                    f"{c['name']}={c.get('status')}"
+                    for c in site_containers
+                    if c.get("state") != "running" or c.get("status") == "restarting"
+                )
+            ),
+            "containers": [
+                {"name": c["name"], "state": c.get("state"), "status": c.get("status")}
+                for c in site_containers
+            ],
+        })
+
+    # 8) SSL-сертификаты (дни до истечения)
+    ssl_domains = ["5mb2.ru", "neobrain.site", "utro.neobrain.site"]
+    ssl_rows = [{"domain": d, "days": _ssl_days_left(d)} for d in ssl_domains]
+    min_days = min(
+        (r["days"] for r in ssl_rows if r["days"] is not None), default=None
+    )
+    ssl_ok = min_days is None or min_days >= 7
+    ssl_warn = min_days is not None and min_days < 30
+    checks.append({
+        "id": "ssl",
+        "priority": 3,
+        "label": "SSL-сертификаты (мин. дней)",
+        "ok": ssl_ok,
+        "status": 200 if ssl_ok else 0,
+        "bytes": 0,
+        "ms": 0,
+        "url": "openssl s_client",
+        "error": None if ssl_ok else f"истекает через {min_days} дн.",
+        "warn": None if not ssl_warn else f"менее 30 дн. ({min_days})",
+        "domains": ssl_rows,
+    })
+
+    # 9) Рестарты контейнеров (флапающие)
+    restart_threshold = int(os.environ.get("WATCHDOG_RESTART_THRESHOLD", "5"))
+    flapping = [
+        c for c in containers
+        if int(c.get("restarts") or 0) > restart_threshold
+    ]
+    checks.append({
+        "id": "restarts",
+        "priority": 3,
+        "label": "Рестарты контейнеров",
+        "ok": not flapping,
+        "status": 200 if not flapping else 0,
+        "bytes": 0,
+        "ms": 0,
+        "url": "docker inspect RestartCount",
+        "error": None if not flapping else ", ".join(
+            f"{c['name']}={c.get('restarts')}" for c in flapping
+        ),
+        "containers": [
+            {"name": c["name"], "restarts": c.get("restarts"), "state": c.get("state")}
+            for c in containers
+        ],
+    })
 
     failed = [c for c in checks if not c.get("ok")]
     priority_failed = [c for c in failed if int(c.get("priority") or 9) <= 1]
@@ -270,9 +420,11 @@ def safe_remediate(report: Dict[str, Any]) -> List[Dict[str, Any]]:
         restart.append("ai-helper-web")
         if "ai-helper-app" not in restart:
             restart.append("ai-helper-app")
-    # 5mb2.ru теперь обслуживает игровую студию NeoBrain (neobrain-web:8080)
-    if "5mb2" in failed:
+    # 5mb2.ru / neobrain.site / utro.neobrain.site обслуживаются neobrain-web (8080)
+    if "5mb2" in failed or "neobrain" in failed or "utro" in failed:
         restart.append("neobrain-web")
+    if "ai" in failed and "ai-helper-app" not in restart:
+        restart.append("ai-helper-app")
     # unique preserve order
     seen = set()
     uniq = []
@@ -287,8 +439,16 @@ def safe_remediate(report: Dict[str, Any]) -> List[Dict[str, Any]]:
 
 def ask_deepseek_repair(report: Dict[str, Any]) -> Dict[str, Any]:
     """
-    Просит DeepSeek (через agent) разобрать сбой.
-    Не включает LLM_PREFER_FREE — ремонт всегда через cloud tools.
+    Просит DeepSeek (через agent_bridge в контейнере ai-helper-app) разобрать сбой.
+
+    Исполнитель автофиксов — agent_bridge.py (docker exec): зависимости
+    agent.py/core/memory/profile (pydantic, openai и т.д.) живут ТОЛЬКО в
+    контейнере (bind /opt/ai-helper/project → /app). Прямой import на хосте
+    падает на pydantic, поэтому зовём через docker exec.
+
+    DeepSeek-ключ/модель берём из окружения хоста (.env подхватывает cron) и
+    передаём в контейнер как env, а LLM_PREFER_FREE=0 форсирует DeepSeek-путь
+    (не free-модель).
     """
     if os.environ.get("WATCHDOG_ASK_DEEPSEEK", "1").strip().lower() in {
         "0",
@@ -301,8 +461,11 @@ def ask_deepseek_repair(report: Dict[str, Any]) -> Dict[str, Any]:
     if not (report.get("api_status") or {}).get("deepseek"):
         return {"ok": False, "skipped": True, "reason": "deepseek unavailable"}
 
-    # Force DeepSeek path for this process
-    os.environ["LLM_PREFER_FREE"] = "0"
+    # Force DeepSeek path (не free-модель) для ремонта инфраструктуры.
+    env: Dict[str, str] = dict(os.environ)
+    env["LLM_PREFER_FREE"] = "0"
+    env["DEEPSEEK_API_KEY"] = os.environ.get("DEEPSEEK_API_KEY", "")
+    env["DEEPSEEK_MODEL"] = os.environ.get("DEEPSEEK_MODEL", "deepseek-chat")
 
     failed = ", ".join(report.get("failed") or [])
     detail = json.dumps(
@@ -326,48 +489,160 @@ def ask_deepseek_repair(report: Dict[str, Any]) -> Dict[str, Any]:
         "Безопасные фиксы ок; не ломай рабочие конфиги. Кратко что сделал."
     )
     try:
-        from agent import run_agent
-        from core import load_settings
-        from memory import MemoryStore
-        from profile import load_profile
-
-        settings = load_settings()
-        profile = load_profile()
-        memory = MemoryStore()
-        site_root = Path(os.environ.get("SITES_ROOT", "/opt/sites")) / "5mb2"
-        project_root = site_root if site_root.is_dir() else None
-        texts: List[str] = []
-        tools: List[str] = []
-        for ev in run_agent(
-            user_message=message,
-            chat_history=[],
-            project_root=project_root,
-            profile=profile,
-            memory=memory,
-            llm_model=settings.llm_model,
-            ollama_host=settings.ollama_host,
-            context_window=settings.context_window,
-            fast_llm_model=settings.fast_llm_model,
-            groq_api_key=settings.groq_api_key,
-            groq_model=settings.groq_model,
-            deepseek_api_key=settings.deepseek_api_key
-            or os.environ.get("DEEPSEEK_API_KEY", ""),
-            deepseek_model=settings.deepseek_model
-            or os.environ.get("DEEPSEEK_MODEL", "deepseek-chat"),
-            http_proxy=settings.http_proxy,
-        ):
-            if getattr(ev, "type", "") == "text" and getattr(ev, "content", ""):
-                texts.append(ev.content)
-            if getattr(ev, "type", "") == "tool_call" and getattr(ev, "tool_name", ""):
-                tools.append(ev.tool_name)
-        reply = "".join(texts).strip()
+        # agent_bridge.py: bind-mount /opt/ai-helper/project → /app, поэтому
+        # файл доступен и хосту (ORCHESTRATOR dir), и контейнеру (путь /app).
+        bridge_host = Path(__file__).resolve().parent / "agent_bridge.py"
+        p = subprocess.run(
+            [
+                "docker", "exec", "-w", "/app", "-e", "LLM_PREFER_FREE=0",
+                "-e", f"DEEPSEEK_API_KEY={env['DEEPSEEK_API_KEY']}",
+                "-e", f"DEEPSEEK_MODEL={env['DEEPSEEK_MODEL']}",
+                "ai-helper-app", "python3", "/app/agent_bridge.py",
+                "execute", message,
+            ],
+            capture_output=True, text=True, timeout=240,
+        )
+        raw = (p.stdout or "") + "\n" + (p.stderr or "")
+        start = raw.find("{")
+        end = raw.rfind("}")
+        data: Dict[str, Any] = {}
+        if start != -1 and end > start:
+            try:
+                data = json.loads(raw[start:end + 1])
+            except json.JSONDecodeError:
+                data = {}
+        if not data:
+            return {"ok": False, "error": (p.stderr or raw).strip()[:400]}
         return {
-            "ok": True,
-            "tools": tools[:20],
-            "reply": reply[:4000],
+            "ok": not data.get("error"),
+            "tools": (data.get("tools") or [])[:20],
+            "reply": (data.get("reply") or "")[:4000],
+            "model": data.get("model"),
+            "duration_s": data.get("duration_s"),
+            "error": data.get("error"),
         }
     except Exception as exc:
         return {"ok": False, "error": str(exc)[:400]}
+
+
+# --- Оркестратор инцидентов (пирамида E1) -------------------------------------
+def _load_last_ok() -> Optional[Dict[str, Any]]:
+    """Предыдущее состояние из LAST_OK_FILE (для определения восстановления)."""
+    try:
+        if LAST_OK_FILE.is_file():
+            return json.loads(LAST_OK_FILE.read_text(encoding="utf-8"))
+    except Exception:
+        pass
+    return None
+
+
+def _run_orch(args: List[str]) -> Dict[str, Any]:
+    """Вызвать оркестратор и распарсить JSON из вывода (устойчиво к dry-run)."""
+    cmd = [sys.executable, str(ORCHESTRATOR)] + args
+    if os.environ.get("ORCH_DRY", "0").strip().lower() in {"1", "true", "yes"}:
+        cmd.append("--dry")
+    try:
+        p = subprocess.run(cmd, capture_output=True, text=True, timeout=90)
+        out = (p.stdout or "") + "\n" + (p.stderr or "")
+        start = out.find("{")
+        end = out.rfind("}")
+        if start != -1 and end > start:
+            try:
+                return json.loads(out[start:end + 1])
+            except json.JSONDecodeError:
+                pass
+        return {"ok": False, "error": (p.stderr or "пустой ответ оркестратора").strip()[:300]}
+    except Exception as exc:
+        return {"ok": False, "error": str(exc)[:300]}
+
+
+def _fmt_actions(actions: Optional[List[Dict[str, Any]]]) -> str:
+    """Краткое описание применённых автофиксов (action="автофикс: …")."""
+    if not actions:
+        return ""
+    lines = []
+    for a in actions:
+        if a.get("action") in ("restart_skipped",):
+            continue
+        ok = "✅" if a.get("ok") else "❌"
+        container = a.get("container") or ""
+        extra = a.get("stderr") or a.get("error") or ""
+        lines.append(f"{ok} {a.get('action')}{('(' + container + ')') if container else ''}{(' — ' + extra) if extra else ''}")
+    return "; ".join(lines)
+
+
+def _orchestrator_sync(
+    report: Dict[str, Any],
+    prev: Optional[Dict[str, Any]],
+    actions: Optional[List[Dict[str, Any]]] = None,
+    ai: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
+    """Синхронизировать состояние через единый оркестратор.
+
+    - автофикс помог (recovered=True) → recover с action="автофикс: …"
+    - сбой → report (severity: down при приоритетном сбое, иначе degradation)
+    - было плохо, стало хорошо (само/внешне) → recover
+    Fingerprint стабилен на набор failed — оркестратор гасит повторы (тихие интервалы).
+
+    ai — результат ask_deepseek_repair (agent_bridge): если DeepSeek-агент
+    применял команды/правки, они попадают в action как «ai-фикс: …» и владелец
+    видит в VK, что сделал агент.
+    """
+    fix_summary = _fmt_actions(actions)
+    ai_reply = ((ai or {}).get("reply") or "").strip()
+    ai_tools = (ai or {}).get("tools") or []
+    ai_action = ""
+    if ai and not (ai or {}).get("error") and (ai_reply or ai_tools):
+        # agent_bridge в execute-режиме мог применить команды (run_command и т.п.)
+        ai_action = f"ai-фикс: {ai_reply[:500]}"
+        if ai_tools and not ai_reply:
+            ai_action = f"ai-фикс (tools: {', '.join(ai_tools[:6])})"
+        if fix_summary:
+            fix_summary = fix_summary + "; " + ai_action
+        else:
+            fix_summary = ai_action
+    # Автофикс (docker restart и т.п.) вернул систему в строй → recovery, а не сбой.
+    if report.get("recovered"):
+        if prev and not prev.get("ok"):
+            failed = prev.get("failed") or []
+            return _run_orch([
+                "recover", "--component", "watchdog",
+                "--fingerprint", f"failed:{','.join(sorted(failed))}",
+                "--title", "Система восстановлена автофиксом",
+                "--detail", fix_summary or "автофикс вернул систему в строй",
+                "--who", "system_health",
+            ])
+        return {"ok": True, "skipped": True}
+    if report.get("ok"):
+        if prev and not prev.get("ok"):
+            failed = prev.get("failed") or []
+            return _run_orch([
+                "recover", "--component", "watchdog",
+                "--fingerprint", f"failed:{','.join(sorted(failed))}",
+                "--title", "Система восстановлена",
+                "--detail", "панель/API/сайты снова отвечают",
+                "--who", "system_health",
+            ])
+        return {"ok": True, "skipped": True}
+    failed = report.get("failed") or []
+    severity = "down" if report.get("priority_failed") else "degradation"
+    detail = ", ".join(
+        f"{c.get('id')}: {c.get('error') or c.get('warn') or 'HTTP ' + str(c.get('status'))}"
+        for c in (report.get("checks") or [])
+        if not c.get("ok")
+    )
+    cmd = [
+        "report", "--component", "watchdog",
+        "--severity", severity,
+        "--title", "Сбой в экосистеме (панель/API/сайты)",
+        "--detail", detail,
+        "--fingerprint", f"failed:{','.join(sorted(failed))}",
+        "--who", "system_health",
+    ]
+    # Автофиксы (docker restart и т.п.) — отдельным полем action → VK «• сделал system_health: …»
+    if fix_summary:
+        cmd += ["--action", fix_summary]
+    return _run_orch(cmd)
 
 
 def run_watchdog(
@@ -427,6 +702,12 @@ def run_watchdog(
             except OSError:
                 pass
 
+    # Инцидент через единый оркестратор (дедуп + единый VK-канал).
+    # actions передаём, чтобы автофикс (docker restart) был в detail/recover
+    # и владелец видел "восстановлено автофиксом", а не "сбой" после успешного ремонта.
+    prev = _load_last_ok()
+    orch = _orchestrator_sync(report, prev, actions, ai_result)
+
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     LAST_OK_FILE.write_text(
         json.dumps(
@@ -446,6 +727,7 @@ def run_watchdog(
         "incident": incident,
         "actions": actions,
         "ai_repair": ai_result,
+        "orchestrator": orch,
     }
     return out
 

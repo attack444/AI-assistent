@@ -252,6 +252,97 @@ export function listOpsAdvisorHistory(limit = 20) {
   );
 }
 
+// ---------------------------------------------------------------------------
+//  Панель агентов (Этап D) — /console/agents
+// ---------------------------------------------------------------------------
+export type AgentDef = {
+  id: string;
+  name: string;
+  desc: string;
+  script: string;
+  service: string;
+  path: string;
+  enabled: boolean;
+  present: boolean;
+  state_file?: string;
+};
+
+export type AgentServiceState = {
+  service: string;
+  active?: boolean;
+  error?: string;
+};
+
+export type AgentActionItem = {
+  at?: string;
+  kind?: string;
+  task?: string;
+  target?: string;
+  text?: string;
+  agent?: string;
+  enabled?: boolean;
+  approved?: boolean;
+  tools?: string[];
+  reply?: string;
+  result?: string;
+  [k: string]: unknown;
+};
+
+export type AgentUsageItem = {
+  at?: string;
+  mode?: string;
+  model?: string;
+  task?: string;
+  duration_s?: number;
+  est_tokens?: number;
+  tools?: string[];
+  [k: string]: unknown;
+};
+
+export type AgentsStatus = {
+  ok: boolean;
+  agents: AgentDef[];
+  services: AgentServiceState[];
+  cron: { entry: string }[];
+  drafts: { total: number; pending: number; file: string }[];
+  actions_file: string;
+  usage_file: string;
+};
+
+export type AgentsUsage = {
+  ok: boolean;
+  items: AgentUsageItem[];
+  count: number;
+  summary: Record<
+    string,
+    { calls: number; est_tokens: number; seconds: number }
+  >;
+  totals: { calls: number; est_tokens: number; seconds: number };
+};
+
+export function getAgentsStatus() {
+  return request<AgentsStatus>("/agents/status");
+}
+
+export function listAgentActions(limit = 50) {
+  return request<{ ok: boolean; items: AgentActionItem[]; count: number }>(
+    `/agents/actions?limit=${encodeURIComponent(String(limit))}`,
+  );
+}
+
+export function getAgentUsage(limit = 100) {
+  return request<AgentsUsage>(
+    `/agents/usage?limit=${encodeURIComponent(String(limit))}`,
+  );
+}
+
+export function toggleAgent(id: string, enabled: boolean) {
+  return request<{ ok: boolean; agents: AgentDef[] }>("/agents/toggle", {
+    method: "POST",
+    body: JSON.stringify({ id, enabled }),
+  });
+}
+
 export type KbHit = {
   doc_id?: string;
   title?: string;

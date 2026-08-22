@@ -14,6 +14,7 @@ support_agent.py — AI-агент сопровождения клиентов (
   4) Записывает тикет в ~/.ai-helper/support_tickets.jsonl (status=draft).
   5) По флагу --notify шлёт владельцу в VK краткое резюме: кто оставил
      заявку, контакт, услуга, надо ли эскалировать.
+     Уведомление идёт через ЕДИНЫЙ оркестратор инцидентов (пирамида E1).
 
 Уровень автономии: L0 (чтение журналов) + L1 (генерация черновика).
 Никаких исходящих писем/звонков/правок — только журнал и уведомление.
@@ -48,7 +49,8 @@ if str(_ROOT) not in sys.path:
     sys.path.insert(0, str(_ROOT))
 
 # Переиспользуем утилиты ops_advisor (чистый stdlib, без тяжёлых зависимостей).
-from ops_advisor import _deepseek_think, _load_env, _vk_send  # noqa: E402
+# _notify_via_orchestrator — отправка через единый оркестратор (пирамида E1).
+from ops_advisor import _deepseek_think, _load_env, _notify_via_orchestrator  # noqa: E402
 
 _load_env(_ROOT / ".env")
 
@@ -300,7 +302,9 @@ def run_support(*, notify: bool = False, since: str = "", replay: bool = False) 
     }
 
     if notify and new_tickets:
-        result["notify"] = _vk_send("🤖 Агент сопровождения\n\n" + summarize_for_vk(new_tickets))
+        result["notify"] = _notify_via_orchestrator(
+            summarize_for_vk(new_tickets), focus="support"
+        )
     elif notify:
         result["notify"] = {"ok": False, "skipped": True, "reason": "нет новых заявок"}
 
