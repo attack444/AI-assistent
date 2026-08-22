@@ -8,7 +8,7 @@
   var _desc = (typeof description !== 'undefined' && description) ? description : _defaultDesc;
   var _siteName = _site === 'games' ? '5MB2 GAMES' : 'NeoBrain';
   var _themeColor = _site === 'games' ? '#76b900' : '#6366f1';
-  var _ogImage = (typeof ogImage !== 'undefined' && ogImage) ? ogImage : '/static/' + _site + '/img/og-default.jpg';
+  var _ogImage = (typeof ogImage !== 'undefined' && ogImage) ? ogImage : ((_site === 'neobrain') ? '/static/neobrain/img/og-neobrain.png' : '/static/' + _site + '/img/og-default.jpg');
   // Абсолютный URL картинки: соцсети (VK/Telegram/OG-краулеры) не подтянут относительный путь.
   // canonicalUrl строится из заголовка Host — у части сканеров/ботов он отсутствует или
   // содержит "абсолютный" request-target, из-за чего new URL() кидает Invalid URL и рушит
@@ -111,7 +111,11 @@
 <body class="<%= _site %>">
   <header class="topbar">
     <a class="brand brand-animated" href="<%= _site === 'games' ? '/games' : '/neobrain' %>">
-      <span class="brand-emoji"><%= _site === 'games' ? '🎮' : '🧠' %></span><span class="brand-text"><%= _site === 'games' ? '5mb2' : 'NeoBrain' %></span>
+      <% if (_site === 'neobrain') { %>
+        <img src="/static/neobrain/img/logo-neobrain.svg" alt="NeoBrain" class="brand-logo" width="150" height="37">
+      <% } else { %>
+        <span class="brand-emoji">🎮</span><span class="brand-text">5mb2</span>
+      <% } %>
     </a>
 
     <!-- Бургер — виден только на мобильных (см. media query в style.css). -->

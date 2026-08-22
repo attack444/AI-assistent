@@ -778,3 +778,11 @@ canvas{max-width:100%}
   .nb-aurora,.nb-aurora::before,.nb-aurora::after{animation:none}
   .nb-glow,.nb-spot,.nb-vignette{display:none}
 }
+
+
+/* ===== Контент-наполнение ЭТАП 6: логотип в шапке/футере и иллюстрации страниц ===== */
+.brand-logo{display:inline-block;height:34px;width:auto;vertical-align:middle}
+.footer-logo img{display:inline-block;height:30px;width:auto;vertical-align:middle}
+.hero-visual{margin:34px auto 10px;max-width:760px;text-align:center}
+.hero-visual img{width:100%;height:auto;border-radius:18px;border:1px solid var(--line);
+  box-shadow:0 24px 70px var(--glow-1);display:block}
