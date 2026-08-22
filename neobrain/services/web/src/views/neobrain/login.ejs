@@ -7,10 +7,14 @@
   <% if ((typeof vkConfigured !== 'undefined' && vkConfigured) || (typeof yandexConfigured !== 'undefined' && yandexConfigured)) { %>
   <form class="card vk-card" id="socialForm">
     <h3>Быстрый вход</h3>
-    <% if (typeof vkConfigured !== 'undefined' && vkConfigured) { %>
-    <button type="button" class="btn vk-btn" id="vkLoginBtn">
-      <span class="vk-logo">VK</span> Войти через VK
-    </button>
+    <% if (typeof vkConfigured !== 'undefined' && vkConfigured && typeof vkPublic !== 'undefined' && vkPublic) { %>
+    <!-- Виджет VK ID (OAuthList): рендерится auth.js после загрузки VK ID SDK.
+         Публичные параметры приложения (appId/redirectUri/sdkUrl) приходят с
+         сервера в locals vkPublic — секреты в шаблон не попадают. -->
+    <div class="vk-id-widget" id="vkIdContainer"
+         data-app-id="<%= vkPublic.appId %>"
+         data-redirect-uri="<%= vkPublic.redirectUri %>"
+         data-sdk-url="<%= vkPublic.sdkUrl %>"></div>
     <p class="msg" id="vkMsg"></p>
     <% } %>
     <% if (typeof yandexConfigured !== 'undefined' && yandexConfigured) { %>

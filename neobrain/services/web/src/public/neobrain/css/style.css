@@ -525,3 +525,256 @@ canvas{max-width:100%}
 .btn-danger{background:transparent;border:1px solid #e0b4b4;color:#c0392b;padding:10px 18px;border-radius:var(--radius);cursor:pointer;font-weight:600;transition:border-color .15s,transform .15s}
 .btn-danger:hover{border-color:#c0392b;transform:translateY(-1px)}
 .btn-danger:disabled{opacity:.5;cursor:not-allowed;transform:none}
+
+/* ================= ИММЕРСИВ (добавлено Roo) ================= */
+/* Анимированные градиентные «софиты» в hero — усиливаем существующий glow.
+   Только декорация: pointer-events:none, z-index:-1, контент не затрагивается. */
+@keyframes nbDrift {
+  0%   { transform: translate(-28%, -18%) scale(1);    opacity: .55; }
+  50%  { transform: translate(12%, 14%)   scale(1.18); opacity: .8;  }
+  100% { transform: translate(-28%, -18%) scale(1);    opacity: .55; }
+}
+@keyframes nbDrift2 {
+  0%   { transform: translate(22%, 12%)  scale(1);     opacity: .45; }
+  50%  { transform: translate(-12%, -12%) scale(1.22); opacity: .7;  }
+  100% { transform: translate(22%, 12%)  scale(1);     opacity: .45; }
+}
+.hero::after {
+  content: "";
+  position: absolute;
+  top: 4%;
+  left: 50%;
+  translate: -50% 0;
+  width: min(640px, 130%);
+  height: 320px;
+  pointer-events: none;
+  z-index: -1;
+  background:
+    radial-gradient(closest-side, color-mix(in oklab, var(--brand)  55%, transparent), transparent 70%),
+    radial-gradient(closest-side, color-mix(in oklab, var(--brand2) 45%, transparent), transparent 70%);
+  background-position: 20% 30%, 80% 70%;
+  background-repeat: no-repeat;
+  filter: blur(34px);
+  animation: nbDrift 15s ease-in-out infinite;
+}
+/* Второе, контрастное пятно для hero-зоны карточек/демо */
+.hero-demo::before {
+  content: "";
+  position: absolute;
+  inset: auto;
+  top: -10%;
+  right: -6%;
+  width: 420px;
+  height: 300px;
+  pointer-events: none;
+  z-index: -1;
+  background: radial-gradient(closest-side, color-mix(in oklab, var(--brand2) 45%, transparent), transparent 70%);
+  filter: blur(40px);
+  animation: nbDrift2 18s ease-in-out infinite;
+}
+
+/* Glassmorphism для крупных панелей (CTA и модалки).
+   Только там, где blur оправдан; фолбэк — обычный фон. */
+@supports (backdrop-filter: blur(12px)) or (-webkit-backdrop-filter: blur(12px)) {
+  .cta-panel,
+  .modal-card {
+    background: color-mix(in oklab, var(--panel) 70%, transparent);
+    -webkit-backdrop-filter: blur(14px) saturate(140%);
+    backdrop-filter: blur(14px) saturate(140%);
+    border: 1px solid color-mix(in oklab, var(--line) 80%, transparent);
+  }
+}
+
+/* Доступность: отключаем анимации для тех, кто просит reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .hero::after,
+  .hero-demo::before {
+    animation: none;
+    opacity: .4;
+  }
+}
+
+
+/* ============================================================
+   ПУНКТ 3: Появление при скролле + параллакс (добавлено Roo)
+   Stagger-каскад карточек: каждая карточка внутри [data-reveal]
+   появляется с небольшой задержкой (--i задаёт JS в common.js).
+   ============================================================ */
+.js [data-reveal] > .card,
+.js [data-reveal] > .showcase-card,
+.js [data-reveal] > .trust-item,
+.js [data-reveal] .how-grid > .how-step {
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity .55s ease, transform .55s ease;
+  transition-delay: calc(var(--i, 0) * 70ms);
+}
+.js [data-reveal].in > .card,
+.js [data-reveal].in > .showcase-card,
+.js [data-reveal].in > .trust-item,
+.js [data-reveal].in .how-grid > .how-step {
+  opacity: 1;
+  transform: none;
+}
+
+/* Параллакс hero: свойство translate (не конфликтует с transform
+   анимации floatY). Значения выставляются JS-блоком в common.js. */
+.hero-demo {
+  translate: var(--px, 0) var(--py, 0);
+  will-change: translate;
+}
+.hero::after {
+  translate: var(--p2x, 0) var(--p2y, 0);
+}
+@media (prefers-reduced-motion: reduce) {
+  .js [data-reveal] > .card,
+  .js [data-reveal] > .showcase-card,
+  .js [data-reveal] > .trust-item,
+  .js [data-reveal] .how-grid > .how-step {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  .hero-demo,
+  .hero::after {
+    translate: 0 0;
+  }
+}
+
+
+
+/* ============================================================
+   ПУНКТ 5: Микроанимации интерактива (добавлено Roo)
+   Ripple-волна при клике + неоновая glow-обводка карточек.
+   JS-часть — блок в common.js (initRipple).
+   ============================================================ */
+/* База для ripple: кнопки получают position:relative + overflow:hidden,
+   чтобы волна не вылезала за края. */
+.btn,
+.btn-ghost,
+.btn-cta,
+.btn-danger,
+.btn-sm {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+/* Сам ripple-кружок (создаётся JS): обычная физика — быстрое расширение
+   с затуханием прозрачности. */
+.ripple-ink {
+  position: absolute;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.45);
+  transform: scale(0);
+  animation: nbRipple 0.6s ease-out forwards;
+  pointer-events: none;
+  z-index: 0;
+}
+@keyframes nbRipple {
+  to {
+    transform: scale(4);
+    opacity: 0;
+  }
+}
+/* Содержимое кнопки поверх волны */
+.btn > *,
+.btn-ghost > *,
+.btn-cta > *,
+.btn-danger > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* Glow-обводка карточек: градиентная рамка + мягкое свечение.
+   Используем outline-offset и не трогаем существующий border. */
+.card {
+  position: relative;
+}
+.card::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: 15px;
+  padding: 1px;
+  background: linear-gradient(135deg, var(--brand), var(--brand2));
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  pointer-events: none;
+}
+.card:hover::after {
+  opacity: 0.55;
+}
+.card:hover {
+  box-shadow: 0 12px 40px var(--glow-1);
+}
+
+/* Плавный переход для существующих hover-состояний кнопок */
+.btn,
+.btn-ghost,
+.btn-danger {
+  transition: filter 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease,
+    border-color 0.2s ease, background 0.2s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ripple-ink {
+    animation: none;
+    display: none;
+  }
+  .card::after {
+    display: none;
+  }
+}
+
+
+
+
+/* ===== ПУНКТ 6 v3: аврора-меш + световое окно (neobrain, свой стиль) ===== */
+.nb-aurora,.nb-glow,.nb-spot,.nb-vignette{position:fixed;inset:0;pointer-events:none;z-index:-1;opacity:0;transition:opacity .9s ease;will-change:opacity}
+.nb-aurora{
+  background:
+    linear-gradient(115deg,color-mix(in srgb,var(--brand) 20%,transparent) 0%,transparent 42%),
+    linear-gradient(215deg,color-mix(in srgb,var(--brand2) 17%,transparent) 0%,transparent 42%),
+    linear-gradient(315deg,color-mix(in srgb,var(--ok) 13%,transparent) 0%,transparent 42%);
+  background-size:200% 200%;
+  animation:nbMesh 36s ease-in-out infinite alternate;
+  filter:blur(42px);
+}
+.nb-aurora::before,.nb-aurora::after{content:"";position:absolute;inset:-20%;mix-blend-mode:screen;animation:nbBeam 26s ease-in-out infinite alternate}
+.nb-aurora::before{
+  background:linear-gradient(120deg,transparent 30%,color-mix(in srgb,var(--brand) 30%,transparent) 50%,transparent 70%);
+  filter:blur(30px);
+}
+.nb-aurora::after{
+  background:linear-gradient(60deg,transparent 35%,color-mix(in srgb,var(--brand2) 26%,transparent) 52%,transparent 68%);
+  filter:blur(30px);
+  animation-duration:32s;
+}
+.nb-glow{
+  background:radial-gradient(560px 560px at var(--gx,50vw) var(--gy,30vh),color-mix(in srgb,var(--brand) 22%,transparent),transparent 70%);
+}
+.nb-spot{
+  background:radial-gradient(220px 220px at var(--sx,50vw) var(--sy,30vh),color-mix(in srgb,#ffffff 8%,transparent),transparent 70%);
+}
+.nb-vignette{background:radial-gradient(130% 130% at 50% 42%,transparent 58%,rgba(0,0,0,.34))}
+.nb-aurora.is-on,.nb-glow.is-on,.nb-spot.is-on,.nb-vignette.is-on{opacity:1}
+@keyframes nbMesh{
+  0%{background-position:0% 0%}
+  100%{background-position:100% 100%}
+}
+@keyframes nbBeam{
+  0%{transform:translate3d(-6%,-3%,0) rotate(-2deg)}
+  100%{transform:translate3d(6%,3%,0) rotate(2deg)}
+}
+[data-theme="nb-light"] .nb-glow{background:radial-gradient(560px 560px at var(--gx,50vw) var(--gy,30vh),color-mix(in srgb,var(--brand) 12%,transparent),transparent 70%)}
+[data-theme="nb-light"] .nb-aurora{filter:blur(42px);opacity:.7}
+[data-theme="nb-light"] .nb-aurora::before{background:linear-gradient(120deg,transparent 30%,color-mix(in srgb,var(--brand) 16%,transparent) 50%,transparent 70%)}
+[data-theme="nb-light"] .nb-aurora::after{background:linear-gradient(60deg,transparent 35%,color-mix(in srgb,var(--brand2) 14%,transparent) 52%,transparent 68%)}
+[data-theme="nb-light"] .nb-vignette{opacity:0!important}
+@media (prefers-reduced-motion:reduce){
+  .nb-aurora,.nb-aurora::before,.nb-aurora::after{animation:none}
+  .nb-glow,.nb-spot,.nb-vignette{display:none}
+}

@@ -16,7 +16,8 @@ ops_advisor.py — AI-агент-советник по инфраструкту�
   3) Получает структурированный ответ: диагноз + план с приоритетами P0/P1/P2
      и конкретными командами (без авто-выполнения опасных шагов).
   4) Пишет рекомендацию в журнал ops_advisor_recommendations.jsonl.
-  5) По флагу --notify шлёт краткий итог в VK (messages.send, как Node vk.js).
+  5) По флагу --notify отправляет проблему через ЕДИНЫЙ оркестратор
+     инцидентов (incident_orchestrator.py): дедуп, тихие интервалы, один VK-канал.
   6) Не меняет систему: НИКАКИХ docker restart / правок конфигов / деплоя.
      Это уровень L0–L1 из плана: AI предлагает, человек подтверждает.
 
@@ -362,37 +363,49 @@ SYSTEM_PROMPT = """Ты — AI-агент-советник по инфрастр
 - Команды для проверки — только READ-ONLY (docker logs, df, free, nginx -t, docker stats)."""
 
 
-# --- Отправка в VK (как Node vk.js) --------------------------------------------
-def _vk_send(message: str) -> Dict[str, Any]:
-    """Отправка ЛС через VK messages.send (токен сообщества). Без токена — не ошибка."""
-    token = os.environ.get("VK_COMMUNITY_TOKEN", "").strip()
-    user_id = os.environ.get("VK_ADMIN_USER_ID", "").strip()
-    if not token or not user_id:
-        print("[ops_advisor] VK_COMMUNITY_TOKEN/VK_ADMIN_USER_ID не заданы — уведомление НЕ отправлено")
-        return {"ok": False, "skipped": True, "reason": "VK не настроен"}
-    api_version = os.environ.get("VK_API_VERSION", "5.199")
-    import random
-    params = {
-        "access_token": token,
-        "v": api_version,
-        "user_id": user_id,
-        "message": message,
-        "random_id": str(int(time.time() * 1000) + random.randint(0, 999)),
-    }
-    from urllib.parse import urlencode
-    # Параметры — в теле POST (в query string VK отдаёт HTTP 414 при длинных сообщениях).
-    url = "https://api.vk.com/method/messages.send"
-    req = urllib.request.Request(url, data=urlencode(params).encode("utf-8"), method="POST")
+# --- Отправка через единый оркестратор (пирамида E1) ---------------------------
+ORCHESTRATOR = Path(__file__).resolve().parent / "incident_orchestrator.py"
+
+
+def _notify_via_orchestrator(message: str, focus: str = "") -> Dict[str, Any]:
+    """Зарегистрировать проблему в оркестраторе инцидентов (дедуп + VK).
+
+    Оркестратор сам решает по анти-спаму (тихие интервалы) и шлёт в VK
+    через единый канал sendAdminAlert (neobrain-web). Здесь — только вызов.
+    Severity: [P0] → down (🟥), [P1] → degradation (🟧).
+    ORCH_DRY=1 — режим dry-run (без реальной отправки).
+    """
+    severity = "down" if "[P0]" in message else "degradation"
+    cmd = [
+        sys.executable, str(ORCHESTRATOR), "report",
+        "--component", "ops",
+        "--severity", severity,
+        "--title", "🤖 Инфра-советник: найдена проблема",
+        "--detail", summarize_for_vk(message),
+        "--fingerprint", f"advisor:{focus or 'full'}",
+        "--who", "ops_advisor",
+    ]
+    if os.environ.get("ORCH_DRY", "0").strip().lower() in {"1", "true", "yes"}:
+        cmd.append("--dry")
     try:
-        with urllib.request.urlopen(req, timeout=15) as resp:
-            data = json.loads(resp.read().decode("utf-8"))
-        if data.get("error"):
-            print(f"[ops_advisor] VK API отказал: {data['error'].get('error_msg', data['error'])}")
-            return {"ok": False, "error": data["error"].get("error_msg", "VK error")}
-        return {"ok": True, "messageId": data.get("response")}
+        p = subprocess.run(cmd, capture_output=True, text=True, timeout=90)
+        # Оркестратор при --dry печатает dry-run-сообщение ПЕРЕД JSON — ищем последний {...}.
+        out = (p.stdout or "") + "\n" + (p.stderr or "")
+        # Первая '{' — начало JSON (dry-run текст не содержит '{'), последняя '}' — его конец.
+        start = out.find("{")
+        end = out.rfind("}")
+        data: Dict[str, Any] = {}
+        if start != -1 and end > start:
+            try:
+                data = json.loads(out[start:end + 1])
+            except json.JSONDecodeError:
+                data = {}
+        if not data:
+            data = {"ok": False, "error": (p.stderr or "пустой ответ оркестратора").strip()[:300]}
+        return {**data, "severity": severity}
     except Exception as exc:
-        print(f"[ops_advisor] VK недоступен: {exc}")
-        return {"ok": False, "error": str(exc)}
+        print(f"[ops_advisor] оркестратор недоступен: {exc}")
+        return {"ok": False, "error": str(exc)[:300]}
 
 
 # --- Логирование ---------------------------------------------------------------
@@ -482,7 +495,7 @@ def run_advisor(*, focus: str = "", notify: bool = False) -> Dict[str, Any]:
         if notify_on_problems and not _has_problem_markers(result["advice"]):
             result["notify"] = {"ok": False, "skipped": True, "reason": "нет [P0]/[P1] — уведомление пропущено"}
         else:
-            result["notify"] = _vk_send("🤖 Инфра-советник\n\n" + summarize_for_vk(result["advice"]))
+            result["notify"] = _notify_via_orchestrator(result["advice"], focus=focus)
     elif notify:
         result["notify"] = {"ok": False, "skipped": True, "reason": "LLM не ответил — не шлём пустое"}
 
@@ -494,7 +507,7 @@ def run_advisor(*, focus: str = "", notify: bool = False) -> Dict[str, Any]:
 def main() -> int:
     import argparse
     p = argparse.ArgumentParser(description="AI-агент-советник по инфраструктуре (read-only)")
-    p.add_argument("--notify", action="store_true", help="отправить краткий итог в VK")
+    p.add_argument("--notify", action="store_true", help="уведомить через оркестратор (VK) при проблеме")
     p.add_argument("--focus", default="", choices=["", "memory"], help="акцент анализа")
     args = p.parse_args()
 
@@ -508,7 +521,7 @@ def main() -> int:
     else:
         print(result.get("advice", ""))
     print("=" * 60)
-    print("Уведомление VK:", json.dumps(result.get("notify"), ensure_ascii=False))
+    print("Уведомление (оркестратор):", json.dumps(result.get("notify"), ensure_ascii=False))
     return 0 if result.get("llm", {}).get("ok") else 1
 
 

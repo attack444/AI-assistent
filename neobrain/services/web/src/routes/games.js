@@ -128,6 +128,16 @@ router.get(
     });
   })
 );
+// Страница «Реквизиты» — отдельная, в стиле 5mb2 (games), а не neobrain.
+router.get(
+  "/requisites",
+  (req, res) => res.render("games/legal-requisites", {
+    title: "Реквизиты продавца — 5MB2 GAMES",
+    description: "Реквизиты продавца (самозанятый) 5MB2 GAMES: ИНН, адрес, банковские реквизиты для выплат.",
+    user: req.user, legal: config.legal,
+  })
+);
+
 router.get(
   "/api/updates",
   ah(async (req, res) => {

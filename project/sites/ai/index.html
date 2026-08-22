@@ -3,24 +3,51 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#e9f1ef" />
-  <meta name="description" content="AI Helper — деплой статики (ZIP, tar.gz, HTML), чат с AI и виджет для сайтов. Бесплатная локальная модель + DeepSeek для сложных задач." />
+  <meta name="theme-color" content="#eef2f6" />
+  <meta name="description" content="NeoBrain — AI-платформа для сайтов: деплой, чат с DeepSeek, виджет и панель на своём VPS." />
   <meta name="robots" content="index,follow" />
-  <link rel="canonical" href="/sites/ai/" />
+  <link rel="canonical" href="https://neobrain.site/" />
+  <meta name="yandex-verification" content="30ae2c77f32bcc83" />
   <meta property="og:locale" content="ru_RU" />
   <meta property="og:type" content="website" />
-  <meta property="og:title" content="AI Helper — деплой и AI для сайтов" />
+  <meta property="og:title" content="NeoBrain — AI-платформа для сайтов" />
   <meta property="og:description" content="Задеплойте статику за минуту, подключите виджет чата и работайте с AI. Бесплатный слой Ollama на сервере." />
-  <meta property="og:url" content="/sites/ai/" />
-  <meta property="og:site_name" content="AI Helper" />
+  <meta property="og:url" content="https://neobrain.site/" />
+  <meta property="og:site_name" content="NeoBrain" />
   <meta name="twitter:card" content="summary_large_image" />
-  <title>AI Helper — деплой статики и AI-чат для сайтов</title>
+  <title>NeoBrain — AI для сайтов: деплой, чат, панель</title>
+  <!-- Google Tag Manager -->
+  <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+  new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+  j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+  'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+  })(window,document,'script','dataLayer','GTM-5GWQ97XF');</script>
+  <!-- End Google Tag Manager -->
+  <!-- Google tag (gtag.js) GA4 -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-3DPQC7HKJL"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-3DPQC7HKJL');
+  </script>
+  <!-- Yandex.Metrika counter -->
+  <script type="text/javascript">
+    (function(m,e,t,r,i,k,a){
+      m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
+      m[i].l=1*new Date();
+      for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
+      k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)
+    })(window, document,'script','https://mc.yandex.ru/metrika/tag.js?id=111275874', 'ym');
+    ym(111275874, 'init', {ssr:true, webvisor:true, clickmap:true, ecommerce:"dataLayer", accurateTrackBounce:true, trackLinks:true});
+  </script>
+  <!-- /Yandex.Metrika counter -->
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
     "@type": "WebApplication",
-    "name": "AI Helper",
-    "url": "/sites/ai/",
+    "name": "NeoBrain",
+    "url": "https://neobrain.site/",
     "applicationCategory": "DeveloperApplication",
     "operatingSystem": "Web",
     "description": "Публичная платформа: деплой статики, AI-чат и виджет для сайтов.",
@@ -30,20 +57,20 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Unbounded:wght@500;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Sora:wght@500;600;700;800&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #e9f1ef;
-      --bg-deep: #d5e4df;
-      --ink: #0c1a16;
-      --muted: #3d534c;
-      --line: rgba(12, 26, 22, 0.12);
-      --accent: #0b7f6e;
-      --accent-ink: #04352e;
-      --glow: rgba(11, 127, 110, 0.28);
-      --panel: rgba(255, 255, 255, 0.55);
-      --font-display: "Unbounded", sans-serif;
-      --font-body: "Manrope", sans-serif;
+      --bg: #eef2f6;
+      --bg-deep: #dce3ec;
+      --ink: #0b1220;
+      --muted: #4a5a70;
+      --line: rgba(11, 18, 32, 0.12);
+      --accent: #1a6cff;
+      --accent-ink: #08318a;
+      --glow: rgba(26, 108, 255, 0.26);
+      --panel: rgba(255, 255, 255, 0.62);
+      --font-display: "Sora", sans-serif;
+      --font-body: "DM Sans", sans-serif;
     }
 
     * { box-sizing: border-box; }
@@ -75,8 +102,8 @@
       z-index: -1;
       background:
         radial-gradient(ellipse 90% 70% at 70% 20%, var(--glow), transparent 55%),
-        radial-gradient(ellipse 60% 50% at 10% 90%, rgba(196, 120, 40, 0.14), transparent 50%),
-        linear-gradient(160deg, #f4faf8 0%, var(--bg) 42%, var(--bg-deep) 100%);
+        radial-gradient(ellipse 60% 50% at 10% 90%, rgba(26, 108, 255, 0.12), transparent 50%),
+        linear-gradient(160deg, #f7f9fc 0%, var(--bg) 42%, var(--bg-deep) 100%);
       animation: atmosphere 18s ease-in-out infinite alternate;
     }
 
@@ -85,7 +112,7 @@
       position: absolute;
       inset: 8% -5% -10% 35%;
       background:
-        linear-gradient(135deg, rgba(12, 26, 22, 0.92) 0%, #134e45 48%, #0b7f6e 100%);
+        linear-gradient(135deg, rgba(11, 18, 32, 0.94) 0%, #152a4a 48%, #1a6cff 100%);
       border-radius: 28px 0 0 120px;
       box-shadow: -40px 40px 80px rgba(12, 26, 22, 0.18);
       transform: skewY(-2deg);
@@ -259,7 +286,7 @@
       letter-spacing: 0.06em;
       text-transform: uppercase;
       color: var(--accent-ink);
-      background: rgba(11, 127, 110, 0.14);
+      background: rgba(26, 108, 255, 0.14);
       padding: 8px 12px;
       border-radius: 999px;
     }
@@ -367,9 +394,39 @@
       letter-spacing: -0.03em;
     }
 
+    .topbar-left { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; min-width: 0; }
+    .hub-nav { display: flex; gap: 14px; flex-wrap: wrap; font-size: 0.9rem; color: var(--muted); font-weight: 600; }
+    .hub-nav a:hover { color: var(--accent-ink); }
+    .hub-nav a.is-on { color: var(--accent-ink); }
     .topbar-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .top-btn { padding: 8px 14px; font-size: 0.9rem; }
     .auth-user { font-size: 0.9rem; color: var(--muted); font-weight: 600; }
+    .hub-dirs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-top: 8px;
+    }
+    .hub-dir {
+      display: block;
+      padding: 22px 20px;
+      border-radius: 16px;
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,0.55);
+      transition: transform 0.25s var(--ease, ease), border-color 0.25s ease;
+    }
+    .hub-dir:hover { transform: translateY(-2px); border-color: rgba(11,127,110,0.35); }
+    .hub-dir strong {
+      display: block;
+      font-family: var(--font-display);
+      font-size: 1.15rem;
+      margin-bottom: 6px;
+    }
+    .hub-dir span { color: var(--muted); font-size: 0.95rem; }
+    @media (max-width: 760px) {
+      .hub-dirs { grid-template-columns: 1fr; }
+      .hub-nav { width: 100%; gap: 10px; }
+    }
 
     .auth-modal {
       position: fixed;
@@ -605,51 +662,79 @@
         padding-left: env(safe-area-inset-left);
         padding-right: env(safe-area-inset-right);
       }
+      /* Одна строка шапки — без переноса кнопок на всю ширину */
       .topbar {
         padding: 10px 14px;
         padding-top: calc(10px + env(safe-area-inset-top));
-        gap: 8px;
-        flex-wrap: wrap;
+        gap: 10px;
+        flex-wrap: nowrap;
+      }
+      .brand-mini {
+        flex: 0 1 auto;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 1rem;
       }
       .topbar-actions {
-        width: 100%;
+        width: auto;
+        flex: 0 0 auto;
         justify-content: flex-end;
+        flex-wrap: nowrap;
+        gap: 6px;
       }
       .top-btn {
         min-height: 40px;
         padding: 8px 12px;
-        font-size: 0.85rem;
+        font-size: 0.82rem;
+        white-space: nowrap;
       }
       .auth-user {
-        width: 100%;
-        order: -1;
-        font-size: 0.82rem;
+        display: none; /* email не ломает шапку; план виден в #plan-status */
       }
 
+      /* Hero как на ПК: текст сверху на светлом, акцент снизу — без наложений */
       .hero {
-        min-height: 100svh;
-        min-height: 100dvh;
-        padding: calc(72px + env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom));
+        align-items: start;
+        min-height: calc(100svh - 56px);
+        min-height: calc(100dvh - 56px);
+        padding: 28px 18px calc(36px + env(safe-area-inset-bottom));
       }
       .hero-visual::before {
-        inset: 42% 0 -5% 0;
-        border-radius: 40px 40px 0 0;
+        inset: auto 0 0 0;
+        height: min(34%, 220px);
+        border-radius: 36px 36px 0 0;
         transform: none;
+        opacity: 0.95;
       }
       .hero-visual::after {
-        right: 8%;
-        left: 8%;
-        width: auto;
-        top: 48%;
-        height: 28vh;
+        display: none; /* фейковый «редактор» мешает на узком экране */
       }
-      .hero-inner { max-width: 100%; }
-      .brand { max-width: none; font-size: clamp(2.1rem, 11vw, 3.2rem); }
-      .hero h1 { max-width: none; font-size: clamp(1.2rem, 5.5vw, 1.55rem); }
-      .hero-lead { max-width: none; font-size: 1rem; }
+      .hero-inner {
+        max-width: 100%;
+        padding-bottom: 12px;
+        position: relative;
+        z-index: 1;
+      }
+      .brand {
+        max-width: none;
+        font-size: clamp(2.35rem, 12vw, 3.4rem);
+        margin-bottom: 14px;
+      }
+      .hero h1 {
+        max-width: 22ch;
+        font-size: clamp(1.25rem, 5.2vw, 1.65rem);
+      }
+      .hero-lead {
+        max-width: 36ch;
+        font-size: 1.02rem;
+        margin-bottom: 22px;
+      }
       .cta-row {
         flex-direction: column;
         align-items: stretch;
+        max-width: 360px;
       }
       .cta-row .btn {
         width: 100%;
@@ -661,12 +746,30 @@
         width: min(960px, calc(100% - 28px));
         padding: clamp(48px, 12vw, 80px) 0;
       }
+      .section h2 {
+        font-size: clamp(1.35rem, 6vw, 1.75rem);
+        word-break: break-word;
+      }
       .feature-list li {
         grid-template-columns: 1fr;
         gap: 6px;
       }
       .plans {
         grid-template-columns: 1fr;
+      }
+      .chip-row {
+        display: flex;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        gap: 8px;
+        -webkit-overflow-scrolling: touch;
+        padding-bottom: 4px;
+        scrollbar-width: none;
+      }
+      .chip-row::-webkit-scrollbar { display: none; }
+      .chip-row button {
+        flex: 0 0 auto;
+        white-space: nowrap;
       }
       .matrix {
         display: block;
@@ -699,6 +802,8 @@
       }
       .auth-modal {
         align-items: flex-end;
+        place-items: end center;
+        padding: 12px;
         padding-bottom: env(safe-area-inset-bottom);
       }
       footer {
@@ -837,12 +942,52 @@
   </style>
 </head>
 <body>
+<!-- 5MB2-ANNOUNCE -->
+<style>
+  .announce-bar{
+    position:sticky;top:0;z-index:80;
+    display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;
+    padding:10px 16px;
+    background:linear-gradient(90deg,#071018,#0e1a24 45%,#12261f);
+    color:#eef3f7;font:600 14px/1.35 Manrope,system-ui,sans-serif;
+    border-bottom:1px solid rgba(198,241,53,.35);
+    text-decoration:none;
+  }
+  .announce-bar b{color:#c6f135;font-family:Unbounded,Manrope,sans-serif;letter-spacing:.04em}
+  .announce-bar span{opacity:.88}
+  .announce-bar em{
+    font-style:normal;background:#c6f135;color:#071018;
+    padding:4px 10px;border-radius:8px;font-size:12px;font-weight:800;
+  }
+  .announce-bar:hover em{filter:brightness(1.05)}
+</style>
+<a class="announce-bar" href="https://5mb2.ru/games/catalog">
+  <b>5MB2 GAMES</b>
+  <span>Инди-студия — каталог, релизы, блог и демо игр</span>
+  <em>Смотреть →</em>
+</a>
+<!-- /5MB2-ANNOUNCE -->
+
+  <!-- Google Tag Manager (noscript) -->
+  <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-5GWQ97XF"
+  height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+  <!-- End Google Tag Manager (noscript) -->
+  <noscript><div><img src="https://mc.yandex.ru/watch/111275874" style="position:absolute; left:-9999px;" alt="" /></div></noscript>
   <div class="topbar">
-    <a href="#" class="brand-mini">AI Helper</a>
+    <div class="topbar-left">
+      <a href="/" class="brand-mini">NeoBrain</a>
+      <nav class="hub-nav" aria-label="Направления">
+        <a class="is-on" href="/">AI</a>
+        <a href="/seo/">SEO</a>
+        <a href="https://5mb2.ru/games/catalog">Игры</a>
+        <a href="/contacts/">Контакты</a>
+      </nav>
+    </div>
     <div class="topbar-actions">
       <span id="auth-user" class="auth-user" hidden></span>
       <button type="button" class="btn btn-ghost top-btn" id="btn-login">Войти</button>
       <button type="button" class="btn btn-primary top-btn" id="btn-register">Регистрация</button>
+      <button type="button" class="btn btn-ghost top-btn" id="btn-password" hidden>Пароль</button>
       <button type="button" class="btn btn-ghost top-btn" id="btn-logout" hidden>Выйти</button>
     </div>
   </div>
@@ -854,11 +999,35 @@
       <form id="auth-form">
         <input class="auth-input" id="auth-name" type="text" placeholder="Имя (необязательно)" autocomplete="name" hidden />
         <input class="auth-input" id="auth-email" type="email" placeholder="Email" required autocomplete="email" />
-        <input class="auth-input" id="auth-password" type="password" placeholder="Пароль (от 8 символов)" required minlength="8" autocomplete="current-password" />
+        <input class="auth-input" id="auth-password" type="password" placeholder="Пароль (тот, что задаёте сами, от 8 символов)" required minlength="8" autocomplete="current-password" />
+        <input class="auth-input" id="auth-password2" type="password" placeholder="Повторите пароль" required minlength="8" autocomplete="new-password" hidden />
+        <div id="auth-turnstile" style="margin:10px 0"></div>
         <p class="auth-error" id="auth-error" hidden></p>
         <div class="cta-row">
           <button class="btn btn-primary" type="submit" id="auth-submit">Войти</button>
           <button class="btn btn-ghost" type="button" id="auth-cancel">Отмена</button>
+        </div>
+      </form>
+      <div class="cta-row" style="margin-top:12px;flex-wrap:wrap;gap:8px">
+        <a class="btn btn-ghost" id="oauth-google" href="/api/public/auth/oauth/google/start" hidden>Google</a>
+        <a class="btn btn-ghost" id="oauth-github" href="/api/public/auth/oauth/github/start" hidden>GitHub</a>
+      </div>
+      <p class="hint" style="margin-top:10px">Пароль не генерируется — вы задаёте его при регистрации и можете сменить в кабинете.</p>
+    </div>
+  </div>
+
+  <div class="auth-modal" id="pwd-modal" hidden>
+    <div class="auth-card">
+      <h3>Сменить пароль</h3>
+      <p class="hint">Текущий → новый (минимум 8 символов). Если входили через Google/GitHub и пароля ещё нет — оставьте «текущий» пустым.</p>
+      <form id="pwd-form">
+        <input class="auth-input" id="pwd-old" type="password" placeholder="Текущий пароль" autocomplete="current-password" />
+        <input class="auth-input" id="pwd-new" type="password" placeholder="Новый пароль" required minlength="8" autocomplete="new-password" />
+        <input class="auth-input" id="pwd-new2" type="password" placeholder="Повторите новый пароль" required minlength="8" autocomplete="new-password" />
+        <p class="auth-error" id="pwd-error" hidden></p>
+        <div class="cta-row">
+          <button class="btn btn-primary" type="submit">Сохранить</button>
+          <button class="btn btn-ghost" type="button" id="pwd-cancel">Отмена</button>
         </div>
       </form>
     </div>
@@ -867,15 +1036,34 @@
   <header class="hero">
     <div class="hero-visual" aria-hidden="true"></div>
     <div class="hero-inner">
-      <p class="brand"><span>platform</span>AI Helper</p>
-      <h1>Деплой сайта и AI-чат на своём сервере</h1>
-      <p class="hero-lead">Аккаунт → ZIP → превью → вопросы модели. Для правок на живых сайтах — панель владельца и DeepSeek.</p>
+      <p class="brand"><span>AI platform</span>NeoBrain</p>
+      <h1>Сайты, деплой и AI на одном сервере</h1>
+      <p class="hero-lead">NeoBrain: аккаунт → ZIP → превью → чат с DeepSeek. Панель владельца — файлы, мониторинг и правки без FTP.</p>
       <div class="cta-row">
         <a class="btn btn-primary" href="#deploy">Задеплоить сайт</a>
         <a class="btn btn-ghost" href="#models">Чат с AI</a>
       </div>
     </div>
   </header>
+
+  <section class="section" id="directions">
+    <h2>Направления</h2>
+    <p>Один домен — несколько продуктов. Новые услуги добавляем сюда же, игры живут отдельно.</p>
+    <div class="hub-dirs">
+      <a class="hub-dir" href="#deploy">
+        <strong>AI / сайты</strong>
+        <span>Деплой, чат, виджет и панель на своём VPS.</span>
+      </a>
+      <a class="hub-dir" href="/seo/">
+        <strong>SEO 5MB2</strong>
+        <span>Аудит, продвижение, Local и техника — с оплатой картой.</span>
+      </a>
+      <a class="hub-dir" href="https://5mb2.ru/games/catalog">
+        <strong>5MB2 GAMES</strong>
+        <span>Инди-студия: игры, релизы и блог. Отдельный домен 5mb2.ru.</span>
+      </a>
+    </div>
+  </section>
 
   <section class="section" id="how">
     <h2>Одна платформа — три действия</h2>
@@ -936,8 +1124,8 @@
       <button type="button" data-q="Можно ли залить PHP или WordPress через этот деплой?">PHP / WordPress?</button>
       <button type="button" data-q="Как встроить чат на свой сайт виджетом?">Виджет на сайт</button>
     </div>
-    <div class="chat-preview" role="group" aria-label="Чат AI Helper">
-      <div class="chat-preview-head">AI Helper · Ollama / DeepSeek <span id="chat-status" style="font-weight:500;color:var(--muted)"></span></div>
+    <div class="chat-preview" role="group" aria-label="Чат NeoBrain">
+      <div class="chat-preview-head">NeoBrain · Ollama / DeepSeek <span id="chat-status" style="font-weight:500;color:var(--muted)"></span></div>
       <div class="chat-preview-body" id="demo-chat">
         <div class="bubble bot">Привет! Сначала бесплатная Ollama, при необходимости — DeepSeek. Спроси про деплой, тарифы или виджет.</div>
       </div>
@@ -952,7 +1140,7 @@
   <section class="section" id="widget">
     <h2>Фишка: чат-виджет для своего сайта</h2>
     <p>Для площадок вроде лендинга или магазина — тот же публичный чат во всплывающем окне. Не открывает панель и не правит файлы.</p>
-    <div class="embed-box" id="embed-snippet">&lt;script src="/sites/ai/widget.js" defer&gt;&lt;/script&gt;
+    <div class="embed-box" id="embed-snippet">&lt;script src="https://neobrain.site/widget.js" defer&gt;&lt;/script&gt;
 &lt;script&gt;
   document.addEventListener("DOMContentLoaded", function () {
     AIHelperChat.mount({ title: "Помощник", placeholder: "Спросите про заказ…" });
@@ -973,7 +1161,7 @@
     </details>
     <details>
       <summary>Что с тарифами?</summary>
-      <p>Free после регистрации. Starter/Pro — вручную после оплаты (письмо владельцу). Лимиты — в блоке «Мой лимит».</p>
+      <p>Free после регистрации. Starter/Pro — через ЮKassa (когда ключи в .env) или вручную владельцем. Лимиты — в «Мой лимит».</p>
     </details>
     <details>
       <summary>Какие форматы деплоя?</summary>
@@ -1024,14 +1212,15 @@
 
   <section class="section" id="start">
     <h2>Тарифы</h2>
-    <p>Регистрация даёт Free. Starter и Pro включаем вручную после оплаты — напиши на почту, владелец активирует план.</p>
+    <p>Фиксированная цена за месяц. Free после регистрации · Starter и Pro — оплата картой (ЮKassa), тариф включается сразу после оплаты.</p>
     <div class="plans" id="plans-grid">
       <p class="hint">Загрузка тарифов…</p>
     </div>
+    <div id="pay-turnstile" style="margin-top:14px"></div>
     <p class="hint" id="plan-status" style="margin-top:18px"></p>
     <div class="cta-row" style="margin-top: 22px">
-      <a class="btn btn-primary" href="mailto:slavasundukov887@gmail.com?subject=AI%20Helper%20тариф">Запросить Starter / Pro</a>
       <button class="btn btn-ghost" type="button" id="btn-show-billing">Мой лимит</button>
+      <a class="btn btn-ghost" href="/console/" id="console-link">Панель владельца</a>
     </div>
   </section>
 
@@ -1053,7 +1242,7 @@
 
   <section class="section" id="feedback">
     <h2>Идея или ошибка?</h2>
-    <p>Помогите улучшить AI Helper. Баг на витрине, идея по деплою/чату или «мне нужно…» — форма ниже. Сообщения попадают в панель владельца → «Обратная связь».</p>
+    <p>Помогите улучшить NeoBrain. Баг на витрине, идея по деплою/чату или «мне нужно…» — форма ниже. Сообщения попадают в панель владельца → «Обратная связь».</p>
     <div class="fb-section-grid">
       <ul class="fb-points">
         <li><strong>Ошибка</strong> — деплой, чат, виджет, мобильная вёрстка</li>
@@ -1084,8 +1273,15 @@
   </section>
 
   <footer>
-    <div>© AI Helper · витрина среды</div>
-    <div>Панель управления сервером — только для владельца · <a href="#feedback">Идея / ошибка</a></div>
+    <div>© NeoBrain · хаб продуктов</div>
+    <div>
+      <a href="/seo/">SEO</a>
+      · <a href="https://5mb2.ru/games/catalog">Игры</a>
+      · <a href="/contacts/">Контакты</a>
+      · <a href="/rekvizity/">Реквизиты</a>
+      · <a href="#feedback">Идея / ошибка</a>
+      · <a href="mailto:hello@5mb2.ru">hello@5mb2.ru</a>
+    </div>
   </footer>
 
   <script>
@@ -1113,7 +1309,7 @@
           email: fd.get("email") || "",
           page: fd.get("page") || location.href,
           website: fd.get("website") || "",
-          source: "ai-helper",
+          source: "neobrain",
         };
         try {
           const res = await fetch("/api/public/feedback", {
@@ -1157,7 +1353,7 @@
     });
 
     // —— Auth ——
-    const AUTH_KEY = "aihelper-user-token";
+    const AUTH_KEY = "neobrain-user-token";
     let userToken = localStorage.getItem(AUTH_KEY) || "";
     let currentUser = null;
     let authMode = "login";
@@ -1169,11 +1365,27 @@
     const authName = document.getElementById("auth-name");
     const authEmail = document.getElementById("auth-email");
     const authPassword = document.getElementById("auth-password");
+    const authPassword2 = document.getElementById("auth-password2");
     const authError = document.getElementById("auth-error");
     const authUserEl = document.getElementById("auth-user");
     const btnLogin = document.getElementById("btn-login");
     const btnRegister = document.getElementById("btn-register");
+    const btnPassword = document.getElementById("btn-password");
     const btnLogout = document.getElementById("btn-logout");
+
+    // OAuth callback ?oauth_token=
+    (function takeOauthToken() {
+      try {
+        const u = new URL(window.location.href);
+        const t = u.searchParams.get("oauth_token");
+        if (t) {
+          localStorage.setItem(AUTH_KEY, t);
+          userToken = t;
+          u.searchParams.delete("oauth_token");
+          window.history.replaceState({}, "", u.pathname + u.hash);
+        }
+      } catch (_) {}
+    })();
 
     function authHeaders(extra) {
       const h = Object.assign({ "Content-Type": "application/json" }, extra || {});
@@ -1188,6 +1400,7 @@
         authUserEl.textContent = currentUser.email + " · " + plan;
         btnLogin.hidden = true;
         btnRegister.hidden = true;
+        btnPassword.hidden = false;
         btnLogout.hidden = false;
         const st = document.getElementById("plan-status");
         if (st && currentUser.billing) {
@@ -1203,6 +1416,7 @@
         authUserEl.hidden = true;
         btnLogin.hidden = false;
         btnRegister.hidden = false;
+        btnPassword.hidden = true;
         btnLogout.hidden = true;
       }
     }
@@ -1217,8 +1431,19 @@
         : "Войди, чтобы пользоваться чатом и деплоем";
       authName.hidden = mode !== "register";
       authPassword.autocomplete = mode === "register" ? "new-password" : "current-password";
+      if (authPassword2) {
+        authPassword2.hidden = mode !== "register";
+        authPassword2.required = mode === "register";
+        if (mode !== "register") authPassword2.value = "";
+      }
+      const at = document.getElementById("auth-turnstile");
+      if (at) at.hidden = mode !== "register";
       modal.hidden = false;
       authEmail.focus();
+      // Turnstile в display:none не рисуется — монтируем после открытия модалки
+      if (mode === "register" && publicCfg.turnstile_site_key) {
+        setTimeout(function () { void mountTurnstile("auth-turnstile", publicCfg.turnstile_site_key); }, 50);
+      }
     }
 
     function closeAuth() { modal.hidden = true; }
@@ -1269,12 +1494,24 @@
     authForm.addEventListener("submit", async (e) => {
       e.preventDefault();
       authError.hidden = true;
+      if (authMode === "register") {
+        if ((authPassword2 && authPassword2.value) !== authPassword.value) {
+          authError.hidden = false;
+          authError.textContent = "Пароли не совпадают";
+          return;
+        }
+      }
       const path = authMode === "register" ? "/api/public/auth/register" : "/api/public/auth/login";
       const body = {
         email: authEmail.value.trim(),
         password: authPassword.value,
       };
-      if (authMode === "register") body.name = authName.value.trim();
+      if (authMode === "register") {
+        body.name = authName.value.trim();
+        body.turnstile = (typeof readTurnstileToken === "function")
+          ? readTurnstileToken("auth-turnstile")
+          : "";
+      }
       try {
         const res = await fetch(path, {
           method: "POST",
@@ -1295,34 +1532,276 @@
       }
     });
 
+    const pwdModal = document.getElementById("pwd-modal");
+    btnPassword.addEventListener("click", () => { pwdModal.hidden = false; });
+    document.getElementById("pwd-cancel").addEventListener("click", () => { pwdModal.hidden = true; });
+    document.getElementById("pwd-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const errEl = document.getElementById("pwd-error");
+      errEl.hidden = true;
+      const n1 = document.getElementById("pwd-new").value;
+      const n2 = document.getElementById("pwd-new2").value;
+      if (n1 !== n2) {
+        errEl.hidden = false;
+        errEl.textContent = "Новые пароли не совпадают";
+        return;
+      }
+      try {
+        const res = await fetch("/api/public/auth/password", {
+          method: "POST",
+          headers: authHeaders(),
+          body: JSON.stringify({
+            old_password: document.getElementById("pwd-old").value,
+            new_password: n1,
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || ("HTTP " + res.status));
+        pwdModal.hidden = true;
+        document.getElementById("pwd-old").value = "";
+        document.getElementById("pwd-new").value = "";
+        document.getElementById("pwd-new2").value = "";
+        alert("Пароль обновлён. Дальше входите с новым.");
+      } catch (err) {
+        errEl.hidden = false;
+        errEl.textContent = err.message || "Ошибка";
+      }
+    });
+
     void refreshMe();
 
-    // —— Plans ——
+    // —— Public config (analytics + turnstile + pay) ——
+    let publicCfg = { yookassa_ready: false, turnstile_site_key: "" };
+    const turnstileWidgets = {};
+
+    function loadTurnstileApi() {
+      return new Promise(function (resolve) {
+        if (window.turnstile && typeof window.turnstile.render === "function") {
+          resolve(window.turnstile);
+          return;
+        }
+        const prev = window.__neobrainTurnstileReady;
+        if (prev) {
+          prev.then(resolve);
+          return;
+        }
+        window.__neobrainTurnstileReady = new Promise(function (res) {
+          window.__onNeobrainTurnstile = function () { res(window.turnstile); };
+          const s = document.createElement("script");
+          s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?onload=__onNeobrainTurnstile&render=explicit";
+          s.async = true;
+          s.onerror = function () { res(null); };
+          document.head.appendChild(s);
+        });
+        window.__neobrainTurnstileReady.then(resolve);
+      });
+    }
+
+    async function mountTurnstile(elId, sitekey) {
+      const el = document.getElementById(elId);
+      if (!el || !sitekey || el.hidden) return null;
+      const api = await loadTurnstileApi();
+      if (!api) return null;
+      try {
+        if (turnstileWidgets[elId] != null) {
+          try { api.remove(turnstileWidgets[elId]); } catch (_) {}
+          turnstileWidgets[elId] = null;
+        }
+        el.innerHTML = "";
+        const wid = api.render(el, {
+          sitekey: sitekey,
+          theme: "auto",
+          appearance: "always",
+        });
+        turnstileWidgets[elId] = wid;
+        return wid;
+      } catch (err) {
+        console.warn("Turnstile render failed", err);
+        return null;
+      }
+    }
+
+    function readTurnstileToken(elId) {
+      const wid = turnstileWidgets[elId];
+      if (wid != null && window.turnstile && typeof window.turnstile.getResponse === "function") {
+        try {
+          const t = window.turnstile.getResponse(wid);
+          if (t) return t;
+        } catch (_) {}
+      }
+      const input = document.querySelector("#" + elId + " [name='cf-turnstile-response']")
+        || document.querySelector("[name='cf-turnstile-response']");
+      return input && input.value ? input.value : "";
+    }
+
+    function injectAnalytics(cfg) {
+      // Вшито: Метрика 111275874, GTM-5GWQ97XF, GA4 G-3DPQC7HKJL, yandex-verification.
+      function metaContent(raw, prefix) {
+        let v = String(raw || "").trim();
+        if (prefix && v.toLowerCase().startsWith(prefix.toLowerCase())) {
+          v = v.slice(prefix.length).replace(/^[=\s]+/, "");
+        }
+        return v;
+      }
+      if (cfg.gsc_verification && !document.querySelector('meta[name="google-site-verification"]')) {
+        const m = document.createElement("meta");
+        m.name = "google-site-verification";
+        m.content = metaContent(cfg.gsc_verification, "google-site-verification");
+        document.head.appendChild(m);
+      }
+      if (!document.querySelector('meta[name="yandex-verification"]')) {
+        const yv = metaContent(cfg.yandex_webmaster_verification, "yandex-verification");
+        if (yv) {
+          const m = document.createElement("meta");
+          m.name = "yandex-verification";
+          m.content = yv;
+          document.head.appendChild(m);
+        }
+      }
+      if (cfg.gtm_id && cfg.gtm_id !== "GTM-5GWQ97XF" && !document.querySelector("script[data-neobrain-gtm]")) {
+        const id = cfg.gtm_id;
+        const s = document.createElement("script");
+        s.setAttribute("data-neobrain-gtm", id);
+        s.text = "(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','" + id.replace(/[^A-Z0-9-]/gi, "") + "');";
+        document.head.appendChild(s);
+      }
+      // GA4 уже в head (G-3DPQC7HKJL); из панели — только другой ID
+      if (cfg.ga4_id && cfg.ga4_id !== "G-3DPQC7HKJL" && !document.querySelector("script[data-neobrain-ga4]")) {
+        const s = document.createElement("script");
+        s.async = true;
+        s.setAttribute("data-neobrain-ga4", cfg.ga4_id);
+        s.src = "https://www.googletagmanager.com/gtag/js?id=" + encodeURIComponent(cfg.ga4_id);
+        document.head.appendChild(s);
+        window.dataLayer = window.dataLayer || [];
+        function gtag() { dataLayer.push(arguments); }
+        window.gtag = window.gtag || gtag;
+        gtag("js", new Date());
+        gtag("config", cfg.ga4_id);
+      }
+      const cl = document.getElementById("console-link");
+      if (cl && cfg.console_path) cl.href = cfg.console_path.replace(/\/?$/, "/") ;
+    }
+    async function loadPublicConfig() {
+      try {
+        const res = await fetch("/api/public/config");
+        publicCfg = await res.json();
+        injectAnalytics(publicCfg);
+        if (publicCfg.turnstile_site_key) {
+          await mountTurnstile("pay-turnstile", publicCfg.turnstile_site_key);
+        }
+        const og = document.getElementById("oauth-google");
+        const oh = document.getElementById("oauth-github");
+        if (og) og.hidden = !publicCfg.oauth_google;
+        if (oh) oh.hidden = !publicCfg.oauth_github;
+      } catch (_) {}
+    }
+    void loadPublicConfig();
+
+    // —— Plans + fixed-price card pay (ЮKassa) ——
+    async function startPay(planId) {
+      const status = document.getElementById("plan-status");
+      if (!userToken) { openAuth("login"); status.textContent = "Сначала войдите — оплата привяжется к аккаунту."; return; }
+      await refreshMe();
+      let email = (currentUser && currentUser.email) || "";
+      if (!email) { status.textContent = "Не вижу email аккаунта — перелогиньтесь."; return; }
+      if (publicCfg.turnstile_site_key && turnstileWidgets["pay-turnstile"] == null) {
+        await mountTurnstile("pay-turnstile", publicCfg.turnstile_site_key);
+      }
+      const turnstile = readTurnstileToken("pay-turnstile");
+      status.textContent = "Открываю оплату ЮKassa…";
+      try {
+        const res = await fetch("/api/public/pay/create", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: "Bearer " + userToken },
+          body: JSON.stringify({
+            plan: planId,
+            turnstile,
+            return_url: location.origin + "/?paid=1#start",
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (data.confirmation_url) {
+          location.href = data.confirmation_url;
+          return;
+        }
+        if (data.mode === "not_configured" || res.status === 503) {
+          status.textContent = (data.error || "ЮKassa ещё не подключена.") +
+            " Реквизиты: /rekvizity/ — или подождите, пока владелец вставит ключи в панели.";
+          return;
+        }
+        if (!res.ok) throw new Error(data.error || ("HTTP " + res.status));
+        status.textContent = data.message || "Платёж создан.";
+      } catch (err) {
+        status.textContent = err.message || "Ошибка оплаты";
+      }
+    }
     async function loadPlans() {
       const grid = document.getElementById("plans-grid");
       try {
         const res = await fetch("/api/public/plans");
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || "plans");
+        const payReady = !!(data.payments && data.payments.configured) || publicCfg.yookassa_ready;
         grid.innerHTML = "";
         (data.plans || []).forEach((p) => {
           const el = document.createElement("div");
           el.className = "plan" + (p.id === "starter" ? " featured" : "");
           const price = p.price_rub
             ? p.price_rub.toLocaleString("ru-RU") + " ₽<span>/мес</span>"
-            : "0 ₽<span> старт</span>";
+            : "0 ₽<span> · старт</span>";
+          let cta = "";
+          if (p.price_rub > 0) {
+            const label = payReady
+              ? ("Оплатить " + p.price_rub.toLocaleString("ru-RU") + " ₽")
+              : ("Скоро: " + p.name + " " + p.price_rub.toLocaleString("ru-RU") + " ₽");
+            cta = "<div class='cta-row' style='margin-top:14px'><button type='button' class='btn btn-primary btn-pay' data-plan='" + p.id + "'" +
+              (payReady ? "" : " disabled") + ">" + label + "</button></div>";
+          } else {
+            cta = "<div class='cta-row' style='margin-top:14px'><button type='button' class='btn btn-ghost' id='plan-free-cta'>Начать Free</button></div>";
+          }
           el.innerHTML =
             "<h3>" + p.name + "</h3>" +
             "<p class='price'>" + price + "</p>" +
             "<p class='hint' style='margin:0 0 10px'>" + (p.blurb || "") + "</p>" +
-            "<ul>" + (p.features || []).map((f) => "<li>" + f + "</li>").join("") + "</ul>";
+            "<ul>" + (p.features || []).map((f) => "<li>" + f + "</li>").join("") + "</ul>" + cta;
           grid.appendChild(el);
         });
+        if (!payReady) {
+          const note = document.createElement("p");
+          note.className = "hint";
+          note.style.gridColumn = "1 / -1";
+          note.textContent = "Оплата картой подключается: владелец вставляет ключи ЮKassa в панели. Пока кнопки неактивны.";
+          grid.appendChild(note);
+        }
+        grid.querySelectorAll(".btn-pay").forEach((btn) => {
+          btn.addEventListener("click", () => startPay(btn.getAttribute("data-plan")));
+        });
+        const freeBtn = document.getElementById("plan-free-cta");
+        if (freeBtn) freeBtn.addEventListener("click", () => openAuth("register"));
       } catch (_) {
-        grid.innerHTML = "<p class='hint'>Тарифы появятся после обновления API (bootstrap-update).</p>";
+        grid.innerHTML = "<p class='hint'>Тарифы появятся после обновления API.</p>";
       }
     }
     void loadPlans();
+    // Возврат с ЮKassa: /?paid=1#start
+    (function afterPaid() {
+      try {
+        const u = new URL(location.href);
+        if (u.searchParams.get("paid") === "1") {
+          const st = document.getElementById("plan-status");
+          if (st) st.textContent = "Если оплата прошла — тариф обновится через несколько секунд. Обновляю…";
+          setTimeout(async () => {
+            await refreshMe();
+            if (st && currentUser) {
+              st.textContent = "Ваш план: " + String(currentUser.plan || "free").toUpperCase() +
+                ". Если ещё Free — подождите webhook или обновите страницу через минуту.";
+            }
+            u.searchParams.delete("paid");
+            history.replaceState({}, "", u.pathname + u.search + "#start");
+          }, 800);
+        }
+      } catch (_) {}
+    })();
     document.getElementById("btn-show-billing").addEventListener("click", async () => {
       if (!ensureAuth()) return;
       await refreshMe();

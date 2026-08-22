@@ -82,9 +82,11 @@ router.get("/login", (req, res) => {
     title: fromGames ? "Вход — 5MB2 GAMES" : "Вход в NeoBrain",
     site: fromGames ? "games" : "neobrain",
     user: req.user,
-    // Кнопка «Войти через VK» показывается только если OAuth настроен на
-    // сервере (VK_APP_ID + VK_CLIENT_SECRET + VK_REDIRECT_URI) — иначе скрыта.
+    // Кнопка «Войти через VK» (виджет VK ID SDK) показывается только если
+    // OAuth настроен на сервере (VK_APP_ID + VK_REDIRECT_URI) — иначе скрыта.
+    // vkPublic — публичные параметры для виджета (appId, redirectUri, sdkUrl).
     vkConfigured: require("../vk-oauth").oauthConfigured(),
+    vkPublic: require("../vk-oauth").getPublicConfig(),
     // Кнопка «Войти через Яндекс» — по тем же правилам graceful degradation
     // (YANDEX_CLIENT_ID + YANDEX_CLIENT_SECRET + YANDEX_REDIRECT_URI).
     yandexConfigured: require("../yandex-oauth").oauthConfigured(),
@@ -168,6 +170,10 @@ router.get("/privacy", (req, res) => res.render("neobrain/legal-privacy", {
 router.get("/refund", (req, res) => res.render("neobrain/legal-refund", {
   title: "Условия возврата средств", user: req.user, legal: config.legal,
   description: "Условия и порядок возврата средств за услуги NeoBrain и 5MB2 GAMES.",
+}));
+router.get("/requisites", (req, res) => res.render("neobrain/legal-requisites", {
+  title: "Реквизиты продавца", user: req.user, legal: config.legal, site: "neobrain",
+  description: "Реквизиты продавца (самозанятый) NeoBrain и 5MB2 GAMES: ИНН, адрес, банковские реквизиты для выплат.",
 }));
 router.get("/payment/success", paymentC.paymentSuccess);
 router.get("/payment/fail", paymentC.paymentFail);
@@ -359,14 +365,13 @@ api.get("/github/repos/:owner/:repo/branches", requireAuth, ah(githubC.branches)
 // деплои — под оплачиваемой квотой enforceQuota, чтобы не дарить бесплатно).
 api.post("/github/push", requireAuth, enforceQuota(), ah(githubC.pushProject));
 
-// --- Вход через VK (OAuth 2.0) ---
-// Публичная ссылка для страницы входа — пользователь ЕЩЁ НЕ авторизован,
-// поэтому без requireAuth (в отличие от /github/auth-url, где привязываем
-// уже вошедшего). Оба маршрута GET → csrfCheck их пропускает (см. security.js).
-api.get("/vk/auth-url", ah(vkC.authUrl));
-// Публичный OAuth-колбэк — VK редиректит браузер сюда после авторизации
-// (state в Redis проверяется одноразово, защита от CSRF-подделки колбэка).
-api.get("/vk/callback", ah(vkC.callback));
+// --- Вход через VK ID (OAuth 2.1, authorize выполняет виджет SDK на фронте) ---
+// Пользователь ЕЩЁ НЕ авторизован → без requireAuth (в отличие от
+// /github/auth-url, где привязываем уже вошедшего). Единственный маршрут —
+// обмен кода на токен через сервер: виджет SDK присылает
+// code+device_id+state+code_verifier → сервер с секретом делает POST
+// id.vk.com/oauth2/auth и ставит сессию. POST → под csrfCheck (см. api.use).
+api.post("/vk/token", rateLimit({ windowSec: 60, max: 20 }), ah(vkC.token));
 // Клиентский вход мини-приложения: launch params пришли с клиента (vk-bridge)
 // во фрагменте URL, а не в query. Подпись MD5 проверяется на сервере, поэтому
 // подделать вход нельзя. rate-limit — против перебора/нагрузки.

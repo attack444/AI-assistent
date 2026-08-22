@@ -18,7 +18,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>NeoBrain — мини-приложение</title>
-  <link rel="stylesheet" href="/static/neobrain/css/style.css">
+  <link rel="stylesheet" href="/static/neobrain/css/style.css?v=7">
   <style>
     /* Компактная обёртка мини-приложения (живёт в iframe VK, без topbar). */
     .vkapp-wrap{max-width:520px;margin:0 auto;padding:18px 16px 28px;display:flex;flex-direction:column;gap:14px}
@@ -106,5 +106,31 @@
     <script src="https://cdn.jsdelivr.net/npm/@vkontakte/vk-bridge/dist/browser.min.js"></script>
     <script src="/static/neobrain/js/vk-app.js"></script>
   <% } %>
+<!-- ===== ПУНКТ 6: компактная атмосфера для мини-приложения ===== -->
+<style>
+  .vkapp-aurora,.vkapp-glow,.vkapp-vignette{position:fixed;inset:0;pointer-events:none;z-index:-1;opacity:0;transition:opacity .9s ease}
+  .vkapp-aurora{background:linear-gradient(115deg,color-mix(in srgb,var(--brand) 22%,transparent) 0%,transparent 42%),linear-gradient(215deg,color-mix(in srgb,var(--brand2) 18%,transparent) 0%,transparent 42%);background-size:200% 200%;filter:blur(40px);animation:vkappMesh 30s ease-in-out infinite alternate}
+  .vkapp-glow{background:radial-gradient(520px 520px at var(--gx,50vw) 30vh,color-mix(in srgb,var(--brand) 24%,transparent),transparent 70%)}
+  .vkapp-vignette{background:radial-gradient(130% 130% at 50% 42%,transparent 60%,rgba(0,0,0,.3))}
+  .vkapp-aurora.is-on,.vkapp-glow.is-on,.vkapp-vignette.is-on{opacity:1}
+  @keyframes vkappMesh{0%{background-position:0% 0%}100%{background-position:100% 100%}}
+  [data-theme="nb-light"] .vkapp-vignette{opacity:0!important}
+  @media (prefers-reduced-motion:reduce){.vkapp-aurora{animation:none}.vkapp-glow,.vkapp-vignette{display:none}}
+</style>
+<script>
+(function () {
+  if (!document.body || document.querySelector(".vkapp-aurora")) return;
+  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var noHover = window.matchMedia("(hover: none)").matches;
+  function mk(c){var e=document.createElement("div");e.className=c;e.setAttribute("aria-hidden","true");return e}
+  var a=mk("vkapp-aurora"), g=mk("vkapp-glow"), v=mk("vkapp-vignette");
+  document.body.appendChild(a); document.body.appendChild(g); document.body.appendChild(v);
+  requestAnimationFrame(function(){a.classList.add("is-on");v.classList.add("is-on")});
+  if (reduce || noHover) return;
+  var raf=0, cx=window.innerWidth/2, cy=window.innerHeight*0.3;
+  function tick(){raf=0;g.style.setProperty("--gx",cx+"px");g.style.setProperty("--gy",cy+"px");g.classList.add("is-on")}
+  window.addEventListener("pointermove",function(e){cx+=(e.clientX-cx)*0.14;cy+=(e.clientY-cy)*0.14;if(!raf)raf=requestAnimationFrame(tick)},{passive:true});
+})();
+</script>
 </body>
 </html>

@@ -20,6 +20,7 @@ services:
       # Живой код в /app: контейнер исполняет репозиторий напрямую,
       # правки в /opt/ai-helper/project видны сразу (docker cp не нужен).
       - /opt/ai-helper/project:/app
+      - /opt/vk-listener:/opt/vk-listener
     env_file:
       # Secrets (PANEL_PASSWORD, SECRET_KEY, DB passwords) come ONLY from here.
       # Do not re-declare them under environment: with ${VAR:-} — compose host

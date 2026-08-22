@@ -578,8 +578,14 @@ def _project_snapshot(project_root: Optional[Path], max_files: int = 40) -> str:
     lines: List[str] = [f"Проект: {project_root.name}  ({project_root})"]
     files_found: List[str] = []
     try:
+        # Ограничиваем обход глубиной 3 уровня и пропускаем тяжёлые/служебные
+        # каталоги — иначе снимок раздувается на больших проектах (например,
+        # /app в контейнере), а DeepSeek в plan-режиме начинает «исследовать»
+        # файлы вместо ответа.
         for item in sorted(project_root.rglob("*")):
             if any(s in item.parts for s in _SKIP_DIRS):
+                continue
+            if len(item.relative_to(project_root).parts) > 3:
                 continue
             if item.is_file():
                 rel = str(item.relative_to(project_root)).replace("\\", "/")
@@ -1064,6 +1070,7 @@ def run_agent(
     http_proxy: str = "",
     tool_allowlist: Optional[frozenset[str]] = None,
     force_tools: bool = False,
+    force_no_tools: bool = False,
     user_email: str = "",
 ) -> Generator[AgentEvent, None, None]:
     """
@@ -1079,9 +1086,15 @@ def run_agent(
     force_ws    = bool(project_root)
 
     # Tools only for real actions. Site reviews use prefetched context (fast path).
+    # force_no_tools — например режим «plan» из agent_bridge: НЕ запускаем ReAct-
+    # цикл с инструментами (иначе DeepSeek бесконечно перечисляет файлы папки
+    # проекта вместо краткого плана) и отвечаем обычным чатом.
     wants_action = _needs_tools(user_message)
     is_review = (not wants_action) and _is_site_review(user_message)
-    use_tools = wants_action or force_tools
+    use_tools = (wants_action or force_tools) and not force_no_tools
+    if force_no_tools:
+        wants_action = False
+        is_review = False
 
     # Prefetch only when it helps (review / actions) — not on every "привет"
     prefetched = ""

@@ -1,130 +1,135 @@
 // =============================================================================
-//  ВХОД ЧЕРЕЗ VK (OAuth 2.0, authorization code flow).
+//  ВХОД ЧЕРЕЗ VK (VK ID OAuth 2.1, authorization code flow + PKCE).
 //
-//  По образцу github.js, но в отличие от GitHub здесь OAuth используется для
-//  ВХОДА (login), а не для привязки токенов: пользователь ещё НЕ авторизован,
-//  поэтому в state не зашит userId — это просто одноразовый случайный nonce
-//  (защита от CSRF на колбэке), который VK вернёт нам вместе с code.
-//
-//  Поток:
-//    1) login.ejs → GET /api/vk/auth-url → { url } → браузер на oauth.vk.com;
-//    2) пользователь подтверждает доступ в VK;
-//    3) VK редиректит браузер на /api/vk/callback?code=...&state=...;
-//    4) сервер consumeState(state) (одноразово), exchangeCode(code) →
-//       access_token + user_id (+ email, если выдано приложению),
-//       затем users.get для имени/фото → find-or-create пользователя по vkId →
-//       createSession → редирект в кабинет.
+//  Актуальный протокол по официальной документации VK ID (id.vk.com/oauth2):
+//  authorize выполняет официальный виджет VK ID SDK прямо на странице входа
+//  (см. views/neobrain/login.ejs + public/neobrain/js/auth.js), поэтому отдельный
+//  серверный /api/vk/auth-url не нужен. Виджет в событии LOGIN_SUCCESS отдаёт
+//  code + device_id + state, фронтенд добавляет PKCE code_verifier и шлёт всё на
+//  POST /api/vk/token. Сервер обменивает код на токен через id.vk.com/oauth2/auth
+//  и ставит SSO-сессию. Секреты (service_token / client_secret) в браузер не уходят.
 //
 //  Graceful degradation: без VK_APP_ID + VK_CLIENT_SECRET + VK_REDIRECT_URI
-//  oauthConfigured() = false, кнопка на странице входа не показывается,
-//  контроллеры отвечают ошибкой без падения процесса.
+//  oauthConfigured() = false, виджет на странице входа не показывается.
 // =============================================================================
-const crypto = require("crypto");
-const redis = require("./redis");
 const config = require("./config");
 
-const VK_AUTH = "https://oauth.vk.com/authorize";
-const VK_TOKEN = "https://oauth.vk.com/access_token";
-const VK_API = "https://api.vk.com/method";
-
-const API_VERSION = process.env.VK_API_VERSION || "5.199";
-// Scope "email" — VK вернёт адрес почты в ответе access_token, если он
-// доступен и приложение запросило доступ (может отсутствовать — тогда
-// email останется пустым, аккаунт войдёт по vkId).
-const SCOPES = "email";
-
-const REDIS_STATE = (state) => `vk:oauth:state:${state}`;
-const STATE_TTL_SEC = 600; // колбэк OAuth должен прийти за 10 минут
+// --- VK ID (актуальный протокол, см. документацию id.vk.com/oauth2) ----------
+// Вход переведён на VK ID: authorize выполняет виджет VK ID SDK, обмен кода на
+// токен — POST id.vk.com/oauth2/auth. По документации для обмена ОБЯЗАТЕЛЕН
+// параметр PKCE code_verifier (генерируем на фронтенде и передаём с code). Для
+// конфиденциальных приложений дополнительно передаётся service_token (сервисный
+// ключ); если он не задан — пробуем client_secret (совместимость с настройками).
+const VKID_TOKEN = "https://id.vk.com/oauth2/auth";
+// Эндпоинт профиля VK ID: POST id.vk.com/oauth2/user_info с client_id+access_token
+// (по документации; дефолтный scope vkid.personal_info → { user: { user_id,
+// first_name, last_name, ... } }). Вместо устаревшего api.vk.com/method/users.get.
+const VKID_USER_INFO = "https://id.vk.com/oauth2/user_info";
+// CDN официального VK ID SDK. Версия ЗАФИКСИРОВАНА на проверенную актуальную
+// 2.6.8 (см. registry.npmjs.org/@vkid/sdk) — плавающий @latest может молча
+// обновиться и сломать виджет.
+const VKID_SDK_URL = "https://unpkg.com/@vkid/sdk@2.6.8/dist-sdk/umd/index.js";
 
 function oauthConfigured() {
   return Boolean(config.vk && config.vk.appId && config.vk.clientSecret && config.vk.redirectUri);
 }
 
-// Ссылка на авторизацию VK. state — случайный одноразовый nonce (не привязан
-// к пользователю — входим, а не привязываем аккаунт). Храним в Redis с TTL.
-function authUrl() {
-  const state = crypto.randomBytes(16).toString("hex");
-  const params = new URLSearchParams({
-    client_id: config.vk.appId,
-    redirect_uri: config.vk.redirectUri,
-    response_type: "code",
-    scope: SCOPES,
-    v: API_VERSION,
-    state,
-    display: "page",
-  });
-  redis.set(REDIS_STATE(state), "1", "EX", STATE_TTL_SEC).catch(() => {});
-  return `${VK_AUTH}?${params.toString()}`;
+// Публичные данные для фронтенда (виджет VK ID SDK): id приложения, redirect_uri
+// и адрес SDK. Безопасно отдавать в шаблон — это публичные параметры приложения.
+function getPublicConfig() {
+  if (!config.vk || !config.vk.appId || !config.vk.redirectUri) return null;
+  return {
+    appId: config.vk.appId,
+    redirectUri: config.vk.redirectUri,
+    sdkUrl: VKID_SDK_URL,
+  };
 }
 
-// Проверить и одноразово забрать state из OAuth-колбэка. Возвращает true,
-// только если state был выдан нами и ещё не использован.
-async function consumeState(state) {
-  const key = REDIS_STATE(state);
-  const ok = await redis.get(key);
-  if (!ok) return false;
-  await redis.del(key);
-  return true;
-}
-
-// Обменять code на access_token. Возвращает { accessToken, userId, email }.
-// email может быть пустым (приложение не получило доступ к почте).
-async function exchangeCode(code) {
+// Обменять authorization code (VK ID) на токены. Вызывается ТОЛЬКО на сервере:
+// клиент присылает code + device_id + state + code_verifier (PKCE, сгенерирован
+// на фронтенде и передан в code_challenge виджета), сервер делает POST
+// id.vk.com/oauth2/auth. Секреты (service_token / client_secret) в браузер не уходят.
+// Формат запроса и ответа — по официальной документации VK ID:
+//   POST id.vk.com/oauth2/auth
+//   grant_type=authorization_code&code_verifier=...&redirect_uri=...&code=...
+//   &client_id=...&device_id=...&state=...
+//   -> { access_token, refresh_token, id_token, user_id, expires_in, state, scope }
+async function exchangeVkIdCode({ code, device_id, state, code_verifier }) {
+  if (!code || !device_id || !state || !code_verifier) {
+    const err = new Error(
+      "VK ID: не хватает параметров обмена (code, device_id, state, code_verifier)"
+    );
+    err.status = 400;
+    throw err;
+  }
   const params = new URLSearchParams({
-    client_id: config.vk.appId,
-    client_secret: config.vk.clientSecret,
+    grant_type: "authorization_code",
+    code_verifier, // обязателен для обмена кода на токен (PKCE)
     redirect_uri: config.vk.redirectUri,
     code,
+    client_id: config.vk.appId,
+    device_id,
+    state,
   });
-  const res = await fetch(`${VK_TOKEN}?${params.toString()}`, { method: "POST" });
+  // Конфиденциальное приложение (по документации — service_token). Если сервисный
+  // ключ не задан, пробуем client_secret из старой настройки — VK примет либо
+  // то, либо другое в зависимости от типа приложения.
+  if (config.vk.serviceToken) params.set("service_token", config.vk.serviceToken);
+  else if (config.vk.clientSecret) params.set("client_secret", config.vk.clientSecret);
+
+  const res = await fetch(VKID_TOKEN, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: params.toString(),
+  });
   let data = {};
   try {
     data = await res.json();
   } catch {
     data = {};
   }
-  if (!data.access_token) {
-    const err = new Error(data.error_description || data.error || `VK OAuth: ${res.status}`);
+  if (!data.access_token || !data.user_id) {
+    const err = new Error(
+      data.error_description || data.error || `VK ID exchange: HTTP ${res.status}`
+    );
     err.status = 400;
     throw err;
   }
   return {
     accessToken: data.access_token,
+    refreshToken: data.refresh_token || "",
     userId: String(data.user_id || ""),
     email: data.email || "",
   };
 }
 
-// Профиль пользователя VK по его access_token (users.get). Возвращает
-// нормализованный объект { vkId, firstName, lastName, photo, screenName }.
-async function getProfile(accessToken, userId) {
+// Профиль пользователя VK ID по его access_token (POST id.vk.com/oauth2/user_info,
+// по документации; дефолтный scope vkid.personal_info). Возвращает нормализованный
+// объект { vkId, firstName, lastName, photo, screenName }.
+async function getProfile(accessToken, _userId) {
   const params = new URLSearchParams({
-    user_ids: userId,
-    fields: "first_name,last_name,photo_200,screen_name,sex,bdate",
+    client_id: config.vk.appId,
     access_token: accessToken,
-    v: API_VERSION,
   });
-  const res = await fetch(`${VK_API}/users.get?${params.toString()}`, { method: "POST" });
+  const res = await fetch(VKID_USER_INFO, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: params.toString(),
+  });
   let data = {};
   try {
     data = await res.json();
   } catch {
     data = {};
   }
-  // VK возвращает 200 даже на бизнес-ошибки — реальная ошибка в data.error.
-  if (data.error) {
-    const err = new Error(data.error.error_msg || `VK API: ${data.error.error_code}`);
-    err.status = 400;
-    throw err;
-  }
-  const u = (Array.isArray(data.response) && data.response[0]) || {};
+  const u = (data && data.user) || {};
   return {
-    vkId: String(u.id || ""),
+    vkId: String(u.user_id || ""),
     firstName: u.first_name || "",
     lastName: u.last_name || "",
-    photo: u.photo_200 || "",
+    photo: u.avatar || u.photo || "",
     screenName: u.screen_name || "",
   };
 }
 
-module.exports = { oauthConfigured, authUrl, consumeState, exchangeCode, getProfile };
+module.exports = { oauthConfigured, exchangeVkIdCode, getProfile, getPublicConfig };

@@ -254,3 +254,138 @@ setInterval(() => {
   );
   els.forEach((el) => io.observe(el));
 })();
+
+
+// =============================================================================
+//  ПУНКТ 3 (добавлено Roo): stagger-каскад карточек + параллакс hero.
+//  CSS-часть — блок "ПУНКТ 3" в конце style.css (neo_scroll.css).
+// =============================================================================
+(function initScrollFx() {
+  // ---- Stagger: нумеруем карточки внутри [data-reveal] переменной --i ----
+  const containers = document.querySelectorAll("[data-reveal]");
+  containers.forEach((cont) => {
+    const kids = cont.querySelectorAll(
+      "> .card, > .showcase-card, > .trust-item, .how-grid > .how-step"
+    );
+    kids.forEach((kid, idx) => kid.style.setProperty("--i", idx));
+  });
+
+  // ---- Параллакс hero при скролле ----
+  // Применяем только на страницах с hero-demo/hero и на десктопе.
+  const heroDemo = document.querySelector(".hero-demo");
+  const heroBlob = document.querySelector(".hero::after") || null;
+  if (!heroDemo) return;
+  if (window.matchMedia("(hover: none)").matches) return; // тач — не нужно
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+  const demo = heroDemo;
+  let ticking = false;
+  function update() {
+    const y = window.scrollY;
+    if (y < 80) {
+      // hero виден: лёгкий параллакс-сдвиг вверх при прокрутке
+      const k = Math.min(y / 300, 1); // 0..1
+      demo.style.setProperty("--py", (-k * 26).toFixed(1) + "px");
+      demo.style.setProperty("--px", "0px");
+      document.documentElement.style.setProperty("--p2y", (k * 18).toFixed(1) + "px");
+      document.documentElement.style.setProperty("--p2x", "0px");
+    } else {
+      demo.style.setProperty("--py", "-26px");
+      demo.style.setProperty("--px", "0px");
+      document.documentElement.style.setProperty("--p2y", "18px");
+      document.documentElement.style.setProperty("--p2x", "0px");
+    }
+    ticking = false;
+  }
+  window.addEventListener("scroll", () => {
+    if (!ticking) {
+      requestAnimationFrame(update);
+      ticking = true;
+    }
+  }, { passive: true });
+  update();
+})();
+
+
+
+// =============================================================================
+//  ПУНКТ 5 (добавлено Roo): ripple-волна при клике на кнопки.
+//  CSS-часть — блок "ПУНКТ 5" в конце style.css.
+// =============================================================================
+(function initRipple() {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (window.matchMedia("(hover: none)").matches) return; // тач — ripple не нужен
+
+  const btns = document.querySelectorAll(".btn, .btn-ghost, .btn-cta, .btn-danger");
+  if (!btns.length) return;
+
+  btns.forEach((btn) => {
+    btn.addEventListener("click", function (e) {
+      const rect = btn.getBoundingClientRect();
+      const d = Math.max(rect.width, rect.height);
+      const ink = document.createElement("span");
+      ink.className = "ripple-ink";
+      ink.style.width = ink.style.height = d + "px";
+      ink.style.left = e.clientX - rect.left - d / 2 + "px";
+      ink.style.top = e.clientY - rect.top - d / 2 + "px";
+      btn.appendChild(ink);
+      ink.addEventListener("animationend", () => ink.remove());
+    });
+  });
+})();
+
+
+
+
+/* ПУНКТ 6 v3: initAtmosphere — аврора-меш + световое окно (neobrain) */
+const initAtmosphere = (function () {
+  if (!document.body) return;
+  if (document.querySelector(".nb-aurora")) return;
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const noHover = window.matchMedia("(hover: none)").matches;
+  const wrap = document.body;
+  function mk(cls) {
+    const el = document.createElement("div");
+    el.className = cls;
+    el.setAttribute("aria-hidden", "true");
+    return el;
+  }
+  const aurora = mk("nb-aurora");
+  const glow = mk("nb-glow");
+  const spot = mk("nb-spot");
+  const vignette = mk("nb-vignette");
+  wrap.appendChild(aurora);
+  wrap.appendChild(glow);
+  wrap.appendChild(spot);
+  wrap.appendChild(vignette);
+  requestAnimationFrame(function () {
+    aurora.classList.add("is-on");
+    vignette.classList.add("is-on");
+  });
+  if (reduce || noHover) return;
+  let raf = 0;
+  let cx = window.innerWidth / 2;
+  let cy = window.innerHeight * 0.3;
+  function glowTick() {
+    raf = 0;
+    glow.style.setProperty("--gx", cx + "px");
+    glow.style.setProperty("--gy", cy + "px");
+    glow.classList.add("is-on");
+  }
+  window.addEventListener("pointermove", function (e) {
+    cx += (e.clientX - cx) * 0.14;
+    cy += (e.clientY - cy) * 0.14;
+    spot.style.setProperty("--sx", e.clientX + "px");
+    spot.style.setProperty("--sy", e.clientY + "px");
+    spot.classList.add("is-on");
+    if (!raf) raf = requestAnimationFrame(glowTick);
+  }, { passive: true });
+  document.addEventListener("mouseleave", function () {
+    spot.classList.remove("is-on");
+    glow.classList.remove("is-on");
+  });
+  window.addEventListener("blur", function () {
+    spot.classList.remove("is-on");
+    glow.classList.remove("is-on");
+  });
+})();

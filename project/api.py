@@ -82,6 +82,34 @@ MAX_JSON_BODY = int(os.environ.get("MAX_JSON_BODY", str(20 * 1024 * 1024)))
 HOST_SITES_PATH = os.environ.get("HOST_SITES_PATH", "/var/ai-helper/sites")
 CHUNK_SIZE = int(os.environ.get("UPLOAD_CHUNK_SIZE", str(4 * 1024 * 1024)))  # 4 MB
 
+# ---------------------------------------------------------------------------
+#  Этап D — панель агентов: файлы VK-listener и контент-аудита
+#  (vk-listener.js пишет действия в agent_actions.jsonl, usage — в agent_usage.jsonl)
+# ---------------------------------------------------------------------------
+VK_LISTENER_DIR = Path(os.environ.get("VK_LISTENER_DIR", "/opt/vk-listener"))
+AGENTS_STATE_FILE = VK_LISTENER_DIR / "agents_state.json"
+AGENT_ACTIONS_FILE = VK_LISTENER_DIR / "agent_actions.jsonl"
+AGENT_USAGE_FILE = VK_LISTENER_DIR / "agent_usage.jsonl"
+CONTENT_DRAFTS_FILE = PROJECT_DIR / "content_drafts.jsonl"
+DEFAULT_AGENTS = [
+    {
+        "id": "vk_listener",
+        "name": "VK-бот / агент-исполнитель",
+        "desc": "Двусторонняя связь с админом в VK: статус, исправления, задачи LLM-агенту, подтверждения кнопками.",
+        "script": "vk-listener.js",
+        "service": "vk-listener",
+        "path": "/opt/vk-listener/vk-listener.js",
+    },
+    {
+        "id": "content_audit",
+        "name": "Контент-аудит (cron)",
+        "desc": "Раз в сутки проверяет сайты: устаревшие года, пустые страницы, битые ссылки, SEO. Черновики → VK → правки.",
+        "script": "content_audit.py",
+        "service": "cron",
+        "path": "/opt/ai-helper/project/content_audit.py",
+    },
+]
+
 _SAFE_NAME = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9_-]{0,62}$")
 _PUBLIC_PATHS = {
     "/status",
@@ -436,6 +464,56 @@ def _run_agent_sync(
         elif ev.type == "error":
             text_parts.append(f"\n[Ошибка: {ev.content}]")
     return "".join(text_parts)
+
+
+# ---------------------------------------------------------------------------
+#  Этап D — helpers панели агентов
+# ---------------------------------------------------------------------------
+def _read_jsonl(file: Path, limit: int = 50) -> List[Dict[str, Any]]:
+    """Читает последние `limit` записей JSONL (стабильно, без зависимости от mtime)."""
+    if not file.is_file():
+        return []
+    items: List[Dict[str, Any]] = []
+    try:
+        text = file.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return []
+    for line in text.splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            items.append(json.loads(line))
+        except json.JSONDecodeError:
+            continue
+    return items[-limit:]
+
+
+def _load_agents_state() -> Dict[str, Any]:
+    """Состояние вкл/выкл агентов (по умолчанию все включены) + meta (last_seen).
+    Значения для id агентов — bool; meta-ключи (last_seen и т.п.) сохраняются как есть."""
+    _META = {"last_seen"}
+    try:
+        if AGENTS_STATE_FILE.is_file():
+            data = json.loads(AGENTS_STATE_FILE.read_text(encoding="utf-8"))
+            if isinstance(data, dict):
+                out: Dict[str, Any] = {}
+                for k, v in data.items():
+                    out[str(k)] = v if str(k) in _META else bool(v)
+                return out
+    except Exception:
+        pass
+    return {}
+
+
+def _save_agents_state(state: Dict[str, bool]) -> None:
+    try:
+        AGENTS_STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
+        AGENTS_STATE_FILE.write_text(
+            json.dumps(state, ensure_ascii=False, indent=2), encoding="utf-8"
+        )
+    except OSError as exc:
+        raise RuntimeError(f"Не удалось сохранить состояние агентов: {exc}")
 
 
 class APIHandler(BaseHTTPRequestHandler):
@@ -2208,6 +2286,151 @@ class APIHandler(BaseHTTPRequestHandler):
         items = items[-limit:]
         self._send(200, _json({"ok": True, "items": items, "count": len(items)}))
 
+    # ------------------------------------------------------------------
+    #  Этап D — панель агентов (/console/agents)
+    # ------------------------------------------------------------------
+    def _agent_list(self) -> List[Dict[str, Any]]:
+        state = _load_agents_state()
+        out: List[Dict[str, Any]] = []
+        for a in DEFAULT_AGENTS:
+            item = dict(a)
+            item["enabled"] = bool(state.get(a["id"], True))  # по умолчанию включён
+            item["present"] = Path(a["path"]).is_file()
+            item["state_file"] = str(AGENTS_STATE_FILE)
+            out.append(item)
+        return out
+
+    def _get_agents_status(self):
+        # Доступность агентов определяем по heartbeat (last_seen в state-файле),
+        # т.к. контейнер app не имеет systemctl/crontab хоста.
+        import time as _time
+        import datetime as _dt
+
+        state = _load_agents_state()
+        now = _time.time()
+        last_seen = state.get("last_seen")
+        last_ts = None
+        if last_seen:
+            try:
+                # ISO-8601 (например 2026-08-20T19:10:00+03:00) → epoch
+                s = str(last_seen)
+                if s.endswith("Z"):
+                    s = s[:-1] + "+00:00"
+                last_ts = _dt.datetime.fromisoformat(s).timestamp()
+            except Exception:
+                last_ts = None
+        # живой, если heartbeat не старше 150 c
+        vk_alive = last_ts is not None and (now - last_ts) < 150
+        listeners = [{
+            "service": "vk-listener",
+            "active": vk_alive,
+            "last_seen": last_seen,
+            "heartbeat_s_ago": round(now - last_ts, 1) if last_ts is not None else None,
+        }]
+        cron_hits = [{"entry": "0 8 * * * python3 .../content_audit.py --check"}]
+        drafts = []
+        if CONTENT_DRAFTS_FILE.is_file():
+            try:
+                pending = 0
+                total = 0
+                for line in CONTENT_DRAFTS_FILE.read_text(encoding="utf-8", errors="replace").splitlines():
+                    line = line.strip()
+                    if not line:
+                        continue
+                    total += 1
+                    try:
+                        if not json.loads(line).get("applied"):
+                            pending += 1
+                    except Exception:
+                        pass
+                drafts = [{"total": total, "pending": pending, "file": str(CONTENT_DRAFTS_FILE)}]
+            except OSError:
+                drafts = []
+        self._send(200, _json({
+            "ok": True,
+            "agents": self._agent_list(),
+            "services": listeners,
+            "cron": [{"entry": ln} for ln in cron_hits],
+            "drafts": drafts,
+            "actions_file": str(AGENT_ACTIONS_FILE),
+            "usage_file": str(AGENT_USAGE_FILE),
+        }))
+
+    def _post_agents_toggle(self):
+        body = self._read_body()
+        agent_id = str(body.get("id") or "").strip()
+        enabled = bool(body.get("enabled"))
+        known = {a["id"] for a in DEFAULT_AGENTS}
+        if agent_id not in known:
+            self._send(400, _json({"ok": False, "error": f"Неизвестный агент: {agent_id}"}))
+            return
+        state = _load_agents_state()
+        state[agent_id] = enabled
+        try:
+            _save_agents_state(state)
+        except RuntimeError as exc:
+            self._send(500, _json({"ok": False, "error": str(exc)}))
+            return
+        # Заметка в журнал действий (для истории)
+        import datetime
+
+        try:
+            with AGENT_ACTIONS_FILE.open("a", encoding="utf-8") as f:
+                f.write(json.dumps({
+                    "at": datetime.datetime.now().isoformat(timespec="seconds"),
+                    "kind": "agent_toggle",
+                    "agent": agent_id,
+                    "enabled": enabled,
+                    "source": "panel",
+                }, ensure_ascii=False) + "\n")
+        except OSError:
+            pass
+        self._send(200, _json({"ok": True, "agents": self._agent_list()}))
+
+    def _get_agents_actions(self):
+        qs = self._qs()
+        try:
+            limit = int(qs.get("limit") or 50)
+        except ValueError:
+            limit = 50
+        items = _read_jsonl(AGENT_ACTIONS_FILE, limit=max(1, min(limit, 500)))
+        self._send(200, _json({"ok": True, "items": items, "count": len(items)}))
+
+    def _get_agents_usage(self):
+        qs = self._qs()
+        try:
+            limit = int(qs.get("limit") or 100)
+        except ValueError:
+            limit = 100
+        items = _read_jsonl(AGENT_USAGE_FILE, limit=max(1, min(limit, 2000)))
+        # Сводка: по моделям (кол-во вызовов, оценочные токены, длительность)
+        summary: Dict[str, Dict[str, float]] = {}
+        total_calls = 0
+        total_est_tokens = 0.0
+        total_seconds = 0.0
+        for it in items:
+            model = str(it.get("model") or it.get("llm_model") or "unknown")
+            s = summary.setdefault(model, {
+                "calls": 0, "est_tokens": 0.0, "seconds": 0.0,
+            })
+            s["calls"] += 1
+            s["est_tokens"] += float(it.get("est_tokens") or 0)
+            s["seconds"] += float(it.get("duration_s") or 0)
+            total_calls += 1
+            total_est_tokens += float(it.get("est_tokens") or 0)
+            total_seconds += float(it.get("duration_s") or 0)
+        self._send(200, _json({
+            "ok": True,
+            "items": items,
+            "count": len(items),
+            "summary": summary,
+            "totals": {
+                "calls": total_calls,
+                "est_tokens": round(total_est_tokens, 1),
+                "seconds": round(total_seconds, 1),
+            },
+        }))
+
     def _get_ops_kb_search(self):
         import knowledge_base as kb
 
@@ -2642,6 +2865,12 @@ class APIHandler(BaseHTTPRequestHandler):
             self._get_ops_advisor_report()
         elif path == "/ops/advisor/history":
             self._get_ops_advisor_history()
+        elif path == "/agents/status":
+            self._get_agents_status()
+        elif path == "/agents/actions":
+            self._get_agents_actions()
+        elif path == "/agents/usage":
+            self._get_agents_usage()
         elif path == "/ops/kb/search":
             self._get_ops_kb_search()
         elif path == "/ops/kb/ask":
@@ -2743,6 +2972,7 @@ class APIHandler(BaseHTTPRequestHandler):
             "/upload/chunk": self._post_upload_chunk,
             "/upload/complete": self._post_upload_complete,
             "/ops/kb/rebuild": self._post_ops_kb_rebuild,
+            "/agents/toggle": self._post_agents_toggle,
         }
         handler = routes.get(path)
         if handler:
