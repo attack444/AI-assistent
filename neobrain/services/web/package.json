@@ -16,7 +16,7 @@
     "schema": "../../prisma/schema.prisma"
   },
   "dependencies": {
-    "@prisma/client": "^6.2.1",
+    "@prisma/client": "^7.10.0",
     "adm-zip": "^0.6.0",
     "bcryptjs": "^2.4.3",
     "bullmq": "^5.34.5",
