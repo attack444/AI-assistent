@@ -134,7 +134,9 @@ def _save_state(state: dict) -> None:
 
 def make_fingerprint(key: str, value: str) -> str:
     """Стабильный идентификатор инцидента по содержимому (для дедупа)."""
-    return hashlib.sha1(f"{key}|{value}".encode("utf-8")).hexdigest()[:16]
+    # SHA-256 вместо SHA-1 (bandit B324): fingerprint не security-критичен (дедуп
+    # инцидентов), но усечён до 16 hex-символов — достаточно для идентификатора.
+    return hashlib.sha256(f"{key}|{value}".encode("utf-8")).hexdigest()[:16]
 
 
 def should_send(component: str, fp: str, severity: str, now: float) -> tuple[bool, str]:

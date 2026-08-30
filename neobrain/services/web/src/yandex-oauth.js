@@ -50,6 +50,16 @@ function oauthConfigured() {
   );
 }
 
+// Публичная конфигурация для страницы входа (по образцу vk-oauth.getPublicConfig):
+// только то, что можно отдавать в браузер. clientSecret на клиент не попадает.
+function getPublicConfig() {
+  if (!oauthConfigured()) return null;
+  return {
+    clientId: config.yandex.clientId,
+    redirectUri: config.yandex.redirectUri,
+  };
+}
+
 // Ссылка на авторизацию Яндекса. state — случайный одноразовый nonce (не
 // привязан к пользователю — входим, а не привязываем аккаунт). Храним в Redis
 // с TTL. force_confirm=yes — всегда показываем подтверждение доступа, чтобы
@@ -141,4 +151,4 @@ async function getProfile(accessToken) {
   };
 }
 
-module.exports = { oauthConfigured, authUrl, consumeState, exchangeCode, getProfile };
+module.exports = { oauthConfigured, getPublicConfig, authUrl, consumeState, exchangeCode, getProfile };

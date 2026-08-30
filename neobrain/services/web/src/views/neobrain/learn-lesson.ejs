@@ -75,6 +75,8 @@
   window.__learnUser = <%= user ? 'true' : 'false' %>;
   <% if (learnProfile) { %>window.__learnProfile = <%= JSON.stringify(learnProfile) %>;<% } %>
 </script>
-<script src="/static/neobrain/js/common.js?v=7"></script>
+<!-- common.js НЕ подключаем здесь: он уже идёт через partials/foot (?v=11).
+     Двойная загрузка -> "Identifier 'NB_THEME_SETS' has already been declared",
+     common.js падал на строке 103, reveal/тема не работали. -->
 <script src="/static/neobrain/js/learn-workspace.js"></script>
 <%- include('../partials/foot') %>

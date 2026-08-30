@@ -37,6 +37,23 @@
   #overlay button:hover{background:var(--accent2)}
   .hidden-on-desktop{display:none}
   @media (hover:none) and (pointer:coarse){ .hidden-on-desktop{display:flex} }
+  /* Лидерборд (Фаза D2) */
+  #lb{display:none;flex-direction:column;gap:8px;width:min(340px,92vw);margin-top:2px}
+  #lb.open{display:flex}
+  #lb h2{margin:0;font-size:15px;color:var(--accent2);letter-spacing:.08em;text-transform:uppercase}
+  #lb .row{display:flex;align-items:center;gap:10px;font-size:14px;padding:6px 10px;border-radius:8px;
+    background:rgba(118,185,0,.08);border:1px solid rgba(118,185,0,.22)}
+  #lb .row.me{background:rgba(182,240,0,.14);border-color:var(--accent2)}
+  #lb .rank{width:22px;color:var(--muted);font-weight:bold;flex:none}
+  #lb .name{flex:1;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #lb .pts{color:#ffd54a;font-weight:bold;flex:none}
+  #lb .empty{color:var(--muted);font-size:13px;padding:4px 0}
+  #lb input{background:#0a100c;border:1px solid rgba(118,185,0,.4);color:var(--ink);border-radius:8px;
+    padding:8px 12px;font-size:14px;font-family:inherit;width:100%;max-width:220px}
+  #lb input:focus{outline:none;border-color:var(--accent2)}
+  #lb .name-line{display:flex;gap:8px;align-items:center;justify-content:center;margin-top:2px}
+  #lb .name-line button{background:var(--accent);color:#061006;border:none;padding:8px 16px;border-radius:8px;
+    font-weight:bold;font-size:14px;cursor:pointer}
 </style>
 </head>
 <body>
@@ -61,6 +78,14 @@
     <h1 id="overlayTitle">Pixel Quest</h1>
     <p id="overlayText">Стрелки / A-D — бег, Пробел / W / ⤒ — прыжок. Собери монеты и добеги до флага. Не упади в пропасть!</p>
     <button id="overlayBtn">Играть</button>
+    <div id="lb">
+      <h2>Топ игроков</h2>
+      <div id="lbRows"></div>
+      <div class="name-line">
+        <input id="lbName" maxlength="24" placeholder="Твой ник" autocomplete="off">
+        <button id="lbSave">Сохранить</button>
+      </div>
+    </div>
   </div>
 </div>
 <script>
@@ -320,6 +345,126 @@
   bindHold("btnJump", () => (keys.jump = true), () => {});
 
   overlayBtn.addEventListener("click", () => reset(won || dead));
+
+  // ── Лидерборд (Фаза D2) ─────────────────────────────────────────────────
+  const LB = {
+    slug: "pixel-quest",
+    key: null,          // анонимный ключ браузера
+    name: "Гость",      // ник, который показываем
+    pendingScore: 0,    // счёт, который надо отправить по нажатию «Сохранить»
+    submitted: false,   // чтобы не слать результат повторно при том же счёте
+  };
+  const lbEl = document.getElementById("lb");
+  const lbRowsEl = document.getElementById("lbRows");
+  const lbNameEl = document.getElementById("lbName");
+  const lbSaveBtn = document.getElementById("lbSave");
+
+  function lbKey() {
+    try {
+      let k = localStorage.getItem("5mb2_pq_key");
+      if (!k) {
+        k = crypto.randomUUID ? crypto.randomUUID() : "k" + Date.now() + Math.random().toString(16).slice(2);
+        localStorage.setItem("5mb2_pq_key", k);
+      }
+      return k;
+    } catch (_) {
+      return "anon" + Date.now();
+    }
+  }
+
+  // Получаем токен CSRF из куки (double-submit): берём из document.cookie,
+  // т.к. csrfIssue кладёт его в куку `csrf`, а в заголовок отдаём сами.
+  function csrfToken() {
+    return (document.cookie.match(/(?:^|;\s*)csrf=([^;]+)/) || [])[1] || "";
+  }
+
+  async function lbLoad() {
+    try {
+      const resp = await fetch("/api/games/leaderboard/" + LB.slug + "?limit=5&playerKey=" + encodeURIComponent(LB.key));
+      if (!resp.ok) return;
+      const data = await resp.json();
+      if (!data.entries || !data.entries.length) {
+        lbRowsEl.innerHTML = '<div class="empty">Пока нет рекордов — стань первым!</div>';
+      } else {
+        lbRowsEl.innerHTML = data.entries.map((e) =>
+          '<div class="row' + (e.isYou ? " me" : "") + '">' +
+            '<span class="rank">' + e.rank + '.</span>' +
+            '<span class="name">' + escapeHtml(e.playerName) + "</span>" +
+            '<span class="pts">' + e.score + "</span></div>"
+        ).join("");
+      }
+      if (data.personal) {
+        LB.name = data.personal.playerName || LB.name;
+        lbNameEl.value = LB.name === "Гость" ? "" : LB.name;
+      }
+    } catch (_) { /* нет сети / БД — лидерборд просто не покажем */ }
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";");
+  }
+
+  async function lbSubmit(score) {
+    if (!score || LB.submitted || !LB.key) return;
+    const name = (lbNameEl.value || "").trim() || "Гость";
+    LB.name = name;
+    try {
+      const resp = await fetch("/api/games/leaderboard/" + LB.slug, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-CSRF-Token": csrfToken(),
+        },
+        body: JSON.stringify({ gameSlug: LB.slug, playerKey: LB.key, playerName: name, score }),
+      });
+      if (resp.ok) {
+        LB.submitted = true;
+        await lbLoad(); // обновляем топ и подсвечиваем "это вы"
+      }
+    } catch (_) { /* тихо — игра не должна падать из-за сети */ }
+  }
+
+  // Показываем лидерборд в конце игры/победы.
+  function lbShow(score) {
+    LB.pendingScore = score;
+    lbEl.classList.add("open");
+    lbLoad();
+  }
+
+  lbSaveBtn.addEventListener("click", () => {
+    lbSubmit(LB.pendingScore);
+  });
+  lbNameEl.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") lbSubmit(LB.pendingScore);
+  });
+
+  // Скрываем лидерборд при новом старте и «вооружаем» новый забег.
+  function lbHide() {
+    lbEl.classList.remove("open");
+    LB.pendingScore = 0;
+    LB.submitted = false;
+  }
+
+  // Хук в конец игры: в loseLife при lives<=0 и в win.
+  const _origLoseLife = loseLife;
+  loseLife = function (reason) {
+    _origLoseLife(reason);
+    if (lives <= 0) lbShow(score);
+  };
+  const _origWin = win;
+  win = function () {
+    _origWin();
+    lbShow(score);
+  };
+  const _origReset = reset;
+  reset = function (fullReset) {
+    _origReset(fullReset);
+    lbHide();
+  };
+
+  // Инициализация: ключ игрока + первичная загрузка топа на стартовом экране.
+  LB.key = lbKey();
+  lbLoad();
 
   reset(true);
   requestAnimationFrame(loop);

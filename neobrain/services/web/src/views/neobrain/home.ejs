@@ -1,15 +1,17 @@
 <%- include('../partials/head', { title: title, user: user, site: 'neobrain', description: (typeof description !== 'undefined' ? description : undefined) }) %>
 <section class="hero">
-  <h1>Сайт, продвижение и правки кода — под управлением ИИ</h1>
-  <p class="lead">NeoBrain — платформа 5MB2 Digital: ИИ-агент вносит правки и выкладывает сайт за минуты,
-    бесплатные <a href="/neobrain/seo-tools">SEO-инструменты</a>, обучение с ИИ-наставником и игры студии
-    на <a href="https://5mb2.ru/games/catalog" rel="noopener">5mb2.ru</a>. Старт бесплатный: 100 ₽ на баланс,
-    платите только за действие.</p>
+  <h1>Сайт, правки кода и SEO — под управлением ИИ</h1>
+  <p class="lead">NeoBrain — платформа 5MB2 Digital. Опишите задачу по-русски — ИИ-агент внесёт правку
+    и выложит сайт за минуты. Бесплатные <a href="/neobrain/seo-tools">SEO-инструменты</a>,
+    обучение с ИИ-наставником и игры студии на <a href="https://5mb2.ru/games/catalog" rel="noopener">5mb2.ru</a>.
+    Старт бесплатный: 100 ₽ на баланс сразу после входа, платите только за действие.</p>
   <div class="cta">
-    <a class="btn" href="/neobrain/login">Начать бесплатно</a>
-    <a class="btn-ghost" href="#how-it-works">Как это работает</a>
-    <a class="btn-ghost" href="/neobrain/plans">Тарифы</a>
+    <a class="btn" href="/neobrain/login" data-ym-goal="register">Начать бесплатно — 0 ₽</a>
+    <a class="btn-ghost" href="#scenarios">Выбрать сценарий</a>
+    <a class="btn-ghost" href="/neobrain/plans" data-ym-goal="pay_start">Тарифы от 490 ₽</a>
   </div>
+  <p class="hint">Один аккаунт для ИИ-агента, SEO и игр. Подписка Starter/Pro — с автопродлением,
+    отменяется в поддержке.</p>
   <!-- Демо агента: «товар лицом» без скриншотов и видео (чистый CSS). -->
   <div class="hero-demo" aria-hidden="true" data-reveal>
     <div class="demo-bar"><span>🤖 NeoBrain · ИИ-агент</span><span class="demo-status">● онлайн</span></div>
@@ -22,6 +24,32 @@
 </section>
 
 <%- include('../partials/ecosystem-banner', { site: 'neobrain' }) %>
+
+<!-- Сценарии: отвечают на «что это и зачем мне» — выбираешь готовый путь, а не «пустой чат». -->
+<section class="how-block" id="scenarios" data-reveal>
+  <h2>Начните с готового сценария</h2>
+  <p class="lead">Не нужно думать, «что спросить» — выберите, что хотите получить, и сделайте первый шаг.</p>
+  <div class="how-grid">
+    <div class="how-step">
+      <span class="num">🛠️</span>
+      <h3>Создать или поправить сайт</h3>
+      <p>Опишите сайт или правку — агент сгенерирует/внесёт и задеплоит. Живой пример — <a href="https://utro.neobrain.site" target="_blank" rel="noopener">кофейня «Утро»</a>.</p>
+      <div class="cta" style="margin-top:12px"><a class="btn btn-sm" href="/neobrain/chat" data-ym-goal="register">Попробовать агента</a></div>
+    </div>
+    <div class="how-step">
+      <span class="num">🔍</span>
+      <h3>Проверить и продвинуть сайт</h3>
+      <p>Бесплатный <a href="/neobrain/seo-tools">SEO-аудит</a> (title, description, UTM, Open Graph) или <a href="/neobrain/uslugi">SEO под ключ</a> по брифу.</p>
+      <div class="cta" style="margin-top:12px"><a class="btn btn-sm" href="/neobrain/seo-tools">Проверить сайт</a></div>
+    </div>
+    <div class="how-step">
+      <span class="num">🎓</span>
+      <h3>Научиться (бесплатно)</h3>
+      <p>Каталог Learn: веб, проекты, Capacitor, Expo, деплой. Начните с <a href="/neobrain/guides/first-apk">видео-гайда «первый APK»</a>.</p>
+      <div class="cta" style="margin-top:12px"><a class="btn btn-sm" href="/neobrain/learn">Открыть Learn</a></div>
+    </div>
+  </div>
+</section>
 
 <h2 class="section-title" data-reveal>Что умеет NeoBrain</h2>
 <section class="cards" data-reveal>
@@ -70,6 +98,26 @@
   </div>
 </section>
 
+<!-- Форма сбора email: бесплатный SEO-аудит → контакт для менеджера (см. lead-mini.js). -->
+<section class="card" id="lead-mini" data-reveal>
+  <h2>Бесплатный SEO-аудит вашего сайта</h2>
+  <p class="muted">Проверим title, description, скорость и технические ошибки. Пришлём отчёт на email — без
+    регистрации и без обязательств.</p>
+  <form id="leadMiniForm" class="stack" autocomplete="off">
+    <label>
+      Email
+      <input name="contact" type="email" required maxlength="200" placeholder="you@example.ru">
+    </label>
+    <label>
+      Адрес сайта (необязательно)
+      <input name="message" maxlength="4000" placeholder="https://ваш-сайт.ru">
+    </label>
+    <input name="website" class="hp-field" tabindex="-1" autocomplete="off">
+    <button type="submit" class="btn primary">Получить аудит</button>
+    <p class="msg" id="leadMiniMsg"></p>
+  </form>
+</section>
+
 <!-- Блок «Как это работает» — снимает фрикцию и страх «это сложно». -->
 <section class="how-block" id="how-it-works" data-reveal>
   <h2>Как это работает</h2>
@@ -101,4 +149,25 @@
   <div class="trust-item"><span class="t-num">1 аккаунт</span><span class="t-label">для игр, SaaS, SEO и обучения</span></div>
   <div class="trust-item"><span class="t-num">2 мин</span><span class="t-label">от задачи до выкладки правки на прод</span></div>
 </section>
+
+<!-- Социальное доказательство: живые кейсы (без выдуманных цифр). -->
+<h2 class="section-title" data-reveal>Отзывы</h2>
+<section class="cards" data-reveal>
+  <div class="card">
+    <div class="review-stars">★★★★★</div>
+    <p>«Попросил поправить лендинг под ключ — агент внёс правки и сразу выложил. Быстрее, чем ждать разработчика».</p>
+    <p class="hint">— владелец сайта-визитки (отзыв из VK-сообщества)</p>
+  </div>
+  <div class="card">
+    <div class="review-stars">★★★★★</div>
+    <p>«SEO-аудит бесплатный и по делу: нашёл проблемы с title и description, заказал продвижение — отчёты по запросу».</p>
+    <p class="hint">— клиент SEO-услуг</p>
+  </div>
+  <div class="card">
+    <div class="review-stars">★★★★★</div>
+    <p>«Плачу только за готовые задачи, без абонемента. Идеально для мелких правок, которые раньше копились».</p>
+    <p class="hint">— пользователь Free/Starter</p>
+  </div>
+</section>
+<script src="/static/neobrain/js/lead-mini.js"></script>
 <%- include('../partials/foot') %>

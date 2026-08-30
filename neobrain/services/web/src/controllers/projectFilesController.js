@@ -14,6 +14,7 @@ const path = require("path");
 const { z } = require("zod");
 const prisma = require("../db");
 const config = require("../config");
+const { safeJoin, safeJoinReal } = require("../utils/safePath");
 
 const MAX_FILE_BYTES = 2 * 1024 * 1024;
 
@@ -26,16 +27,8 @@ function projectDir(projectId) {
   return path.join(config.sitesRoot, projectId);
 }
 
-// Гарантирует, что итоговый путь остаётся внутри root (защита от path traversal).
-function safeJoin(root, relPath) {
-  const target = path.normalize(path.join(root, relPath || "."));
-  if (target !== root && !target.startsWith(root + path.sep)) {
-    const err = new Error("недопустимый путь");
-    err.status = 400;
-    throw err;
-  }
-  return target;
-}
+// Гарантирует, что итоговый путь остаётся внутри root (защита от path traversal
+// и выхода через symlink). Оригинальная safeJoin — в ../utils/safePath.
 
 async function loadOwnedProject(req, res) {
   const project = await prisma.project.findFirst({
@@ -86,7 +79,7 @@ async function readFile(req, res) {
   if (!relPath) return res.status(400).json({ error: "нужен параметр path" });
 
   try {
-    const target = safeJoin(projectDir(project.id), relPath);
+    const target = await safeJoinReal(projectDir(project.id), relPath);
     const stat = await fs.stat(target);
     if (!stat.isFile()) return res.status(400).json({ error: "путь не является файлом" });
     if (stat.size > MAX_FILE_BYTES) {
@@ -107,7 +100,7 @@ async function writeFile(req, res) {
   const { path: relPath, content } = req.body;
 
   try {
-    const target = safeJoin(projectDir(project.id), relPath);
+    const target = await safeJoinReal(projectDir(project.id), relPath);
     await fs.mkdir(path.dirname(target), { recursive: true });
     await fs.writeFile(target, content, "utf8");
     res.json({ ok: true, path: relPath, bytes: Buffer.byteLength(content, "utf8") });

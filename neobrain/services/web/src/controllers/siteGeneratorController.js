@@ -25,6 +25,7 @@ const prisma = require("../db");
 const { addJob } = require("../queue");
 const config = require("../config");
 const llm = require("../llm");
+const { safeJoin, safeJoinReal } = require("../utils/safePath");
 
 const generateSchema = z.object({
   description: z.string().min(3, "опиши сайт хотя бы в паре слов").max(4000),
@@ -42,17 +43,8 @@ const ALLOWED_EXT = new Set([
   ".svg", ".txt", ".xml", ".webmanifest", ".map",
 ]);
 
-function safeJoin(root, relPath) {
-  const target = path.normalize(path.join(root, relPath || "."));
-  if (target !== root && !target.startsWith(root + path.sep)) {
-    const err = new Error("недопустимый путь в файле сайта");
-    err.status = 400;
-    throw err;
-  }
-  return target;
-}
-
-// Гарантирует, что итоговый путь остаётся внутри root (защита от path traversal).
+// Гарантирует, что итоговый путь остаётся внутри root (защита от path traversal
+// и выхода через symlink). safeJoin/safeJoinReal — в ../utils/safePath.
 function validateAndCollectFiles(rawFiles) {
   const files = [];
   let total = 0;
@@ -207,7 +199,7 @@ async function generate(req, res) {
   await fs.rm(projectDir, { recursive: true, force: true }).catch(() => {});
   await fs.mkdir(projectDir, { recursive: true });
   for (const f of files) {
-    const target = safeJoin(projectDir, f.rel);
+    const target = await safeJoinReal(projectDir, f.rel);
     await fs.mkdir(path.dirname(target), { recursive: true });
     await fs.writeFile(target, f.content, "utf8");
   }

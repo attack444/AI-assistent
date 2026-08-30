@@ -11,6 +11,8 @@ module.exports = {
   databaseUrl: process.env.DATABASE_URL,
   redisUrl: process.env.REDIS_URL || "redis://127.0.0.1:6379",
   llmGatewayUrl: process.env.LLM_GATEWAY_URL || "http://127.0.0.1:8090",
+  // L11-FIX.2: межсервисный bearer-токен к llm-gateway (тот же GATEWAY_AUTH_TOKEN).
+  llmGatewayToken: process.env.GATEWAY_AUTH_TOKEN || "",
 
   // Корень файлов проектов — та же папка, куда worker клонирует repoUrl при
   // деплое (SITES_ROOT/<projectId>, см. services/worker/src/index.js). IDE
@@ -60,6 +62,9 @@ module.exports = {
       (process.env.ROBOKASSA_TEST_MODE !== "0" && (process.env.NODE_ENV || "development") !== "production"),
     // Система налогообложения для чека 54-ФЗ: npd (самозанятый), usn_income, osn ...
     sno: process.env.ROBOKASSA_SNO || "npd",
+    // ResultURL — уведомления об успешных платежах от Robokassa (обязателен для
+    // автоматической активации подписок). По умолчанию https://neobrain.site/api/payments/robokassa/result.
+    resultUrl: process.env.ROBOKASSA_RESULT_URL || "https://neobrain.site/api/payments/robokassa/result",
   },
 
   // Цены разовых товаров (подписки — в subscriptionController.PLAN_PRICE_RUB).
@@ -100,6 +105,11 @@ module.exports = {
     groupScreenName: process.env.VK_GROUP_SCREEN_NAME || "",
     // Пиксель VK / Top.Mail.Ru (VK_PIXEL_ID) — ретаргетинг на neobrain.site.
     pixelId: process.env.VK_PIXEL_ID || "",
+    // Отдельный пиксель для игровой студии 5mb2.ru (VK_PIXEL_GAMES_ID).
+    // Раздельные счётчики нужны, чтобы не смешивать аудитории SaaS и игр
+    // (см. C3/C4 в 5MB2_ENHANCEMENT_PLAN.md). Если не задан — 5mb2 получает
+    // общий pixelId как фолбэк (старое поведение), ретаргетинг не ломается.
+    pixelGamesId: process.env.VK_PIXEL_GAMES_ID || "",
   },
 
   // Yandex ID: вход через Яндекс (OAuth 2.0).
@@ -114,6 +124,12 @@ module.exports = {
     clientSecret: process.env.YANDEX_CLIENT_SECRET || "",
     // Полный URL колбэка OAuth, напр. https://neobrain.site/api/yandex/callback
     redirectUri: process.env.YANDEX_REDIRECT_URI || "",
+    // Яндекс.Метрика: ID счётчиков (числа). Пусто → аналитика не рендерится
+    // (graceful degradation, как с VK Pixel). Сниппет в head.ejs грузится
+    // только после согласия на cookies (nb_consent_v1=accepted).
+    // Раздельные счётчики: metrikaId — neobrain.site, metrikaGamesId — 5mb2.ru.
+    metrikaId: process.env.YANDEX_METRIKA_ID || "",
+    metrikaGamesId: process.env.YANDEX_METRIKA_GAMES_ID || "",
   },
 };
 

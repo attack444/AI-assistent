@@ -10,12 +10,15 @@ const prisma = require("../db");
 const auth = require("../middleware/auth");
 const mailer = require("../mailer");
 const { sendAdminAlert } = require("../notify");
+const referral = require("../utils/referral");
 
 // Схемы валидации (zod) — понятные правила для входных данных.
+// ref — необязательный реф-код пригласившего (см. utils/referral.js).
 const registerSchema = z.object({
   email: z.string().email(),
   password: z.string().min(6, "пароль минимум 6 символов"),
   displayName: z.string().min(1).max(80).optional(),
+  ref: z.string().max(32).optional(),
 });
 const loginSchema = z.object({
   email: z.string().email(),
@@ -35,22 +38,66 @@ const changePasswordSchema = z.object({
 
 async function register(req, res) {
   const { email, password, displayName } = req.body;
-  const exists = await prisma.user.findUnique({ where: { email } });
+  // ref приходит в теле запроса (auth.js шлёт его из ?ref=), но страховочный
+  // источник — httpOnly-кука nb_ref, которую сервер ставит при загрузке
+  // /neobrain/login?ref=КОД (см. routes/neobrain.js). Так код не теряется,
+  // даже если регистрируешься после перехода по реф-ссылке.
+  const ref = req.body.ref || (req.cookies ? req.cookies.nb_ref : null);
+  // E6: email хранится в нижнем регистре (см. миграцию user_email_ci_unique),
+  // поэтому при регистрации нормализуем, а проверку занятости делаем
+  // регистро-независимо (старые аккаунты могли быть созданы с заглавными).
+  const normalizedEmail = email.toLowerCase();
+  const exists = await prisma.user.findFirst({
+    where: { email: { equals: normalizedEmail, mode: "insensitive" } },
+  });
   if (exists) return res.status(409).json({ error: "email уже занят" });
 
   const passwordHash = await bcrypt.hash(password, 10);
   // Новичок по умолчанию — client (может пользоваться SaaS). Роль admin
   // назначаем вручную/сидом. Дадим стартовый баланс на пробу.
-  const user = await prisma.user.create({
-    data: { email, passwordHash, displayName, role: "client", balanceRub: 100 },
+  //
+  // Реф-программа (§4.3): если пришли по ссылке ?ref=КОД — привязываем к
+  // пригласившему и начисляем ему бонус. Базу URL берём из запроса, чтобы
+  // персональная ссылка вела на тот же домен, где человек регистрируется.
+  const refData = await referral.referralDataForCreate(
+    `${req.protocol}://${req.get("host")}`
+  );
+  const referrer = await referral.findReferrer(ref);
+
+  let user;
+  await prisma.$transaction(async (tx) => {
+    user = await tx.user.create({
+      data: {
+        email: normalizedEmail, passwordHash, displayName,
+        role: "client", balanceRub: 100,
+        ...refData,
+        referredById: referrer ? referrer.id : null,
+      },
+    });
+    if (referrer) {
+      await tx.user.update({
+        where: { id: referrer.id },
+        data: {
+          balanceRub: { increment: referral.REFERRAL_BONUS },
+          referralCount: { increment: 1 },
+        },
+      });
+    }
   });
+
   await auth.createSession(user, req, res);
+  // Кука nb_ref одноразовая: после успешной регистрации её роль сыграна.
+  // Удаляем, чтобы тот же браузер не приписывал последующие регистрации
+  // одному и тому же пригласившему.
+  res.clearCookie("nb_ref", { httpOnly: true, sameSite: "lax", secure: req.secure });
   res.json({ ok: true, user: publicUser(user) });
 }
 
 async function login(req, res) {
   const { email, password } = req.body;
-  const user = await prisma.user.findUnique({ where: { email } });
+  const user = await prisma.user.findFirst({
+    where: { email: { equals: email, mode: "insensitive" } },
+  });
   if (!user || !(await bcrypt.compare(password, user.passwordHash))) {
     return res.status(401).json({ error: "неверный email или пароль" });
   }
@@ -65,7 +112,9 @@ async function logout(req, res) {
 
 async function me(req, res) {
   if (!req.user) return res.status(401).json({ error: "нужен вход" });
-  res.json({ user: publicUser(req.user) });
+  // Довыдаём реф-ссылку, если её ещё нет (старые аккаунты / OAuth).
+  const user = await referral.ensureReferral(req.user, `${req.protocol}://${req.get("host")}`);
+  res.json({ user: publicUser(user) });
 }
 
 // Никогда не отдаём наружу хэш пароля.
@@ -77,6 +126,9 @@ function publicUser(u) {
     role: u.role,
     balanceRub: Number(u.balanceRub),
     monthlyQuota: u.monthlyQuota,
+    // Реф-программа: ссылка и счётчик приглашённых — для кабинета.
+    referralUrl: u.referralUrl || null,
+    referralCount: u.referralCount || 0,
   };
 }
 
@@ -97,7 +149,9 @@ const RESET_TOKEN_TTL_MS = 60 * 60 * 1000; // 1 час
 async function forgotPassword(req, res) {
   const { email } = req.body;
   const genericMsg = "Если такой email зарегистрирован, мы отправили инструкцию по восстановлению пароля.";
-  const user = await prisma.user.findUnique({ where: { email } });
+  const user = await prisma.user.findFirst({
+    where: { email: { equals: email, mode: "insensitive" } },
+  });
   if (!user) return res.json({ ok: true, message: genericMsg });
 
   const rawToken = crypto.randomBytes(32).toString("hex");

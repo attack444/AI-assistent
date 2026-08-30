@@ -13,13 +13,34 @@ const fs = require("fs/promises");
 const path = require("path");
 const os = require("os");
 const codeValidator = require("./codeValidator");
+const { fetchPublic } = require("./ssrf");
+const { slugify } = require("./slugify");
 
 const prisma = new PrismaClient();
 const connection = new IORedis(process.env.REDIS_URL || "redis://127.0.0.1:6379", {
   maxRetriesPerRequest: null,
 });
 const GATEWAY = process.env.LLM_GATEWAY_URL || "http://127.0.0.1:8090";
+// L11-FIX.2: межсервисный bearer-токен к llm-gateway (тот же GATEWAY_AUTH_TOKEN).
+const GATEWAY_TOKEN = process.env.GATEWAY_AUTH_TOKEN || "";
 const SITES_ROOT = process.env.SITES_ROOT || "/data/sites";
+
+// --- Автопостинг релизов в VK (фаза C2, 5MB2_ENHANCEMENT_PLAN.md) ------------
+// Сообщество 5mb2online публикует новые релизы/анонсы/новости автоматически
+// при публикации записи через CMS. Токен — тот же VK_COMMUNITY_TOKEN из .env
+// (его уже использует /opt/vk-listener для переписки с админом).
+// Требования на стороне VK: у сообщества включён «доступ к стене через API»
+// (wall.post), у токена — право wall. Если VK не настроен/недоступен — пост
+// НЕ роняет задачу (публикация в БД уже сделана), иначе ретрай BullMQ задвоил
+// бы пост. Дедупликация — Redis SETNX по id релиза.
+const VK_TOKEN = process.env.VK_COMMUNITY_TOKEN || "";
+const VK_GROUP_ID = process.env.VK_GROUP_ID || ""; // числовой id, если известен
+const VK_GROUP_SCREEN = process.env.VK_GROUP_SCREEN_NAME || ""; // напр. "5mb2online"
+const VK_POST_KINDS = (process.env.VK_POST_KINDS || "release,news,announce")
+  .split(",")
+  .map((s) => s.trim())
+  .filter(Boolean);
+let vkGroupOwnerIdCache = null;
 
 // --- Песочница для сайтов клиентов (см. neobrain/DEPLOY_SANDBOX.md) --------
 // "container" (прод, docker-compose уже так настроен) — каждый сайт живёт в
@@ -35,6 +56,16 @@ const DEPLOY_SITES_HOST_DIR = process.env.DEPLOY_SITES_HOST_DIR || SITES_ROOT;
 const SANDBOX_NETWORK = process.env.SANDBOX_NETWORK || "neobrain_sandbox";
 const SITE_MEMORY_LIMIT = process.env.SITE_MEMORY_LIMIT || "200m";
 const SITE_CPU_LIMIT = process.env.SITE_CPU_LIMIT || "0.1";
+// L9-FIX.2: жёсткая валидация projectId из BullMQ-job. Тот же шаблон, что и в
+// deployProxy.js (SAFE_PROJECT_ID) — защищает от подстановки пути в `docker run -v`
+// и `docker rm -f site-<id>` (чтение произвольных путей хоста). Worker НЕ должен
+// доверять job.data без этой проверки.
+const SAFE_PROJECT_ID = /^[a-zA-Z0-9_-]{1,64}$/;
+function assertSafeProjectId(projectId) {
+  if (typeof projectId !== "string" || !SAFE_PROJECT_ID.test(projectId)) {
+    throw new Error(`Недопустимый projectId: ${JSON.stringify(projectId)} (ожидается [a-zA-Z0-9_-]{1,64})`);
+  }
+}
 
 // --- Автосборка из репозитория (изолированный build-контейнер) -------------
 // Если в клоне/архиве нет готовой статики (index.html), но есть package.json
@@ -71,7 +102,8 @@ function extractSeo(html) {
 async function auditOne(url) {
   const t0 = Date.now();
   try {
-    const resp = await fetch(url, { redirect: "follow", signal: AbortSignal.timeout(15000) });
+    // SSRF-защита: только публичные http(s) URL, редиректы проверяются каждый
+    const resp = await fetchPublic(url, { timeoutMs: 15000 });
     const html = await resp.text();
     const seo = extractSeo(html);
     return { url, status: resp.status, ms: Date.now() - t0, ...seo, ok: resp.ok };
@@ -99,18 +131,130 @@ new Worker(
 ).on("failed", (job, err) => console.error("[seo-audit] упала", job?.id, err.message));
 
 // ---------------------------------------------------------------------------
+//  VK: публикация поста о релизе/новости в сообщество 5mb2online (фаза C2).
+//  Никаких внешних зависимостей — голый fetch к api.vk.com, как в vk-listener.
+// ---------------------------------------------------------------------------
+const VK_API = "https://api.vk.com/method";
+const VK_VERSION = "5.199";
+
+// vkCall: POST api.vk.com/method/<method> с access_token (обычный form-urlencoded).
+async function vkCall(method, params) {
+  const body = new URLSearchParams({ ...params, access_token: VK_TOKEN, v: VK_VERSION }).toString();
+  const resp = await fetch(`${VK_API}/${method}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    signal: AbortSignal.timeout(15000),
+  });
+  const data = await resp.json();
+  if (data.error) throw new Error(`VK ${method}: ${data.error.error_code} ${data.error.error_msg}`);
+  return data.response;
+}
+
+// Определяем owner_id стены: -<group_id> (числовой) или по screen_name.
+async function vkGroupOwnerId() {
+  if (vkGroupOwnerIdCache) return vkGroupOwnerIdCache;
+  if (!VK_TOKEN) return null;
+  let ownerId = null;
+  if (VK_GROUP_ID && /^-?\d+$/.test(String(VK_GROUP_ID))) {
+    ownerId = -Math.abs(Number(VK_GROUP_ID));
+  } else if (VK_GROUP_SCREEN) {
+    try {
+      const g = await vkCall("groups.getById", { group_id: VK_GROUP_SCREEN });
+      if (g && g[0] && g[0].id) ownerId = -Math.abs(g[0].id);
+    } catch (e) {
+      console.warn("[vk] не смог узнать id группы:", e.message);
+    }
+  }
+  vkGroupOwnerIdCache = ownerId;
+  return ownerId;
+}
+
+// Публикует пост. Не бросает исключения наружу (фатальная ошибка VK не должна
+// ронять задачу), всегда возвращает { posted: boolean, detail: string }.
+async function vkPostRelease(rel) {
+  if (!VK_TOKEN || !VK_POST_KINDS.includes(rel.kind)) {
+    return { posted: false, detail: "vk не настроен или kind не в списке" };
+  }
+  const ownerId = await vkGroupOwnerId();
+  if (!ownerId) return { posted: false, detail: "нет owner_id группы" };
+
+  // Дедупликация: при ретрае BullMQ (attempts>1) не публикуем дважды.
+  const dedupKey = `vk:post:release:${rel.id}`;
+  const claimed = await connection.set(dedupKey, "1", "EX", 60 * 60 * 24 * 7, "NX");
+  if (!claimed) return { posted: false, detail: "уже публиковался (dedup)" };
+
+  const game = rel.gameSlug
+    ? await prisma.game.findUnique({ where: { slug: rel.gameSlug }, select: { title: true } }).catch(() => null)
+    : null;
+  const kindLabel = { release: "🎮 Релиз", patch: "🔧 Патч", news: "📰 Новость", announce: "📣 Анонс" }[rel.kind] || "5MB2 GAMES";
+  const plainBody = (rel.body || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+  const title = rel.title || game?.title || "5MB2 GAMES";
+  const link = rel.kind === "news"
+    ? `https://5mb2.ru/games/blog/${rel.slug || ""}`
+    : game
+      ? `https://5mb2.ru/games/game/${rel.gameSlug}`
+      : "https://5mb2.ru/games/releases";
+
+  // wall.post: from_group — от имени сообщества; message с обрезанным телом.
+  const message = [
+    `${kindLabel}: ${title}`,
+    plainBody.slice(0, 350),
+    "",
+    link,
+    "#5MB2 #инди_игры #браузерные_игры",
+  ].filter(Boolean).join("\n");
+
+  try {
+    await vkCall("wall.post", { owner_id: ownerId, from_group: 1, message, v: VK_VERSION });
+    console.log(`[vk] опубликован релиз ${rel.id} («${title}») на стену ${ownerId}`);
+    return { posted: true, detail: "ok" };
+  } catch (e) {
+    console.error(`[vk] не удалось опубликовать ${rel.id}:`, e.message);
+    return { posted: false, detail: e.message };
+  }
+}
+
+// ---------------------------------------------------------------------------
 //  2) ПУБЛИКАЦИЯ РЕЛИЗА ИГРЫ: помечаем запись опубликованной.
-//     (Здесь же можно инвалидировать кэш страниц, слать уведомления и т.п.)
+//     (Здесь же инвалидируем кэш страниц и шлём авто-пост в VK — фаза C2.)
 // ---------------------------------------------------------------------------
 new Worker(
   "game-release",
   async (job) => {
     const { releaseId } = job.data;
+    const existing = await prisma.gameRelease.findUnique({ where: { id: releaseId } });
+    if (!existing) throw new Error("релиз не найден");
+
+    // Волна 7: у статьи/новости генерируем slug из заголовка (транслит), если
+    // его ещё нет — отдельный URL /games/blog/:slug для индексации каждой
+    // записи. Уникальность в пределах kind (см. @@unique([kind, slug])).
+    let slug = existing.slug;
+    if (!slug) {
+      const base = slugify(existing.title);
+      let candidate = base;
+      let i = 2;
+      // eslint-disable-next-line no-constant-condition
+      while (true) {
+        const clash = await prisma.gameRelease.findFirst({
+          where: { kind: existing.kind, slug: candidate, id: { not: existing.id } },
+          select: { id: true },
+        });
+        if (!clash) break;
+        candidate = `${base}-${i++}`;
+      }
+      slug = candidate;
+    }
+
     const rel = await prisma.gameRelease.update({
       where: { id: releaseId },
-      data: { published: true, publishedAt: new Date() },
+      data: { published: true, publishedAt: new Date(), slug },
     });
-    return { published: true, id: rel.id, slug: rel.gameSlug, title: rel.title };
+
+    // C2: авто-пост в VK после успешной публикации. Ошибка VK не роняет задачу
+    // (пост уже опубликован в БД) — дедуп-ключ в Redis не даст задвоить пост.
+    const vk = await vkPostRelease(rel);
+
+    return { published: true, id: rel.id, slug, gameSlug: rel.gameSlug, title: rel.title, vk };
   },
   { connection, concurrency: 4 }
 ).on("failed", (job, err) => console.error("[game-release] упала", job?.id, err.message));
@@ -261,6 +405,8 @@ async function setProjectStatus(projectId, data) {
 //    лимит процессов — статике не нужно ничего из этого;
 //  - файлы монтируются :ro — nginx физически не может их изменить.
 async function launchSandboxContainer(projectId) {
+  // L9-FIX.2: не даём невалидному projectId дойти до docker run/rm — см. SAFE_PROJECT_ID.
+  assertSafeProjectId(projectId);
   const containerName = `site-${projectId}`;
   const hostSiteDir = path.posix.join(DEPLOY_SITES_HOST_DIR, projectId);
 
@@ -422,6 +568,11 @@ new Worker(
     const { projectId, repoUrl, zipStagingDir, source, action } = job.data;
     const isLocal = source === "local";
 
+    // L9-FIX.2: первая строка обработчика — валидация projectId. Ни один путь
+    // (docker run -v, docker rm -f, SITES_ROOT join) не выполняется с
+    // невалидированным значением из Redis-очереди.
+    assertSafeProjectId(projectId);
+
     // Удаление проекта (кнопка «Удалить» на странице «Мои сайты»): web уже
     // удалил запись в БД и папку SITES_ROOT/<id>, здесь только снимаем
     // изолированный Sandbox-контейнер site-<projectId> — у web-контейнера нет
@@ -541,9 +692,11 @@ console.log("[worker] запущен, слушаю очереди: seo-audit, ga
 
 // Вспомогательная функция обращения к LLM-gateway (если задаче нужна модель).
 async function callGateway(taskType, messages) {
+  const headers = { "Content-Type": "application/json" };
+  if (GATEWAY_TOKEN) headers.Authorization = `Bearer ${GATEWAY_TOKEN}`;
   const resp = await fetch(`${GATEWAY}/complete`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers,
     body: JSON.stringify({ taskType, messages }),
   });
   return resp.json();

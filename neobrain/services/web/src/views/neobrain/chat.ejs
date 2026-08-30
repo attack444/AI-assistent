@@ -208,7 +208,9 @@ window.CHAT_SETTINGS = {
   availableModels: <%- JSON.stringify(llmSettings.availableModels) %>
 };
 </script>
-<script src="/static/neobrain/js/common.js?v=7"></script>
+<!-- common.js НЕ подключаем здесь: он уже идёт через partials/foot (?v=11).
+     Двойная загрузка -> "Identifier 'NB_THEME_SETS' has already been declared",
+     common.js падал на строке 103, reveal/тема не работали. -->
 <script src="/static/neobrain/js/diff-render.js"></script>
 <script src="/static/neobrain/js/chat.js"></script>
 <script src="/static/neobrain/js/deploy-panel.js"></script>

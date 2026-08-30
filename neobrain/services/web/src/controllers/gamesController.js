@@ -4,6 +4,7 @@
 //  через админ-CMS, код не меняется.
 // =============================================================================
 const prisma = require("../db");
+const { slugify } = require("../utils/slugify");
 
 // Каталог всех игр (для страницы /games/catalog и главной).
 async function catalog() {
@@ -33,6 +34,63 @@ async function byKind(kind, limit = 50) {
   });
 }
 
+// Волна 7: отдельная страница статьи. Ищем по slug; если slug не задан у
+// старой записи — сопоставляем по транслиту заголовка (см. worker/slugify),
+// чтобы старые новости тоже получили адрес без ручной правки БД.
+async function articleBySlug(slug) {
+  const wanted = String(slug || "").trim().toLowerCase();
+  const rows = await prisma.gameRelease.findMany({
+    where: { published: true },
+    orderBy: { publishedAt: "desc" },
+    take: 200,
+  });
+  const hit =
+    rows.find((r) => r.slug && r.slug.toLowerCase() === wanted) ||
+    rows.find((r) => !r.slug && slugify(r.title) === wanted);
+  return hit || null;
+}
+
+// Волна 7: список опубликованных новостей для ленты блога + перелинковка.
+async function articles(limit = 50) {
+  const news = await prisma.gameRelease.findMany({
+    where: { published: true, kind: "news" },
+    orderBy: { publishedAt: "desc" },
+    take: limit,
+  });
+  // linkTo — slug курса NeoBrain Learn. Подтягиваем название курса, чтобы
+  // в карточке показать человеческую ссылку, а не "capacitor".
+  const linked = news.filter((n) => n.linkTo);
+  let courses = new Map();
+  if (linked.length) {
+    const slugs = [...new Set(linked.map((n) => n.linkTo))];
+    const rows = await prisma.course.findMany({ where: { slug: { in: slugs } }, select: { slug: true, title: true } });
+    courses = new Map(rows.map((c) => [c.slug, c.title]));
+  }
+  return news.map((n) => ({
+    ...n,
+    slug: n.slug || slugify(n.title), // для старых записей без slug
+    linkCourseTitle: n.linkTo ? courses.get(n.linkTo) || null : null,
+  }));
+}
+
+// Волна 7: окружение для страницы статьи — связанный курс (если linkTo задан)
+// и связанная игра (по gameSlug). Раньше это делалось прямо в роуте; переносим
+// в контроллер, чтобы роутер не зависел от prisma напрямую.
+async function articleContext(article) {
+  let linkedCourse = null;
+  if (article.linkTo) {
+    linkedCourse = await prisma.course.findUnique({
+      where: { slug: article.linkTo },
+      select: { slug: true, title: true, description: true },
+    });
+  }
+  const relatedGame = await prisma.game.findUnique({
+    where: { slug: article.gameSlug },
+    select: { slug: true, title: true, coverUrl: true },
+  });
+  return { linkedCourse, relatedGame };
+}
+
 // Страница игры: сама игра (из каталога) + её лента релизов/патчей.
 async function gamePage(slug) {
   const [game, releases] = await Promise.all([
@@ -54,6 +112,19 @@ async function staticPage(slug) {
 // имеет смысл только для того, что реально доделано и опубликовано).
 async function released() {
   return prisma.game.findMany({ where: { status: "released" }, orderBy: { createdAt: "desc" } });
+}
+
+// Сводка по каталогу для главной — честное социальное доказательство
+// (числа берутся из БД, а не выдумываются). Волна 5.
+async function stats() {
+  const groups = await prisma.game.groupBy({ by: ["status"], _count: { _all: true } });
+  const map = Object.fromEntries(groups.map((g) => [g.status, g._count._all]));
+  return {
+    total: groups.reduce((s, g) => s + g._count._all, 0),
+    released: map.released || 0,
+    dev: map.dev || 0,
+    soon: map.soon || 0,
+  };
 }
 
 // Последние обновления по ВСЕМ играм — для колокольчика уведомлений в шапке
@@ -79,4 +150,4 @@ async function recentUpdates(limit = 10) {
   }));
 }
 
-module.exports = { catalog, featured, feed, byKind, gamePage, staticPage, released, recentUpdates };
+module.exports = { catalog, featured, feed, byKind, gamePage, staticPage, released, recentUpdates, stats, articleBySlug, articles, articleContext };

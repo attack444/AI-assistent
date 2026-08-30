@@ -19,9 +19,9 @@
       <li>До 50 задач в месяц</li>
       <li>Быстрые ответы для типовых правок</li>
     </ul>
-    <% if (!user) { %><a class="btn" href="/neobrain/login">Начать бесплатно</a><% } %>
+    <% if (!user) { %><a class="btn" href="/neobrain/login" data-ym-goal="register">Начать бесплатно</a><% } %>
   </div>
-  <div class="card featured">
+  <div class="card featured" id="starter-card">
     <h3>Starter</h3>
     <p class="price">490 ₽ / 30 дней</p>
     <ul>
@@ -30,12 +30,12 @@
       <li>Повторные вопросы решаются мгновенно (и бесплатно)</li>
     </ul>
     <% if (user) { %>
-      <button type="button" class="btn primary" data-pay-product="subscription_starter">Оплатить 490 ₽</button>
+      <button type="button" class="btn primary" data-pay-product="subscription_starter" data-ym-goal="pay_start">Оплатить 490 ₽</button>
     <% } else { %>
-      <a class="btn" href="/neobrain/login">Войти и оплатить</a>
+      <a class="btn" href="/neobrain/login" data-ym-goal="pay_start">Войти и оплатить</a>
     <% } %>
   </div>
-  <div class="card">
+  <div class="card" id="pro-card">
     <h3>Pro</h3>
     <p class="price">1490 ₽ / 30 дней</p>
     <ul>
@@ -44,9 +44,9 @@
       <li>Полный деплой сайтов из git, правки в Studio</li>
     </ul>
     <% if (user) { %>
-      <button type="button" class="btn primary" data-pay-product="subscription_pro">Оплатить 1490 ₽</button>
+      <button type="button" class="btn primary" data-pay-product="subscription_pro" data-ym-goal="pay_start">Оплатить 1490 ₽</button>
     <% } else { %>
-      <a class="btn" href="/neobrain/login">Войти и оплатить</a>
+      <a class="btn" href="/neobrain/login" data-ym-goal="pay_start">Войти и оплатить</a>
     <% } %>
   </div>
 </section>
@@ -78,6 +78,68 @@
   </div>
   <p class="lead" style="font-size:15px">Не уверены? Спросите агента прямо в
     <a href="/neobrain/chat">чате</a> или посмотрите <a href="/neobrain/faq">частые вопросы</a>.</p>
+</section>
+
+<!-- Путь новичка: явная воронка «Free → Starter → Pro» снимает вопрос «с чего начать» (§3.3). -->
+<section class="how-block" id="path" data-reveal>
+  <h2>Путь новичка — с чего начать</h2>
+  <p class="lead">Три шага, без абонементов «на всякий случай»: пробуете на бесплатных 100 ₽, убеждаетесь,
+    что агент реально работает, и переходите на тариф только когда задач становится регулярно много.</p>
+  <div class="how-grid">
+    <div class="how-step">
+      <span class="num">1 · Free</span>
+      <h3>Попробуйте на 100 ₽</h3>
+      <p>Сразу после входа на балансе 100 ₽. Хватает на несколько типовых правок — посмотрите, как агент
+        правит код и выкладывает сайт, прежде чем платить.</p>
+      <% if (!user) { %><div class="cta" style="margin-top:12px"><a class="btn btn-sm" href="/neobrain/login" data-ym-goal="register">Начать бесплатно</a></div><% } %>
+    </div>
+    <div class="how-step">
+      <span class="num">2 · Starter</span>
+      <h3>Дошло — переходите на 490 ₽</h3>
+      <p>Когда поняли ценность и задач стало больше 50 в месяц. Повторные вопросы решаются мгновенно и
+        бесплатно — на регулярных правках это самый выгодный режим.</p>
+      <div class="cta" style="margin-top:12px"><a class="btn btn-sm" href="#starter-card" data-ym-goal="pay_start">К тарифу Starter</a></div>
+    </div>
+    <div class="how-step">
+      <span class="num">3 · Pro</span>
+      <h3>Сложные задачи — 1490 ₽</h3>
+      <p>Мощный ИИ для многошаговых правок, полный деплой сайтов из git, до 1000 задач в месяц. Для тех,
+        кто ведёт несколько сайтов и проектов.</p>
+      <div class="cta" style="margin-top:12px"><a class="btn btn-sm" href="#pro-card" data-ym-goal="pay_start">К тарифу Pro</a></div>
+    </div>
+  </div>
+</section>
+
+<!-- Экономика: сравниваем с разработчиком — снимает главное возражение «это дорого/непонятно». -->
+<section class="how-block" data-reveal>
+  <h2>Сколько это в пересчёте на разработчика</h2>
+  <p class="lead">Типовая мелкая правка сайта (текст, блок, кнопка, заголовок) у фрилансера — от 1 000 ₽
+    и ожидание «когда возьмётся». У агента — рубли за задачу и минуты до выкладки на прод.</p>
+  <div class="cards" style="margin-top:18px">
+    <div class="card">
+      <h3>💻 Фрилансер / студия</h3>
+      <ul>
+        <li>Правка текста — от 1 000 ₽</li>
+        <li>Новая секция/блок — от 3 000 ₽</li>
+        <li>Срок — «созвон, бриф, завтра-послезавтра»</li>
+        <li>Деплой — часто отдельной оплатой</li>
+      </ul>
+    </div>
+    <div class="card featured">
+      <h3>🤖 NeoBrain ИИ-агент</h3>
+      <ul>
+        <li>Типовая правка — от 1–2 ₽ (токены)</li>
+        <li>Сложная задача — видите цену ДО старта</li>
+        <li>Срок — минуты, правка сразу на проде</li>
+        <li>Деплой из git — встроен в тариф</li>
+      </ul>
+      <div class="cta" style="margin-top:12px">
+        <a class="btn btn-sm" href="/neobrain/chat" data-ym-goal="pay_start">Попробовать на балансе</a>
+      </div>
+    </div>
+  </div>
+  <p class="hint" style="margin-top:12px">Именно поэтому подписка и кажется «дорогой» только на первый взгляд:
+    одна правка у разработчика окупает месяц Starter. Остальное — бесплатные SEO-инструменты и обучение.</p>
 </section>
 <script src="/static/neobrain/js/payment.js"></script>
 <%- include('../partials/foot') %>

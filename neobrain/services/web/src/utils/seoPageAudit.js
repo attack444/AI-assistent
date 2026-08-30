@@ -1,4 +1,6 @@
 // Быстрый SEO-снимок одной страницы (логика совпадает с worker seo-audit).
+const { fetchPublic } = require("./ssrf");
+
 function extractSeo(html) {
   const pick = (re) => (html.match(re)?.[1] || "").trim().slice(0, 300);
   const title = pick(/<title[^>]*>([\s\S]*?)<\/title>/i);
@@ -23,7 +25,8 @@ function extractSeo(html) {
 async function auditPageUrl(url) {
   const t0 = Date.now();
   try {
-    const resp = await fetch(url, { redirect: "follow", signal: AbortSignal.timeout(15000) });
+    // SSRF-защита: только публичные http(s) URL, редиректы проверяются каждый
+    const resp = await fetchPublic(url, { timeoutMs: 15000 });
     const html = await resp.text();
     const seo = extractSeo(html);
     return { url, status: resp.status, ms: Date.now() - t0, ...seo, ok: resp.ok };

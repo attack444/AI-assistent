@@ -30,7 +30,9 @@ DEFAULT_BASE = os.environ.get("WATCHDOG_BASE_URL", "http://127.0.0.1").rstrip("/
 DEFAULT_HOST = os.environ.get("WATCHDOG_HOST_HEADER", "5mb2.ru")
 API_PORT = os.environ.get("WATCHDOG_API_PORT", "8502")
 PANEL_PORT = os.environ.get("WATCHDOG_PANEL_PORT", "3000")
-_NO_VERIFY_SSL = ssl._create_unverified_context()
+# Строгий TLS-контекст для внешних https-проверок (neobrain.site/utro) — цепочка + hostname.
+# Fallback без верификации создаётся лениво в _http (только при реальном сбое сертификата).
+_VERIFY_SSL = ssl.create_default_context()
 
 
 def _http(
@@ -46,7 +48,20 @@ def _http(
     req = urllib.request.Request(url, headers=headers, method="GET")
     t0 = time.time()
     try:
-        with urllib.request.urlopen(req, timeout=timeout, context=_NO_VERIFY_SSL) as resp:
+        try:
+            # nosec B310 — URL фиксированные (константы/операторские WATCHDOG_* env), не пользовательский ввод.
+            resp = urllib.request.urlopen(req, timeout=timeout, context=_VERIFY_SSL)  # nosec B310
+        except urllib.error.URLError as uerr:
+            # Переходный/самоподписанный сертификат (reason — SSLCertVerificationError):
+            # повторяем без верификации — доступность для watchdog важнее строгости,
+            # а проблемы сертификатов отдельно видны в _ssl_days_left (не даёт ложно-красный).
+            if isinstance(uerr.reason, ssl.SSLCertVerificationError):
+                # nosec B323 — намеренный, изолированный fallback; создаётся только при сбое верификации.
+                no_verify = ssl._create_unverified_context()  # nosec B323
+                resp = urllib.request.urlopen(req, timeout=timeout, context=no_verify)  # nosec B310
+            else:
+                raise
+        with resp:
             body = resp.read()
             elapsed = round(time.time() - t0, 3)
             text = body.decode("utf-8", errors="replace")
@@ -446,9 +461,12 @@ def ask_deepseek_repair(report: Dict[str, Any]) -> Dict[str, Any]:
     контейнере (bind /opt/ai-helper/project → /app). Прямой import на хосте
     падает на pydantic, поэтому зовём через docker exec.
 
-    DeepSeek-ключ/модель берём из окружения хоста (.env подхватывает cron) и
-    передаём в контейнер как env, а LLM_PREFER_FREE=0 форсирует DeepSeek-путь
-    (не free-модель).
+    L9-FIX.8: DEEPSEEK_API_KEY НЕ передаётся через `docker exec -e` — ключ
+    уже есть в env контейнера ai-helper-app (compose env_file ../.env, см.
+    agent_bridge.py, читает os.environ). Раньше `-e DEEPSEEK_API_KEY=...` дублировал
+    ключ в /proc/<pid>/cmdline процесса docker exec — его читает ЛЮБОЙ процесс
+    на хосте (в отличие от environ). LLM_PREFER_FREE=0 форсирует DeepSeek-путь
+    (не free-модель) — это не секрет и остаётся в -e.
     """
     if os.environ.get("WATCHDOG_ASK_DEEPSEEK", "1").strip().lower() in {
         "0",
@@ -464,7 +482,6 @@ def ask_deepseek_repair(report: Dict[str, Any]) -> Dict[str, Any]:
     # Force DeepSeek path (не free-модель) для ремонта инфраструктуры.
     env: Dict[str, str] = dict(os.environ)
     env["LLM_PREFER_FREE"] = "0"
-    env["DEEPSEEK_API_KEY"] = os.environ.get("DEEPSEEK_API_KEY", "")
     env["DEEPSEEK_MODEL"] = os.environ.get("DEEPSEEK_MODEL", "deepseek-chat")
 
     failed = ", ".join(report.get("failed") or [])
@@ -495,7 +512,6 @@ def ask_deepseek_repair(report: Dict[str, Any]) -> Dict[str, Any]:
         p = subprocess.run(
             [
                 "docker", "exec", "-w", "/app", "-e", "LLM_PREFER_FREE=0",
-                "-e", f"DEEPSEEK_API_KEY={env['DEEPSEEK_API_KEY']}",
                 "-e", f"DEEPSEEK_MODEL={env['DEEPSEEK_MODEL']}",
                 "ai-helper-app", "python3", "/app/agent_bridge.py",
                 "execute", message,

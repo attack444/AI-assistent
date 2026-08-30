@@ -7,7 +7,7 @@
           <div class="footer-logo"><span class="brand-emoji">🎮</span> 5MB2 GAMES</div>
           <p class="footer-desc">Инди-студия 5MB2 Digital: яркие браузерные игры без скачивания. Разработка игр под заказ.</p>
           <div class="footer-social">
-            <a href="https://vk.com/5mb2online" target="_blank" rel="noopener">VK</a>
+            <a href="https://vk.com/5mb2online" target="_blank" rel="noopener" data-ym-goal="vk">VK</a>
             <a href="mailto:hello@5mb2.ru">hello@5mb2.ru</a>
           </div>
         </div>
@@ -121,7 +121,9 @@
     </div>
   </div>
   <!-- Общий JS: логаут через API с CSRF-токеном из куки. -->
-  <script src="/static/neobrain/js/common.js?v=7"></script>
+  <script src="/static/neobrain/js/common.js?v=11"></script>
   <script src="/static/neobrain/js/support-widget.js"></script>
+  <!-- Cookie-согласие (152-ФЗ) — единый баннер для обоих сайтов. -->
+  <%- include('cookie-consent', { site: _footSite }) %>
 </body>
 </html>

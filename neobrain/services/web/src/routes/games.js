@@ -24,11 +24,11 @@ router.use((req, res, next) => {
 router.get(
   "/",
   ah(async (req, res) => {
-    const [featured, items] = await Promise.all([games.featured(3), games.feed(8)]);
+    const [featured, items, stats] = await Promise.all([games.featured(3), games.feed(8), games.stats()]);
     res.render("games/home", {
       title: "5MB2 GAMES — инди-студия",
       description: "5MB2 GAMES — инди-студия: играй в браузерные игры бесплатно, следи за релизами и патчами.",
-      user: req.user, featured, items,
+      user: req.user, featured, items, stats,
     });
   })
 );
@@ -56,6 +56,7 @@ router.get(
       description: game.tagline || game.description?.replace(/<[^>]+>/g, "").slice(0, 160) || `${game.title} — игра студии 5MB2.`,
       ogImage: game.coverUrl || undefined,
       user: req.user, game, releases,
+      assetSourcePriceRub: config.payments.assetSourcePriceRub,
     });
   })
 );
@@ -65,15 +66,47 @@ router.get(
   "/releases",
   ah(async (req, res) => {
     const [releases, patches] = await Promise.all([games.byKind("release", 50), games.byKind("patch", 50)]);
-    res.render("games/releases", { title: "Релизы и патчи", user: req.user, releases, patches });
+    res.render("games/releases", {
+      title: "Релизы и патчи — 5MB2 GAMES",
+      description: "Релизы и патчи игр студии 5MB2: что вышло, что обновили, версии и изменения.",
+      user: req.user, releases, patches,
+    });
   })
 );
 
-// Блог/новости.
+// Блог/новости. Волна 7: лента с перелинковкой на отдельные статьи и курсы.
 router.get(
   "/blog",
   ah(async (req, res) => {
-    res.render("games/blog", { title: "Блог", user: req.user, news: await games.byKind("news", 50) });
+    const news = await games.articles(50);
+    res.render("games/blog", {
+      title: "Блог студии — 5MB2 GAMES",
+      description: "Новости и блог инди-студии 5MB2: анонсы, дневники разработки и истории создания игр.",
+      user: req.user, news,
+    });
+  })
+);
+
+// Волна 7: отдельная страница статьи — свой URL, title/description/canonical
+// и перелинковка с курсами NeoBrain Learn. Раньше весь блог был одной
+// страницей без отдельных адресов, и индексировать каждую новость было нечего.
+router.get(
+  "/blog/:slug",
+  ah(async (req, res) => {
+    const article = await games.articleBySlug(req.params.slug);
+    if (!article) return res.status(404).render("games/404", { title: "Статья не найдена", user: req.user });
+    const plain = (article.body || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+    const description = plain.slice(0, 160);
+    const { linkedCourse, relatedGame } = await games.articleContext(article);
+    res.render("games/blog-post", {
+      title: `${article.title} — 5MB2 GAMES`,
+      description: description || "Новость студии 5MB2 GAMES.",
+      ogImage: article.coverUrl || undefined,
+      user: req.user,
+      article,
+      relatedGame,
+      linkedCourse,
+    });
   })
 );
 

@@ -4,7 +4,7 @@ import "./globals.css";
 import { ThemeSwitch } from "@/components/ThemeSwitch";
 
 export const metadata: Metadata = {
-  title: "AI Helper — панель сервера",
+  title: "NeoBrain Panel — панель сервера",
   description: "Чат, файлы и сайты на VPS",
 };
 

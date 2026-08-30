@@ -9,8 +9,13 @@ WORKDIR /app
 # nginx:alpine-контейнер с жёсткими лимитами.
 RUN apk add --no-cache git docker-cli
 
+# Обновляем npm: npm CLI в node:22-alpine тянет уязвимый tar (CVE-2026-59873),
+# npm@latest использует tar>=7.5.19 (исправлен). Только build-time.
+RUN npm install -g npm@latest
+
 COPY services/worker/package.json ./package.json
-RUN npm install
+COPY services/worker/package-lock.json ./package-lock.json
+RUN npm ci
 
 COPY prisma ./prisma
 RUN npx prisma generate --schema=prisma/schema.prisma

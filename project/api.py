@@ -72,6 +72,9 @@ SITES_ROOT = Path(os.environ.get("SITES_ROOT", "/opt/sites")).resolve()
 NGINX_SITES_DIR = Path(os.environ.get("NGINX_SITES_DIR", "/etc/nginx/sites-available"))
 PANEL_PASSWORD = os.environ.get("PANEL_PASSWORD", "").strip()
 SECRET_KEY = os.environ.get("SECRET_KEY", "dev-insecure-change-me").strip()
+# L9-FIX.1: токен для локального loopback-вызова /system/watchdog БЕЗ Bearer
+# (cron на хосте). Если не задан — loopback-вызовы без Bearer отклоняются.
+WATCHDOG_TOKEN = os.environ.get("WATCHDOG_TOKEN", "").strip()
 # Fail closed when PANEL_PASSWORD is empty unless explicitly opted in for local/dev.
 ALLOW_INSECURE_NO_AUTH = os.environ.get("ALLOW_INSECURE_NO_AUTH", "").strip().lower() in {
     "1", "true", "yes", "on",
@@ -111,6 +114,9 @@ DEFAULT_AGENTS = [
 ]
 
 _SAFE_NAME = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9_-]{0,62}$")
+# L9-FIX.4: валидация имени домена для генерации nginx-vhost (только
+# безопасные hostname; запрещает `}`/`;`/`{`/пробелы/`/` — инъекцию в конфиг).
+_DOMAIN_RE = re.compile(r"^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$")
 _PUBLIC_PATHS = {
     "/status",
     "/auth/login",
@@ -367,6 +373,9 @@ def _write_nginx_vhost(name: str, domain: str = "") -> Optional[str]:
         return None
     domain = domain.strip().lower()
     domain = domain.replace("https://", "").replace("http://", "").split("/")[0]
+    # L9-FIX.4: строгая валидация — домен попадает в server_name конфига nginx.
+    if not _DOMAIN_RE.match(domain):
+        raise ValueError(f"Некорректный домен: {domain!r}")
     # Prefer host path when sites are bind-mounted
     host_root = Path(HOST_SITES_PATH) / name
     root_path = host_root if host_root.parent.exists() else (SITES_ROOT / name)
@@ -544,6 +553,26 @@ class APIHandler(BaseHTTPRequestHandler):
         safe = str(value).encode("latin-1", "replace").decode("latin-1")
         super().send_header(keyword, safe)
 
+    def _cors_origin(self) -> str:
+        """Отдаём Access-Control-Allow-Origin только доверенным origin.
+
+        Панель живёт same-origin на neobrain.site/console (через Next.js rewrite),
+        поэтому для браузера CORS-заголовок не обязателен. Возвращаем конкретный
+        origin (не '*') только для наших доменов и localhost-разработки.
+        """
+        origin = self.headers.get("Origin", "")
+        if not origin:
+            return ""
+        allowed = {
+            "https://neobrain.site",
+            "https://www.neobrain.site",
+            "https://5mb2.ru",
+            "https://www.5mb2.ru",
+            "http://localhost:3000",
+            "http://127.0.0.1:3000",
+        }
+        return origin if origin in allowed else ""
+
     def send_error(self, code, message=None, explain=None):
         """BaseHTTPRequestHandler encodes status message as latin-1 — Cyrillic crashes it."""
         safe_msg = "Error"
@@ -554,7 +583,9 @@ class APIHandler(BaseHTTPRequestHandler):
             body = _json({"error": detail, "code": code})
             self.send_response(code, safe_msg)
             self.send_header("Content-Type", "application/json; charset=utf-8")
-            self.send_header("Access-Control-Allow-Origin", "*")
+            cors = self._cors_origin()
+            if cors:
+                self.send_header("Access-Control-Allow-Origin", cors)
             self.send_header("Content-Length", str(len(body)))
             self.send_header("Connection", "close")
             self.end_headers()
@@ -578,7 +609,9 @@ class APIHandler(BaseHTTPRequestHandler):
         }
         self.send_response(code, reasons.get(code, "OK"))
         self.send_header("Content-Type", f"{content_type}; charset=utf-8")
-        self.send_header("Access-Control-Allow-Origin", "*")
+        cors = self._cors_origin()
+        if cors:
+            self.send_header("Access-Control-Allow-Origin", cors)
         self.send_header("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS")
         self.send_header(
             "Access-Control-Allow-Headers",
@@ -1424,7 +1457,12 @@ class APIHandler(BaseHTTPRequestHandler):
         if not root.is_dir():
             self._send(404, _json({"error": "Сайт не найден"}))
             return
-        nginx_path = _write_nginx_vhost(name, domain)
+        try:
+            nginx_path = _write_nginx_vhost(name, domain)
+        except ValueError as exc:
+            # L9-FIX.4: невалидный домен — не генерируем конфиг, 400.
+            self._send(400, _json({"error": str(exc)}))
+            return
         info = _site_info(name)
         info["nginx_conf"] = nginx_path
         info["domain"] = domain.strip().lower().replace("https://", "").replace("http://", "").split("/")[0]
@@ -1804,7 +1842,9 @@ class APIHandler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", "text/event-stream; charset=utf-8")
         self.send_header("Cache-Control", "no-cache")
         self.send_header("Connection", "close")
-        self.send_header("Access-Control-Allow-Origin", "*")
+        cors = self._cors_origin()
+        if cors:
+            self.send_header("Access-Control-Allow-Origin", cors)
         self.end_headers()
 
         def _sse(obj: dict) -> None:
@@ -1871,7 +1911,9 @@ class APIHandler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", "text/event-stream; charset=utf-8")
         self.send_header("Cache-Control", "no-cache")
         self.send_header("Connection", "close")
-        self.send_header("Access-Control-Allow-Origin", "*")
+        cors = self._cors_origin()
+        if cors:
+            self.send_header("Access-Control-Allow-Origin", cors)
         self.end_headers()
 
         def _sse(obj: dict) -> None:
@@ -2187,7 +2229,14 @@ class APIHandler(BaseHTTPRequestHandler):
         self._send(200, _json({"ok": True, "items": items, "count": len(items)}))
 
     def _local_watchdog_ok(self) -> bool:
-        """Cron на VPS может дергать watchdog без Bearer с localhost."""
+        """Cron на VPS может дергать watchdog без Bearer с localhost.
+
+        L9-FIX.1: доверяем ТОЛЬКО настоящему loopback. Раньше здесь
+        пропускались 172.* / ::ffff:* — а т.к. nginx default_server
+        проксирует /api/* на 127.0.0.1:8502, внешний атакующий получал
+        client_address=127.0.0.1 и вызывал /system/watchdog без аутентификации
+        (подтверждено динамически — AUDIT_NEOBRAIN_L9.md L9.1-1).
+        """
         ip = ""
         try:
             ip = (self.client_address[0] if self.client_address else "") or ""
@@ -2195,11 +2244,23 @@ class APIHandler(BaseHTTPRequestHandler):
             ip = ""
         if ip in {"127.0.0.1", "::1", "localhost"}:
             return True
-        # Docker -p проброс: с хоста адрес виден как gateway bridge-сети
-        # (deploy_ai-net = 172.18.0.1), а не 127.0.0.1.
-        if ip.startswith("172.") or ip.startswith("::ffff:"):
-            return True
         return False
+
+    def _watchdog_token_ok(self) -> bool:
+        """Loopback-вызов /system/watchdog БЕЗ Bearer принимается только при
+        корректном WATCHDOG_TOKEN (заголовок Authorization: Bearer <token>
+        или X-Watchdog-Token: <token>). Fail-closed: без настроенного
+        WATCHDOG_TOKEN такие вызовы отклоняются."""
+        if not WATCHDOG_TOKEN:
+            return False
+        auth = self.headers.get("Authorization", "")
+        if auth.startswith("Bearer "):
+            supplied = auth[7:].strip()
+        else:
+            supplied = self.headers.get("X-Watchdog-Token", "").strip()
+        if not supplied:
+            return False
+        return hmac.compare_digest(supplied, WATCHDOG_TOKEN)
 
     def _get_system_health(self):
         import system_health as sh
@@ -2665,7 +2726,9 @@ class APIHandler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", "text/event-stream; charset=utf-8")
         self.send_header("Cache-Control", "no-cache")
         self.send_header("Connection", "close")
-        self.send_header("Access-Control-Allow-Origin", "*")
+        cors = self._cors_origin()
+        if cors:
+            self.send_header("Access-Control-Allow-Origin", cors)
         self.end_headers()
 
         def _sse(obj: dict) -> None:
@@ -2943,8 +3006,17 @@ class APIHandler(BaseHTTPRequestHandler):
             self._post_public_learn_check()
             return
         if path == "/system/watchdog":
-            if self._local_watchdog_ok() or self._require_auth():
+            # L9-FIX.1 (auth-bypass): раньше _local_watchdog_ok() or
+            # _require_auth() — _local_watchdog_ok() пропускал 172.*/::ffff:*,
+            # а через default_server-прокси client_address=127.0.0.1, поэтому
+            # любой внешний POST без токена выполнял watchdog. Теперь: обычная
+            # Bearer-авторизация ИЛИ (реальный loopback И WATCHDOG_TOKEN).
+            if self._authorized():
                 self._post_system_watchdog()
+            elif self._local_watchdog_ok() and self._watchdog_token_ok():
+                self._post_system_watchdog()
+            else:
+                self._require_auth()
             return
         if path not in _PUBLIC_PATHS and not self._require_auth():
             return
@@ -3003,15 +3075,27 @@ def _warn_if_insecure_secret_key() -> None:
     """SECRET_KEY подписывает auth-токен (см. _token_for) — если оставлен
     дефолт из кода, любой, кто читает исходники (этот же репозиторий),
     может подделать токен для угаданного/известного PANEL_PASSWORD.
-    Не падаем (чтобы не сломать уже поднятые деплои без SECRET_KEY в .env),
-    но громко предупреждаем — задай SECRET_KEY в .env (см. deploy/.env.example)."""
+
+    L9-FIX.5 (fail-closed): дефолтный SECRET_KEY теперь фатальная ошибка,
+    панель НЕ запускается. Для локальной разработки можно явно разрешить
+    ALLOW_INSECURE_DEFAULT_SECRET_KEY=1."""
     if _auth_enabled() and SECRET_KEY == _INSECURE_SECRET_KEY_DEFAULT:
+        if os.environ.get("ALLOW_INSECURE_DEFAULT_SECRET_KEY", "").strip().lower() in {
+            "1", "true", "yes", "on",
+        }:
+            print(
+                "!!! ВНИМАНИЕ: SECRET_KEY=дефолт, но ALLOW_INSECURE_DEFAULT_SECRET_KEY=1 "
+                "(только для разработки).",
+                flush=True,
+            )
+            return
         print(
-            "!!! ВНИМАНИЕ: SECRET_KEY не задан (используется небезопасный дефолт "
-            "из кода). Установи SECRET_KEY в .env — см. deploy/.env.example. "
-            "Пока auth включён, auth-токен подделываем предсказуемо.",
+            "!!! КРИТИЧНО: SECRET_KEY не задан (используется небезопасный дефолт "
+            "из кода). Панель не запущена. Установи SECRET_KEY в .env — "
+            "см. deploy/.env.example.",
             flush=True,
         )
+        raise SystemExit(1)
 
 
 def main():

@@ -16,6 +16,7 @@
         }
         throw new Error(data.error || "Ошибка оплаты");
       }
+      window.safeYmGoal("pay_start");
       location.href = data.paymentUrl;
     } catch (e) {
       if (msg) msg.textContent = e.message || "Не удалось начать оплату";

@@ -1,12 +1,18 @@
 <%- include('../partials/head', { title: title, user: user, site: 'games', description: (typeof description !== 'undefined' ? description : undefined) }) %>
+<%- include('../partials/breadcrumbs', { breadcrumbs: [{ label: 'Главная', href: '/games' }, { label: 'Блог / Новости' }] }) %>
 <h1>Блог / Новости</h1>
 <%- include('../partials/share', { shareTitle: 'Блог 5MB2 GAMES — новости студии' }) %>
 <div class="feed">
   <% news.forEach(function(it){ %>
     <article class="feed-card reveal">
       <span class="tag tag-news">news</span>
-      <h3><%= it.title %></h3>
-      <p><%- it.body %></p>
+      <% if (it.publishedAt) { %><span class="ver" style="margin-left:6px"><%= it.publishedAt.toLocaleDateString('ru-RU') %></span><% } %>
+      <h3><a href="/games/blog/<%= it.slug %>"><%= it.title %></a></h3>
+      <p><%- (it.body || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 220) %>…</p>
+      <p style="margin:8px 0 0"><a href="/games/blog/<%= it.slug %>">Читать далее →</a></p>
+      <% if (it.linkCourseTitle) { %>
+        <p class="hint" style="margin:8px 0 0">Продолжить: <a href="https://neobrain.site/neobrain/learn/<%= it.linkTo %>" target="_blank" rel="noopener"><%= it.linkCourseTitle %></a></p>
+      <% } %>
     </article>
   <% }) %>
   <% if (news.length === 0) { %><p class="hint">Новостей пока нет.</p><% } %>

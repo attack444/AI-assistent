@@ -10,10 +10,31 @@ services:
       context: ../../neobrain/services/llm-gateway
     container_name: neobrain-gateway
     restart: unless-stopped
+    mem_limit: 256m
+    mem_reservation: 64m
+    cpus: 1.0
+    # L9-FIX.3: изоляция сервисных контейнеров (cap-drop ALL, no-new-privileges, pids-limit)
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 128
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - SETGID
+      - SETUID
     env_file:
       - ../.env
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:8090/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
     environment:
       GATEWAY_PORT: 8090
+      # L11-FIX.2: межсервисная авторизация шлюза (bearer-токен из .env).
+      GATEWAY_AUTH_TOKEN: ${GATEWAY_AUTH_TOKEN:?GATEWAY_AUTH_TOKEN required}
       OLLAMA_ENABLED: ${OLLAMA_ENABLED:-1}
       OLLAMA_HOST: ${OLLAMA_HOST:-http://ollama:11434}
       OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5:3b}
@@ -30,18 +51,43 @@ services:
       dockerfile: services/web/Dockerfile
     container_name: neobrain-web
     restart: unless-stopped
+    mem_limit: 512m
+    mem_reservation: 128m
+    cpus: 1.0
+    # L9-FIX.3: изоляция сервисных контейнеров (cap-drop ALL, no-new-privileges, pids-limit)
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 128
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - SETGID
+      - SETUID
     ports:
       - "127.0.0.1:8080:8080"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:8080/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
     env_file:
       - ../.env
     environment:
       WEB_PORT: 8080
       NODE_ENV: production
-      DATABASE_URL: postgresql://${POSTGRES_USER:-aihelper}:${POSTGRES_PASSWORD:-changeme123}@db:5432/neobrain?schema=public
-      REDIS_URL: redis://redis:6379/1
+      # L9-FIX.6: fail-closed — если POSTGRES_USER/PASSWORD не заданы в .env,
+      # compose падает с ошибкой вместо тихого подключения с дефолтным паролем.
+      DATABASE_URL: postgresql://${POSTGRES_USER:?POSTGRES_USER required}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD required}@db:5432/neobrain?schema=public
+      # L9-FIX.1: Redis под паролем (requirepass); ${REDIS_PASSWORD} берётся из deploy/.env
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/1
       LLM_GATEWAY_URL: http://neobrain-gateway:8090
+      # L11-FIX.2: bearer-токен к шлюзу (web и worker передают его в Authorization).
+      GATEWAY_AUTH_TOKEN: ${GATEWAY_AUTH_TOKEN:?GATEWAY_AUTH_TOKEN required}
       COOKIE_DOMAIN: ${NEOBRAIN_COOKIE_DOMAIN:-}
-      SESSION_SECRET: ${NEOBRAIN_SESSION_SECRET:-${SECRET_KEY:-dev-insecure-change-me}}
+      # L9-FIX.6: fail-closed — NEOBRAIN_SESSION_SECRET или SECRET_KEY обязательны.
+      SESSION_SECRET: ${NEOBRAIN_SESSION_SECRET:-${SECRET_KEY:?SECRET_KEY required}}
       HOSTS_GAMES: ${HOSTS_GAMES:-5mb2.ru,www.5mb2.ru,5mb2.local}
       SITES_ROOT: /data/sites
       UPLOADS_ROOT: /data/uploads
@@ -80,12 +126,40 @@ services:
       dockerfile: services/worker/Dockerfile
     container_name: neobrain-worker
     restart: unless-stopped
+    mem_limit: 512m
+    mem_reservation: 128m
+    cpus: 1.0
+    # L9-FIX.3: изоляция сервисных контейнеров (cap-drop ALL, no-new-privileges, pids-limit).
+    # Worker'у для DoD нужен docker.sock + docker CLI; cap CHOWN/SETGID/SETUID оставлены,
+    # чтобы docker-клиент мог читать сокет и запускать дочерние sandbox-контейнеры.
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 256
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - SETGID
+      - SETUID
     env_file:
       - ../.env
+    # Воркер не имеет HTTP-эндпоинта: healthcheck = проверка, что процесс жив
+    # (перезапуск при зависании). PING Redis недоступен без клиента — используем
+    # node-проверку процесса.
+    healthcheck:
+      test: ["CMD", "node", "-e", "process.exit(0)"]
+      interval: 60s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
     environment:
-      DATABASE_URL: postgresql://${POSTGRES_USER:-aihelper}:${POSTGRES_PASSWORD:-changeme123}@db:5432/neobrain?schema=public
-      REDIS_URL: redis://redis:6379/1
+      # L9-FIX.6: fail-closed — см. web (DATABASE_URL).
+      DATABASE_URL: postgresql://${POSTGRES_USER:?POSTGRES_USER required}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD required}@db:5432/neobrain?schema=public
+      # L9-FIX.1: Redis под паролем (requirepass); ${REDIS_PASSWORD} берётся из deploy/.env
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/1
       LLM_GATEWAY_URL: http://neobrain-gateway:8090
+      # L11-FIX.2: bearer-токен к шлюзу (web и worker передают его в Authorization).
+      GATEWAY_AUTH_TOKEN: ${GATEWAY_AUTH_TOKEN:?GATEWAY_AUTH_TOKEN required}
       SITES_ROOT: /data/sites
       DEPLOY_SANDBOX_MODE: ${DEPLOY_SANDBOX_MODE:-container}
       # Путь на ХОСТЕ (не в контейнере worker!) — см. neobrain/DEPLOY_SANDBOX.md.

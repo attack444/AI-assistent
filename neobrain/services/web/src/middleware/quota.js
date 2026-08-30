@@ -12,6 +12,10 @@
 const redis = require("../redis");
 
 // --- Rate limit: max запросов за windowSec с одного ключа (ip или userId) ---
+// Fail-closed: если Redis недоступен — отдаём 503, а не пропускаем запрос.
+// Безопаснее для анти-флуда: при отказе хранилища "лучше закрыться",
+// чем пустить неограниченный поток (fail-open позволял бы обойти лимит,
+// подвесив Redis).
 function rateLimit({ windowSec = 60, max = 60, keyFn } = {}) {
   return async (req, res, next) => {
     try {
@@ -25,10 +29,8 @@ function rateLimit({ windowSec = 60, max = 60, keyFn } = {}) {
       }
       next();
     } catch (e) {
-      // Если Redis недоступен — не блокируем пользователя (fail-open),
-      // но пишем в лог.
-      console.error("[rateLimit]", e.message);
-      next();
+      console.error("[rateLimit] Redis недоступен — отказ в обслуживании (fail-closed)", e.message);
+      return res.status(503).json({ error: "сервис временно недоступен, попробуйте позже" });
     }
   };
 }
@@ -37,16 +39,23 @@ function rateLimit({ windowSec = 60, max = 60, keyFn } = {}) {
 function enforceQuota() {
   return async (req, res, next) => {
     if (!req.user) return res.status(401).json({ error: "нужен вход" });
-    const ym = new Date().toISOString().slice(0, 7); // "2026-08"
-    const k = `quota:${req.user.id}:${ym}`;
-    const used = await redis.incr(k);
-    if (used === 1) await redis.expire(k, 60 * 60 * 24 * 40); // ~40 дней
-    if (used > req.user.monthlyQuota) {
-      // откатываем счётчик, чтобы не «съедать» квоту при отказе
-      await redis.decr(k);
-      return res.status(429).json({ error: "исчерпана месячная квота задач" });
+    try {
+      const ym = new Date().toISOString().slice(0, 7); // "2026-08"
+      const k = `quota:${req.user.id}:${ym}`;
+      const used = await redis.incr(k);
+      if (used === 1) await redis.expire(k, 60 * 60 * 24 * 40); // ~40 дней
+      if (used > req.user.monthlyQuota) {
+        // откатываем счётчик, чтобы не «съедать» квоту при отказе
+        await redis.decr(k);
+        return res.status(429).json({ error: "исчерпана месячная квота задач" });
+      }
+      next();
+    } catch (e) {
+      // Fail-closed: квота не может быть проверена — не даём запускать
+      // неограниченное число тяжёлых (дорогих) задач.
+      console.error("[enforceQuota] Redis недоступен — отказ в обслуживании", e.message);
+      return res.status(503).json({ error: "сервис временно недоступен, попробуйте позже" });
     }
-    next();
   };
 }
 

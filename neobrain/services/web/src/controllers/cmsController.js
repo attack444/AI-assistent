@@ -81,6 +81,11 @@ const releaseSchema = z.object({
   version: z.string().max(30).optional(),
   body: z.string().min(1).max(50000),
   coverUrl: urlOrUploadPath.optional(),
+  // Волна 7: slug — явный адрес статьи (если не задан, воркер сгенерирует
+  // транслитом при публикации); linkTo — slug курса NeoBrain Learn для
+  // перелинковки "статья → курс".
+  slug: z.string().max(80).regex(/^[a-z0-9-]+$/, "slug: только a-z, 0-9, дефис").optional(),
+  linkTo: z.string().max(80).regex(/^[a-z0-9-]+$/, "linkTo: только a-z, 0-9, дефис").optional(),
 });
 
 // Создаём ЧЕРНОВИК релиза (published=false).
@@ -110,6 +115,9 @@ const releaseUpdateSchema = z.object({
   body: z.string().min(1).max(50000).optional(),
   coverUrl: urlOrUploadPath.optional().nullable(),
   published: z.boolean().optional(), // явно снять с публикации ("вернуть в черновики")
+  // Волна 7: редактирование адреса статьи и перелинковки с курсами.
+  slug: z.string().max(80).regex(/^[a-z0-9-]+$/, "slug: только a-z, 0-9, дефис").optional().nullable(),
+  linkTo: z.string().max(80).regex(/^[a-z0-9-]+$/, "linkTo: только a-z, 0-9, дефис").optional().nullable(),
 });
 async function updateRelease(req, res) {
   const release = await prisma.gameRelease.update({ where: { id: req.params.id }, data: req.body }).catch(() => null);

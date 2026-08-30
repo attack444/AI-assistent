@@ -1,6 +1,8 @@
 """GitHub Personal Access Token — привязка к аккаунту Studio (без OAuth callback)."""
 from __future__ import annotations
 
+import base64
+import hashlib
 import json
 import os
 import re
@@ -17,6 +19,29 @@ _lock = threading.RLock()
 # ghp_... or github_pat_...
 _TOKEN_RE = re.compile(r"^(ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})$")
 
+# L9-FIX.6: PAT хранится в users.json ЗАШИФРОВАННЫМ (Fernet, ключ из SECRET_KEY),
+# а не plaintext. Права файла — 600.
+_TOKEN_ENC_PREFIX = "enc:"
+
+
+def _enc_key() -> bytes:
+    sk = os.environ.get("SECRET_KEY", "").strip() or "dev-insecure-change-me"
+    return hashlib.sha256(sk.encode("utf-8")).digest()
+
+
+def _encrypt_token(token: str) -> str:
+    from cryptography.fernet import Fernet
+
+    key = base64.urlsafe_b64encode(_enc_key())
+    return _TOKEN_ENC_PREFIX + Fernet(key).encrypt(token.encode("utf-8")).decode("ascii")
+
+
+def _decrypt_token(stored: str) -> str:
+    from cryptography.fernet import Fernet
+
+    key = base64.urlsafe_b64encode(_enc_key())
+    return Fernet(key).decrypt(stored[len(_TOKEN_ENC_PREFIX):].encode("ascii")).decode("utf-8")
+
 
 def _users() -> Dict[str, dict]:
     if not USERS_FILE.is_file():
@@ -31,7 +56,16 @@ def _save(users: Dict[str, dict]) -> None:
     USERS_DIR.mkdir(parents=True, exist_ok=True)
     tmp = USERS_FILE.with_suffix(".tmp")
     tmp.write_text(json.dumps(users, ensure_ascii=False, indent=2), encoding="utf-8")
+    # L9-FIX.6: не давать читать файл с токенами другим пользователям.
+    try:
+        os.chmod(tmp, 0o600)
+    except OSError:
+        pass
     tmp.replace(USERS_FILE)
+    try:
+        os.chmod(USERS_FILE, 0o600)
+    except OSError:
+        pass
 
 
 def _mask_token(token: str) -> str:
@@ -82,7 +116,7 @@ def set_github_token(email: str, token: str) -> Dict[str, Any]:
             "login": info.get("login"),
             "name": info.get("name"),
             "avatar_url": info.get("avatar_url"),
-            "token": token,
+            "token": _encrypt_token(token),  # L9-FIX.6: не plaintext
             "connected_at": __import__("time").time(),
         }
         users[email] = u
@@ -109,28 +143,44 @@ def clear_github_token(email: str) -> Dict[str, Any]:
     return {"ok": True}
 
 
+def _get_decrypted_token(gh: Dict[str, Any]) -> Optional[str]:
+    """Декодировать сохранённый токен. Fail-soft: при смене SECRET_KEY
+    старые токены не расшифровываются → считаем отключённым."""
+    stored = gh.get("token")
+    if not stored:
+        return None
+    if not isinstance(stored, str) or not stored.startswith(_TOKEN_ENC_PREFIX):
+        # старый формат (plaintext) — обратная совместимость
+        return stored
+    try:
+        return _decrypt_token(stored)
+    except Exception:
+        return None
+
+
 def github_status(email: str) -> Dict[str, Any]:
     email = (email or "").strip().lower()
     with _lock:
         u = _users().get(email) or {}
         gh = u.get("github") or {}
-    if not gh.get("token"):
+    token = _get_decrypted_token(gh)
+    if not token:
         return {"connected": False}
     return {
         "connected": True,
         "login": gh.get("login"),
         "name": gh.get("name"),
         "avatar_url": gh.get("avatar_url"),
-        "token_mask": _mask_token(gh.get("token") or ""),
+        "token_mask": _mask_token(token),
     }
 
 
 def get_token_for_user(email: str) -> Optional[str]:
-    """Internal: agent/tools may use stored PAT."""
+    """Internal: agent/tools may use stored PAT (расшифрованный)."""
     email = (email or "").strip().lower()
     with _lock:
         gh = (_users().get(email) or {}).get("github") or {}
-    return gh.get("token") or None
+    return _get_decrypted_token(gh)
 
 
 def list_repos(email: str, page: int = 1, per_page: int = 30) -> Dict[str, Any]:

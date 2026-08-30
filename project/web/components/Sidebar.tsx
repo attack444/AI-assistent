@@ -23,7 +23,7 @@ export function Sidebar() {
   return (
     <aside className="sidebar">
       <Link href="/" className="brand">
-        AI Helper
+        NeoBrain Panel
         <span>панель сервера</span>
       </Link>
       <nav className="nav">
@@ -49,7 +49,7 @@ export function Sidebar() {
         Выйти
       </button>
       <p className="muted" style={{ marginTop: "auto", fontSize: "0.85rem" }}>
-        AI Helper + NeoBrain + 5MB2 — 2 слоя, 2 домена.{" "}
+        NeoBrain + 5MB2 — 2 слоя, 2 домена.{" "}
         <Link href="/studio" style={{ color: "var(--accent)" }}>
           Studio
         </Link>{" "}

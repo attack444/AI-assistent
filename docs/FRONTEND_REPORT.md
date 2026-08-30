@@ -289,3 +289,27 @@ deploy compose, 9 файлов). P2 (7) — отдельная задача (bac
 
 Проверка после деплоя: home/uslugi/chat/catalog/plans → 200 с контент-маркерами; `5mb2.ru` на битой
 ссылке → 404 в игровой теме; `neobrain.site` на битой ссылке → 404 в SaaS-теме.
+
+---
+
+## 3. Обновление от 25.08.2026 — корневые игровые маршруты 5mb2.ru
+
+**Найдено (живой проверкой):** на `5mb2.ru` игровые страницы отдавали 404 без префикса `/games`
+(`/catalog`, `/releases`, `/blog`, `/about`, `/assets`, `/updates`, `/requisites`, `/game/:slug`),
+хотя в `routes/games.js` они объявлены. Причина — в `app.js` для игрового хоста в корень передавался
+только `gamesRoutes.handle()` (обработчик ОДНОЙ главной), а не весь роутер студии.
+
+**Исправлено** (коммит-кандидат, деплой `neobrain-web` 2026-08-25):
+- `app.js`: для игрового хоста (5mb2.*) монтируется **весь** `gamesRoutes` в корень (`app.use(...)`),
+  не-игровые хосты продолжают на SaaS-главную; `/api/*`, `/neobrain/*`, `/games/*` и статика не затронуты.
+
+**Проверка после деплоя (все 200, редиректы 301):**
+| URL на 5mb2.ru | HTTP |
+|---|---|
+| `/`, `/catalog`, `/releases`, `/blog`, `/about`, `/assets`, `/updates`, `/requisites`, `/game/cube-lab` | 200 |
+| `/gallery` → `/games/assets`, `/fun` → `/games/catalog` | 301 |
+| `/api/*`, `/neobrain/*`, `/health`, `/static/*`, `/sitemap.xml`, `/robots.txt` | как раньше |
+| 404 → `games/404` (игровая тема, футер «© 2026 5MB2 GAMES») | 404 |
+
+**Регрессия neobrain.site — отсутствует:** `/`, `/neobrain*`, `/api/*`, `/games/*` → 200; `/catalog` → 404
+(SaaS-хост не игровой); 404 → SaaS-тема.

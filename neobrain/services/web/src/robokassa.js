@@ -57,7 +57,7 @@ function encodeReceipt(receipt) {
   return encodeURIComponent(JSON.stringify(receipt));
 }
 
-function buildPaymentUrl({ outSum, invId, description, shp, recurring, receiptItems, successUrl, failUrl }) {
+function buildPaymentUrl({ outSum, invId, description, shp, recurring, receiptItems, successUrl, failUrl, resultUrl }) {
   const receipt =
     receiptItems && receiptItems.length
       ? {
@@ -78,6 +78,7 @@ function buildPaymentUrl({ outSum, invId, description, shp, recurring, receiptIt
   if (config.robokassa.testMode) params.set("IsTest", "1");
   if (recurring) params.set("Recurring", "true");
   if (receiptEncoded) params.set("Receipt", receiptEncoded);
+  if (resultUrl) params.set("ResultURL", resultUrl);
   if (successUrl) params.set("SuccessURL", successUrl);
   if (failUrl) params.set("FailURL", failUrl);
 

@@ -7,6 +7,17 @@ const crypto = require("crypto");
 const config = require("./config");
 const prisma = require("./db");
 
+// L11-FIX.2: заголовки для вызовов к llm-gateway — общий bearer-токен,
+// чтобы платные эндпоинты шлюза (quote/complete/stream) не были открыты
+// любому контейнеру в ai-net.
+function gatewayHeaders(extra = {}) {
+  const headers = { "Content-Type": "application/json", ...extra };
+  if (config.llmGatewayToken) {
+    headers.Authorization = `Bearer ${config.llmGatewayToken}`;
+  }
+  return headers;
+}
+
 // -----------------------------------------------------------------------------
 //  Дедупликация одинаковых промптов (ai_cache, PostgreSQL) — ПЕРЕД тем как
 //  дёргать платный API Claude/DeepSeek: нормализуем пробелы, считаем MD5,
@@ -61,7 +72,7 @@ async function saveCachedResponse(taskType, messages, model, responseText) {
 async function quote({ taskType, inputText, expectedOutputTokens }) {
   const resp = await fetch(`${config.llmGatewayUrl}/quote`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: gatewayHeaders(),
     body: JSON.stringify({ taskType, inputText, expectedOutputTokens }),
   });
   return resp.json();
@@ -91,7 +102,7 @@ async function complete({ taskType, messages, userId, projectId, forceModel, tem
 
   const resp = await fetch(`${config.llmGatewayUrl}/complete`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: gatewayHeaders(),
     body: JSON.stringify({ taskType, messages, forceModel, temperature }),
   });
   if (!resp.ok) {
@@ -157,7 +168,7 @@ async function* completeStream({ taskType, messages, userId, projectId, forceMod
 
   const resp = await fetch(`${config.llmGatewayUrl}/complete/stream`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: gatewayHeaders(),
     body: JSON.stringify({ taskType, messages, forceModel, temperature }),
   });
   if (!resp.ok || !resp.body) {

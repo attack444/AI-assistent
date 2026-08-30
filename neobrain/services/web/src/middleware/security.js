@@ -26,15 +26,20 @@ function securityHeaders(req, res, next) {
     "default-src 'self'",
     "img-src 'self' data: https:",
     // VK Pixel (Top.Mail.Ru): script + connect для code.js и beacon'а.
-    "script-src 'self' https://cdn.jsdelivr.net https://top-fwz1.mail.ru https://unpkg.com 'unsafe-inline'",
-    "connect-src 'self' https://top-fwz1.mail.ru https://id.vk.com https://id.vk.ru",
+    //   top-fwz1.mail.ru — основной код и пиксель; privacy-cs.mail.ru — sync-loader.js
+    //   (cross-domain синхронизация cookie), его нужно и в script-src, и в connect-src.
+    // Яндекс.Метрика: mc.yandex.ru — tag.js (script), хиты (connect) и websocket
+    //   wss://mc.yandex.ru/solid.ws (отправка в реальном времени) — в connect-src.
+    // VK ID SDK (виджет входа) грузится с unpkg.com — он в script-src.
+    "script-src 'self' https://cdn.jsdelivr.net https://top-fwz1.mail.ru https://privacy-cs.mail.ru https://unpkg.com https://mc.yandex.ru 'unsafe-inline'",
+    "connect-src 'self' https://top-fwz1.mail.ru https://privacy-cs.mail.ru https://id.vk.com https://id.vk.ru https://mc.yandex.ru wss://mc.yandex.ru",
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com",
   ];
   if (isGame) {
     // VK Mini Apps встраивают игру в свой iframe — разрешаем именно VK
     // (и самого себя для предпросмотра на 5mb2.ru).
-    cspParts.push("frame-ancestors 'self' https://vk.com https://*.vk.com https://*.vk.me");
+    cspParts.push("frame-ancestors 'self' https://vk.com https://*.vk.com https://*.vk.me https://vk.ru https://m.vk.ru https://ok.ru https://*.ok.ru https://m.ok.ru");
   } else {
     cspParts.push("frame-src https://id.vk.com https://id.vk.ru");
   }
