@@ -1,6 +1,85 @@
 <%- include('../partials/head', { title: title, user: user, site: 'games', description: (typeof description !== 'undefined' ? description : undefined) }) %>
-<section class="game-hero">
+<section class="game-hero nf-hero">
   <h1 class="glitch" data-text="404">404</h1>
-  <p>Такой страницы нет. Загляни на <a href="/games">главную</a> или в <a href="/games/catalog">каталог игр</a>.</p>
+  <p class="nf-lead">Такой страницы нет — зато есть игры. Найди нужную ниже или вернись на главную.</p>
+
+  <!-- Поиск по каталогу игр: фильтрует инлайн-список (без запросов к серверу). -->
+  <div class="nf-search">
+    <input type="search" id="nfSearch" class="nf-search-input" placeholder="Поиск по играм — например, «2048»…"
+           aria-label="Поиск по играм" autocomplete="off">
+    <button type="button" class="btn nf-search-clear" id="nfSearchClear" hidden>Сбросить</button>
+  </div>
+  <ul class="nf-results" id="nfResults" role="list" aria-live="polite"></ul>
 </section>
+
+<section class="nf-links" data-reveal>
+  <h2>Куда дальше?</h2>
+  <div class="nf-chips">
+    <a class="btn-ghost" href="/games" data-ym-goal="404_home">🏠 Главная</a>
+    <a class="btn-ghost" href="/games/catalog" data-ym-goal="404_catalog">🎮 Каталог игр</a>
+    <a class="btn-ghost" href="/games/releases" data-ym-goal="404_releases">🚀 Релизы и патчи</a>
+    <a class="btn-ghost" href="/games/blog" data-ym-goal="404_blog">📰 Блог студии</a>
+    <a class="btn-ghost" href="/games/assets" data-ym-goal="404_assets">📦 Ассеты и исходники</a>
+    <a class="btn-ghost" href="/games/about" data-ym-goal="404_about">🏢 О студии</a>
+  </div>
+</section>
+
+<% if (games && games.length) { %>
+<section class="nf-top" data-reveal>
+  <h2>Популярные игры</h2>
+  <div class="catalog">
+    <% (games.slice(0, 3)).forEach(function (g) { %>
+      <a class="game-card" href="/games/game/<%= g.slug %>" data-ym-goal="404_game">
+        <div class="cover" <% if (g.accent) { %>style="background:linear-gradient(135deg,<%= g.accent %>55,#0a100c)"<% } %>>
+          <% if (g.coverUrl) { %><img src="<%= g.coverUrl %>" alt="<%= g.title %>" loading="lazy"><% } else { %><%= g.title %><% } %>
+        </div>
+        <div class="body">
+          <span class="status status-<%= g.status %>"><%= gameStatusLabel(g.status) %></span>
+          <h3 style="margin:8px 0 4px"><%= g.title %></h3>
+          <% if (g.tagline) { %><p class="hint"><%= g.tagline %></p><% } %>
+        </div>
+      </a>
+    <% }) %>
+  </div>
+  <p style="margin-top:14px"><a href="/games/catalog" data-ym-goal="404_all_games">Смотреть все игры →</a></p>
+</section>
+<% } %>
+
+<!-- Инлайн-данные для поиска: названия и ссылки игр. Экранируются при отрисовке. -->
+<script>window.__GAMES_404 = <%- JSON.stringify((games || []).map(function (g) { return { t: g.title, s: g.slug }; })) %>;</script>
+<script src="/static/games/js/anim.js?v=7"></script>
+<script>
+  /* Поиск по играм на странице 404: фильтруем __GAMES_404 по подстроке
+     (без учёта регистра) и рисуем список ссылок. Пустой запрос — список скрыт. */
+  (function () {
+    var input = document.getElementById('nfSearch');
+    var clearBtn = document.getElementById('nfSearchClear');
+    var results = document.getElementById('nfResults');
+    var games = Array.isArray(window.__GAMES_404) ? window.__GAMES_404 : [];
+    if (!input || !results) return;
+
+    function esc(s) {
+      return String(s == null ? '' : s).replace(/[&<>"']/g, function (ch) {
+        return { '&': '&', '<': '<', '>': '>', '"': '"', "'": ''' }[ch];
+      });
+    }
+    function render() {
+      var q = input.value.trim().toLowerCase();
+      if (!q) { results.innerHTML = ''; results.hidden = true; if (clearBtn) clearBtn.hidden = true; return; }
+      if (clearBtn) clearBtn.hidden = false;
+      var hits = games.filter(function (g) { return g.t.toLowerCase().indexOf(q) !== -1; }).slice(0, 8);
+      if (!hits.length) {
+        results.innerHTML = '<li class="nf-result nf-result-empty">Ничего не нашлось. <a href="/games/catalog">Смотреть каталог игр</a></li>';
+      } else {
+        results.innerHTML = hits.map(function (g) {
+          return '<li class="nf-result"><a href="/games/game/' + esc(g.s) + '" data-ym-goal="404_search">' + esc(g.t) + '</a></li>';
+        }).join('');
+      }
+      results.hidden = false;
+    }
+    input.addEventListener('input', render);
+    if (clearBtn) clearBtn.addEventListener('click', function () { input.value = ''; render(); input.focus(); });
+    render();
+  })();
+</script>
 <%- include('../partials/foot') %>
