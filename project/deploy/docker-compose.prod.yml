@@ -47,10 +47,6 @@ services:
       - VPS_PUBLIC_IP=${VPS_PUBLIC_IP:-80.78.248.195}
       - WORKSPACE_ROOTS=/opt/sites,/var/ai-helper/sites,/opt/ai-helper,/workspace
       - MAX_UPLOAD_BYTES=2147483648
-      - OLLAMA_HOST=${OLLAMA_HOST:-http://ollama:11434}
-      - FREE_LLM_MODEL=${FREE_LLM_MODEL:-qwen2.5:1.5b}
-      - LLM_PREFER_FREE=${LLM_PREFER_FREE:-1}
-      - FAST_LLM_MODEL=${FAST_LLM_MODEL:-qwen2.5:1.5b}
       - PUBLIC_WIDGET_GUEST=${PUBLIC_WIDGET_GUEST:-1}
       - PUBLIC_AUTH_REQUIRED=${PUBLIC_AUTH_REQUIRED:-1}
       - TRUSTED_PROXIES=127.0.0.1,::1
@@ -64,22 +60,6 @@ services:
       - WATCHDOG_BASE_URL=http://neobrain-web:8080
       - WATCHDOG_HOST_HEADER=5mb2.ru
       - WATCHDOG_AI_URL=http://80.78.248.195/sites/ai
-    depends_on:
-      - ollama
-    networks:
-      - ai-net
-
-  # ── Ollama: бесплатная локальная модель ─────────────────────
-  ollama:
-    image: ollama/ollama:latest
-    container_name: ai-helper-ollama
-    restart: unless-stopped
-    mem_limit: 2g
-    mem_reservation: 256m
-    cpus: 2.0
-    # No host ports — only reachable on ai-net (app → http://ollama:11434)
-    volumes:
-      - ollama_data:/root/.ollama
     networks:
       - ai-net
 
@@ -181,7 +161,6 @@ volumes:
   postgres_data:
   redis_data:
   mysql_data:
-  ollama_data:
 
 networks:
   ai-net:

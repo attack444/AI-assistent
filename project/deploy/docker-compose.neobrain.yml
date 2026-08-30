@@ -1,5 +1,5 @@
 # NeoBrain overlay — подключается к существующей сети панели (ai-net).
-# Использует общие PostgreSQL, Redis и Ollama из docker-compose.prod.yml.
+# Использует общие PostgreSQL и Redis из docker-compose.prod.yml.
 #
 # Запуск (после setup-neobrain.sh):
 #   docker compose -f docker-compose.prod.yml -f docker-compose.neobrain.yml up -d --build
@@ -35,9 +35,6 @@ services:
       GATEWAY_PORT: 8090
       # L11-FIX.2: межсервисная авторизация шлюза (bearer-токен из .env).
       GATEWAY_AUTH_TOKEN: ${GATEWAY_AUTH_TOKEN:?GATEWAY_AUTH_TOKEN required}
-      OLLAMA_ENABLED: ${OLLAMA_ENABLED:-1}
-      OLLAMA_HOST: ${OLLAMA_HOST:-http://ollama:11434}
-      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5:3b}
       DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       USD_RUB_RATE: ${USD_RUB_RATE:-95}

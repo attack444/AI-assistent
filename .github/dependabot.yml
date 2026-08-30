@@ -1,0 +1,71 @@
+# =============================================================================
+#  Dependabot — автоматические PR с обновлением npm-зависимостей.
+#  Срабатывает еженедельно (суббота) по основным Node-сервисам репозитория.
+#  PR открываются только на ветку main; CI (ci.yml) обязан быть зелёным.
+# =============================================================================
+version: 2
+
+updates:
+  # ── NeoBrain: web (EJS + API) — основной тестируемый пакет (Jest) ──
+  - package-ecosystem: npm
+    directory: /neobrain/services/web
+    schedule:
+      interval: weekly
+      day: saturday
+      time: "06:00"
+      timezone: "Europe/Moscow"
+    open-pull-requests-limit: 10
+    versioning-strategy: increase-if-necessary
+    commit-message:
+      prefix: "deps(web)"
+    labels:
+      - dependencies
+      - npm
+
+  # ── NeoBrain: llm-gateway (шлюз моделей) ──
+  - package-ecosystem: npm
+    directory: /neobrain/services/llm-gateway
+    schedule:
+      interval: weekly
+      day: saturday
+      time: "06:10"
+      timezone: "Europe/Moscow"
+    open-pull-requests-limit: 5
+    versioning-strategy: increase-if-necessary
+    commit-message:
+      prefix: "deps(gateway)"
+    labels:
+      - dependencies
+      - npm
+
+  # ── NeoBrain: worker (фоновые задачи) ──
+  - package-ecosystem: npm
+    directory: /neobrain/services/worker
+    schedule:
+      interval: weekly
+      day: saturday
+      time: "06:20"
+      timezone: "Europe/Moscow"
+    open-pull-requests-limit: 5
+    versioning-strategy: increase-if-necessary
+    commit-message:
+      prefix: "deps(worker)"
+    labels:
+      - dependencies
+      - npm
+
+  # ── Панель AI Helper (Next.js /console) ──
+  - package-ecosystem: npm
+    directory: /project/web
+    schedule:
+      interval: weekly
+      day: saturday
+      time: "06:30"
+      timezone: "Europe/Moscow"
+    open-pull-requests-limit: 10
+    versioning-strategy: increase-if-necessary
+    commit-message:
+      prefix: "deps(panel)"
+    labels:
+      - dependencies
+      - npm

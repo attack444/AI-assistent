@@ -15,7 +15,6 @@ const providers = {
   mock: require("./providers/mock"),
   deepseek: require("./providers/deepseek"),
   claude: require("./providers/claude"),
-  ollama: require("./providers/ollama"),
 };
 
 // Есть ли у нас реальный ключ для провайдера этой модели?
@@ -23,7 +22,6 @@ function hasKey(modelId) {
   const p = MODELS[modelId]?.provider;
   if (p === "deepseek") return !!process.env.DEEPSEEK_API_KEY;
   if (p === "claude") return !!process.env.ANTHROPIC_API_KEY;
-  if (p === "ollama") return process.env.OLLAMA_ENABLED !== "0";
   return true; // mock всегда доступен
 }
 
