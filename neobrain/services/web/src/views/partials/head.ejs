@@ -28,6 +28,7 @@
   <meta name="description" content="<%= _desc %>">
   <meta name="theme-color" content="<%= _themeColor %>">
   <% if (typeof canonicalUrl !== 'undefined' && canonicalUrl) { %><link rel="canonical" href="<%= canonicalUrl %>"><% } %>
+  <% if (typeof noindex !== 'undefined' && noindex) { %><meta name="robots" content="noindex, nofollow"><% } else { %><meta name="robots" content="index, follow"><% } %>
 
   <!-- Верификация 5mb2.ru в Яндекс.Вебмастере (уникальный код для домена). -->
   <% if (_site === 'games') { %><meta name="yandex-verification" content="30ae2c77f32bcc83" /><% } %>
@@ -46,6 +47,7 @@
   <meta property="og:description" content="<%= _desc %>">
   <% if (_pageUrl) { %><meta property="og:url" content="<%= _pageUrl %>"><% } %>
   <meta property="og:image" content="<%= _ogImageAbs %>">
+  <% if (typeof ogImage === 'undefined' || !ogImage) { %><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><% } %>
   <meta property="og:locale" content="ru_RU">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="<%= title %>">
@@ -90,7 +92,7 @@
   <!-- NeoBrain + панель: Inter — тот же шрифт, что в React-админке /admin. -->
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <% } %>
-  <link rel="stylesheet" href="/static/<%= _site %>/css/style.css?v=16">
+  <link rel="stylesheet" href="/static/<%= _site %>/css/style.css?v=17">
 
   <!-- VK Pixel / Top.Mail.Ru — ретаргетинг на оба сайта экосистемы. Рендерится
        только если на сервере задан VK_PIXEL_ID (см. app.js res.locals.vkPixelId). -->
@@ -143,6 +145,9 @@
   <% } %>
 </head>
 <body class="<%= _site %>">
+  <!-- Скип-ссылка для клавиатуры и скринридеров: первым Tab-переходом пропускаем
+       шапку и попадаем к контенту. Появляется только в фокусе (см. style.css). -->
+  <a class="skip-link" href="#main-content">Перейти к содержанию</a>
   <header class="topbar">
     <a class="brand brand-animated" href="<%= _site === 'games' ? '/games' : '/neobrain' %>">
       <% if (_site === 'neobrain') { %>
@@ -230,4 +235,4 @@
       </div>
     </div>
   </header>
-  <main class="container">
+  <main class="container" id="main-content" tabindex="-1">

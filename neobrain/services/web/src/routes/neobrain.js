@@ -13,6 +13,17 @@ router.use((req, res, next) => {
   next();
 });
 
+// Служебные страницы (вход, личный кабинет, отчёты) не должны попадать в
+// индекс поисковиков — это приватная зона. head.ejs читает res.locals.noindex
+// и отдаёт <meta name="robots" content="noindex, nofollow">.
+router.use((req, res, next) => {
+  const priv = ["/login", "/forgot-password", "/reset-password", "/cabinet", "/projects", "/reports", "/seo"];
+  if (priv.some((p) => req.path === p || req.path.startsWith(p + "/"))) {
+    res.locals.noindex = true;
+  }
+  next();
+});
+
 const authC = require("../controllers/authController");
 const agentC = require("../controllers/agentController");
 const seoC = require("../controllers/seoController");

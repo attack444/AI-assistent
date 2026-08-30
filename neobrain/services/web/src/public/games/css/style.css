@@ -565,3 +565,67 @@ canvas{max-width:100%;background:var(--bg);border-radius:8px;margin-top:8px}
   .neo-aurora::before,.neo-aurora::after{animation:none}
   .neo-spotlight,.neo-vignette{display:none}
 }
+
+/* ===== ТЗ: доступность (a11y) + улучшенные 404-страницы (игровой сайт) ===== */
+
+/* Скип-ссылка: первый Tab-переход. Видна только в фокусе. */
+.skip-link{
+  position:fixed;top:8px;left:8px;z-index:2000;
+  padding:10px 16px;border-radius:var(--radius);
+  background:var(--accent);color:var(--accent-ink);font-weight:800;font-size:14px;
+  transform:translateY(-160%);opacity:0;pointer-events:none;
+  transition:transform .2s ease,opacity .2s ease;
+}
+.skip-link:focus-visible{
+  transform:none;opacity:1;pointer-events:auto;
+  outline:3px solid var(--accent2);outline-offset:2px;
+}
+
+/* Заметный фокус для клавиатурной навигации. */
+:focus-visible{
+  outline:3px solid var(--accent);
+  outline-offset:2px;
+  border-radius:4px;
+}
+.nav-toggle:focus-visible,
+.filter-chip:focus-visible,
+.btn:focus-visible,
+.btn-ghost:focus-visible,
+.btn-sm:focus-visible{outline-offset:3px}
+
+/* Тач-мишени ≥44×44px на мобильных. */
+@media (max-width:880px){
+  .topbar-menu a,.topbar-menu summary,.topbar-menu button{min-height:44px;display:inline-flex;align-items:center;padding-top:6px;padding-bottom:6px}
+  .nav-toggle{min-width:44px;min-height:44px}
+  .theme-switch button{min-width:44px;min-height:44px}
+  .nf-search-input{min-height:48px}
+  .nf-chips a{min-height:44px;display:inline-flex;align-items:center}
+}
+
+/* ===== 404-страница: поиск, чипы, топ-игры ===== */
+.nf-hero{padding:48px 0 24px;text-align:center}
+.nf-lead{max-width:560px;margin:0 auto 18px;color:var(--muted)}
+.nf-search{display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap;max-width:520px;margin:0 auto}
+.nf-search-input{
+  flex:1;min-width:220px;padding:12px 16px;border-radius:var(--radius);
+  border:1px solid var(--line);background:var(--input-bg);color:var(--ink);font-size:16px;
+}
+.nf-search-input:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 3px var(--glow)}
+.nf-search-clear{white-space:nowrap}
+.nf-results{
+  list-style:none;margin:14px auto 0;padding:0;max-width:520px;text-align:left;
+  border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;background:var(--bg2);
+}
+.nf-result a{
+  display:block;padding:12px 16px;color:var(--ink);font-weight:700;
+  border-bottom:1px solid var(--line);transition:background .15s,color .15s;
+}
+.nf-result a:hover{background:var(--glow);color:var(--accent2)}
+.nf-result:last-child a{border-bottom:none}
+.nf-result-empty{color:var(--muted);padding:12px 16px}
+.nf-result-empty a{display:inline;padding:0;font-weight:800}
+.nf-links,.nf-top{padding:32px 0;text-align:center}
+.nf-chips{display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap;max-width:640px;margin:0 auto}
+@media (prefers-reduced-motion:reduce){
+  .skip-link{transition:none}
+}

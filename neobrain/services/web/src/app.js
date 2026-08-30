@@ -66,6 +66,8 @@ app.use((req, res, next) => {
 app.use((req, res, next) => {
   res.locals.canonicalUrl = `${req.protocol}://${req.get("host")}${req.originalUrl.split("?")[0]}`;
   res.locals.currentPath = req.path; // для подсветки активного пункта меню
+  // Вся админка — приватная зона, закрываем от индексации (head.ejs → noindex).
+  if (req.path === "/admin" || req.path.startsWith("/admin/")) res.locals.noindex = true;
   next();
 });
 
@@ -189,15 +191,26 @@ app.get("/", (req, res, next) => neobrain.pages.handle(req, res, next)); // ин
 // 404 и обработчик ошибок.
 // Страница «не найдено» — по сайту: 5mb2.ru (или путь /games) → игровая тема,
 // иначе — SaaS-тема. Раньше всегда отдавался neobrain-шаблон даже на 5mb2.ru.
-app.use((req, res) => {
+app.use(ah(async (req, res) => {
   const isGames = req.path === "/games" || req.path.startsWith("/games/") || isGamesHost(req);
-  res.status(404).render(isGames ? "games/404" : "partials/404", {
+  const base = {
     title: "404",
     user: req.user,
     site: isGames ? "games" : "neobrain",
-    description: "Страница не найдена — перейдите на главную"
-  });
-});
+    description: "Страница не найдена — перейдите на главную",
+  };
+  // На игровом сайте 404 использует каталог игр: поиск по названиям (инлайн
+  // в JS) и «популярные игры». Ошибка БД не должна ломать саму 404 — ловим.
+  if (isGames) {
+    try {
+      const { catalog } = require("./controllers/gamesController");
+      base.games = await catalog();
+    } catch (e) {
+      console.error("[web] 404: каталог игр недоступен:", e.message);
+    }
+  }
+  res.status(404).render(isGames ? "games/404" : "partials/404", base);
+}));
 app.use((err, _req, res, _next) => {
   console.error("[web] ошибка:", err);
   res.status(500).json({ error: "внутренняя ошибка сервера" });

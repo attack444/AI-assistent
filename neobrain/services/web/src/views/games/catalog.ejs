@@ -1,5 +1,21 @@
 <%- include('../partials/head', { title: title, user: user, site: 'games', description: (typeof description !== 'undefined' ? description : undefined) }) %>
 <%- include('../partials/breadcrumbs', { breadcrumbs: [{ label: 'Главная', href: '/games' }, { label: 'Каталог игр' }] }) %>
+<!-- Schema.org ItemList — каталог игр как структурированный список в выдаче. -->
+<script type="application/ld+json"><%- JSON.stringify({
+  "@context": "https://schema.org",
+  "@type": "ItemList",
+  name: "Каталог игр 5MB2 GAMES",
+  itemListOrder: "https://schema.org/ItemListOrderAscending",
+  numberOfItems: (games || []).length,
+  itemListElement: (games || []).map(function (g, i) {
+    return {
+      "@type": "ListItem",
+      position: i + 1,
+      name: g.title,
+      url: toAbsUrl("/games/game/" + g.slug, typeof canonicalUrl !== 'undefined' ? canonicalUrl : undefined),
+    };
+  }),
+}) %></script>
 <h1>Каталог игр</h1>
 <p class="lead">Все проекты студии 5MB2. Фильтр по статусу — мгновенно, без перезагрузки.</p>
 
