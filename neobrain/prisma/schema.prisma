@@ -74,6 +74,8 @@ model User {
   passwordResetTokens PasswordResetToken[]
   lessonProgress      LessonProgress[]
   learnProfile        LearnProfile?
+  agentTasks         AgentTask[]
+  seoAuditReports    SeoAuditReport[]
 
   @@map("users")
 }
@@ -124,6 +126,8 @@ model Project {
   lastError      String? // текст ошибки последнего неудачного деплоя
 
   tokenLogs TokenLog[]
+  agentTasks AgentTask[]
+  seoAuditReports SeoAuditReport[]
 
   @@index([ownerId])
   @@map("projects")
@@ -513,4 +517,56 @@ model LearnProfile {
   updatedAt      DateTime @updatedAt
 
   @@map("learn_profiles")
+}
+
+// -----------------------------------------------------------------------------
+//  ИСТОРИЯ ЗАДАЧ ИИ-АГЕНТА — «что я уже сделал» в личном кабинете (LTV,
+//  удержание). В отличие от TokenLog (только метаданные расхода), здесь
+//  хранится сам текст задачи (instruction) и полный ответ агента (result) —
+//  это позволяет показать список и быстро «повторить» задачу одной кнопкой.
+//  Пишется в agentController.run/runStream только для вошедших (userId != null).
+// -----------------------------------------------------------------------------
+model AgentTask {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  projectId String?
+  project   Project? @relation(fields: [projectId], references: [id], onDelete: SetNull)
+
+  taskType    String   @default("agent") // "agent" | "meta-gen" ...
+  instruction String   @db.Text // текст задачи, как ввёл пользователь
+  result      String   @default("") @db.Text // полный ответ агента
+  model       String   @default("")
+  costRub     Decimal  @default(0) @db.Decimal(12, 4)
+  cached      Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  @@index([userId])
+  @@index([createdAt])
+  @@map("agent_tasks")
+}
+
+// -----------------------------------------------------------------------------
+//  СОХРАНЁННЫЕ ОТЧЁТЫ SEO-АУДИТА. Раньше результат жил только в returnvalue
+//  BullMQ-задачи (removeOnComplete: 1000) и «испарялся». Теперь worker пишет
+//  результат в БД — отчёт доступен всегда (скачивание PDF, повторный просмотр),
+//  что позволяет продавать аудит как отдельную услугу.
+// -----------------------------------------------------------------------------
+model SeoAuditReport {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  projectId String?
+  project   Project? @relation(fields: [projectId], references: [id], onDelete: SetNull)
+
+  title      String   @default("SEO-аудит") // человекочитаемый заголовок отчёта
+  summary    Json     // { total, withIssues }
+  results    Json     // [{ url, status, ms, title, description, h1, canonical, issues, ok, error? }]
+  urlCount   Int      @default(0)
+  withIssues Int      @default(0)
+  createdAt  DateTime @default(now())
+
+  @@index([userId])
+  @@index([createdAt])
+  @@map("seo_audit_reports")
 }

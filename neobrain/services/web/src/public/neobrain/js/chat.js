@@ -111,10 +111,37 @@
       if (starters) starters.hidden = true;
     }
 
+    // «Повторить задачу» из кабинета: ?task=<id> → подставляем сохранённую
+    // инструкцию в поле ввода и начинаем НОВЫЙ диалог (без старой истории).
+    async function loadTaskToRepeat() {
+      const taskId = new URLSearchParams(location.search).get("task");
+      if (!taskId) return;
+      if (dialogHistory.length) {
+        dialogHistory = [];
+        saveHistory();
+      }
+      try {
+        const res = await nbFetch("/api/agent/tasks/" + encodeURIComponent(taskId));
+        if (!res.ok) return;
+        const d = await res.json();
+        if (!d.ok || !d.task || !d.task.instruction) return;
+        instructionEl.value = d.task.instruction;
+        instructionEl.style.height = "auto";
+        instructionEl.style.height = Math.min(instructionEl.scrollHeight, 200) + "px";
+        if (d.task.projectId) {
+          attachedProjectId = d.task.projectId;
+          attachedProjectName = "из истории задач";
+        }
+        renderChips();
+        instructionEl.focus();
+      } catch (e) { /* не критично: пользователь просто введёт текст сам */ }
+    }
+
     function initChat() {
       if (dialogHistory.length) renderHistory();
       else messagesEl.innerHTML = WELCOME_HTML;
-      instructionEl.focus();
+      loadTaskToRepeat();
+      if (!instructionEl.value) instructionEl.focus();
     }
 
     // Стартовые подсказки: клик заполняет поле и сразу отправляет.
@@ -493,6 +520,11 @@
       priceBadgeEl.textContent = "";
       instructionEl.focus();
     });
+
+    // Стартовое состояние: история диалога или приветствие + подхват
+    // «?task=<id>» из кабинета (повторить задачу). Раньше initChat() не вызывался
+    // нигде — чат открывался с пустым #agentMessages.
+    initChat();
   }
 
   // common.js грузится в foot.ejs после chat.js — ждём DOMContentLoaded,

@@ -125,7 +125,30 @@ new Worker(
       total: results.length,
       withIssues: results.filter((r) => r.issues && r.issues.length).length,
     };
-    return { summary, results }; // попадёт в returnvalue задачи
+    // Персистим отчёт в БД (личный кабинет + экспорт в PDF). Раньше результат
+    // жил только в returnvalue очереди BullMQ (removeOnComplete) и «испарялся».
+    // Ошибка записи не должна ронять задачу: PDF можно отдать из returnvalue
+    // в течение короткого окна, а история в кабинете — это бонус к LTV.
+    let reportId = null;
+    if (job.data.userId) {
+      try {
+        const report = await prisma.seoAuditReport.create({
+          data: {
+            userId: job.data.userId,
+            projectId: job.data.projectId || null,
+            title: `SEO-аудит · ${new Date().toLocaleDateString("ru-RU")}`,
+            summary,
+            results,
+            urlCount: results.length,
+            withIssues: summary.withIssues,
+          },
+        });
+        reportId = report.id;
+      } catch (err) {
+        console.error("[seo-audit] не удалось сохранить отчёт в БД:", err.message);
+      }
+    }
+    return { summary, results, reportId }; // reportId попадёт в returnvalue задачи
   },
   { connection, concurrency: 2 }
 ).on("failed", (job, err) => console.error("[seo-audit] упала", job?.id, err.message));

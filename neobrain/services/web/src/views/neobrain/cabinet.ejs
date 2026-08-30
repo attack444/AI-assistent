@@ -49,6 +49,17 @@
   </div>
 </section>
 
+<!-- История задач ИИ-агента: «что вы уже делали» + быстрый повтор (LTV/удержание).
+     Список тянется с /api/agent/tasks; «Повторить» ведёт в чат с подставленной
+     инструкцией (?task=<id>), которую chat.js подхватит и вставит в поле. -->
+<section class="cards" style="margin-top:20px">
+  <div class="card" style="grid-column:1/-1">
+    <h3>История задач ИИ-агента</h3>
+    <p class="hint">Что вы уже делали — можно быстро повторить без повторного ввода.</p>
+    <div id="agentTaskBox" class="list">Загрузка…</div>
+  </div>
+</section>
+
 <section class="cards" style="margin-top:20px">
   <div class="card">
     <h3>Смена пароля</h3>
@@ -121,6 +132,35 @@
     }
     btn.disabled = false;
     btn.textContent = "Изменить пароль";
+  });
+
+  // История задач ИИ-агента: рендер списка + ссылка «Повторить» в чат.
+  fetch("/api/agent/tasks").then((r) => r.json()).then((d) => {
+    const box = document.getElementById("agentTaskBox");
+    if (!box) return;
+    if (!d.ok || !d.tasks || !d.tasks.length) {
+      box.innerHTML = '<p class="muted">Пока нет задач — начните с <a href="/neobrain/chat">ИИ-агентом</a> или <a href="/neobrain/seo">SEO-аудитом</a>.</p>';
+      return;
+    }
+    box.innerHTML = d.tasks.map((t) => {
+      const date = new Date(t.createdAt).toLocaleString("ru-RU", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+      const cost = t.cached ? "из кэша · 0 ₽" : (t.costRub ? t.costRub.toFixed(2) + " ₽" : "");
+      const preview = t.instruction.length > 140 ? t.instruction.slice(0, 140) + "…" : t.instruction;
+      const meta = [
+        date,
+        t.model ? t.model : null,
+        cost || null,
+        t.project ? t.project : null,
+      ].filter(Boolean).map(escapeHtml).join(" · ");
+      return '<div class="card">' +
+        '<p class="muted tiny">' + meta + "</p>" +
+        '<p style="margin:4px 0"><b>' + escapeHtml(preview) + "</b></p>" +
+        '<a class="btn-ghost" href="/neobrain/chat?task=' + encodeURIComponent(t.id) + '">Повторить задачу</a>' +
+        "</div>";
+    }).join("");
+  }).catch(() => {
+    const box = document.getElementById("agentTaskBox");
+    if (box) box.innerHTML = '<p class="muted">Не удалось загрузить историю задач.</p>';
   });
 
   // Реф-программа: копирование персональной ссылки в буфер обмена.
