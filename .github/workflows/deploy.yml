@@ -35,9 +35,15 @@ jobs:
           script: |
             bash /opt/ai-helper/project/deploy/deploy.sh
 
-      # После деплоя — проверка живости: если healthcheck не отвечает, job
-      # падает (заметно во вкладке Actions), но сайт уже пересобран.
-      - name: Healthcheck neobrain
-        run: |
-          sleep 10
-          curl -sf http://127.0.0.1:8080/health || (echo "Healthcheck FAILED" && exit 1)
+      # После деплоя — проверка живости ПО SSH (на самом VPS, а не на runner):
+      # если healthcheck не отвечает, job падает (заметно во вкладке Actions),
+      # но сайт уже пересобран.
+      - name: Healthcheck neobrain (на VPS)
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_KEY }}
+          script: |
+            sleep 10
+            curl -sf http://127.0.0.1:8080/health || (echo "Healthcheck FAILED" && exit 1)
