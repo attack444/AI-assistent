@@ -39,11 +39,18 @@ const gateway = require(path.join(base, "gateway"));
   assert.ok(r.costRub >= 0 && r.promptTokens > 0, "должны быть токены и цена");
   console.log("✓ complete() через mock:", { model: r.model, tokens: `${r.promptTokens}/${r.outputTokens}`, costRub: r.costRub });
 
-  // 5) С Ollama включённым — приоритет локальной модели.
+  // 5) Ollama ОТКЛЮЧЕНА в каталоге (models.js) — флаг OLLAMA_ENABLED больше
+  //    не влияет на выбор: без ключей всё равно fallback на mock.
   process.env.OLLAMA_ENABLED = "1";
   const pickedLocal = gateway.pickModel("meta-gen");
-  assert.strictEqual(pickedLocal, "ollama-qwen3b", `с Ollama ожидали ollama-qwen3b, получили ${pickedLocal}`);
-  console.log("✓ выбор модели с Ollama → ollama-qwen3b");
+  assert.strictEqual(pickedLocal, "mock", `без ключей (Ollama удалена из каталога) ожидали mock, получили ${pickedLocal}`);
+  console.log("✓ выбор модели: Ollama отключена в каталоге, без ключей → mock");
+
+  // 6) С ключом DeepSeek — приоритет дешёвой облачной модели.
+  process.env.DEEPSEEK_API_KEY = "sk-test";
+  const pickedDS = gateway.pickModel("meta-gen");
+  assert.strictEqual(pickedDS, "deepseek-chat", `с ключом DeepSeek ожидали deepseek-chat, получили ${pickedDS}`);
+  console.log("✓ выбор модели с ключом DeepSeek → deepseek-chat");
 
   console.log("\nВсе проверки llm-gateway пройдены ✅");
 })().catch((e) => {

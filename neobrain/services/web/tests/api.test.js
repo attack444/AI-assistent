@@ -742,8 +742,9 @@ describe("Трёхуровневый лимит ИИ-чата (/api/agent/run)",
     expect(blocked.body.upgradeUrl).toBe("/neobrain/plans");
     expect(fetchCalls.length).toBe(3); // 4-й запрос не должен был дойти до gateway
 
-    // Гостю принудительно подставляется бесплатная модель.
-    expect(fetchCalls[0].forceModel).toBe("ollama-qwen3b");
+    // Гостю принудительно подставляется бесплатная модель (FREE_TIER_MODEL —
+    // DeepSeek, локальная Ollama убрана из каталога gateway).
+    expect(fetchCalls[0].forceModel).toBe("deepseek-chat");
   });
 
   test("гостя считаем по IP: другой agent (те же куки-сессии, но тот же IP в supertest) видит тот же счётчик", async () => {
@@ -773,7 +774,7 @@ describe("Трёхуровневый лимит ИИ-чата (/api/agent/run)",
     expect(blocked.status).toBe(429);
     expect(blocked.body.code).toBe("quota_exceeded");
     expect(fetchCalls.length).toBe(5);
-    expect(fetchCalls[0].forceModel).toBe("ollama-qwen3b"); // тоже бесплатная модель
+    expect(fetchCalls[0].forceModel).toBe("deepseek-chat"); // тоже бесплатная модель
   });
 
   test("платный тариф: количество запросов не ограничено (>5 подряд проходят)", async () => {
@@ -792,8 +793,10 @@ describe("Трёхуровневый лимит ИИ-чата (/api/agent/run)",
       expect(res.status).toBe(200);
     }
     expect(fetchCalls.length).toBe(7);
-    // Платному тарифу не подставляем бесплатную модель принудительно.
-    expect(fetchCalls[0].forceModel).toBeUndefined();
+    // Платному тарифу модель по умолчанию — internal.agentModel (deepseek-chat),
+    // НЕ принудительная бесплатная (forceModelForTier для paid → undefined,
+    // а resolveModel подставляет обычную модель по умолчанию).
+    expect(fetchCalls[0].forceModel).toBe("deepseek-chat");
   });
 
   test("платный тариф: месячная денежная квота исчерпана -> 429, дальше не бьёт по /complete", async () => {
