@@ -1,14 +1,17 @@
 <%- include('../partials/head', { title: title, user: user, site: 'games', description: (typeof description !== 'undefined' ? description : undefined) }) %>
 <section class="game-hero">
   <h1 class="glitch" data-text="5MB2 GAMES">5MB2 GAMES</h1>
-  <p class="lead" style="margin:12px auto 20px">Инди-студия 5MB2 Digital: яркие браузерные игры без скачивания.
-     На <a href="https://neobrain.site/neobrain" rel="noopener">NeoBrain</a> — деплой сайтов, SEO-инструменты и
-     <a href="https://neobrain.site/neobrain/learn" rel="noopener">обучение программированию</a> с одним аккаунтом.</p>
+  <p class="lead" style="margin:12px auto 20px">Яркие браузерные игры — <strong style="color:var(--ink)">бесплатно и без регистрации</strong>:
+     открыл и играешь. Инди-студия 5MB2 Digital постоянно добавляет релизы и патчи.</p>
   <div class="row" style="justify-content:center">
-    <a class="btn" href="/games/catalog">Играть сейчас</a>
-    <a class="btn-ghost" href="/games/assets">Ассеты и исходники</a>
-    <a class="btn-ghost" href="https://neobrain.site/neobrain/seo-tools">SEO-инструменты</a>
+    <a class="btn" href="/games/catalog" data-ym-goal="play">Играть бесплатно</a>
+    <a class="btn-ghost" href="/games/assets" data-ym-goal="catalog">Ассеты и исходники</a>
+    <a class="btn-ghost" href="https://neobrain.site/neobrain/seo-tools" data-ym-goal="catalog">SEO-инструменты</a>
   </div>
+  <p class="hint" style="margin:18px auto 0;max-width:560px">
+    В каталоге <strong style="color:var(--ink)"><%= stats.total %></strong> <%= stats.total === 1 ? 'игра' : (stats.total < 5 ? 'игры' : 'игр') %>:
+    <strong style="color:var(--accent2)"><%= stats.released %></strong> в релизе · <strong style="color:#ffd21e"><%= stats.dev %></strong> в разработке · <strong style="color:#8ab4ff"><%= stats.soon %></strong> скоро.
+  </p>
 </section>
 
 <%- include('../partials/ecosystem-banner', { site: 'games' }) %>
@@ -52,9 +55,40 @@
   <p class="hint" style="max-width:560px;margin:6px auto 0">Сделаем браузерную игру под ваш бренд или проект:
      концепт, арт, разработка, ассеты. Обсудим идею без обязательств.</p>
   <div class="row" style="justify-content:center;margin-top:14px">
-    <a class="btn" href="/games/about">О студии</a>
-    <a class="btn-ghost" href="https://vk.com/5mb2online" target="_blank" rel="noopener">Написать в VK</a>
+    <a class="btn" href="/games/about" data-ym-goal="catalog">О студии</a>
+    <a class="btn-ghost" href="https://vk.com/5mb2online" target="_blank" rel="noopener" data-ym-goal="vk">Написать в VK</a>
   </div>
 </section>
-<script src="/static/games/js/anim.js?v=7"></script>
+
+<!-- Соц. доказательство (Волна 9a): отзывы игроков. Источник — /api/reviews?source=games,
+     одобренные админом. Форма — на /games/about. -->
+<section class="game-reviews reveal" style="margin:28px 0">
+  <h2 style="text-align:center">Что говорят игроки</h2>
+  <div id="reviewsList" data-source="games">Загрузка отзывов…</div>
+  <div class="row" style="justify-content:center;margin-top:18px">
+    <a class="btn-ghost" href="/games/about#reviewForm" data-ym-goal="review_add">Оставить свой отзыв</a>
+  </div>
+</section>
+
+<!-- Подписка на новости игр (Волна 9b, §4.4): email-сбор без регистрации.
+     Контракт /api/leads (source="games", service="newsletter"), цель Метрики
+     news_subscribe — см. BUSINESS_AUDIT_SITES.md §7. -->
+<section class="game-newsletter card" style="margin:28px 0;text-align:center">
+  <h2 style="margin:0 0 6px">Новости игр — на почту</h2>
+  <p class="hint" style="max-width:520px;margin:0 auto 6px">
+    Релизы, патчи и закрытые беты 5MB2 без спама. Подпишитесь — и не пропустите новый проект.
+  </p>
+  <form id="newsletterForm" class="row" style="justify-content:center;max-width:520px;margin:10px auto 0" autocomplete="off">
+    <input name="email" type="email" required maxlength="200" placeholder="ваш@email.ru"
+           style="flex:1;min-width:220px;margin:0" aria-label="Email">
+    <button type="submit" class="btn" data-ym-goal="news_subscribe">Подписаться</button>
+    <!-- honeypot: скрыто CSS, боты часто заполняют -->
+    <input name="website" class="hp-field" tabindex="-1" autocomplete="off">
+  </form>
+  <p class="msg" id="newsletterMsg" style="min-height:20px;margin-top:8px"></p>
+</section>
+
+<script src="/static/games/js/anim.js?v=8"></script>
+<script src="/static/neobrain/js/reviews.js"></script>
+<script src="/static/neobrain/js/games-newsletter.js?v=1"></script>
 <%- include('../partials/foot') %>

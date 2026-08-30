@@ -16,6 +16,7 @@ const vk = require("../vk-oauth");
 const prisma = require("../db");
 const auth = require("../middleware/auth");
 const { sendAdminAlert } = require("../notify");
+const referral = require("../utils/referral");
 
 // --- Обмен кода на токен через сервер (VK ID, PKCE) --------------------------
 // Клиент (виджет VK ID SDK) в обработчике LOGIN_SUCCESS присылает сюда
@@ -46,19 +47,42 @@ async function token(req, res) {
       const displayName =
         [profile.firstName, profile.lastName].filter(Boolean).join(" ").trim() ||
         `vk_${profile.screenName || vkId}`;
-      user = await prisma.user.create({
-        data: {
-          vkId,
-          email: email || null,
-          displayName,
-          role: "client",
-          balanceRub: 100,
-        },
+      // Реф-ссылка генерируется и для OAuth-аккаунтов — как при обычной
+      // регистрации (см. authController.register). База URL — из запроса.
+      // Если пришёл по чужой реф-ссылке (?ref=/кука nb_ref) — привязываем к
+      // пригласившему и начисляем ему бонус (как в authController.register).
+      const refData = await referral.referralDataForCreate(
+        `${req.protocol}://${req.get("host")}`
+      );
+      const referrer = await referral.findReferrer(req.cookies ? req.cookies.nb_ref : null);
+      await prisma.$transaction(async (tx) => {
+        user = await tx.user.create({
+          data: {
+            vkId,
+            email: email || null,
+            displayName,
+            role: "client",
+            balanceRub: 100,
+            ...refData,
+            referredById: referrer ? referrer.id : null,
+          },
+        });
+        if (referrer) {
+          await tx.user.update({
+            where: { id: referrer.id },
+            data: {
+              balanceRub: { increment: referral.REFERRAL_BONUS },
+              referralCount: { increment: 1 },
+            },
+          });
+        }
       });
       await sendAdminAlert(`🎉 Новый вход через VK: ${displayName} (id ${vkId})`);
     }
 
     await auth.createSession(user, req, res);
+    // Кука nb_ref одноразовая — очищаем после учёта реф-связи.
+    res.clearCookie("nb_ref", { httpOnly: true, sameSite: "lax", secure: req.secure });
     res.json({ ok: true });
   } catch (e) {
     console.error("[vk] token:", e.message);

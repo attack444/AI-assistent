@@ -1,0 +1,47 @@
+<%- include('../partials/head', { title: title, user: user, site: 'games', description: (typeof description !== 'undefined' ? description : undefined), ogImage: typeof ogImage !== 'undefined' ? ogImage : undefined }) %>
+<%- include('../partials/breadcrumbs', { breadcrumbs: [{ label: 'Главная', href: '/games' }, { label: 'Блог / Новости', href: '/games/blog' }, { label: article.title }] }) %>
+<!-- Schema.org BlogPosting — отдельная статья индексируется как полноценный контент (Волна 7). -->
+<script type="application/ld+json"><%- JSON.stringify({
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  headline: article.title,
+  description: (typeof description !== 'undefined' ? description : undefined),
+  datePublished: article.publishedAt ? article.publishedAt.toISOString() : undefined,
+  dateModified: article.publishedAt ? article.publishedAt.toISOString() : undefined,
+  author: { "@type": "Organization", name: "5MB2 GAMES", url: (typeof canonicalUrl !== 'undefined' ? canonicalUrl.split('/').slice(0, 3).join('/') : 'https://5mb2.ru') },
+  publisher: { "@type": "Organization", name: "5MB2 GAMES" },
+  image: article.coverUrl ? toAbsUrl(article.coverUrl, typeof canonicalUrl !== 'undefined' ? canonicalUrl : undefined) : undefined,
+  url: (typeof canonicalUrl !== 'undefined') ? canonicalUrl : undefined,
+  mainEntityOfPage: (typeof canonicalUrl !== 'undefined') ? canonicalUrl : undefined,
+}) %></script>
+<div class="game-detail">
+  <% if (article.coverUrl) { %><div class="hero-cover" style="min-height:220px"><img src="<%= article.coverUrl %>" alt="<%= article.title %>"></div><% } %>
+
+  <div class="row" style="margin-top:16px">
+    <span class="tag tag-news">news</span>
+    <span class="ver" style="margin-left:8px"><%= article.publishedAt ? article.publishedAt.toLocaleDateString('ru-RU') : '' %></span>
+  </div>
+  <h1 style="margin:8px 0 0"><%= article.title %></h1>
+
+  <div class="prose" style="margin-top:16px"><%- article.body %></div>
+
+  <%- include('../partials/share', { shareTitle: article.title + ' — 5MB2 GAMES' }) %>
+
+  <% if (linkedCourse) { %>
+    <div class="feed-card" style="margin-top:20px">
+      <h3 style="margin:0 0 6px">Продолжить на NeoBrain</h3>
+      <p style="margin:0"><a href="https://neobrain.site/neobrain/learn/<%= linkedCourse.slug %>" target="_blank" rel="noopener"><%= linkedCourse.title %></a><% if (linkedCourse.description) { %> — <%= String(linkedCourse.description).replace(/<[^>]+>/g, '').slice(0, 140) %><% } %></p>
+    </div>
+  <% } %>
+
+  <% if (relatedGame) { %>
+    <div class="feed-card" style="margin-top:20px">
+      <h3 style="margin:0 0 6px">Игра по теме</h3>
+      <p style="margin:0"><a href="/games/game/<%= relatedGame.slug %>"><%= relatedGame.title %></a></p>
+    </div>
+  <% } %>
+
+  <p style="margin-top:24px"><a href="/games/blog">← Все новости блога</a></p>
+</div>
+<script src="/static/games/js/anim.js?v=7"></script>
+<%- include('../partials/foot') %>

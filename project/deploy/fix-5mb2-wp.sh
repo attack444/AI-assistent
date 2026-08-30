@@ -64,7 +64,11 @@ fix_db() {
   DB_PASS=$(grep -E '^MYSQL_PASSWORD=' "$ENV" | tail -1 | cut -d= -f2- | tr -d '"' || true)
   [ -n "${DB_NAME:-}" ] || return 0
   for pref in wp0w_ wp_; do
-    docker exec ai-helper-mysql mysql -u"$DB_USER" -p"$DB_PASS" "$DB_NAME" -e "
+    # L13-РЕК.A: пароль НЕ в argv (-p"$DB_PASS") — передаём через MYSQL_PWD по env,
+    # чтобы не светить в ps/логах. `docker exec -e MYSQL_PWD` (без значения)
+    # наследует переменную из среды хоста.
+    MYSQL_PWD="$DB_PASS" docker exec -e MYSQL_PWD ai-helper-mysql \
+      mysql -u"$DB_USER" "$DB_NAME" -e "
       UPDATE ${pref}options SET option_value='${HOME_URL}' WHERE option_name IN ('home','siteurl');
     " 2>/dev/null && echo "  ✓ БД home/siteurl (${pref})" && break || true
   done

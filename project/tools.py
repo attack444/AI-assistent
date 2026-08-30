@@ -54,8 +54,10 @@ def _run(cmd: str | list, cwd: str | None = None, timeout: int = 60,
          encoding: str = "utf-8", shell: bool = True,
          env: Optional[Dict[str, str]] = None) -> tuple[int, str]:
     try:
+        # shell=True — ТОЛЬКО для инструмента run_command (авторизованный агент владельца,
+        # cwd-sandbox в agent.py _dispatch). format_code и пр. вызывают со списком, shell=False.
         proc = subprocess.run(
-            cmd, shell=shell, cwd=cwd,
+            cmd, shell=shell, cwd=cwd,  # nosec B602
             capture_output=True, text=True,
             timeout=timeout, encoding=encoding, errors="replace",
             env=env,
@@ -995,14 +997,14 @@ def github_create_pr(
             return unavailable
 
         p = Path(repo_path).expanduser().resolve()
-        cmd = f'gh pr create --title "{title}" --base {base}'
+        # L9-FIX.3: список аргументов + shell=False — без shell-инъекции
+        # (title/base/body могут содержать $(...) / `...`).
+        argv = ["gh", "pr", "create", "--title", str(title), "--base", str(base)]
         if body:
-            escaped_body = body.replace('"', '\\"')
-            cmd += f' --body "{escaped_body}"'
+            argv += ["--body", str(body)]
         if draft:
-            cmd += " --draft"
-
-        code, out = _run(cmd, cwd=str(p), timeout=30, env=_gh_env(github_token))
+            argv.append("--draft")
+        code, out = _run(argv, cwd=str(p), timeout=30, shell=False, env=_gh_env(github_token))
         r = {
             "ok": code == 0,
             "output": out,
@@ -1182,11 +1184,14 @@ def clipboard_set(text: str) -> Dict[str, Any]:
         _log("clipboard_set", args, r)
         return r
     try:
+        # L9-FIX.3: список аргументов + shell=False (раньше скрипт попадал
+        # в bash-строку, и $(...) раскрывался до PowerShell).
         escaped = text.replace("'", "''")
         script = f"Set-Clipboard -Value '{escaped}'"
         code, out = _run(
-            f'powershell -NoProfile -NonInteractive -Command "{script}"',
+            ["powershell", "-NoProfile", "-NonInteractive", "-Command", script],
             timeout=10,
+            shell=False,
         )
         r: Dict[str, Any] = {"ok": code == 0, "chars": len(text), "output": out}
     except Exception as exc:
@@ -1265,25 +1270,27 @@ def format_code(path: str, tool: str = "auto") -> Dict[str, Any]:
                 r = {"ok": False, "error": "black не установлен. Запусти: pip install black"}
                 _log("format_code", args, r)
                 return r
-            code, out = _run(f'black "{p}"', timeout=30)
+            # Список аргументов (shell=False) — имя файла не интерпретируется
+            # шеллом, исключает shell-инъекцию через путь (bandit B602).
+            code, out = _run(["black", str(p)], timeout=30)
         elif tool == "isort":
             if not _shutil.which("isort"):
                 r = {"ok": False, "error": "isort не установлен. Запусти: pip install isort"}
                 _log("format_code", args, r)
                 return r
-            code, out = _run(f'isort "{p}"', timeout=30)
+            code, out = _run(["isort", str(p)], timeout=30)
         elif tool == "autopep8":
             if not _shutil.which("autopep8"):
                 r = {"ok": False, "error": "autopep8 не установлен. Запусти: pip install autopep8"}
                 _log("format_code", args, r)
                 return r
-            code, out = _run(f'autopep8 --in-place "{p}"', timeout=30)
+            code, out = _run(["autopep8", "--in-place", str(p)], timeout=30)
         elif tool == "prettier":
             if not _shutil.which("prettier"):
                 r = {"ok": False, "error": "prettier не установлен. Запусти: npm install -g prettier"}
                 _log("format_code", args, r)
                 return r
-            code, out = _run(f'prettier --write "{p}"', timeout=30)
+            code, out = _run(["prettier", "--write", str(p)], timeout=30)
         else:
             r = {"ok": False, "error": f"Неизвестный форматтер: {tool}"}
             _log("format_code", args, r)

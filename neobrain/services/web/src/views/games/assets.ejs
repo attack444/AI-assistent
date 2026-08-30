@@ -1,4 +1,5 @@
 <%- include('../partials/head', { title: title, user: user, site: 'games', description: (typeof description !== 'undefined' ? description : undefined) }) %>
+<%- include('../partials/breadcrumbs', { breadcrumbs: [{ label: 'Главная', href: '/games' }, { label: 'Ассеты и исходники' }] }) %>
 <h1>Ассеты и исходники</h1>
 <p class="lead">
   Хотите свою игру, но не с нуля? Покупаете полный исходный код одной из наших вышедших игр —

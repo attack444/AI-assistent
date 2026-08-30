@@ -139,6 +139,7 @@ async function createCheckout(req, res) {
     receiptItems,
     successUrl,
     failUrl,
+    resultUrl: config.robokassa.resultUrl,
   });
 
   res.json({ ok: true, paymentUrl, invId });

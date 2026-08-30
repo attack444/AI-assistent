@@ -20,6 +20,8 @@ const adminRoutes = require("./routes/admin");
 const seoFiles = require("./controllers/seoFilesController");
 
 const app = express();
+app.disable("x-powered-by"); // не светим стек наружу (Express) — мелочь, но зачем
+app.enable("etag");          // сильный ETag глобально (обычно и так включён)
 
 // По какому Host отдаём игровую студию, а по какому — SaaS. Вынесено сюда
 // (было ниже, у корневого "/"), потому что теперь используется и для
@@ -45,7 +47,17 @@ app.use((req, res, next) => {
   res.locals.legal = config.legal;
   // VK Pixel (Top.Mail.Ru ретаргетинг): id из env. Пусто → пиксель не рендерится
   // (head.ejs проверяет vkPixelId), сайт работает без интеграции как раньше.
-  res.locals.vkPixelId = config.vk.pixelId || "";
+  // C3: у игровой студии СВОЙ пиксель (config.vk.pixelGamesId / VK_PIXEL_GAMES_ID),
+  // чтобы аудитории neobrain.site и 5mb2.ru не смешивались. Не задан → фолбэк
+  // на общий pixelId (старое поведение).
+  const isGames = isGamesHost(req);
+  res.locals.vkPixelId = (isGames ? config.vk.pixelGamesId || config.vk.pixelId : config.vk.pixelId) || "";
+  // Яндекс.Метрика: раздельные счётчики по сайтам — neobrain.site (metrikaId /
+  // YANDEX_METRIKA_ID) и 5mb2.ru (metrikaGamesId / YANDEX_METRIKA_GAMES_ID).
+  // Пусто у конкретного сайта → аналитика для него не рендерится.
+  res.locals.ymId = isGamesHost(req)
+    ? config.yandex.metrikaGamesId || ""
+    : config.yandex.metrikaId || "";
   next();
 });
 
@@ -88,8 +100,36 @@ app.locals.toAbsUrl = (path, base) => {
 // здесь: браузер день не перезапрашивает файл, а после — сверяется по ETag
 // (must-revalidate), так что правки CSS/JS долетают до пользователей без
 // версионирования путей.
-const staticOpts = { maxAge: "1d", etag: true, setHeaders: (res) => res.set("Cache-Control", "public, max-age=86400, must-revalidate") };
-app.use("/static/neobrain", express.static(path.join(__dirname, "public/neobrain"), staticOpts));
+// Файлы с query-версией (?v=N) неизменяемы (URL меняется при каждом бампе) →
+// им можно смело отдавать длинный immutable-кэш (1 год). express.static не видит
+// query-строку, поэтому middleware ставит флаг, а setHeaders (который вызывается
+// уже при отдаче файла и перезаписывает Cache-Control) его учитывает.
+app.use("/static", (req, res, next) => {
+  res.locals.__vCached = /\?v=\d+/.test(req.originalUrl);
+  next();
+});
+const cacheControl = (res, v) => res.set("Cache-Control", v);
+const staticOpts = {
+  maxAge: "1d", etag: true,
+  setHeaders: (res) => {
+    if (res.locals.__vCached) return cacheControl(res, "public, max-age=31536000, immutable");
+    return cacheControl(res, "public, max-age=86400, must-revalidate");
+  },
+};
+// .webmanifest: браузеры требуют валидного MIME и не кешируют без Cache-Control.
+// Важно: immutable/?v= имеет приоритет, для .webmanifest без ?v= — 3600, для
+// остальной статики neobrain — прежний 86400 (не сбиваем до 3600, как было).
+// Важно: MIME ставим ТОЛЬКО для .webmanifest. Если ставить application/manifest+json
+// для всей папки (как было), то с глобальным X-Content-Type-Options: nosniff
+// (middleware/security.js) браузер отказывается применять CSS/JS/картинки →
+// neobrain.site выглядел «голым» (текст без стилей). express.static сам отдаёт
+// корректный Content-Type для остальных файлов.
+const manifestOpts = { ...staticOpts, setHeaders: (res, path) => {
+  if (path.endsWith(".webmanifest")) res.set("Content-Type", "application/manifest+json");
+  if (res.locals.__vCached) return cacheControl(res, "public, max-age=31536000, immutable");
+  return cacheControl(res, path.endsWith(".webmanifest") ? "public, max-age=3600" : "public, max-age=86400, must-revalidate");
+} };
+app.use("/static/neobrain", express.static(path.join(__dirname, "public/neobrain"), manifestOpts));
 app.use("/static/games", express.static(path.join(__dirname, "public/games"), staticOpts));
 app.use("/static/admin", express.static(path.join(__dirname, "public/admin"), staticOpts));
 
@@ -131,11 +171,20 @@ app.use("/", adminRoutes);
 app.use("/neobrain", neobrain.pages);
 app.use("/games", gamesRoutes);
 
-// --- Корень «/» отдаём по домену --------------------------------------------
-app.get("/", (req, res, next) => {
-  if (isGamesHost(req)) return gamesRoutes.handle(req, res, next); // 5mb2 → игры
-  return neobrain.pages.handle(req, res, next); // иначе → SaaS
+// --- Корень «/» и игровые маршруты отдаём по домену -------------------------
+// Раньше здесь был только gamesRoutes.handle() — обработчик ОДНОЙ главной,
+// поэтому на игровом хосте /catalog, /releases, /blog, /about, /game/:slug,
+// /requisites и остальные страницы студии работали ТОЛЬКО под префиксом
+// /games/* (а напрямую с 5mb2.ru отдавали 404). Теперь для игрового хоста
+// монтируем ВЕСЬ роутер студии в корень: запросы, которые он не обработал
+// (/api/*, /neobrain/* и т.п.), уже ушли в свои обработчики выше, сюда же
+// доходит только то, что не совпало, — и не-игровые хосты продолжают на
+// SaaS-главную ниже.
+app.use((req, res, next) => {
+  if (isGamesHost(req)) return gamesRoutes(req, res, next); // 5mb2 → вся студия
+  return next(); // не-игровой хост → SaaS ниже
 });
+app.get("/", (req, res, next) => neobrain.pages.handle(req, res, next)); // иначе → SaaS
 
 // 404 и обработчик ошибок.
 // Страница «не найдено» — по сайту: 5mb2.ru (или путь /games) → игровая тема,

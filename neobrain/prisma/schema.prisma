@@ -49,6 +49,20 @@ model User {
   // Месячная квота на кол-во тяжёлых задач (SEO-аудит, деплой) — защита от абуза.
   monthlyQuota Int      @default(50)
 
+  // Реф-программа «Приведи друга — получи 100 задач» (§4.3, Волна 10).
+  // referralCode — короткий код (по умолчанию генерируется при регистрации),
+  // referralUrl — публичная ссылка вида /?ref=КОД для раздачи друзьям.
+  // referredById — кто пригласил (бонус начисляется другу при регистрации).
+  referredById String?
+  referredBy   User?   @relation("UserReferrals", fields: [referredById], references: [id], onDelete: SetNull)
+  referralCode String? @unique
+  referralUrl  String?
+  // Сколько друзей уже пришло по этой ссылке (для бейджа в кабинете).
+  referralCount Int    @default(0)
+
+  // Приглашённые пользователи (обратная сторона relation "UserReferrals").
+  referrals User[] @relation("UserReferrals")
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -195,12 +209,15 @@ model GameRelease {
   version     String? // "1.2.0" для патчей
   body        String // текст (markdown/html) анонса/патча
   coverUrl    String? // обложка/скриншот
+  slug        String? // уникальный URL-адрес статьи, напр. "pervyy-apk-na-telefone" (Волна 7)
+  linkTo      String? // перелинковка: slug курса NeoBrain Learn, напр. "capacitor" (Волна 7)
   published   Boolean     @default(false) // черновик или опубликовано
   publishedAt DateTime?
   createdAt   DateTime    @default(now())
 
   @@index([gameSlug])
   @@index([published, publishedAt])
+  @@unique([kind, slug])
   @@map("game_releases")
 }
 
@@ -277,6 +294,28 @@ model Review {
   @@index([source, status])
   @@index([createdAt])
   @@map("reviews")
+}
+
+// -----------------------------------------------------------------------------
+//  ЛИДЕРБОРДЫ игр 5MB2 (Фаза D2 плана усиления).
+//  Рекорды игроков по играм (pixel-quest, ocean-2048). playerKey — анонимный
+//  ключ браузера (uuid из localStorage) или "user:<id>" при входе в SSO.
+//  Храним ЛУЧШИЙ счёт на игрока: при сабмите обновляем, только если новый
+//  результат выше сохранённого (см. leaderboardController.submit).
+// -----------------------------------------------------------------------------
+model GameScore {
+  id         String   @id @default(uuid())
+  gameSlug   String // "pixel-quest" | "ocean-2048"
+  playerKey  String // анонимный ключ игрока или "user:<id>"
+  playerName String   @default("Гость")
+  score      Int
+  level      Int      @default(1) // пройденный уровень / жизней осталось и т.п.
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@unique([gameSlug, playerKey])
+  @@index([gameSlug, score])
+  @@map("game_scores")
 }
 
 // -----------------------------------------------------------------------------

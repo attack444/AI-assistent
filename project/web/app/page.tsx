@@ -31,7 +31,7 @@ export default function HomePage() {
     <main className="hero-home">
       <div className="panel hero-card">
         <div className="brand">
-          AI Helper
+          NeoBrain Panel
           <span>хостинг + ассистент</span>
         </div>
         <h1>Один сервер — сайты, редактор и AI</h1>

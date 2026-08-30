@@ -192,8 +192,65 @@ canvas{max-width:100%;background:var(--bg);border-radius:8px;margin-top:8px}
 @media (max-width:480px){
   .footer-grid{grid-template-columns:1fr}
 }
+/* Мобильная версия (F3): hero и крупные заголовки не должны вылезать за экран. */
+@media (max-width: 600px){
+  .game-hero{padding:40px 0}
+  .glitch{font-size:34px}
+  .game-hero .lead{font-size:15px}
+  .game-detail .hero-cover{height:180px;font-size:28px}
+}
+@media (max-width:360px){
+  .glitch{font-size:28px}
+  .game-hero .lead{font-size:14px}
+}
 .row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:12px 0}
 .msg{color:var(--muted);font-size:14px;min-height:18px}
+
+/* ============ Страница входа/регистрации (auth-page) — игровая тема ============ */
+/* Единая карточка по центру с табами «Войти / Создать аккаунт»; работает во всех
+   темах студии (default/violet/crt), т.к. использует только общие переменные. */
+.auth-page{max-width:460px;margin:0 auto;padding:12px 0 8px}
+.auth-head{text-align:center;margin-bottom:20px}
+.auth-badge{display:inline-flex;align-items:center;justify-content:center;width:52px;height:52px;border-radius:16px;font-size:24px;background:var(--bg2);border:1px solid var(--line);box-shadow:0 0 0 6px color-mix(in srgb,var(--accent) 12%,transparent);margin-bottom:6px}
+.auth-head h1{margin:10px 0 6px;font-size:30px;letter-spacing:-.02em}
+.auth-head .lead{margin:0 auto;max-width:380px}
+.auth-panel{background:var(--bg2);border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:0 18px 48px rgba(0,0,0,.45)}
+.auth-tabs{display:flex;gap:6px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:5px;margin-bottom:18px}
+.auth-tab{flex:1;padding:9px 12px;border:none;background:transparent;color:var(--muted);border-radius:9px;font-weight:700;font-size:14px;cursor:pointer;transition:background .15s,color .15s}
+.auth-tab:hover{color:var(--ink)}
+.auth-tab.is-active{background:var(--accent);color:var(--accent-ink, #fff);box-shadow:0 3px 12px var(--glow)}
+.auth-social{display:flex;flex-direction:column;gap:10px}
+.auth-social .btn,.auth-social .vk-id-widget,.auth-social button,.auth-social .ya-btn{width:100%}
+/* Соцкнопки на странице входа (VK ID виджет рендерит SDK, Яндекс — наша кнопка). */
+.vk-btn{background:#2787f5;color:#fff;border:none;padding:12px 20px;border-radius:var(--radius);font-weight:800;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:10px;width:100%;box-shadow:0 4px 18px rgba(39,135,245,.35);transition:filter .15s,transform .15s,box-shadow .15s}
+.vk-btn:hover{filter:brightness(1.08);box-shadow:0 6px 26px rgba(39,135,245,.5);transform:translateY(-1px)}
+.vk-btn:disabled{opacity:.5;cursor:not-allowed;filter:none;transform:none;box-shadow:none}
+.vk-logo{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:26px;background:#fff;color:#2787f5;border-radius:7px;font-weight:800;font-size:14px;line-height:1}
+.ya-btn{background:#fc3f1d;color:#fff;border:1px solid #fc3f1d;padding:12px 20px;border-radius:var(--radius);font-weight:800;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:10px;width:100%;box-shadow:0 2px 10px rgba(252,63,29,.25);transition:filter .15s,transform .15s,box-shadow .15s}
+.ya-btn:hover{filter:brightness(1.08);box-shadow:0 4px 16px rgba(252,63,29,.4);transform:translateY(-1px)}
+.ya-btn:disabled{opacity:.5;cursor:not-allowed;filter:none;transform:none;box-shadow:none}
+/* Официальный SVG-логотип «Яндекс ID» из документации Яндекса (ya-id-logo.svg).
+   Белая плашка с чёрной «Я» — на красной кнопке читается как фирменный бейдж. */
+.ya-logo{display:inline-block;width:88px;height:36px;flex:none;border-radius:0;background:none}
+
+.auth-or{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:13px;margin:16px 0 6px}
+.auth-or::before,.auth-or::after{content:"";flex:1;height:1px;background:var(--line)}
+.auth-form{display:flex;flex-direction:column;gap:2px}
+.auth-form input{margin:3px 0}
+.auth-form .btn{margin-top:8px;width:100%}
+.auth-alt{margin:10px 0 0;text-align:center;font-size:14px}
+.auth-alt a{color:var(--muted)}
+.auth-alt a:hover{color:var(--accent)}
+.auth-legal{margin-top:16px;text-align:center;color:var(--muted);font-size:12px;line-height:1.6}
+.auth-perks{display:grid;grid-template-columns:1fr;gap:10px;margin-top:20px}
+.auth-perk{display:flex;align-items:flex-start;gap:10px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:13.5px;color:var(--muted)}
+.auth-perk>span:first-child{font-size:18px;line-height:1}
+.auth-perk strong{color:var(--ink);font-weight:600}
+@media (min-width:560px){
+  .auth-perks{grid-template-columns:repeat(3,1fr)}
+  .auth-perk{flex-direction:column;text-align:left}
+  .auth-perk>span:first-child{font-size:22px}
+}
 .prose{max-width:760px}
 .prose h2{margin-top:24px}
 .muted{color:var(--muted)}

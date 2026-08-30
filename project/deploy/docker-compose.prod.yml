@@ -8,9 +8,20 @@ services:
       dockerfile: deploy/Dockerfile
     container_name: ai-helper-app
     restart: unless-stopped
+    mem_limit: 512m
+    mem_reservation: 128m
+    cpus: 1.5
     # Only loopback: host nginx proxies /api. Never publish to 0.0.0.0.
     ports:
       - "127.0.0.1:8502:8502"   # REST API
+    # /health возвращает 401 без авторизации — это НОРМА (сервис жив, отвечает).
+    # Поэтому не используем -f (fail on 4xx/5xx): любой ответ = healthy.
+    healthcheck:
+      test: ["CMD", "curl", "-sS", "-o", "/dev/null", "http://localhost:8502/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
     volumes:
       - ai_helper_data:/root/.ai-helper
       - /var/ai-helper/sites:/opt/sites
@@ -63,6 +74,9 @@ services:
     image: ollama/ollama:latest
     container_name: ai-helper-ollama
     restart: unless-stopped
+    mem_limit: 2g
+    mem_reservation: 256m
+    cpus: 2.0
     # No host ports — only reachable on ai-net (app → http://ollama:11434)
     volumes:
       - ollama_data:/root/.ollama
@@ -80,8 +94,17 @@ services:
       dockerfile: Dockerfile
     container_name: ai-helper-web
     restart: unless-stopped
+    mem_limit: 512m
+    mem_reservation: 128m
+    cpus: 1.0
     ports:
       - "127.0.0.1:3000:3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/console').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
     environment:
       - API_INTERNAL_URL=http://app:8502
       - PORT=3000
@@ -94,9 +117,12 @@ services:
   # ── PHP-FPM (WordPress / обычный хостинг) ───────────────────
   # ── PostgreSQL ────────────────────────────────────────────────
   db:
-    image: postgres:16-alpine
+    image: postgres:16.15-alpine
     container_name: ai-helper-db
     restart: unless-stopped
+    mem_limit: 512m
+    mem_reservation: 128m
+    cpus: 2.0
     volumes:
       - postgres_data:/var/lib/postgresql/data
     env_file:
@@ -117,10 +143,38 @@ services:
     image: redis:7-alpine
     container_name: ai-helper-redis
     restart: unless-stopped
+    mem_limit: 256m
+    mem_reservation: 64m
+    cpus: 1.0
+    # L10-FIX.4: запускаем redis от имени его же пользователя (999:1000), а не root.
+    # В официальном entrypoint есть `find . \! -user redis -exec chown redis {} +`,
+    # который при cap_drop ALL (без CAP_DAC_OVERRIDE) не может обойти appendonlydir
+    # с mode 700 → "find: Permission denied" → crash loop. Запуск напрямую как 999
+    # минует chown-фазу entrypoint (id -u != 0), а процесс не работает от root.
+    user: "999:1000"
+    # L9-FIX.1: requirepass — Redis доступен только по паролю (даже в ai-net).
+    # Пароль берётся из .env (REDIS_PASSWORD); без него контейнер не стартует.
+    # L9-FIX.6: fail-closed — без REDIS_PASSWORD контейнер не стартует.
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:?REDIS_PASSWORD required}", "--appendonly", "yes"]
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 128
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - SETGID
+      - SETUID
+      - FOWNER
     volumes:
       - redis_data:/data
     networks:
       - ai-net
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD:?REDIS_PASSWORD required}", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
 
 volumes:
   ai_helper_data:

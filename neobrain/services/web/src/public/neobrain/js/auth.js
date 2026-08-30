@@ -1,36 +1,73 @@
 // Вход и регистрация. При успехе — редирект в кабинет.
+// setMsg: показывает текст в элементе сообщения и красит его в цвет статуса
+// (красный — ошибка, зелёный — успех; CSS .msg.error/.msg.ok в style.css).
+function setMsg(el, text, kind) {
+  if (!el) return;
+  el.textContent = text || "";
+  el.classList.toggle("error", kind === "error");
+  el.classList.toggle("ok", kind === "ok");
+}
+
 document.getElementById("loginForm")?.addEventListener("submit", async (e) => {
   e.preventDefault();
   const f = e.target;
-  const res = await nbFetch("/api/auth/login", {
-    method: "POST",
-    body: JSON.stringify({ email: f.email.value, password: f.password.value }),
-  });
-  const data = await res.json();
-  document.getElementById("loginMsg").textContent = res.ok ? "Готово!" : data.error;
-  if (res.ok) {
+  const msg = document.getElementById("loginMsg");
+  setMsg(msg, "", null);
+  try {
+    const res = await nbFetch("/api/auth/login", {
+      method: "POST",
+      body: JSON.stringify({ email: f.email.value, password: f.password.value }),
+    });
+    let data = {};
+    try { data = await res.json(); } catch (_) { /* пустой ответ — покажем статус */ }
+    if (!res.ok) {
+      setMsg(msg, data.error || "Не удалось войти. Попробуйте ещё раз.", "error");
+      return;
+    }
+    setMsg(msg, "Готово!", "ok");
     tmrGoal("login");
     // Небольшая пауза, чтобы пиксель успел отправить beacon перед редиректом.
     setTimeout(() => { location.href = "/neobrain/cabinet"; }, 400);
+  } catch (err) {
+    // Сетевая ошибка / сервер недоступен: раньше тут падало в консоль без
+    // сообщения пользователю — форма просто «молчала».
+    setMsg(msg, "Сервер недоступен. Проверьте соединение и попробуйте ещё раз.", "error");
   }
 });
 
 document.getElementById("registerForm")?.addEventListener("submit", async (e) => {
   e.preventDefault();
   const f = e.target;
-  const res = await nbFetch("/api/auth/register", {
-    method: "POST",
-    body: JSON.stringify({
-      email: f.email.value,
-      password: f.password.value,
-      displayName: f.displayName.value || undefined,
-    }),
-  });
-  const data = await res.json();
-  document.getElementById("regMsg").textContent = res.ok ? "Аккаунт создан!" : (data.error || JSON.stringify(data.details));
-  if (res.ok) {
+  // Реф-код пригласившего (§4.3): берём из скрытого поля формы (его подставил
+  // сервер из ?ref= / куки nb_ref) либо напрямую из ?ref= в адресной строке.
+  const ref =
+    (f.ref && f.ref.value) ||
+    new URLSearchParams(location.search).get("ref") ||
+    undefined;
+  const msg = document.getElementById("regMsg");
+  setMsg(msg, "", null);
+  try {
+    const res = await nbFetch("/api/auth/register", {
+      method: "POST",
+      body: JSON.stringify({
+        email: f.email.value,
+        password: f.password.value,
+        displayName: f.displayName.value || undefined,
+        ref,
+      }),
+    });
+    let data = {};
+    try { data = await res.json(); } catch (_) { /* пустой ответ — покажем статус */ }
+    if (!res.ok) {
+      setMsg(msg, data.error || JSON.stringify(data.details) || "Не удалось создать аккаунт.", "error");
+      return;
+    }
+    setMsg(msg, "Аккаунт создан!", "ok");
     tmrGoal("register");
+    window.safeYmGoal("register");
     setTimeout(() => { location.href = "/neobrain/cabinet"; }, 400);
+  } catch (err) {
+    setMsg(msg, "Сервер недоступен. Проверьте соединение и попробуйте ещё раз.", "error");
   }
 });
 
@@ -141,28 +178,39 @@ document.getElementById("registerForm")?.addEventListener("submit", async (e) =>
 
 
 // =============================================================================
-//  Вход через Яндекс ID (OAuth 2.0): кнопка на странице входа.
-//  Жмём → просим у сервера ссылку на oauth.yandex.ru (/api/yandex/auth-url)
-//  → полный переход на Яндекс. Оттуда Яндекс редиректит обратно на
-//  /api/yandex/callback, сервер сам ставит сессию и ведёт в кабинет.
-//  Кнопка рендерится сервером только если OAuth Яндекса настроен (login.ejs).
+//  Вход через Яндекс ID: серверный authorization code flow.
+//  Кнопка #yandexLoginBtn рендерится сервером только если OAuth настроен
+//  (см. login.ejs) и использует УЖЕ существующий серверный поток:
+//    GET /api/yandex/auth-url (публичный, без CSRF) → { url } на oauth.yandex.ru
+//    → Яндекс редиректит браузер на /api/yandex/callback → сервер делает
+//    find-or-create по yandexId и ставит SSO-сессию → кабинет.
+//
+//  ВАЖНО. Раньше здесь был официальный виджет YaAuthSuggest (implicit token
+//  flow): грузили SDK с yastatic.net/s3/passport-auth-suggest/ya-auth-suggest-
+//  1.0.2.js и звали window.YaAuthSuggest.init(...). Но Яндекс СНЯЛ этот виджет
+//  с поддержки: скрипт на CDN и документация отдают 404, кнопка не
+//  рендерилась вообще. Поэтому кнопка — обычный button, который просто
+//  открывает проверенный authorization code flow. Серверная часть
+//  (/api/yandex/token) осталась для обратной совместимости, но не используется.
 // =============================================================================
-document.getElementById("yandexLoginBtn")?.addEventListener("click", async () => {
+(function initYandexLogin() {
   const btn = document.getElementById("yandexLoginBtn");
+  if (!btn) return;
   const msg = document.getElementById("yandexMsg");
-  if (btn) btn.disabled = true;
-  if (msg) msg.textContent = "Переходим к Яндексу…";
-  try {
-    const res = await nbFetch("/api/yandex/auth-url");
-    const data = await res.json();
-    if (!res.ok || !data.url) throw new Error(data.error || "вход через Яндекс не настроен");
-    // Полный уход со страницы — назад вернёмся уже залогиненными в кабинет.
-    location.href = data.url;
-  } catch (e) {
-    if (btn) btn.disabled = false;
-    if (msg) msg.textContent = "Не удалось начать вход через Яндекс: " + e.message;
-  }
-});
+  btn.addEventListener("click", async () => {
+    try {
+      const res = await fetch("/api/yandex/auth-url", { credentials: "same-origin" });
+      const data = await res.json();
+      if (!res.ok || !data.url) {
+        throw new Error(data.error || "Яндекс не вернул ссылку входа");
+      }
+      if (msg) msg.textContent = "Переводим на Яндекс…";
+      location.href = data.url; // полная навигация: Яндекс → callback → кабинет
+    } catch (e) {
+      if (msg) msg.textContent = "Не удалось войти через Яндекс: " + e.message;
+    }
+  });
+})();
 
 // Яндекс-колбэк вернул нас сюда с ошибкой (?yandex=error) — подсказываем
 // пользователю, как войти, вместо молчаливой пустой страницы.

@@ -5,7 +5,12 @@
     <h3>Подписка</h3>
     <p class="price" id="subPlan">…</p>
     <p class="hint" id="subExpiry"></p>
-    <a class="btn-ghost" href="/neobrain/plans">Тарифы</a>
+    <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px">
+      <button type="button" class="btn primary" data-pay-product="subscription_starter" data-ym-goal="pay_start">Оплатить Starter — 490 ₽</button>
+      <button type="button" class="btn primary" data-pay-product="subscription_pro" data-ym-goal="pay_start">Оплатить Pro — 1490 ₽</button>
+      <a class="btn-ghost" href="/neobrain/plans">Тарифы</a>
+    </div>
+    <p class="hint msg" data-pay-msg style="margin-top:8px"></p>
   </div>
   <div class="card">
     <h3>Баланс</h3>
@@ -14,14 +19,33 @@
     <a class="btn-ghost" href="mailto:hello@5mb2.ru?subject=Пополнение%20баланса%20NeoBrain&body=Email%20аккаунта:%20<%= encodeURIComponent(user.email) %>">Пополнить баланс</a>
   </div>
   <div class="card">
-    <h3>Лимит задач в месяц</h3>
-    <p class="price"><%= user.monthlyQuota %></p>
-    <p class="hint">SEO-аудит и деплой сайта считаются как отдельные задачи.</p>
+    <h3>Задач в этом месяце</h3>
+    <p class="price" id="monthTasks">…</p>
+    <p class="hint">Считаются оплаченные задачи агента (SEO-аудит, деплой, правки).</p>
+  </div>
+  <div class="card">
+    <h3>Израсходовано из 100 ₽</h3>
+    <p class="price" id="usedStart">…</p>
+    <div class="progress" id="startBar"><span id="startBarFill"></span></div>
+    <p class="hint">Стартовый баланс на пробу — когда закончится, переходите на тариф, чтобы не прерывать работу.</p>
   </div>
   <div class="card">
     <h3>Доступ</h3>
     <p class="price"><%= user.role === 'admin' ? 'Владелец' : 'Клиент' %></p>
     <p class="hint"><%= user.role === 'admin' ? 'Видите дашборд расходов и управляете платформой.' : 'Полный доступ к агенту, SEO-аудиту и проектам.' %></p>
+  </div>
+  <!-- Реф-программа «Приведи друга — получи 100 задач» (§4.3, Волна 10):
+       персональная ссылка + счётчик приглашённых. Копирование — на JS ниже. -->
+  <div class="card">
+    <h3>Приведи друга — получи 100 задач</h3>
+    <p class="hint">Друг зарегистрируется по вашей ссылке и получит стартовые 100 ₽, а вам начислим ещё 100 ₽ (≈ 100 задач) за каждого приглашённого.</p>
+    <div class="row" style="gap:8px;align-items:stretch">
+      <input type="text" id="refLink" readonly value="<%= (user.referralUrl || '') %>"
+             style="flex:1;min-width:0" aria-label="Ваша реф-ссылка">
+      <button class="btn-ghost" type="button" id="refCopy" style="white-space:nowrap">Скопировать</button>
+    </div>
+    <p class="msg" id="refMsg"></p>
+    <p class="hint">Приглашено друзей: <strong id="refCount"><%= Number(user.referralCount || 0) %></strong></p>
   </div>
 </section>
 
@@ -60,6 +84,23 @@
     document.getElementById("subPlan").textContent = "—";
   });
 
+  // Прогресс воронки (§3.3): честные цифры из /api/reports/progress.
+  fetch("/api/reports/progress").then((r) => r.json()).then(({ progress: p }) => {
+    if (!p) return;
+    const month = p.month || {};
+    document.getElementById("monthTasks").textContent = `${month.tasks || 0} (${month.spentRub || 0} ₽)`;
+    const used = (p.balance && p.balance.usedStartRub) || 0;
+    document.getElementById("usedStart").textContent = `${used} ₽ из ${p.balance ? p.balance.startBalanceRub : 100} ₽`;
+    const fill = document.getElementById("startBarFill");
+    if (fill) {
+      const pct = Math.min(100, Math.round((used / 100) * 100));
+      fill.style.width = `${pct}%`;
+    }
+  }).catch(() => {
+    document.getElementById("monthTasks").textContent = "—";
+    document.getElementById("usedStart").textContent = "—";
+  });
+
   document.getElementById("changePwForm").addEventListener("submit", async (e) => {
     e.preventDefault();
     const f = e.target;
@@ -81,5 +122,23 @@
     btn.disabled = false;
     btn.textContent = "Изменить пароль";
   });
+
+  // Реф-программа: копирование персональной ссылки в буфер обмена.
+  const refCopy = document.getElementById("refCopy");
+  const refLink = document.getElementById("refLink");
+  if (refCopy && refLink) {
+    refCopy.addEventListener("click", async () => {
+      const msg = document.getElementById("refMsg");
+      refLink.select();
+      try {
+        await navigator.clipboard.writeText(refLink.value);
+        if (msg) msg.textContent = "Ссылка скопирована ✓";
+      } catch {
+        // Фолбэк для старых браузеров / не-HTTPS: выделяем для ручного копирования.
+        if (msg) msg.textContent = "Ссылка выделена — скопируйте её (Ctrl+C / ⌘C)";
+      }
+    });
+  }
 </script>
+<script src="/static/neobrain/js/payment.js"></script>
 <%- include('../partials/foot') %>

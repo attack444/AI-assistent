@@ -7,9 +7,15 @@ WORKDIR /app
 # чтение файлов проекта для IDE (см. controllers/projectFilesController.js).
 RUN apk add --no-cache git python3
 
-# 1) Зависимости (кэшируемый слой).
+# Обновляем npm: npm CLI в node:22-alpine тянет уязвимый tar (CVE-2026-59873),
+# npm@latest использует tar>=7.5.19 (исправлен). Только build-time.
+RUN npm install -g npm@latest
+
+# 1) Зависимости (кэшируемый слой). Копируем и package-lock.json, чтобы сборка
+#    была воспроизводимой (npm ci = точные версии из lock-файла, а не плавающие).
 COPY services/web/package.json ./package.json
-RUN npm install
+COPY services/web/package-lock.json ./package-lock.json
+RUN npm ci
 
 # 2) Общая схема Prisma + генерация клиента.
 COPY prisma ./prisma

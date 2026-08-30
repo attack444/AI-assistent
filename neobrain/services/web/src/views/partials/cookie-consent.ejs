@@ -1,0 +1,50 @@
+<!-- Cookie-согласие (152-ФЗ): показываем один раз до согласия, выбор храним в localStorage.
+     Сюда же потом подвяжем аналитику (Yandex Metrika): грузить её только после "Принять". -->
+<div id="ccBanner" class="cc-banner" role="dialog" aria-live="polite" hidden>
+  <div class="cc-banner-text">
+    Мы используем файлы cookie и обезличенную аналитику, чтобы сайт работал лучше.
+    Подробнее — в <a href="/neobrain/privacy" target="_blank" rel="noopener">политике конфиденциальности</a>.
+  </div>
+  <div class="cc-banner-actions">
+    <button id="ccAccept" type="button" class="cc-btn cc-btn-primary">Принять</button>
+    <button id="ccDecline" type="button" class="cc-btn cc-btn-ghost">Отклонить</button>
+  </div>
+</div>
+<style>
+  .cc-banner{position:fixed;left:16px;right:16px;bottom:16px;z-index:9999;max-width:640px;margin:0 auto;display:flex;gap:16px;align-items:center;justify-content:space-between;background:#fff;color:#1f2430;border:1px solid rgba(15,23,42,.12);border-radius:12px;padding:14px 18px;box-shadow:0 10px 30px rgba(0,0,0,.18);font-size:14px;line-height:1.45;flex-wrap:wrap}
+  .cc-banner[hidden]{display:none}
+  .cc-banner-text{flex:1 1 280px;min-width:220px}
+  .cc-banner-text a{color:#4f46e5;text-decoration:underline}
+  .cc-banner-actions{display:flex;gap:10px;flex-wrap:wrap}
+  .cc-btn{cursor:pointer;border:none;border-radius:8px;padding:8px 18px;font-size:14px;font-weight:600;transition:opacity .15s}
+  .cc-btn:focus-visible{outline:2px solid #4f46e5;outline-offset:2px}
+  .cc-btn-primary{background:#4f46e5;color:#fff}
+  .cc-btn-primary:hover{opacity:.9}
+  .cc-btn-ghost{background:transparent;color:#5b6472;border:1px solid rgba(15,23,42,.18)}
+  .cc-btn-ghost:hover{background:rgba(15,23,42,.05)}
+  @media (prefers-color-scheme: dark){.cc-banner{background:#0f172a;color:#e2e8f0;border-color:rgba(148,163,184,.2)}.cc-banner-text a{color:#818cf8}.cc-btn-ghost{color:#94a3b8;border-color:rgba(148,163,184,.3)}}
+</style>
+<script>
+(function () {
+  var KEY = "nb_consent_v1";
+  var banner = document.getElementById("ccBanner");
+  if (!banner) return;
+  var done = false;
+  try { done = !!localStorage.getItem(KEY); } catch (e) {}
+  if (done) return;
+  banner.hidden = false;
+  function set(value) {
+    try { localStorage.setItem(KEY, value); } catch (e) {}
+    banner.hidden = true;
+    // Согласие дано → активируем Яндекс.Метрику (сниппет в head.ejs ждёт
+    // window.__ymInit). Если Метрика не подключена, вызов безопасен (no-op).
+    if (value === "accepted" && typeof window.__ymInit === "function") {
+      try { window.__ymInit(); } catch (e) {}
+    }
+  }
+  var accept = document.getElementById("ccAccept");
+  var decline = document.getElementById("ccDecline");
+  if (accept) accept.addEventListener("click", function () { set("accepted"); });
+  if (decline) decline.addEventListener("click", function () { set("declined"); });
+})();
+</script>

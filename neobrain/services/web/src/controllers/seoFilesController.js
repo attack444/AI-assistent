@@ -9,6 +9,7 @@
 //  для SEO, не плюс.
 // =============================================================================
 const prisma = require("../db");
+const { slugify } = require("../utils/slugify");
 
 function escapeXml(value) {
   return String(value ?? "").replace(/[&<>'"]/g, (ch) => ({
@@ -62,18 +63,46 @@ async function gamesUrls(base) {
   // Т.е. https://5mb2.ru/catalog реально отдаёт 404 — рабочий адрес только
   // https://5mb2.ru/games/catalog. Раньше карта сайта генерировала как раз
   // нерабочие ссылки без префикса.
+  //
+  // lastmod статичных разделов делаем «живым»: берём самую свежую дату
+  // обновления из БД (игра/релиз/патч/новость), чтобы краулеры видели, что
+  // раздел обновляется, и переобходили его чаще. Волна 6.
+  // У модели GameRelease нет updatedAt — только createdAt (см. schema.prisma),
+  // поэтому для lastmod берём самую свежую дату создания релиза/патча/новости.
+  const releases = await prisma.gameRelease.findMany({ select: { kind: true, createdAt: true } });
+  const maxByKind = {};
+  for (const r of releases) {
+    const t = r.createdAt.getTime();
+    if (t > (maxByKind[r.kind] || 0)) maxByKind[r.kind] = t;
+  }
+  const maxKind = (...kinds) => (kinds.length ? new Date(Math.max(...kinds.map((k) => maxByKind[k] || 0))) : undefined);
+  const lastGameRow = await prisma.game.findFirst({ orderBy: { updatedAt: "desc" }, select: { updatedAt: true } });
+  const lastGame = lastGameRow?.updatedAt;
+  const latestOverall = [lastGame, maxKind("release", "patch", "news")].filter(Boolean).sort((a, b) => b - a)[0];
+
   const entries = [
-    urlEntry(`${base}/`, { changefreq: "daily", priority: "1.0" }),
-    urlEntry(`${base}/games/catalog`, { changefreq: "weekly", priority: "0.9" }),
-    urlEntry(`${base}/games/releases`, { changefreq: "weekly", priority: "0.7" }),
-    urlEntry(`${base}/games/blog`, { changefreq: "weekly", priority: "0.7" }),
-    urlEntry(`${base}/games/updates`, { changefreq: "weekly", priority: "0.6" }),
-    urlEntry(`${base}/games/assets`, { changefreq: "monthly", priority: "0.5" }),
-    urlEntry(`${base}/games/about`, { changefreq: "monthly", priority: "0.6" }),
+    urlEntry(`${base}/`, { lastmod: latestOverall, changefreq: "daily", priority: "1.0" }),
+    urlEntry(`${base}/games/catalog`, { lastmod: lastGame, changefreq: "weekly", priority: "0.9" }),
+    urlEntry(`${base}/games/releases`, { lastmod: maxKind("release", "patch"), changefreq: "weekly", priority: "0.7" }),
+    urlEntry(`${base}/games/blog`, { lastmod: maxKind("news"), changefreq: "weekly", priority: "0.7" }),
+    urlEntry(`${base}/games/updates`, { lastmod: maxKind("release", "patch", "news"), changefreq: "weekly", priority: "0.6" }),
+    urlEntry(`${base}/games/assets`, { lastmod: lastGame, changefreq: "monthly", priority: "0.5" }),
+    urlEntry(`${base}/games/about`, { lastmod: lastGame, changefreq: "monthly", priority: "0.6" }),
   ];
   const gamesList = await prisma.game.findMany({ select: { slug: true, updatedAt: true } });
   for (const g of gamesList) {
     entries.push(urlEntry(`${base}/games/game/${g.slug}`, { lastmod: g.updatedAt, changefreq: "monthly", priority: "0.7" }));
+  }
+  // Отдельные страницы статей блога (Волна 7). У старых записей может не быть
+  // slug в БД — тогда вычисляем его транслитом из заголовка (тот же алгоритм,
+  // что в gamesController.articles / worker при публикации).
+  const newsList = await prisma.gameRelease.findMany({
+    where: { published: true, kind: "news" },
+    select: { slug: true, title: true, publishedAt: true },
+  });
+  for (const n of newsList) {
+    const s = n.slug || slugify(n.title);
+    entries.push(urlEntry(`${base}/games/blog/${s}`, { lastmod: n.publishedAt, changefreq: "monthly", priority: "0.6" }));
   }
   return entries;
 }

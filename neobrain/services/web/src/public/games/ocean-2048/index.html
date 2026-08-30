@@ -17,17 +17,6 @@
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
     <link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png">
     <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
-
-    <!-- Yandex Games SDK: подключение по относительному пути /sdk.js (с ведущим "/") —
-         официальная схема для игр, загружаемых архивом на сервер Яндекса
-         (https://yandex.ru/dev/games/doc/ru/sdk/sdk-about.html, раздел «Подключение»:
-         «Сервер Яндекса» → тег <script src="/sdk.js">; скачивать sdk.js не нужно,
-         платформа проксирует этот путь).
-         Относительный путь (без полного URL) — это /sdk.js; абсолютный URL
-         (внешнее SDK-хранилище) — ТОЛЬКО для интеграции через свой домен.
-         На площадках VK / Web / Native путь не резолвится — безвредно игнорируется.
-         onload/onerror-маркеры нужны js/platform-sdk.js, чтобы корректно определить
-         платформу даже при async-загрузке (модерация п. 1.1 — SDK должен быть встроен). -->
 <title>Океан 2048 — головоломка 2048</title>
     <link rel="stylesheet" href="css/styles.css">
 </head>
@@ -115,6 +104,20 @@
 
         <!-- ── Игровое поле ────────────────────────────────── -->
         <main>
+            <!-- Сюжетная миссия глубины 🎯 (Фаза 2: «Цель ≠ набери N»).
+                 Прогресс-бар над доской: цель + награда за выполнение. -->
+            <div id="mission-bar" class="mission-bar" hidden>
+                <span class="mission-icon" id="mission-icon" aria-hidden="true">🎯</span>
+                <div class="mission-body">
+                    <div class="mission-title" id="mission-title">Миссия</div>
+                    <div class="mission-track" aria-hidden="true">
+                        <span class="mission-fill" id="mission-fill"></span>
+                    </div>
+                    <div class="mission-caption" id="mission-caption"></div>
+                </div>
+                <button id="mission-claim" class="btn btn-small mission-claim" type="button" hidden>🎁 Забрать</button>
+            </div>
+
             <!-- Индикатор прилива 🌊 (Фаза 2.5: «Глубина ядра»).
                  Показывает, через сколько ходов вода поднимется и смоет нижний ряд. -->
             <div id="tide-indicator" class="tide-indicator" hidden>
@@ -132,6 +135,27 @@
                 <span class="threat-label">Водоворот</span>
                 <span class="threat-bar" aria-hidden="true"><span class="threat-bar-fill" id="threat-bar-fill"></span></span>
                 <span class="threat-count" id="threat-count">–</span>
+            </div>
+
+            <!-- Индикатор «Акула-охотник» 🦈 (Фаза 4.5: «Глубина ядра»).
+                 Показывает отсчёт до появления акулы / до её шага. Когда акула на доске,
+                 полоса отражает ходы до следующего шага, а счётчик — сколько плиток съедено. -->
+            <div id="shark-indicator" class="shark-indicator" hidden>
+                <span class="shark-emoji" aria-hidden="true">🦈</span>
+                <span class="shark-label">Акула</span>
+                <span class="shark-bar" aria-hidden="true"><span class="shark-bar-fill" id="shark-bar-fill"></span></span>
+                <span class="shark-count" id="shark-count">–</span>
+            </div>
+
+            <!-- Режим «Челлендж» ⏱️ (Фаза 3): «N ходов на цель».
+                 Показывает цель и сколько ходов осталось из лимита. Появляется только
+                 когда игрок запустил челлендж с карты уровней. -->
+            <div id="challenge-indicator" class="challenge-indicator" hidden>
+                <span class="challenge-emoji" aria-hidden="true">⏱️</span>
+                <span class="challenge-label">Челлендж</span>
+                <span class="challenge-target-wrap">Цель: <strong id="challenge-target">256</strong></span>
+                <span class="challenge-bar" aria-hidden="true"><span class="challenge-bar-fill" id="challenge-bar-fill"></span></span>
+                <span class="challenge-count" id="challenge-count">–</span>
             </div>
 
             <div id="board" class="board size-4"></div>
@@ -188,10 +212,67 @@
         </div>
     </div>
 
-    <!-- ── Модальное окно: выбор уровня ──────────────────────── -->
+    <!-- ── Модальное окно: выбор уровня + ежедневная головоломка ── -->
     <div id="level-modal" class="modal-overlay" role="dialog" aria-modal="true">
         <div class="modal level-modal">
             <h2>🗺️ Карта уровней</h2>
+
+            <!-- Ежедневная головоломка (Wordle-механика: одна доска на всех в день).
+                 Обновляется раз в день, возвращает игрока завтра. -->
+            <div class="daily-puzzle" id="daily-puzzle">
+                <div class="dp-head">
+                    <span class="dp-title">🧩 Ежедневная головоломка</span>
+                    <span class="dp-date" id="dp-date"></span>
+                </div>
+                <div class="dp-desc" id="dp-desc"></div>
+                <div class="dp-stats">
+                    <span class="dp-stat">Цель: <strong id="dp-target">512</strong></span>
+                    <span class="dp-stat">Лучший результат: <strong id="dp-best">0</strong></span>
+                    <span class="dp-stat dp-done" id="dp-done" hidden>✓ Пройдено</span>
+                </div>
+                <button class="btn btn-primary" id="dp-play-btn">🌊 Играть</button>
+            </div>
+
+            <!-- Режим «Челлендж» ⏱️ (Фаза 3): «N ходов на цель».
+                 Для каждого уровня — цель и лимит ходов, награда за прохождение. -->
+            <div class="challenge-block" id="challenge-block">
+                <div class="ch-head">
+                    <span class="ch-title">⏱️ Челлендж: собери за N ходов</span>
+                    <span class="ch-badge" id="ch-badge" hidden></span>
+                </div>
+                <div class="ch-desc" id="ch-desc"></div>
+                <div class="ch-grid" id="ch-grid"></div>
+            </div>
+
+            <!-- Еженедельный челлендж 📅: раз в неделю (пн–вс) выпадает ОДИН
+                 челлендж «собери N за M ходов», одинаковый у всех игроков.
+                 Награда — жемчужины за первое прохождение недели. -->
+            <div class="weekly-block" id="weekly-block">
+                <div class="ch-head">
+                    <span class="ch-title">📅 Еженедельный челлендж</span>
+                    <span class="ch-week" id="weekly-week"></span>
+                </div>
+                <div class="ch-desc" id="weekly-desc"></div>
+                <div class="weekly-card" id="weekly-card">
+                    <div class="ch-goal">Цель: <strong id="weekly-target">—</strong></div>
+                    <div class="ch-moves" id="weekly-moves"></div>
+                    <div class="ch-reward" id="weekly-reward"></div>
+                    <button class="btn btn-primary" id="weekly-play-btn" type="button">🌊 Играть</button>
+                </div>
+            </div>
+
+            <!-- Карта глубин: визуальный выбор уровня вместо простого списка -->
+            <div class="depths-map" id="depths-map">
+                <div class="dm-badge" id="dm-badge" hidden></div>
+                <svg class="dm-path" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                    <path id="dm-path-line" d="M30,7 L72,18 L24,31 L68,43 L30,56 L68,69 L48,84"
+                          class="dm-path-line" fill="none" />
+                </svg>
+                <div class="dm-nodes" id="dm-nodes"></div>
+                <div class="dm-legend">
+                    <span>🔒 Закрыто</span><span>🌊 Доступно</span><span>✅ Пройдено</span><span>📌 Сейчас</span>
+                </div>
+            </div>
             <div class="levels-grid" id="levels-grid"></div>
             <button class="btn btn-ghost" id="close-level-modal">✕ Закрыть</button>
         </div>

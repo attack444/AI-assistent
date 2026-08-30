@@ -1,4 +1,5 @@
 <%- include('../partials/head', { title: title, user: user, site: 'games', description: description, ogImage: typeof ogImage !== 'undefined' ? ogImage : undefined }) %>
+<%- include('../partials/breadcrumbs', { breadcrumbs: [{ label: 'Главная', href: '/games' }, { label: 'Каталог игр', href: '/games/catalog' }, { label: game.title }] }) %>
 <!-- Schema.org VideoGame — карточка игры в выдаче поисковика (рейтинг статуса, ссылка "играть"). -->
 <script type="application/ld+json"><%- JSON.stringify({
   "@context": "https://schema.org",
@@ -22,10 +23,50 @@
     <h1 style="margin:0"><%= game.title %></h1>
   </div>
   <% if (game.tagline) { %><p class="lead"><%= game.tagline %></p><% } %>
-  <% if (game.playUrl) { %><a class="btn" href="<%= game.playUrl %>" target="_blank" rel="noopener">Играть / Скачать</a><% } %>
+  <% if (game.playUrl) { %><a class="btn" href="<%= game.playUrl %>" target="_blank" rel="noopener" data-ym-goal="play">Играть / Скачать</a><% } %>
+  <% if (game.slug === 'ocean-2048') { %>
+  <div class="play-places" style="margin:14px 0;display:flex;flex-wrap:wrap;gap:10px">
+    <a class="btn btn-alt" href="https://vk.com/app54731343" target="_blank" rel="noopener">▶ ВКонтакте</a>
+    <a class="btn btn-alt" href="https://ok.ru/app/vk_app54731343" target="_blank" rel="noopener">▶ Одноклассники</a>
+  </div>
+  <% } %>
   <%- include('../partials/share', { shareTitle: game.title + ' — 5MB2 GAMES' }) %>
 
   <div class="prose" style="margin-top:16px"><%- game.description || '<p class="hint">Описание скоро появится.</p>' %></div>
+
+  <h2>Исходный код игры</h2>
+  <p class="lead">
+    Хотите свою версию, но не с нуля? Покупаете полный исходный код <%= game.title %> —
+    добавляете свою графику, звук и название — и выпускаете собственную версию.
+  </p>
+  <p class="hint">
+    Исходный код — <strong><%= Number(assetSourcePriceRub || 15000).toLocaleString('ru-RU') %> ₽</strong>
+    (лицензия на одну коммерческую версию, передача файлов после оплаты).
+  </p>
+  <div class="row" style="gap:10px;flex-wrap:wrap;margin-top:12px">
+    <% if (user) { %>
+      <button type="button" class="btn primary" data-pay-product="asset_source" data-pay-game-slug="<%= game.slug %>">Оплатить исходники — <%= Number(assetSourcePriceRub || 15000).toLocaleString('ru-RU') %> ₽</button>
+    <% } else { %>
+      <a class="btn" href="/neobrain/login?from=games">Войти и оплатить исходники</a>
+    <% } %>
+  </div>
+  <p class="hint msg" data-pay-msg style="margin-top:8px"></p>
+
+  <h2>Поддержать разработку</h2>
+  <p class="lead">
+    Понравилась игра — поддержите студию. На эти деньги выпускаем новые игры и курсы
+    по разработке. Сумму выбираете сами.
+  </p>
+  <div class="row" style="gap:10px;flex-wrap:wrap;margin-top:12px">
+    <% if (user) { %>
+      <% [100, 300, 500, 1000].forEach(function(amount){ %>
+        <button type="button" class="btn-ghost" data-pay-product="education_support" data-pay-amount="<%= amount %>">Поддержать на <%= amount %> ₽</button>
+      <% }) %>
+    <% } else { %>
+      <a class="btn btn-ghost" href="/neobrain/login?from=games">Войти и поддержать</a>
+    <% } %>
+  </div>
+  <p class="hint" style="margin-top:8px">Это добровольная поддержка, без подписки и обязательств.</p>
 
   <h2>Релизы и патчи</h2>
   <% if (!releases || releases.length === 0) { %>
@@ -43,4 +84,5 @@
   </div>
 </div>
 <script src="/static/games/js/anim.js?v=7"></script>
+<script src="/static/neobrain/js/payment.js"></script>
 <%- include('../partials/foot') %>

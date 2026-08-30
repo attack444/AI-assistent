@@ -3,6 +3,7 @@
 //  мета-тегов (быстро, синхронно, на дешёвой модели).
 // =============================================================================
 const { z } = require("zod");
+const prisma = require("../db");
 const { addJob, getJobStatus } = require("../queue");
 const llm = require("../llm");
 const cache = require("../middleware/cache");
@@ -23,8 +24,23 @@ const quickCheckSchema = z.object({
 });
 
 // Поставить пакетный аудит в очередь. API сразу возвращает task_id.
+//
+// E4-FIX: projectId — необязательный, но ЕСЛИ передан, он обязан принадлежать
+// текущему пользователю. Раньше проект не проверялся на владение (IDOR):
+// любой залогиненный мог подставить чужой/любой projectId. Конечного SSRF
+// через URLs тут нет (worker качает только публичные адреса через fetchPublic),
+// но привязка к чужому проекту — нарушение изоляции пользователей.
 async function enqueueAudit(req, res) {
   const { projectId, urls } = req.body;
+  if (projectId) {
+    const owned = await prisma.project.findFirst({
+      where: { id: projectId, ownerId: req.user.id },
+      select: { id: true },
+    });
+    if (!owned) {
+      return res.status(403).json({ error: "проект не найден или не принадлежит вам" });
+    }
+  }
   const taskId = await addJob("seoAudit", {
     userId: req.user.id,
     projectId: projectId || null,

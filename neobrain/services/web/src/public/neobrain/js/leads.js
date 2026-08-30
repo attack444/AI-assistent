@@ -21,6 +21,7 @@ document.getElementById("leadForm")?.addEventListener("submit", async (e) => {
       msg.textContent = body.error || "Не получилось отправить, попробуйте ещё раз";
       return;
     }
+    window.safeYmGoal("lead_audit");
     msg.textContent = "Спасибо! Ответим в течение рабочего дня.";
     form.reset();
   } catch {

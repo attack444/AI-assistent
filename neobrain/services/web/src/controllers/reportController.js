@@ -39,4 +39,57 @@ async function myUsage(req, res) {
   });
 }
 
-module.exports = { myUsage };
+// Прогресс воронки для кабинета (§3.3): сколько задач/₽ потрачено в текущем
+// месяце (честно из TokenLog), остаток стартового баланса — чтобы показать
+// «сколько ещё можно попробовать бесплатно» и подтолкнуть к апгрейду.
+async function myProgress(req, res) {
+  const start = new Date();
+  start.setDate(1);
+  start.setHours(0, 0, 0, 0);
+
+  const [monthLogs, user] = await Promise.all([
+    prisma.tokenLog.findMany({
+      where: { userId: req.user.id, createdAt: { gte: start } },
+      select: { costRub: true, cached: true, taskType: true },
+    }),
+    prisma.user.findUnique({ where: { id: req.user.id }, select: { balanceRub: true, monthlyQuota: true } }),
+  ]);
+
+  let spentRub = 0;
+  let paidTasks = 0;
+  let cachedTasks = 0;
+  for (const l of monthLogs) {
+    spentRub += Number(l.costRub);
+    if (l.cached) cachedTasks++;
+    else paidTasks++;
+  }
+
+  const balance = user ? Number(user.balanceRub) : 0;
+  // Стартовый «пробный» баланс = 100 ₽ (как при регистрации). Показываем, сколько
+  // из него уже израсходовано за всё время, а не только за месяц.
+  const startBalanceRub = 100;
+  const usedStartRub = Math.max(0, Math.min(startBalanceRub, startBalanceRub - balance));
+
+  res.json({
+    ok: true,
+    progress: {
+      month: {
+        spentRub: Math.round(spentRub * 100) / 100,
+        paidTasks,
+        cachedTasks,
+        tasks: monthLogs.length,
+      },
+      quota: {
+        limit: user?.monthlyQuota ?? 50,
+        used: paidTasks,
+      },
+      balance: {
+        current: balance,
+        startBalanceRub,
+        usedStartRub: Math.round(usedStartRub * 100) / 100,
+      },
+    },
+  });
+}
+
+module.exports = { myUsage, myProgress };

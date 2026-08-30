@@ -46,7 +46,10 @@ const grantSchema = z.object({
 
 async function grant(req, res) {
   const { email, plan, days } = req.body;
-  const user = await prisma.user.findUnique({ where: { email } });
+  // E6: регистро-независимый поиск (email может быть в любом регистре).
+  const user = await prisma.user.findFirst({
+    where: { email: { equals: email, mode: "insensitive" } },
+  });
   if (!user) return res.status(404).json({ error: "пользователь не найден" });
 
   const sub = await activate(user.id, plan, days);

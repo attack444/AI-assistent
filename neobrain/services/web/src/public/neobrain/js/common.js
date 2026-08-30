@@ -46,6 +46,30 @@ window.tmrGoal = function tmrGoal(goalId) {
 };
 
 // =============================================================================
+//  Яндекс.Метрика — событие цели: safeYmGoal("play"), safeYmGoal("register")…
+//  Обёртка над window.ymGoal из head.ejs. Метрика грузится ТОЛЬКО после
+//  согласия (cookie-баннер 152-ФЗ): если согласия нет или сниппет ещё не
+//  инициализирован — вызов безопасно игнорируется (не создаёт _ymQueue —
+//  это сделало бы цель «недосчитанной», т.к. init сработает позже и её съест).
+//  Безопасно вызывать всегда: никогда не бросает исключений.
+// =============================================================================
+window.safeYmGoal = function safeYmGoal(goalId) {
+  try {
+    if (typeof window.ymGoal === "function") window.ymGoal(goalId);
+  } catch (e) { /* Метрика не должна ломать фронт */ }
+};
+
+// Делегирование кликов по data-ym-goal: один слушатель на весь документ
+// покрывает и текущие кнопки, и будущие (например, карточки игр из каталога).
+// Работает на обоих сайтах (common.js подключается в foot.ejs для всех страниц).
+document.addEventListener("click", function (evt) {
+  var el = evt.target && evt.target.closest ? evt.target.closest("[data-ym-goal]") : null;
+  if (el) {
+    window.safeYmGoal(el.getAttribute("data-ym-goal"));
+  }
+});
+
+// =============================================================================
 //  Бургер-меню (мобильные). До этого пункты навигации просто переносились на
 //  новую строку flex-wrap'ом — у залогиненного admin в шапке 7 доп. ссылок,
 //  и на узких экранах это «выступало» за пределы экрана. Теперь на мобильных
@@ -232,27 +256,102 @@ setInterval(() => {
 // =============================================================================
 //  Появление блоков при прокрутке (data-reveal). Работает только если на <html>
 //  стоит класс "js" (его добавляет head.ejs) — без JS контент просто видим.
-//  CSS-часть: .js [data-reveal] {opacity:0;transform:...} + .in — в style.css.
+//  CSS-часть: .js [data-reveal] {opacity:0;transform:...} + .in в style.css,
+//  карточки внутри: .js .nb-reveal / .nb-reveal.in (ПУНКТ 3, Волна 8.1).
 // =============================================================================
 (function initReveal() {
+  // Волна 8.1: защищённый вариант. Гарантируем, что контент НИКОГДА не останется
+  // скрытым, даже если IntersectionObserver сломан/«замёрз» или common.js упал
+  // на предыдущем коде. Показываем И родителя, И его карточки-детей
+  // (CSS-скрытие карточек теперь только через .nb-reveal, см. style.css ПУНКТ 3).
+
+  // Ключевой JS-гейт: CSS-правило `html.js.nb-reveal-ready [data-reveal]`
+  // прячет секции ТОЛЬКО при этом классе. Класс ставится самой первой строкой —
+  // если common.js не загрузился/упал, гейта нет и весь контент виден сразу
+  // (страница никогда не выглядит «пустой», даже если анимация не отработала).
+  document.documentElement.classList.add("nb-reveal-ready");
+
   const els = document.querySelectorAll("[data-reveal]");
   if (!els.length) return;
-  if (!("IntersectionObserver" in window)) {
-    els.forEach((el) => el.classList.add("in"));
-    return;
-  }
-  const io = new IntersectionObserver(
-    (entries) => {
-      entries.forEach((e) => {
-        if (e.isIntersecting) {
-          e.target.classList.add("in");
-          io.unobserve(e.target);
-        }
+
+  // Карточки, которые CSS-правило .js .nb-reveal может прятать внутри секций.
+  // ВАЖНО: для querySelectorAll на элементе child-комбинаторы (> .card) обязаны
+  // идти через :scope, иначе браузер бросает SyntaxError и роняет initScrollFx —
+  // а вместе с ним и страховку показа блоков (блоки ниже первого экрана навсегда
+  // оставались opacity:0). Исправлено: :scope перед каждым ">".
+  const kidSel = ":scope > .card, :scope > .showcase-card, :scope > .trust-item, :scope .how-grid > .how-step";
+  const revealKids = (parent) => {
+    parent.querySelectorAll(kidSel).forEach((kid) => {
+      if (!kid.classList.contains("nb-reveal")) kid.classList.add("nb-reveal");
+      if (!kid.classList.contains("in")) kid.classList.add("in");
+    });
+  };
+
+  const show = (el) => {
+    if (!el) return;
+    if (!el.classList.contains("in")) el.classList.add("in");
+    revealKids(el);
+  };
+
+  try {
+    // Всегда проставляем --i (каскад), чтобы stagger-задержка была корректной
+    // даже если initScrollFx не отработал.
+    els.forEach((cont) => {
+      cont.querySelectorAll(kidSel).forEach((kid, idx) => {
+        kid.style.setProperty("--i", idx);
       });
-    },
-    { threshold: 0.12, rootMargin: "0px 0px -40px 0px" }
-  );
-  els.forEach((el) => io.observe(el));
+    });
+
+    if (!("IntersectionObserver" in window)) {
+      els.forEach(show);
+      return;
+    }
+    let io = null;
+    try {
+      io = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((e) => {
+            if (e.isIntersecting) {
+              show(e.target);
+              io.unobserve(e.target);
+            }
+          });
+        },
+        { threshold: 0.12, rootMargin: "0px 0px -40px 0px" }
+      );
+    } catch (e) {
+      io = null;
+    }
+    if (!io) {
+      els.forEach(show);
+      return;
+    }
+    els.forEach((el) => {
+      try { io.observe(el); } catch (e) { show(el); }
+    });
+
+    // Страховка 1: блоки, уже находящиеся в зоне видимости, показываем сразу —
+    // даже если IO «замёрз» и не отдал первый кадр.
+    setTimeout(() => {
+      els.forEach((el) => {
+        try { if (el.getBoundingClientRect().top < window.innerHeight) show(el); } catch (e) { /* ignore */ }
+      });
+    }, 700);
+
+    // Страховка 2: если какой-то блок так и не показался (например, IO «замёрз»
+    // или IntersectionObserver отсутствует) — принудительно показываем все, у
+    // которых нет .in. Раньше условие срабатывало только когда НИ ОДНОГО .in нет,
+    // поэтому один показанный hero-demo навсегда блокировал страховку остальных.
+    let scrolled = false;
+    window.addEventListener("scroll", () => { scrolled = true; }, { passive: true, once: true });
+    const forceAll = () => {
+      els.forEach((el) => { if (!el.classList.contains("in")) show(el); });
+    };
+    setTimeout(() => { if (scrolled) forceAll(); }, 2000);
+    setTimeout(forceAll, 6000);
+  } catch (err) {
+    els.forEach(show);
+  }
 })();
 
 
@@ -262,10 +361,14 @@ setInterval(() => {
 // =============================================================================
 (function initScrollFx() {
   // ---- Stagger: нумеруем карточки внутри [data-reveal] переменной --i ----
+  // (идентичный kidSel — тот же каскад, что в initReveal; значения одинаковые,
+  //  так что перезапись безопасна, а если initReveal отработал раньше — ничего)
   const containers = document.querySelectorAll("[data-reveal]");
   containers.forEach((cont) => {
+    // ВАЖНО: тот же невалидный селектор без :scope здесь бросал SyntaxError и
+    // ронял каскад. Исправлено: :scope перед каждым child-комбинатором.
     const kids = cont.querySelectorAll(
-      "> .card, > .showcase-card, > .trust-item, .how-grid > .how-step"
+      ":scope > .card, :scope > .showcase-card, :scope > .trust-item, :scope .how-grid > .how-step"
     );
     kids.forEach((kid, idx) => kid.style.setProperty("--i", idx));
   });

@@ -15,21 +15,42 @@ const { MODELS, TASK_MODEL } = require("./models");
 const app = express();
 app.use(express.json({ limit: "2mb" }));
 
+// L11-FIX.2: межсервисная авторизация — шлюз доступен ТОЛЬКО с общим bearer-токеном
+// (GATEWAY_AUTH_TOKEN из .env). Эндпоинт /health остаётся открытым для healthcheck
+// (возвращает только {ok:true}, без данных/действий).
+const GATEWAY_AUTH_TOKEN = (process.env.GATEWAY_AUTH_TOKEN || "").trim();
+function requireAuth(req, res, next) {
+  if (!GATEWAY_AUTH_TOKEN) {
+    // Fail-closed: если токен не задан в env — шлюз не принимает запросы на
+    // платные эндпоинты (лучше сломать внутренний вызов, чем открыть доступ).
+    return res.status(503).json({ ok: false, error: "gateway auth not configured" });
+  }
+  const auth = req.get("authorization") || "";
+  const provided = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
+  const expected = Buffer.from(GATEWAY_AUTH_TOKEN);
+  const given = Buffer.from(provided);
+  if (expected.length === given.length && require("crypto").timingSafeEqual(expected, given)) {
+    return next();
+  }
+  return res.status(401).json({ ok: false, error: "unauthorized" });
+}
+
 app.get("/health", (_req, res) => res.json({ ok: true, service: "llm-gateway" }));
 
-app.get("/models", (_req, res) => {
+// /models открыт только авторизованным сервисам (web/worker), наружу не публикуется.
+app.get("/models", requireAuth, (_req, res) => {
   res.json({ models: MODELS, taskModel: TASK_MODEL, rate: pricing.USD_RUB_RATE, markup: pricing.PRICE_MARKUP });
 });
 
 // Смета: сколько примерно будет стоить задача. Клиент видит цену до подтверждения.
-app.post("/quote", (req, res) => {
+app.post("/quote", requireAuth, (req, res) => {
   const { taskType = "default", inputText = "", expectedOutputTokens } = req.body || {};
   const model = gateway.pickModel(taskType);
   res.json(pricing.quote(model, inputText, expectedOutputTokens));
 });
 
 // Выполнить запрос. Возвращает текст + модель + токены + цену в рублях.
-app.post("/complete", async (req, res) => {
+app.post("/complete", requireAuth, async (req, res) => {
   try {
     const { taskType, messages, forceModel, temperature } = req.body || {};
     if (!Array.isArray(messages) || messages.length === 0) {
@@ -46,7 +67,7 @@ app.post("/complete", async (req, res) => {
 //   {type:"delta", model, delta}  — очередной кусок текста
 //   {type:"done", model, tier, promptTokens, outputTokens, costRub, usedFallback}
 //   {type:"error", error}
-app.post("/complete/stream", async (req, res) => {
+app.post("/complete/stream", requireAuth, async (req, res) => {
   const { taskType, messages, forceModel, temperature } = req.body || {};
   if (!Array.isArray(messages) || messages.length === 0) {
     return res.status(400).json({ ok: false, error: "messages[] обязателен" });

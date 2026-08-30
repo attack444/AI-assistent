@@ -10,14 +10,38 @@ const vkApp = require("../vk-app");
 const prisma = require("../db");
 const auth = require("../middleware/auth");
 const { sendAdminAlert } = require("../notify");
+const referral = require("../utils/referral");
 const { publicUser } = require("./authController");
 
 // Привести/создать пользователя по vkId (общий для page и miniLogin).
-async function findOrCreateByVkId(vkUserId) {
+async function findOrCreateByVkId(vkUserId, baseUrl, refCode) {
   let user = await prisma.user.findUnique({ where: { vkId: vkUserId } });
   if (!user) {
-    user = await prisma.user.create({
-      data: { vkId: vkUserId, displayName: `vk_${vkUserId}`, role: "client", balanceRub: 100 },
+    // Реф-программа (§4.3): новому аккаунту выдаём персональный реф-код/ссылку,
+    // а если он пришёл по чужой ссылке (?ref=/cookie nb_ref) — привязываем к
+    // пригласившему и начисляем бонус (транзакция, как в authController.register).
+    const refData = await referral.referralDataForCreate(baseUrl);
+    const referrer = await referral.findReferrer(refCode);
+    await prisma.$transaction(async (tx) => {
+      user = await tx.user.create({
+        data: {
+          vkId: vkUserId,
+          displayName: `vk_${vkUserId}`,
+          role: "client",
+          balanceRub: 100,
+          ...refData,
+          referredById: referrer ? referrer.id : null,
+        },
+      });
+      if (referrer) {
+        await tx.user.update({
+          where: { id: referrer.id },
+          data: {
+            balanceRub: { increment: referral.REFERRAL_BONUS },
+            referralCount: { increment: 1 },
+          },
+        });
+      }
     });
     await sendAdminAlert(`🎮 Новый пользователь из VK: vk_${vkUserId} (id ${vkUserId})`);
   }
@@ -53,8 +77,14 @@ async function page(req, res) {
     if (!vkApp.verifyLaunchParams(params)) {
       error = "Не удалось проверить подпись VK. Откройте приложение через VK.";
     } else if (params.vk_user_id) {
-      vkUser = await findOrCreateByVkId(params.vk_user_id);
+      vkUser = await findOrCreateByVkId(
+        params.vk_user_id,
+        `${req.protocol}://${req.get("host")}`,
+        req.cookies ? req.cookies.nb_ref : null
+      );
       await auth.createSession(vkUser, req, res);
+      // Кука nb_ref одноразовая — очищаем после учёта реф-связи.
+      res.clearCookie("nb_ref", { httpOnly: true, sameSite: "lax", secure: req.secure });
     }
   }
   // Если params пусты — просто ждём клиентский вход через vk-bridge.
@@ -81,8 +111,14 @@ async function miniLogin(req, res) {
   if (!params.vk_user_id) {
     return res.status(400).json({ error: "Нет vk_user_id в параметрах VK." });
   }
-  const user = await findOrCreateByVkId(params.vk_user_id);
+  const user = await findOrCreateByVkId(
+    params.vk_user_id,
+    `${req.protocol}://${req.get("host")}`,
+    req.cookies ? req.cookies.nb_ref : null
+  );
   await auth.createSession(user, req, res);
+  // Кука nb_ref одноразовая — очищаем после учёта реф-связи.
+  res.clearCookie("nb_ref", { httpOnly: true, sameSite: "lax", secure: req.secure });
   res.json({ ok: true, user: publicUser(user) });
 }
 

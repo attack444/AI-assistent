@@ -1,4 +1,5 @@
 <%- include('../partials/head', { title: title, user: user, site: 'games', description: (typeof description !== 'undefined' ? description : undefined) }) %>
+<%- include('../partials/breadcrumbs', { breadcrumbs: [{ label: 'Главная', href: '/games' }, { label: (page && page.title) || 'О студии' }] }) %>
 <% if (page && page.html) { %>
   <h1><%= page.title %></h1>
   <div class="prose"><%- page.html %></div>

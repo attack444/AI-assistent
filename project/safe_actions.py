@@ -130,7 +130,7 @@ def _log_action(action: str, target: str, status: str, detail: str = "") -> None
             "target": str(target),
             "status": status,
             "detail": detail[:2000],
-            "hash": hashlib.md5(f"{action}|{target}".encode("utf-8")).hexdigest(),
+            "hash": hashlib.sha256(f"{action}|{target}".encode("utf-8")).hexdigest(),
         }
         with LOG_FILE.open("a", encoding="utf-8") as f:
             f.write(json.dumps(rec, ensure_ascii=False) + "\n")

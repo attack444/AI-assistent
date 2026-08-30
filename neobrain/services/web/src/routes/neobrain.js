@@ -30,9 +30,11 @@ const llmSettings = require("../llmSettings");
 const githubC = require("../controllers/githubController");
 const siteGenC = require("../controllers/siteGeneratorController");
 const showcaseC = require("../controllers/showcaseController");
+const leaderboardC = require("../controllers/leaderboardController");
 const vkC = require("../controllers/vkOauthController");
 const vkAppC = require("../controllers/vkAppController");
 const yandexC = require("../controllers/yandexOauthController");
+const referral = require("../utils/referral");
 
 const { requireAuth } = require("../middleware/auth");
 const { validate } = require("../middleware/validate");
@@ -78,18 +80,38 @@ router.get("/examples", (req, res) => res.render("neobrain/examples", {
 // сайт. ?from=games сохраняет визуальный контекст, откуда пришёл пользователь.
 router.get("/login", (req, res) => {
   const fromGames = req.query.from === "games";
+  // Реф-программа (§4.3): если человек открыл /login?ref=КОД — запоминаем код
+  // в httpOnly-куке nb_ref. Так реф-связь «доживёт» до регистрации и переживёт
+  // OAuth-потоки (VK/Яндекс редиректят на свой домен и обратно). Кука одноразовая:
+  // очищается при успешной регистрации (см. authController.register и OAuth).
+  const ref = typeof req.query.ref === "string" ? req.query.ref.trim().toUpperCase().slice(0, 32) : "";
+  if (ref && !req.user) {
+    res.cookie("nb_ref", ref, {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: req.secure,
+      maxAge: 7 * 24 * 60 * 60 * 1000, // неделя — если решит зарегистрироваться позже
+    });
+  }
   res.render("neobrain/login", {
     title: fromGames ? "Вход — 5MB2 GAMES" : "Вход в NeoBrain",
     site: fromGames ? "games" : "neobrain",
     user: req.user,
+    // Текущий реф-код: auth.js подставит его в скрытое поле формы регистрации
+    // (и отправит в теле запроса). Если ?ref= не было, берём из куки.
+    ref: ref || (req.cookies && req.cookies.nb_ref ? req.cookies.nb_ref : ""),
     // Кнопка «Войти через VK» (виджет VK ID SDK) показывается только если
     // OAuth настроен на сервере (VK_APP_ID + VK_REDIRECT_URI) — иначе скрыта.
     // vkPublic — публичные параметры для виджета (appId, redirectUri, sdkUrl).
     vkConfigured: require("../vk-oauth").oauthConfigured(),
     vkPublic: require("../vk-oauth").getPublicConfig(),
     // Кнопка «Войти через Яндекс» — по тем же правилам graceful degradation
-    // (YANDEX_CLIENT_ID + YANDEX_CLIENT_SECRET + YANDEX_REDIRECT_URI).
+    // (YANDEX_CLIENT_ID + YANDEX_CLIENT_SECRET + YANDEX_REDIRECT_URI). Кнопка
+    // открывает серверный authorization code flow: GET /api/yandex/auth-url →
+    // oauth.yandex.ru → /api/yandex/callback. yandexPublic — публичные параметры
+    // (clientId, redirectUri), без clientSecret; поток строит сервер.
     yandexConfigured: require("../yandex-oauth").oauthConfigured(),
+    yandexPublic: require("../yandex-oauth").getPublicConfig(),
   });
 });
 // Восстановление пароля — раньше отсутствовало полностью.
@@ -110,7 +132,13 @@ router.get("/reset-password", (req, res) =>
 router.get("/vk-app", ah(vkAppC.page));
 
 // --- Страницы личного кабинета (нужен вход) ---------------------------------
-router.get("/cabinet", requireAuth, (req, res) => res.render("neobrain/cabinet", { title: "Кабинет", user: req.user }));
+// Кабинет: для старых аккаунтов (созданных до реф-программы) довыдаём реф-код
+// и ссылку здесь же — чтобы блок «Приведи друга» был у всех, а не только у
+// новых пользователей. ensureReferral обновляет user в БД и возвращает его.
+router.get("/cabinet", requireAuth, ah(async (req, res) => {
+  const user = await referral.ensureReferral(req.user, `${req.protocol}://${req.get("host")}`);
+  res.render("neobrain/cabinet", { title: "Кабинет", user });
+}));
 router.get("/projects", requireAuth, (req, res) => res.render("neobrain/projects", { title: "Проекты", user: req.user }));
 // Доступен и гостю — демо-режим 3 запроса/день (см. middleware/chatQuota.js).
 // ah() — без него упавший await (напр. БД на секунду недоступна) валил бы
@@ -256,7 +284,9 @@ api.put("/projects/:id/file", requireAuth, validate(projFilesC.writeSchema), ah(
 //   платный тариф — без счётчика запросов, но денежная квота в месяц
 //   (enforceTokenQuota) поверх обычного pay-per-action биллинга.
 // quote — бесплатная смета, НЕ считается в дневной лимит (не дёргает модель).
-api.post("/agent/quote", ah(agentC.quote));
+// L12-FIX.5: rate-limit по IP — аноним может дёргать /quote без остановки
+// (смета хоть и бесплатная, но это лишняя нагрузка на web + шум в логах).
+api.post("/agent/quote", rateLimit({ windowSec: 60, max: 30 }), ah(agentC.quote));
 
 // --- Пользовательские настройки чата (модель/температура/тон/диалог) ---
 // Чтение доступно любому авторизованному; изменение — только ему (requireAuth).
@@ -322,6 +352,8 @@ api.get("/reviews", ah(reviewC.listApproved));
 
 // --- Личная история расходов (свои TokenLog) ---
 api.get("/reports/me", requireAuth, ah(reportC.myUsage));
+// --- Прогресс воронки для кабинета (расходы за месяц, остаток баланса) ---
+api.get("/reports/progress", requireAuth, ah(reportC.myProgress));
 
 // --- Подписка (статус для кабинета клиента) ---
 api.get("/subscription/me", requireAuth, ah(subC.myStatus));
@@ -383,5 +415,25 @@ api.post("/vk/mini-login", rateLimit({ windowSec: 60, max: 20 }), ah(vkAppC.mini
 // Яндекс редиректит браузер. Оба маршрута GET → csrfCheck их пропускает.
 api.get("/yandex/auth-url", ah(yandexC.authUrl));
 api.get("/yandex/callback", ah(yandexC.callback));
+// Приём access_token от виджета YaAuthSuggest (implicit token flow). ВАЖНО:
+// Яндекс снял YaAuthSuggest с поддержки (SDK отдаёт 404), поэтому кнопка входа
+// использует authorization code flow выше, а этот маршрут оставлен как легаси.
+// Под CSRF-проверкой (api.use выше) и rate-limit против перебора/флуда.
+api.post(
+  "/yandex/token",
+  rateLimit({ windowSec: 60, max: 10 }),
+  ah(yandexC.tokenLogin)
+);
+
+// --- Игры 5MB2: лидерборды (Фаза D2 плана усиления) -------------------------
+// Публичная таблица рекордов для pixel-quest / ocean-2048. GET — читают все
+// (JS игр грузит топ при старте), POST — под CSRF-проверкой (api.use выше)
+// и rate-limit по IP/пользователю против флуда ботами.
+api.get("/games/leaderboard/:gameSlug", ah(leaderboardC.top));
+api.post(
+  "/games/leaderboard/:gameSlug",
+  rateLimit({ windowSec: 60, max: 20 }),
+  ah(leaderboardC.submit)
+);
 
 module.exports = { pages: router, api };
