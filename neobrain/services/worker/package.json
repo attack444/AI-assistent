@@ -14,7 +14,7 @@
     "@prisma/client": "^6.2.1",
     "bullmq": "^5.34.5",
     "eslint": "^9.17.0",
-    "ioredis": "^5.4.2",
+    "ioredis": "^6.0.0",
     "postcss": "^8.4.49"
   },
   "devDependencies": {
