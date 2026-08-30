@@ -52,6 +52,8 @@ beforeEach(async () => {
   // Чистим таблицы в FK-безопасном порядке.
   await prisma.tokenLog.deleteMany();
   await prisma.session.deleteMany();
+  await prisma.agentTask.deleteMany();
+  await prisma.seoAuditReport.deleteMany();
   await prisma.project.deleteMany();
   await prisma.lead.deleteMany();
   await prisma.gameRelease.deleteMany();
@@ -1086,5 +1088,128 @@ describe("NeoBrain Learn API", () => {
   test("GET /api/learn/progress без входа — 401", async () => {
     const res = await request(app).get("/api/learn/progress");
     expect(res.status).toBe(401);
+  });
+});
+
+describe("История задач ИИ-агента (/api/agent/tasks)", () => {
+  async function registerAgent(email) {
+    const agent = request.agent(app);
+    const csrf = await getCsrf(agent);
+    const reg = await agent.post("/api/auth/register").set("X-CSRF-Token", csrf)
+      .send({ email, password: "password123" });
+    return { agent, csrf, user: reg.body.user };
+  }
+
+  test("GET /api/agent/tasks — список своих задач (пустой)", async () => {
+    const { agent } = await registerAgent("tasks@test.local");
+    const res = await agent.get("/api/agent/tasks");
+    expect(res.status).toBe(200);
+    expect(res.body.ok).toBe(true);
+    expect(res.body.tasks).toEqual([]);
+  });
+
+  test("GET /api/agent/tasks/:id — только свою задачу; чужую — 404", async () => {
+    const a = await registerAgent("tasksa@test.local");
+    const b = await registerAgent("tasksb@test.local");
+    const task = await prisma.agentTask.create({
+      data: {
+        userId: a.user.id,
+        taskType: "agent",
+        instruction: "Почини кнопку на главной",
+        result: "Готово",
+        model: "deepseek-chat",
+        costRub: 0.5,
+      },
+    });
+    const mine = await a.agent.get(`/api/agent/tasks/${task.id}`);
+    expect(mine.status).toBe(200);
+    expect(mine.body.task.instruction).toBe("Почини кнопку на главной");
+
+    const other = await b.agent.get(`/api/agent/tasks/${task.id}`);
+    expect(other.status).toBe(404);
+  });
+
+  test("GET /api/agent/tasks без входа — 401", async () => {
+    const res = await request(app).get("/api/agent/tasks");
+    expect(res.status).toBe(401);
+  });
+});
+
+describe("Отчёты SEO и PDF (/api/seo/reports)", () => {
+  async function registerAgent(email) {
+    const agent = request.agent(app);
+    const csrf = await getCsrf(agent);
+    const reg = await agent.post("/api/auth/register").set("X-CSRF-Token", csrf)
+      .send({ email, password: "password123" });
+    return { agent, csrf, user: reg.body.user };
+  }
+
+  test("GET /api/seo/reports — список своих отчётов", async () => {
+    const { agent, user } = await registerAgent("reports@test.local");
+    await prisma.seoAuditReport.create({
+      data: {
+        userId: user.id,
+        title: "SEO-аудит",
+        summary: { total: 2, withIssues: 1 },
+        results: [{ url: "https://example.com", status: 200, issues: [] }],
+        urlCount: 2,
+        withIssues: 1,
+      },
+    });
+    const res = await agent.get("/api/seo/reports");
+    expect(res.status).toBe(200);
+    expect(res.body.reports).toHaveLength(1);
+    expect(res.body.reports[0].clean).toBe(1);
+  });
+
+  test("GET /api/seo/reports/:id/pdf — application/pdf с кириллицей", async () => {
+    const { agent, user } = await registerAgent("pdf@test.local");
+    const report = await prisma.seoAuditReport.create({
+      data: {
+        userId: user.id,
+        title: "SEO-аудит сайта",
+        summary: { total: 1, withIssues: 0 },
+        results: [
+          {
+            url: "https://example.com",
+            status: 200,
+            ms: 100,
+            ok: true,
+            title: "Заголовок",
+            description: "Описание",
+            h1: "H1",
+            issues: [],
+          },
+        ],
+        urlCount: 1,
+        withIssues: 0,
+      },
+    });
+    const res = await agent.get(`/api/seo/reports/${report.id}/pdf`);
+    expect(res.status).toBe(200);
+    expect(res.headers["content-type"]).toContain("application/pdf");
+    const body = res.body;
+    expect(Buffer.isBuffer(body) || typeof body === "object").toBe(true);
+    // PDF должен быть >10КБ (встроенный шрифт) и начинаться с %PDF-.
+    const buf = Buffer.isBuffer(body) ? body : Buffer.from(body);
+    expect(buf.length).toBeGreaterThan(10000);
+    expect(buf.slice(0, 5).toString()).toBe("%PDF-");
+  });
+
+  test("GET /api/seo/reports/:id/pdf чужого отчёта — 404 (изоляция)", async () => {
+    const a = await registerAgent("pdfa@test.local");
+    const b = await registerAgent("pdfb@test.local");
+    const report = await prisma.seoAuditReport.create({
+      data: {
+        userId: a.user.id,
+        title: "Секретный отчёт",
+        summary: { total: 1, withIssues: 1 },
+        results: [],
+        urlCount: 1,
+        withIssues: 1,
+      },
+    });
+    const other = await b.agent.get(`/api/seo/reports/${report.id}/pdf`);
+    expect(other.status).toBe(404);
   });
 });

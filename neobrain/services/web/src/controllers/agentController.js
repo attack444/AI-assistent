@@ -161,6 +161,71 @@ async function quote(req, res) {
   res.json(q);
 }
 
+// Сохранить выполненную задачу агента в историю («что я уже сделал» в кабинете).
+// Пишем только для вошедших (userId != null) и только при живом вызове модели
+// (кэш-хит не создаёт новую задачу — она уже сохранена при первом запуске).
+// Ошибка записи не должна ронять сам запрос агента: это вспомогательное
+// действие, а не часть основного биллинга.
+async function saveAgentTask({ userId, projectId, instruction, result, model, costRub, cached = false }) {
+  if (!userId || !instruction) return;
+  try {
+    await prisma.agentTask.create({
+      data: {
+        userId,
+        projectId: projectId || null,
+        taskType: "agent",
+        instruction: String(instruction).slice(0, 4000),
+        result: String(result || "").slice(0, 40000),
+        model: model || "",
+        costRub: typeof costRub === "number" ? costRub : 0,
+        cached,
+      },
+    });
+  } catch (err) {
+    console.error("[agent] сохранить задачу в историю не удалось:", err.message);
+  }
+}
+
+// Список своих задач агента (для личного кабинета). Только свои записи.
+async function listTasks(req, res) {
+  const limit = Math.min(Number(req.query.limit) || 20, 50);
+  const tasks = await prisma.agentTask.findMany({
+    where: { userId: req.user.id },
+    orderBy: { createdAt: "desc" },
+    take: limit,
+    select: {
+      id: true,
+      instruction: true,
+      result: true,
+      model: true,
+      costRub: true,
+      cached: true,
+      createdAt: true,
+      projectId: true,
+      project: { select: { name: true } },
+    },
+  });
+  res.json({
+    ok: true,
+    tasks: tasks.map((t) => ({
+      ...t,
+      costRub: Number(t.costRub),
+      project: t.project?.name || null,
+    })),
+  });
+}
+
+// Задача агента по id — для кнопки «Повторить» (возвращаем инструкцию, фронт
+// подставляет её в чат; деньги спишутся только при реальной отправке).
+async function getTask(req, res) {
+  const task = await prisma.agentTask.findFirst({
+    where: { id: req.params.id, userId: req.user.id },
+    select: { id: true, instruction: true, projectId: true },
+  });
+  if (!task) return res.status(404).json({ error: "задача не найдена" });
+  res.json({ ok: true, task });
+}
+
 // Запуск агента. req.user может быть null (гость в демо-режиме — см.
 // middleware/chatQuota.js): демо/бесплатные уровни принудительно используют
 // FREE_TIER_MODEL (0 ₽), поэтому userId=null просто не на что списывать.
@@ -191,8 +256,16 @@ async function run(req, res) {
       temperature,
     });
 
-    // 3) Кладём в кэш на сутки.
+    // 3) Кладём в кэш на сутки + сохраняем в историю задач (для кабинета).
     await cache.set(cacheKey, result);
+    await saveAgentTask({
+      userId,
+      projectId,
+      instruction,
+      result: result.text,
+      model: result.model,
+      costRub: result.costRub,
+    });
     res.json({ ...result, cached: false });
   } catch (err) {
     res.status(502).json({ error: err.message });
@@ -245,6 +318,15 @@ async function runStream(req, res) {
           outputTokens: event.outputTokens,
           costRub: event.costRub,
         });
+        // Сохраняем в историю задач (для кабинета) — только после полного ответа.
+        await saveAgentTask({
+          userId,
+          projectId,
+          instruction,
+          result: fullText,
+          model: event.model,
+          costRub: event.costRub,
+        });
       }
     }
   } catch (err) {
@@ -254,4 +336,4 @@ async function runStream(req, res) {
   }
 }
 
-module.exports = { quote, run, runStream, runSchema, buildMessages };
+module.exports = { quote, run, runStream, runSchema, buildMessages, listTasks, getTask, saveAgentTask };

@@ -86,11 +86,60 @@ async function quickCheck(req, res) {
   res.json({ ok: true, ...result });
 }
 
+// Список сохранённых отчётов аудита (для личного кабинета). Только свои.
+async function listReports(req, res) {
+  const limit = Math.min(Number(req.query.limit) || 20, 50);
+  const reports = await prisma.seoAuditReport.findMany({
+    where: { userId: req.user.id },
+    orderBy: { createdAt: "desc" },
+    take: limit,
+    select: {
+      id: true,
+      title: true,
+      urlCount: true,
+      withIssues: true,
+      createdAt: true,
+      projectId: true,
+      project: { select: { name: true } },
+    },
+  });
+  res.json({
+    ok: true,
+    reports: reports.map((r) => ({
+      ...r,
+      project: r.project?.name || null,
+      clean: Math.max(r.urlCount - r.withIssues, 0),
+    })),
+  });
+}
+
+// Экспорт отчёта в PDF: отдаём application/pdf (inline). Только свои отчёты.
+async function reportPdf(req, res) {
+  const report = await prisma.seoAuditReport.findFirst({
+    where: { id: req.params.id, userId: req.user.id },
+    select: { id: true, title: true, createdAt: true, summary: true, results: true, urlCount: true, withIssues: true },
+  });
+  if (!report) return res.status(404).json({ error: "отчёт не найден" });
+  try {
+    const pdf = require("../utils/pdf");
+    const buf = await pdf.buildSeoAuditPdf(report);
+    res.setHeader("Content-Type", "application/pdf");
+    res.setHeader("Content-Disposition", `inline; filename="seo-audit-${report.id.slice(0, 8)}.pdf"`);
+    res.setHeader("Content-Length", buf.length);
+    res.send(buf);
+  } catch (err) {
+    console.error("[seo] не удалось собрать PDF:", err.message);
+    res.status(502).json({ error: "не удалось собрать PDF-отчёт" });
+  }
+}
+
 module.exports = {
   enqueueAudit,
   taskStatus,
   generateMeta,
   quickCheck,
+  listReports,
+  reportPdf,
   auditSchema,
   metaSchema,
   quickCheckSchema,

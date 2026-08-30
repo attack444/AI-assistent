@@ -325,6 +325,11 @@ api.post(
   ah(agentC.runStream)
 );
 
+// --- История задач ИИ-агента (личный кабинет: «что я уже сделал» + повтор) ---
+// Список своих задач и задача по id — только свои (requireAuth + userId в where).
+api.get("/agent/tasks", requireAuth, ah(agentC.listTasks));
+api.get("/agent/tasks/:id", requireAuth, ah(agentC.getTask));
+
 // --- SEO ---
 api.post(
   "/seo/quick-check",
@@ -335,6 +340,9 @@ api.post(
 api.post("/seo/audit", requireAuth, enforceQuota(), validate(seoC.auditSchema), ah(seoC.enqueueAudit));
 api.post("/seo/meta", requireAuth, requireBalance(0.01), validate(seoC.metaSchema), ah(seoC.generateMeta));
 api.get("/tasks/:queue/:id", requireAuth, ah(seoC.taskStatus));
+// История отчётов аудита + экспорт в PDF (только свои записи — проверка владения в контроллере).
+api.get("/seo/reports", requireAuth, ah(seoC.listReports));
+api.get("/seo/reports/:id/pdf", requireAuth, ah(seoC.reportPdf));
 
 // --- Learn (публичный каталог + практика) ---
 api.get("/learn/courses", ah(learnC.listCourses));

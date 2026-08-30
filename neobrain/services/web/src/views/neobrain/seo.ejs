@@ -10,6 +10,15 @@
   <button class="btn" id="auditBtn">Запустить аудит</button>
   <p class="msg" id="auditMsg"></p>
   <div id="auditResult" class="list"></div>
+  <p class="hint" id="auditPdfNote" hidden>Отчёт сохранён в истории — можно скачать PDF из блока «Мои отчёты» ниже или сразу: <a id="auditPdfLink" href="#" target="_blank">Скачать PDF</a>.</p>
+</div>
+
+<!-- История сохранённых отчётов: результат виден «сразу» (LTV), PDF — сильный
+     аргумент для владельца сайта «я вижу результат». -->
+<div class="card" data-reveal>
+  <h3>Мои отчёты SEO</h3>
+  <p class="hint">Сохранённые аудиты — можно скачать PDF для коллег или подрядчика.</p>
+  <div id="seoReportsBox" class="list">Загрузка…</div>
 </div>
 
 <div class="card" data-reveal>
