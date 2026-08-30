@@ -1,0 +1,43 @@
+# =============================================================================
+#  CD: при пуше в main — деплой на VPS по SSH.
+#
+#  ЧТО НАСТРОИТЬ (GitHub → Settings → Secrets and variables → Actions):
+#    SSH_HOST        — IP или домен VPS (напр. 80.78.248.195)
+#    SSH_USER        — пользователь (root)
+#    SSH_KEY         — приватный SSH-ключ (весь текст ключа)
+#
+#  Логика: заходим по SSH и запускаем на сервере реальный деплой:
+#    /opt/ai-helper/project/deploy/deploy.sh
+#  (он сам делает git pull + docker compose up -d --build neobrain-web).
+#
+#  ВАЖНО: workflow лежит в .github/workflows/ КОРНЯ репозитория (а не
+#  neobrain/.github/) — иначе GitHub его не видит и автодеплой не работает.
+# =============================================================================
+name: deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: {} # можно запустить вручную из вкладки Actions
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Deploy over SSH (real deploy.sh на VPS)
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_KEY }}
+          script: |
+            bash /opt/ai-helper/project/deploy/deploy.sh
+
+      # После деплоя — проверка живости: если healthcheck не отвечает, job
+      # падает (заметно во вкладке Actions), но сайт уже пересобран.
+      - name: Healthcheck neobrain
+        run: |
+          sleep 10
+          curl -sf http://127.0.0.1:8080/health || (echo "Healthcheck FAILED" && exit 1)

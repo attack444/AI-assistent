@@ -1,12 +1,21 @@
 #!/usr/bin/env bash
 # =============================================================================
-#  ⚠️ УСТАРЕВШИЙ скрипт (2026-08-19).
-#  Реальный деплой теперь: /opt/ai-helper/project/deploy/deploy.sh
-#      ssh root@80.78.248.195 "bash /opt/ai-helper/project/deploy/deploy.sh"
-#  Этот файл оставлен для истории; путь /opt/neobrain НЕ актуален.
+#  Деплой neobrain в 1 команду — актуальный (2026-08-30).
+#  Реальный прод-деплой: /opt/ai-helper/project/deploy/deploy.sh
+#      bash /opt/ai-helper/project/deploy/deploy.sh
+#
+#  Этот файл (neobrain/scripts/deploy.sh) — заглушка-мост: GitHub Actions
+#  deploy.yml вызывает именно его путь, поэтому мы просто делегируем на
+#  настоящий скрипт, а не выходим с exit 0 как раньше (тот вариант молча
+#  «успешно» завершал CI, ничего не деплоя).
 # =============================================================================
 set -euo pipefail
 
-APP_DIR="${APP_DIR:-/opt/neobrain}"   # НЕ актуален: прод в /opt/ai-helper
-echo "!!! ВНИМАНИЕ: этот скрипт устарел, используй /opt/ai-helper/project/deploy/deploy.sh"
-exit 0
+REAL_DEPLOY="/opt/ai-helper/project/deploy/deploy.sh"
+if [[ -x "$REAL_DEPLOY" || -f "$REAL_DEPLOY" ]]; then
+  echo "==> Деплой через актуальный скрипт: $REAL_DEPLOY"
+  bash "$REAL_DEPLOY"
+else
+  echo "!!! Не найден $REAL_DEPLOY — прод-деплой невозможен" >&2
+  exit 1
+fi
