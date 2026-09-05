@@ -11,7 +11,7 @@
     "schema": "../../prisma/schema.prisma"
   },
   "dependencies": {
-    "@prisma/client": "^6.2.1",
+    "@prisma/client": "^7.10.0",
     "bullmq": "^5.34.5",
     "eslint": "^9.17.0",
     "ioredis": "^5.4.2",
