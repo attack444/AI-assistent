@@ -32,6 +32,15 @@ jobs:
           host: ${{ secrets.SSH_HOST }}
           username: ${{ secrets.SSH_USER }}
           key: ${{ secrets.SSH_KEY }}
+                - name: Deploy over SSH (real deploy.sh на VPS)
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_KEY }}
+          port: ${{ secrets.SSH_PORT }}         # ← новая строка
+          script: |
+            bash /opt/ai-helper/project/deploy/deploy.sh
           script: |
             bash /opt/ai-helper/project/deploy/deploy.sh
 
@@ -44,6 +53,15 @@ jobs:
           host: ${{ secrets.SSH_HOST }}
           username: ${{ secrets.SSH_USER }}
           key: ${{ secrets.SSH_KEY }}
+                - name: Deploy over SSH (real deploy.sh на VPS)
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_KEY }}
+          port: ${{ secrets.SSH_PORT }}         # ← новая строка
+          script: |
+            bash /opt/ai-helper/project/deploy/deploy.sh
           script: |
             sleep 10
             curl -sf http://127.0.0.1:8080/health || (echo "Healthcheck FAILED" && exit 1)
