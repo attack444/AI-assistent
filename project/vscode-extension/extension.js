@@ -955,7 +955,7 @@ async function refreshStatusBar() {
 async function runSetupWizard() {
     const api = await vscode.window.showInputBox({
         prompt: 'API URL панели на VPS',
-        value: apiBase() || 'http://80.78.248.195/api',
+        value: apiBase() || 'http://77.91.94.29/api',
         ignoreFocusOut: true,
     });
     if (api === undefined) return;

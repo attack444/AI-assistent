@@ -232,7 +232,7 @@ CI/CD (`.github/workflows/deploy.yml`) пока не настроен. Депл�
 на сервере:
 
 ```bash
-ssh -i <ключ> root@80.78.248.195 "bash /opt/ai-helper/project/deploy/deploy.sh"
+ssh -i <ключ> root@77.91.94.29 "bash /opt/ai-helper/project/deploy/deploy.sh"
 ```
 
 (скрипт делает `git pull origin main` → пересборку всех контейнеров → `docker ps` → логи).

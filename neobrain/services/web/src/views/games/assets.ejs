@@ -1,4 +1,46 @@
-<%- include('../partials/head', { title: title, user: user, site: 'games', description: (typeof description !== 'undefined' ? description : undefined) }) %>
+<%
+  // Schema.org микроразметка страницы ассетов: ItemList из Product, у каждого —
+  // Offer с ценой за исходный код игры (берётся из конфига payments). Каталог
+  // ассетов строится динамически из вышедших игр (games = prisma.game released).
+  var _assetsRoot = (typeof canonicalUrl !== 'undefined' && canonicalUrl) ? canonicalUrl : 'https://5mb2.ru/games/assets';
+  var _assetsProducts = [];
+  if (typeof games !== 'undefined' && Array.isArray(games)) {
+    games.forEach(function (g) {
+      var _url = toAbsUrl('/games/assets', _assetsRoot);
+      _assetsProducts.push({
+        '@type': 'ListItem',
+        position: _assetsProducts.length + 1,
+        item: {
+          '@type': 'Product',
+          '@id': _url + '#game-' + g.slug,
+          name: 'Исходный код игры «' + g.title + '»',
+          description: (g.tagline || '') + ' — исходный код игры «' + g.title + '» от студии 5MB2: лицензия на одну коммерческую версию.',
+          image: g.coverUrl ? toAbsUrl(g.coverUrl, _assetsRoot) : undefined,
+          brand: { '@type': 'Brand', name: '5MB2 GAMES' },
+          offers: {
+            '@type': 'Offer',
+            url: _url,
+            price: String(assetSourcePriceRub || 0),
+            priceCurrency: 'RUB',
+            availability: 'https://schema.org/InStock',
+            priceValidUntil: '2027-12-31'
+          }
+        }
+      });
+    });
+  }
+  var _assetsLd = _assetsProducts.length
+    ? {
+        '@context': 'https://schema.org',
+        '@type': 'ItemList',
+        name: 'Ассеты и исходники игр 5MB2',
+        url: _assetsRoot,
+        numberOfItems: _assetsProducts.length,
+        itemListElement: _assetsProducts
+      }
+    : null;
+%>
+<%- include('../partials/head', { title: title, user: user, site: 'games', description: (typeof description !== 'undefined' ? description : undefined), extraJsonLd: _assetsLd ? [_assetsLd] : [] }) %>
 <%- include('../partials/breadcrumbs', { breadcrumbs: [{ label: 'Главная', href: '/games' }, { label: 'Ассеты и исходники' }] }) %>
 <h1>Ассеты и исходники</h1>
 <p class="lead">
@@ -38,7 +80,7 @@
 <% } %>
 
 <section class="card" id="assets-form" style="margin-top:20px">
-  <h2>Оставить заявку (ассеты / индивидуальные условия)</h2>
+  <h2>Оставить заявку (ассеты и исходники)</h2>
   <form id="assetLeadForm" class="stack" autocomplete="off">
     <label>Имя
       <input name="name" required maxlength="120">
@@ -55,7 +97,7 @@
       </select>
     </label>
     <label>Комментарий
-      <textarea name="message" rows="3" maxlength="2000" placeholder="Что именно нужно, для какой платформы, сроки"></textarea>
+      <textarea name="message" rows="3" maxlength="2000" placeholder="Что именно нужно: исходники какой игры, какие ассеты, для какой платформы"></textarea>
     </label>
     <input type="hidden" name="source" value="games-assets">
     <input name="website" class="hp-field" tabindex="-1" autocomplete="off">

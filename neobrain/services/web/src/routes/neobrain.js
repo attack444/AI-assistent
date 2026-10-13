@@ -17,7 +17,7 @@ router.use((req, res, next) => {
 // индекс поисковиков — это приватная зона. head.ejs читает res.locals.noindex
 // и отдаёт <meta name="robots" content="noindex, nofollow">.
 router.use((req, res, next) => {
-  const priv = ["/login", "/forgot-password", "/reset-password", "/cabinet", "/projects", "/reports", "/seo"];
+  const priv = ["/login", "/forgot-password", "/reset-password", "/cabinet", "/projects", "/reports", "/seo", "/integrations"];
   if (priv.some((p) => req.path === p || req.path.startsWith(p + "/"))) {
     res.locals.noindex = true;
   }
@@ -46,6 +46,8 @@ const vkC = require("../controllers/vkOauthController");
 const vkAppC = require("../controllers/vkAppController");
 const yandexC = require("../controllers/yandexOauthController");
 const referral = require("../utils/referral");
+const apiKeyC = require("../controllers/apiKeyController");
+const integC = require("../controllers/integrationController");
 
 const { requireAuth } = require("../middleware/auth");
 const { validate } = require("../middleware/validate");
@@ -53,6 +55,7 @@ const { csrfCheck } = require("../middleware/security");
 const { rateLimit, enforceQuota, requireBalance } = require("../middleware/quota");
 const { chatTierGate, enforceTokenQuota } = require("../middleware/chatQuota");
 const ah = require("../utils/asyncHandler");
+const blogPosts = require("../blogPosts");
 
 // Баланс проверяем ТОЛЬКО у платных подписчиков — гость и бесплатный
 // аккаунт используют принудительно бесплатную модель (chatQuota.js), для
@@ -64,11 +67,50 @@ function requireBalanceIfPaid(req, res, next) {
 }
 
 // --- Публичные страницы -----------------------------------------------------
+// Главная — SEO-требования по ТЗ (часть 1, стр. 1): title с целевым запросом
+// «ии-агент для правок сайта» + «деплой» + «seo-аудит бесплатно».
 router.get("/", (req, res) => res.render("neobrain/home", {
-  title: "NeoBrain — AI для деплоя и SEO",
-  description: "NeoBrain: деплой сайтов, бесплатные SEO-инструменты, ИИ-агент и обучение. Экосистема 5MB2 — игры на 5mb2.ru, SaaS на neobrain.site.",
+  title: "NeoBrain — ИИ-агент для правок сайта, деплой и SEO-аудит бесплатно",
+  description: "Опишите задачу по-русски — ИИ-агент внесёт правку в код и выложит сайт за минуты. Бесплатный SEO-аудит, деплой из git, обучение программированию.",
   user: req.user,
 }));
+// Страница 2 по ТЗ — конверсионный лендинг ИИ-агента под семантику
+// «ии для правок сайта», «ии-агент для сайта», «нейросеть для правок кода».
+router.get("/agent", (req, res) => res.render("neobrain/agent", {
+  title: "ИИ-агент для правок сайта — правка кода нейросетью за минуты | NeoBrain",
+  description: "ИИ-агент для правок сайта: опишите задачу по-русски — нейросеть внесёт правку в код, покажет diff и поможет задеплоить. Цена до старта, 3 бесплатных запроса в день без регистрации.",
+  user: req.user,
+}));
+// Страница 3 по ТЗ — конверсионный лендинг деплоя под семантику
+// «деплой сайта из git/github», «выложить сайт в один клик», «деплой react».
+router.get("/deploy", (req, res) => res.render("neobrain/deploy", {
+  title: "Деплой сайта из git — публикация сайта в один клик | NeoBrain",
+  description: "Деплой сайта из GitHub или ZIP-архива в один клик: лендинги, React-приложения и HTML5-игры. Без настройки сервера и SSH. Первый деплой бесплатно.",
+  user: req.user,
+}));
+// Страница 8 по ТЗ — блог NeoBrain под целевые запросы («как сделать сайт без
+// программиста», «деплой из github», «бесплатный seo-аудит», «capacitor»).
+router.get("/blog", (req, res) => {
+  const posts = blogPosts.allPosts();
+  res.render("neobrain/blog", {
+    title: "Блог NeoBrain — сайты, деплой и SEO",
+    description: "Статьи о создании сайтов без программиста, деплое из GitHub, SEO-аудите и обучении программированию от NeoBrain.",
+    user: req.user,
+    posts,
+  });
+});
+router.get("/blog/:slug", (req, res) => {
+  const post = blogPosts.postBySlug(req.params.slug);
+  // 404-вьюха для хоста neobrain — partials/404 (см. app.js isGamesHost-ветку).
+  if (!post) return res.status(404).render("partials/404", { title: "Статья не найдена", user: req.user });
+  const plain = (post.body || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+  res.render("neobrain/blog-post", {
+    title: `${post.title} — блог NeoBrain`,
+    description: (post.description || plain).slice(0, 160),
+    user: req.user,
+    post,
+  });
+});
 router.get("/plans", (req, res) => res.render("neobrain/plans", {
   title: "Тарифы NeoBrain",
   description: "Тарифы NeoBrain: Free, Starter, Pro. Оплата за действие, без подписки «на всякий случай».",
@@ -151,6 +193,8 @@ router.get("/cabinet", requireAuth, ah(async (req, res) => {
   res.render("neobrain/cabinet", { title: "Кабинет", user });
 }));
 router.get("/projects", requireAuth, (req, res) => res.render("neobrain/projects", { title: "Проекты", user: req.user }));
+// API-ключи и документация публичного API для интеграций (ТЗ п.5).
+router.get("/integrations", requireAuth, (req, res) => res.render("neobrain/integrations", { title: "API для интеграций", user: req.user }));
 // Доступен и гостю — демо-режим 3 запроса/день (см. middleware/chatQuota.js).
 // ah() — без него упавший await (напр. БД на секунду недоступна) валил бы
 // ВЕСЬ web-процесс для всех пользователей разом, см. комментарий в index.js.
@@ -213,6 +257,14 @@ router.get("/refund", (req, res) => res.render("neobrain/legal-refund", {
 router.get("/requisites", (req, res) => res.render("neobrain/legal-requisites", {
   title: "Реквизиты продавца", user: req.user, legal: config.legal, site: "neobrain",
   description: "Реквизиты продавца (самозанятый) NeoBrain и 5MB2 GAMES: ИНН, адрес, банковские реквизиты для выплат.",
+}));
+// «О сервисе» — отдельная публичная страница. Раньше ссылка в футере «О сервисе»
+// вела на главную /neobrain (которая рендерит ту же home.ejs), что не отвечало
+// ожиданиям: отдельного описания сервиса не было. Теперь есть своя страница.
+router.get("/about", (req, res) => res.render("neobrain/about", {
+  title: "О сервисе NeoBrain — деплой, SEO, ИИ-агент, обучение",
+  description: "NeoBrain — экосистема 5MB2 Digital: деплой сайтов на ИИ, бесплатные SEO-инструменты, ИИ-агент для правок кода и обучение разработке. Один аккаунт — все продукты.",
+  user: req.user,
 }));
 router.get("/payment/success", paymentC.paymentSuccess);
 router.get("/payment/fail", paymentC.paymentFail);
@@ -330,6 +382,10 @@ api.post(
 api.get("/agent/tasks", requireAuth, ah(agentC.listTasks));
 api.get("/agent/tasks/:id", requireAuth, ah(agentC.getTask));
 
+// --- Шаблоны типовых задач (стартовые кнопки в чате) ---
+// Публичный эндпоинт: шаблоны — это просто текст-подсказки, доступны и гостю.
+api.get("/agent/templates", ah(agentC.listTemplates));
+
 // --- SEO ---
 api.post(
   "/seo/quick-check",
@@ -339,6 +395,20 @@ api.post(
 );
 api.post("/seo/audit", requireAuth, enforceQuota(), validate(seoC.auditSchema), ah(seoC.enqueueAudit));
 api.post("/seo/meta", requireAuth, requireBalance(0.01), validate(seoC.metaSchema), ah(seoC.generateMeta));
+
+// --- API-ключи для интеграций (ТЗ п.5) ---
+// Создаются/отзываются в личном кабинете (requireAuth), используются как
+// Bearer-ключи в публичных эндпоинтах ниже (/api/integrations/*).
+api.post("/integrations/keys", requireAuth, validate(apiKeyC.createKeySchema), ah(apiKeyC.createKey));
+api.get("/integrations/keys", requireAuth, ah(apiKeyC.listKeys));
+api.post("/integrations/keys/:id/revoke", requireAuth, ah(apiKeyC.revokeKey));
+
+// --- Публичный API для интеграций (Bearer-ключ вместо куки/CSRF) ---
+// requireApiKey прикрепляет req.user по хэшу ключа. Rate-limit — по IP.
+api.post("/integrations/audit", rateLimit({ windowSec: 3600, max: 60 }), integC.requireApiKey, validate(integC.auditSchema), ah(integC.audit));
+api.post("/integrations/deploy", rateLimit({ windowSec: 3600, max: 60 }), integC.requireApiKey, validate(integC.deploySchema), ah(integC.deploy));
+api.post("/integrations/fix", rateLimit({ windowSec: 3600, max: 120 }), integC.requireApiKey, validate(integC.fixSchema), ah(integC.fix));
+api.get("/integrations/status/:queue/:id", integC.requireApiKey, ah(integC.taskStatus));
 api.get("/tasks/:queue/:id", requireAuth, ah(seoC.taskStatus));
 // История отчётов аудита + экспорт в PDF (только свои записи — проверка владения в контроллере).
 api.get("/seo/reports", requireAuth, ah(seoC.listReports));

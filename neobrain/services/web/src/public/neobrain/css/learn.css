@@ -118,6 +118,21 @@
   .learn-demo{grid-template-columns:1fr}
 }
 
+/* ===== Фильтры курсов (по уровню и треку) — learn.ejs ===== */
+.learn-filters{display:grid;gap:10px;margin:0 0 22px}
+.filter-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.filter-label{font-size:.85rem;font-weight:700;color:var(--muted);margin-right:2px}
+.filter-chip{background:transparent;border:1px solid var(--line);color:var(--muted);padding:7px 14px;border-radius:20px;cursor:pointer;font-weight:700;font-size:13px;font-family:inherit;transition:border-color .15s,color .15s,background .15s}
+.filter-chip:hover{border-color:var(--brand);color:var(--ink)}
+.filter-chip.active{background:var(--brand);color:#fff;border-color:var(--brand);box-shadow:0 0 12px color-mix(in oklab,var(--brand) 45%,transparent)}
+@media (prefers-reduced-motion: reduce){
+  .filter-chip{transition:none}
+}
+
+/* Кнопка «Начать →» на карточке курса. */
+.learn-course-cta{display:inline-flex;align-items:center;gap:6px;margin-top:12px;font-weight:700;font-size:.9rem;color:var(--brand)}
+.learn-course-card:hover .learn-course-cta{text-decoration:underline}
+
 @media (max-width: 1024px) {
   .learn-workspace{grid-template-columns:1fr}
   .learn-panel{min-height:auto}

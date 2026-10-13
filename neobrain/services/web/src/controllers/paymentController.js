@@ -7,13 +7,20 @@ const config = require("../config");
 const robokassa = require("../robokassa");
 const subC = require("./subscriptionController");
 const { sendAdminAlert } = require("../notify");
+const { recordEvent } = require("../utils/analytics");
 
 const PRODUCT_LABELS = {
   subscription_starter: "Подписка NeoBrain Starter (30 дней)",
   subscription_pro: "Подписка NeoBrain Pro (30 дней)",
+  subscription_starter_year: "Подписка NeoBrain Starter (12 месяцев)",
+  subscription_pro_year: "Подписка NeoBrain Pro (12 месяцев)",
   education_support: "Добровольная поддержка образовательного проекта NeoBrain Learn",
   asset_source: "Исходный код игры 5MB2 GAMES",
 };
+
+// Годовая оплата: 12 месяцев со скидкой 20% (разовый платёж, без автопродления).
+const YEAR_DISCOUNT = 0.8;
+const YEAR_DURATION_DAYS = 365;
 
 const createSchema = z.object({
   product: z.enum([
@@ -25,6 +32,7 @@ const createSchema = z.object({
   amountRub: z.coerce.number().positive().max(500000).optional(),
   gameSlug: z.string().min(1).max(80).optional(),
   site: z.enum(["neobrain", "games"]).optional(),
+  period: z.enum(["month", "year"]).optional(),
 });
 
 async function nextInvId() {
@@ -45,6 +53,7 @@ function resolveProduct(product, body) {
   let amountRub = 0;
   let paymentObject = "service";
   let recurring = false;
+  const period = body.period === "year" ? "year" : "month";
 
   if (product === "subscription_starter") {
     amountRub = subC.PLAN_PRICE_RUB.starter;
@@ -71,6 +80,19 @@ function resolveProduct(product, body) {
     paymentObject = "intellectual_activity";
   }
 
+  // Год: 12 × цена со скидкой 20%, разовый платёж без автопродления.
+  let description = PRODUCT_LABELS[product] || product;
+  if (meta.plan && period === "year") {
+    amountRub = Math.round(amountRub * 12 * YEAR_DISCOUNT);
+    meta.period = "year";
+    meta.durationDays = YEAR_DURATION_DAYS;
+    recurring = false;
+    description = PRODUCT_LABELS[`${product}_year`] || description;
+  } else if (meta.plan) {
+    meta.period = "month";
+    meta.durationDays = 30;
+  }
+
   return {
     amountRub,
     productType:
@@ -82,7 +104,7 @@ function resolveProduct(product, body) {
     meta,
     paymentObject,
     recurring,
-    description: PRODUCT_LABELS[product] || product,
+    description,
     productKey: product,
   };
 }
@@ -95,8 +117,8 @@ async function createCheckout(req, res) {
     });
   }
 
-  const { product, amountRub, gameSlug } = req.body;
-  const resolved = resolveProduct(product, { amountRub, gameSlug });
+  const { product, amountRub, gameSlug, period } = req.body;
+  const resolved = resolveProduct(product, { amountRub, gameSlug, period });
   if (resolved.error) return res.status(400).json({ error: resolved.error });
 
   const sub = await ensureUserSubscription(req.user.id);
@@ -167,8 +189,9 @@ async function fulfillPayment(payment) {
   const userLabel = user ? user.displayName || user.email : "клиент";
 
   if (payment.productType === "subscription" && meta.plan) {
-    await subC.activate(user.id, meta.plan);
-    if (meta.plan !== "free") {
+    // Год — активация на 365 дней без автопродления; месяц — на 30 дней с авто.
+    await subC.activate(user.id, meta.plan, meta.durationDays);
+    if (meta.plan !== "free" && meta.period !== "year") {
       await prisma.subscription.update({
         where: { userId: user.id },
         data: { autoRenew: true },
@@ -231,6 +254,11 @@ async function robokassaResult(req, res) {
 
   try {
     await fulfillPayment(payment);
+    recordEvent(req, res, "payment_success", {
+      amountRub: Number(payment.amountRub),
+      productType: payment.productType,
+      userId: payment.subscription && payment.subscription.user ? payment.subscription.user.id : null,
+    });
   } catch (err) {
     console.error("[payment] Robokassa fulfill error:", err);
     return res.status(500).send("error");

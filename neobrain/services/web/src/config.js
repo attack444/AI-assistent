@@ -112,6 +112,21 @@ module.exports = {
     pixelGamesId: process.env.VK_PIXEL_GAMES_ID || "",
   },
 
+  // VK-платежи игры «Океан 2048» (покупка жемчужин за голоса VK).
+  // См. controllers/vkPaymentsController.js. Уведомления VK шлёт на
+  // /api/payments/vk/notify (роут в app.js). Начисление — в VK Storage
+  // пользователя (ключ ocean2048_grants) через secure API.
+  vkPayments: {
+    // Секретный ключ приложения для платежей (кабинет VK → Платежи).
+    secret: process.env.VK_PAYMENTS_SECRET || "",
+    // Сервисный ключ доступа приложения — для secure API storage.get/set по user_id.
+    serviceAccessKey: process.env.VK_SERVICE_ACCESS_KEY || "",
+    apiVersion: process.env.VK_API_VERSION || "5.199",
+    // ТОЛЬКО для первичной калибровки/отладки: не проверять подпись уведомлений.
+    // В проде выключить (не задавать = 0).
+    skipSignature: process.env.VK_PAYMENTS_SKIP_SIGNATURE === "1",
+  },
+
   // Yandex ID: вход через Яндекс (OAuth 2.0).
   // Вход включается заданием YANDEX_CLIENT_ID + YANDEX_CLIENT_SECRET +
   // YANDEX_REDIRECT_URI (кнопка «Войти через Яндекс» на странице входа).
@@ -124,6 +139,14 @@ module.exports = {
     clientSecret: process.env.YANDEX_CLIENT_SECRET || "",
     // Полный URL колбэка OAuth, напр. https://neobrain.site/api/yandex/callback
     redirectUri: process.env.YANDEX_REDIRECT_URI || "",
+    // Яндекс.Вебмастер: коды верификации доменов (мета-тег yandex-verification).
+    // Коды выдаёт webmaster.yandex.ru при добавлении сайта. Раздельные:
+    // verifyNeobrain — neobrain.site, verifyGames — 5mb2.ru. Пусто у сайта →
+    // мета-тег не рендерится (graceful degradation, как с Метрикой).
+    verifyNeobrain: process.env.YANDEX_VERIFY_NEOBRAIN || "",
+    // Исторический код 5mb2.ru захардкожен в фолбэк, чтобы верификация игрового
+    // домена не сломалась, даже если кто-то уберёт переменную из .env.
+    verifyGames: process.env.YANDEX_VERIFY_GAMES || "30ae2c77f32bcc83",
     // Яндекс.Метрика: ID счётчиков (числа). Пусто → аналитика не рендерится
     // (graceful degradation, как с VK Pixel). Сниппет в head.ejs грузится
     // только после согласия на cookies (nb_consent_v1=accepted).
@@ -131,11 +154,25 @@ module.exports = {
     metrikaId: process.env.YANDEX_METRIKA_ID || "",
     metrikaGamesId: process.env.YANDEX_METRIKA_GAMES_ID || "",
   },
+  // Google Search Console: коды верификации доменов (мета-тег
+  // google-site-verification). Коды выдаёт search.google.com/search-console при
+  // добавлении сайта (метод «HTML-тег»). Раздельные: verifyNeobrain —
+  // neobrain.site, verifyGames — 5mb2.ru. Пусто у сайта → мета-тег не
+  // рендерится (graceful degradation, как с Яндекс.Вебмастером).
+  google: {
+    verifyNeobrain: process.env.GOOGLE_VERIFY_NEOBRAIN || "",
+    verifyGames: process.env.GOOGLE_VERIFY_GAMES || "",
+  },
 };
 
 module.exports.isRobokassaConfigured = function isRobokassaConfigured() {
   const r = module.exports.robokassa;
   return Boolean(r.merchantLogin && r.password1 && r.password2);
+};
+
+module.exports.isVkPaymentsConfigured = function isVkPaymentsConfigured() {
+  const v = module.exports.vkPayments;
+  return Boolean(v.secret && v.serviceAccessKey);
 };
 
 // -----------------------------------------------------------------------------

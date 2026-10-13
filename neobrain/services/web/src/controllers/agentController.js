@@ -23,6 +23,7 @@ const config = require("../config");
 const prisma = require("../db");
 const { collectDiff, diffToPrompt } = require("../utils/diff");
 const { forceModelForTier } = require("../middleware/chatQuota");
+const { recordEvent } = require("../utils/analytics");
 const llmSettings = require("../llmSettings");
 const agentSettingsC = require("./agentSettingsController");
 
@@ -242,6 +243,7 @@ async function run(req, res) {
     const cached = await cache.get(cacheKey);
     if (cached) {
       await llm.logCached({ taskType: "agent", model: cached.model, userId, projectId });
+      recordEvent(req, res, "agent_task", { cached: true });
       return res.json({ ...cached, cached: true });
     }
 
@@ -266,6 +268,7 @@ async function run(req, res) {
       model: result.model,
       costRub: result.costRub,
     });
+    recordEvent(req, res, "agent_task", { cached: false });
     res.json({ ...result, cached: false });
   } catch (err) {
     res.status(502).json({ error: err.message });
@@ -336,4 +339,17 @@ async function runStream(req, res) {
   }
 }
 
-module.exports = { quote, run, runStream, runSchema, buildMessages, listTasks, getTask, saveAgentTask };
+// Шаблоны типовых задач для стартовых кнопок чата. Храним в JSON-файле на
+// сервере, чтобы менять кнопки без пересборки фронта. Эндпоинт публичный —
+// кнопки видны и гостю в демо-режиме, секретов здесь нет.
+function listTemplates(req, res) {
+  try {
+    const raw = fs.readFileSync(path.join(__dirname, "..", "taskTemplates.json"), "utf8");
+    res.setHeader("Cache-Control", "public, max-age=300"); // 5 мин — кнопки не «плавают» при каждом заходе
+    res.json({ ok: true, ...JSON.parse(raw) });
+  } catch (err) {
+    res.status(500).json({ error: "шаблоны недоступны: " + err.message });
+  }
+}
+
+module.exports = { quote, run, runStream, runSchema, buildMessages, listTasks, getTask, saveAgentTask, listTemplates };

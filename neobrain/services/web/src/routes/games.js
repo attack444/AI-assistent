@@ -26,9 +26,10 @@ router.get(
   ah(async (req, res) => {
     const [featured, items, stats] = await Promise.all([games.featured(3), games.feed(8), games.stats()]);
     res.render("games/home", {
-      title: "5MB2 GAMES — инди-студия",
-      description: "5MB2 GAMES — инди-студия: играй в браузерные игры бесплатно, следи за релизами и патчами.",
+      title: "Бесплатные браузерные игры онлайн — 5MB2 GAMES",
+      description: "Бесплатные браузерные игры 5MB2: играй онлайн без скачивания и регистрации. Инди-студия публикует свои игры и продаёт ассеты и исходники.",
       user: req.user, featured, items, stats,
+      assetSourcePriceRub: config.payments.assetSourcePriceRub,
     });
   })
 );

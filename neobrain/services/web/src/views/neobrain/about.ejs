@@ -1,0 +1,69 @@
+<%- include('../partials/head', { title: title, user: user, site: 'neobrain', description: (typeof description !== 'undefined' ? description : undefined) }) %>
+<%- include('../partials/breadcrumbs', { breadcrumbs: [{ label: 'Главная', href: '/neobrain' }, { label: 'О сервисе' }] }) %>
+
+<section class="hero">
+  <h1>О сервисе NeoBrain</h1>
+  <p class="lead">
+    NeoBrain — это экосистема 5MB2 Digital: деплой сайтов, бесплатные SEO-инструменты,
+    ИИ-агент для правок кода и обучение разработке. Один аккаунт — доступ ко всем продуктам.
+  </p>
+</section>
+
+<section class="card" data-reveal>
+  <h2>Что внутри</h2>
+  <ul class="feature-list">
+    <li><strong>Деплой сайтов</strong> — создавайте сайты на ИИ и запускайте их на поддоменах
+      <code>*.neobrain.site</code> за пару кликов. Управление проектами в личном кабинете.</li>
+    <li><strong>ИИ-агент</strong> — агент правит код вашего проекта по текстовому заданию:
+      контент, SEO-фиксы, новые страницы. Работает в <a href="/neobrain/chat">чате</a>.</li>
+    <li><strong>Бесплатные SEO-инструменты</strong> — быстрая проверка страницы, UTM-сборка,
+      Open Graph, пакетный аудит. Всё в <a href="/neobrain/seo-tools">разделе SEO</a>.</li>
+    <li><strong>Обучение</strong> — курсы по разработке: от первого кода до приложений
+      в сторах. См. <a href="/neobrain/learn">каталог обучения</a>.</li>
+  </ul>
+</section>
+
+<section class="card" data-reveal>
+  <h2>Как это работает</h2>
+  <ol class="steps">
+    <li><strong>Регистрация</strong> — общий аккаунт для NeoBrain и 5MB2 GAMES.</li>
+    <li><strong>Создайте проект</strong> — опишите сайт, ИИ соберёт структуру и код.</li>
+    <li><strong>Задеплойте</strong> — сайт появится на своём поддомене и будет доступен по HTTPS.</li>
+    <li><strong>Развивайте</strong> — правки через агента, SEO-проверки и аналитика в кабинете.</li>
+  </ol>
+  <p class="hint">
+    Готовые примеры — на странице <a href="/neobrain/examples">«Примеры сайтов»</a>.
+  </p>
+</section>
+
+<section class="card" data-reveal>
+  <h2>Тарифы</h2>
+  <p>
+    Деплой и базовые возможности бесплатны. Платные функции — оплата за действие,
+    без подписки «на всякий случай». Подробности — на странице <a href="/neobrain/plans">«Тарифы»</a>.
+  </p>
+</section>
+
+<section class="card" data-reveal>
+  <h2>Кто мы</h2>
+  <p>
+    Проект развивает <strong>5MB2 Digital</strong> — экосистема, в которую входят
+    SaaS-сервисы и инди-студия игр <a href="https://5mb2.ru/games/catalog" target="_blank" rel="noopener">5MB2 GAMES</a>.
+    SEO-продвижение на платных услугах ведёт лично основатель Вячеслав Сундуков
+    (самозанятый, НПД).
+  </p>
+  <p class="muted">
+    Email: <a href="mailto:hello@5mb2.ru">hello@5mb2.ru</a> ·
+    VK: <a href="https://vk.com/5mb2online" target="_blank" rel="noopener">5mb2online</a>
+  </p>
+</section>
+
+<section class="card" data-reveal>
+  <h2>Контакты и реквизиты</h2>
+  <p>
+    Юридические документы и банковские реквизиты продавца — на странице
+    <a href="/neobrain/requisites">«Реквизиты»</a>.
+  </p>
+</section>
+
+<%- include('../partials/foot') %>

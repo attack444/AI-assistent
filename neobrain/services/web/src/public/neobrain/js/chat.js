@@ -77,6 +77,9 @@
     let dialogHistory = loadHistory();
 
     // --- Приветствие + стартовые подсказки (показываются, пока диалог пуст). ---
+    // Кнопки НЕ хардкодим: их отдаёт сервер (GET /api/agent/templates →
+    // taskTemplates.json). Здесь только пустой контейнер, который заполнит
+    // renderTemplates() при загрузке (с fallback-кнопками, если API недоступен).
     const WELCOME_HTML =
       '<div class="agent-msg agent-msg-ai" id="agentWelcome">' +
       '<div class="agent-answer">Привет! 👋 Я — ИИ-ассистент NeoBrain на DeepSeek. ' +
@@ -84,13 +87,56 @@
       "просто опишите задачу своими словами. Диалог сохраняется, можно уточнять " +
       "и продолжать с того же места. Если есть незакоммиченные правки — вставьте " +
       '<code>git diff</code> кнопкой «diff» или прикрепите файл/проект скрепкой «📎».</div>' +
-      '<div class="agent-starters" id="agentStarters">' +
-      '<button type="button" class="agent-starter" data-q="Почини ошибку на странице">💡 Почини ошибку на странице</button>' +
-      '<button type="button" class="agent-starter" data-q="Добавь форму заявки">📝 Добавь форму заявки</button>' +
-      '<button type="button" class="agent-starter" data-q="Объясни, что делает этот код">🤔 Объясни, что делает этот код</button>' +
-      '<button type="button" class="agent-starter" data-q="Помоги оформить текст для блока «О нас»">✍️ Оформи текст для блока «О нас»</button>' +
-      "</div>" +
+      '<div class="agent-starters" id="agentStarters"></div>' +
       "</div>";
+
+    // Запасные кнопки на случай, если API с шаблонами вдруг недоступен:
+    // чат не должен оставаться без подсказок.
+    const FALLBACK_TEMPLATES = [
+      { id: "fix-page", label: "💡 Почини ошибку на странице", prompt: "Почини ошибку на странице" },
+      { id: "add-form", label: "📝 Добавь форму заявки", prompt: "Добавь форму заявки" },
+      { id: "explain-code", label: "🤔 Объясни, что делает этот код", prompt: "Объясни, что делает этот код" },
+      { id: "about-text", label: "✍️ Оформи текст для блока «О нас»", prompt: "Помоги оформить текст для блока «О нас»" },
+    ];
+
+    function templateButtonHtml(t) {
+      const prompt = t.prompt || t.q || t.label || "";
+      const label = t.label || t.q || "";
+      return '<button type="button" class="agent-starter" data-q="' + escapeHtml(prompt) + '">' + escapeHtml(label) + "</button>";
+    }
+
+    // Загружаем шаблоны с сервера и рендерим кнопки по группам. Клик по кнопке
+    // (обработчик ниже) заполняет поле и отправляет — для генеративных шаблонов
+    // («лендинг для онлайн-школы») модель сама начнёт с уточняющих вопросов.
+    async function renderTemplates() {
+      const box = document.getElementById("agentStarters");
+      if (!box) return;
+      const fallbackHtml = FALLBACK_TEMPLATES.map(templateButtonHtml).join("");
+      try {
+        const res = await nbFetch("/api/agent/templates", { cache: "no-store" });
+        if (!res.ok) throw new Error();
+        const d = await res.json();
+        if (!d.ok || !Array.isArray(d.templates) || !d.templates.length) {
+          box.innerHTML = fallbackHtml;
+          return;
+        }
+        const groupLabel = new Map((Array.isArray(d.groups) ? d.groups : []).map((g) => [g.id, g.label]));
+        const byGroup = new Map();
+        d.templates.forEach((t) => {
+          const list = byGroup.get(t.group) || [];
+          list.push(t);
+          byGroup.set(t.group, list);
+        });
+        let html = "";
+        byGroup.forEach((list, gid) => {
+          if (groupLabel.has(gid)) html += '<div class="agent-starters-group">' + escapeHtml(groupLabel.get(gid)) + "</div>";
+          html += list.map(templateButtonHtml).join("");
+        });
+        box.innerHTML = html;
+      } catch {
+        box.innerHTML = fallbackHtml;
+      }
+    }
 
     function renderHistory() {
       messagesEl.innerHTML = "";
@@ -139,7 +185,13 @@
 
     function initChat() {
       if (dialogHistory.length) renderHistory();
-      else messagesEl.innerHTML = WELCOME_HTML;
+      else {
+        messagesEl.innerHTML = WELCOME_HTML;
+        renderTemplates(); // кнопки подтягиваются с сервера (async, с fallback)
+        // Аналитика: «запуск чата» — начало воронки (Главная → Демо → Регистрация → Первая задача → Оплата).
+        safeYmGoal("agent_chat_start");
+        tmrGoal("agent_chat_start");
+      }
       loadTaskToRepeat();
       if (!instructionEl.value) instructionEl.focus();
     }
@@ -409,6 +461,18 @@
               if (fullText) {
                 copyBtn.hidden = false;
                 copyBtn.dataset.text = fullText;
+                // Аналитика: «демо завершено» + «первая задача» агента — ключевая
+                // точка воронки (по ТЗ: demo_complete, first_task). Срабатывает один
+                // раз на браузер (флаг в localStorage).
+                try {
+                  if (!localStorage.getItem("nb_agent_first_task_sent")) {
+                    localStorage.setItem("nb_agent_first_task_sent", "1");
+                    safeYmGoal("first_task");
+                    tmrGoal("first_task");
+                    safeYmGoal("demo_complete");
+                    tmrGoal("demo_complete");
+                  }
+                } catch (e) { /* localStorage недоступен — цель пропускаем, не критично */ }
               }
             } else if (event.type === "error") {
               throw new Error(event.error);

@@ -1,0 +1,31 @@
+<%- include('../partials/head', { title: title, user: user, site: 'neobrain', description: (typeof description !== 'undefined' ? description : undefined) }) %>
+<%- include('../partials/breadcrumbs', { breadcrumbs: [{ label: 'Главная', href: '/neobrain' }, { label: 'Блог', href: '/neobrain/blog' }, { label: post.title }] }) %>
+<!-- Schema.org BlogPosting — статья индексируется как полноценный контент. -->
+<script type="application/ld+json"><%- JSON.stringify({
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  headline: post.title,
+  description: (typeof description !== 'undefined' ? description : undefined),
+  datePublished: post.date + 'T10:00:00Z',
+  dateModified: post.date + 'T10:00:00Z',
+  author: { "@type": "Organization", name: "NeoBrain", url: (typeof canonicalUrl !== 'undefined' ? canonicalUrl.split('/').slice(0, 3).join('/') : 'https://neobrain.site') },
+  publisher: { "@type": "Organization", name: "NeoBrain", logo: { "@type": "ImageObject", url: (typeof canonicalUrl !== 'undefined' ? canonicalUrl.split('/').slice(0, 3).join('/') : 'https://neobrain.site') + '/static/neobrain/img/og-neobrain.png' } },
+  url: (typeof canonicalUrl !== 'undefined') ? canonicalUrl : undefined,
+  mainEntityOfPage: (typeof canonicalUrl !== 'undefined') ? canonicalUrl : undefined,
+  inLanguage: "ru"
+}) %></script>
+<div class="game-detail">
+  <div class="row" style="margin-top:16px">
+    <span class="tag-blog"><%= post.tag %></span>
+    <span class="hint" style="margin-left:8px"><%= post.date %></span>
+    <span class="hint"> · <%= post.readingTime %> мин чтения</span>
+  </div>
+  <h1 style="margin:8px 0 0"><%= post.title %></h1>
+
+  <div class="prose" style="margin-top:16px"><%- post.body %></div>
+
+  <%- include('../partials/share', { shareTitle: post.title + ' — NeoBrain' }) %>
+
+  <p style="margin-top:24px"><a href="/neobrain/blog">← Все статьи блога</a></p>
+</div>
+<%- include('../partials/foot') %>

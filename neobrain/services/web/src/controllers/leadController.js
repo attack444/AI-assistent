@@ -5,6 +5,7 @@
 // =============================================================================
 const { z } = require("zod");
 const prisma = require("../db");
+const { recordEvent } = require("../utils/analytics");
 
 const leadSchema = z.object({
   name: z.string().min(1).max(120),
@@ -31,6 +32,7 @@ async function create(req, res) {
     },
   });
   res.status(201).json({ ok: true, id: lead.id });
+  recordEvent(req, res, "lead_created", { service: service || "", source: source || "neobrain" });
 }
 
 async function list(req, res) {

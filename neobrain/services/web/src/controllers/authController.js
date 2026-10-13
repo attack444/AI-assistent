@@ -11,6 +11,8 @@ const auth = require("../middleware/auth");
 const mailer = require("../mailer");
 const { sendAdminAlert } = require("../notify");
 const referral = require("../utils/referral");
+const onboardingMail = require("../onboardingMail");
+const { recordEvent } = require("../utils/analytics");
 
 // Схемы валидации (zod) — понятные правила для входных данных.
 // ref — необязательный реф-код пригласившего (см. utils/referral.js).
@@ -90,6 +92,11 @@ async function register(req, res) {
   // Удаляем, чтобы тот же браузер не приписывал последующие регистрации
   // одному и тому же пригласившему.
   res.clearCookie("nb_ref", { httpOnly: true, sameSite: "lax", secure: req.secure });
+  // Онбординг-цепочка писем (ТЗ п.2): welcome — сразу, nudge/upsell — по
+  // расписанию. Планируем в фоне, не ломая регистрацию (почта без SMTP ждёт).
+  onboardingMail.scheduleWelcome(user.id).catch(() => {});
+  onboardingMail.scheduleFollowups(user.id).catch(() => {});
+  recordEvent(req, res, "register", { method: "email" });
   res.json({ ok: true, user: publicUser(user) });
 }
 
@@ -102,6 +109,7 @@ async function login(req, res) {
     return res.status(401).json({ error: "неверный email или пароль" });
   }
   await auth.createSession(user, req, res);
+  recordEvent(req, res, "login", {});
   res.json({ ok: true, user: publicUser(user) });
 }
 

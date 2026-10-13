@@ -9,6 +9,7 @@ const AdmZip = require("adm-zip");
 const prisma = require("../db");
 const { addJob } = require("../queue");
 const config = require("../config");
+const { recordEvent } = require("../utils/analytics");
 
 const createSchema = z.object({
   name: z.string().min(1).max(120),
@@ -30,6 +31,7 @@ async function create(req, res) {
     data: { ownerId: req.user.id, name, repoUrl, domain },
   });
   res.json({ ok: true, project });
+  recordEvent(req, res, "project_created", { name });
 }
 
 // Автодеплой: клонируем https:// репозиторий и публикуем статику (см. worker).
@@ -49,6 +51,7 @@ async function deploy(req, res) {
   });
   const taskId = await addJob("deploy", { projectId: project.id, repoUrl: project.repoUrl });
   res.status(202).json({ ok: true, task_id: taskId, queue: "deploy" });
+  recordEvent(req, res, "deploy_started", { projectId: project.id });
 }
 
 // =============================================================================

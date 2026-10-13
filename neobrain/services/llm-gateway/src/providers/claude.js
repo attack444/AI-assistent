@@ -4,6 +4,7 @@
 //  системное сообщение уходит отдельным полем `system`.
 // =============================================================================
 const { estimateTokens } = require("../pricing");
+const { fetchWithRetry } = require("../retry");
 
 const API_URL = "https://api.anthropic.com/v1/messages";
 // Полное имя модели у Anthropic. Короткий алиас "claude-3-5-sonnet" из models.js
@@ -19,7 +20,7 @@ async function complete({ model, messages }) {
   const system = messages.find((m) => m.role === "system")?.content;
   const chat = messages.filter((m) => m.role !== "system");
 
-  const resp = await fetch(API_URL, {
+  const resp = await fetchWithRetry(() => fetch(API_URL, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -32,7 +33,7 @@ async function complete({ model, messages }) {
       system,
       messages: chat.map((m) => ({ role: m.role, content: m.content })),
     }),
-  });
+  }), { label: "Anthropic" });
 
   if (!resp.ok) {
     const body = await resp.text();
@@ -59,7 +60,7 @@ async function* completeStream({ model, messages }) {
   const system = messages.find((m) => m.role === "system")?.content;
   const chat = messages.filter((m) => m.role !== "system");
 
-  const resp = await fetch(API_URL, {
+  const resp = await fetchWithRetry(() => fetch(API_URL, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -73,7 +74,7 @@ async function* completeStream({ model, messages }) {
       stream: true,
       messages: chat.map((m) => ({ role: m.role, content: m.content })),
     }),
-  });
+  }), { label: "Anthropic" });
   if (!resp.ok || !resp.body) {
     const body = await resp.text().catch(() => "");
     throw new Error(`Anthropic ${resp.status}: ${body.slice(0, 200)}`);

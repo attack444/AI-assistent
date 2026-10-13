@@ -24,6 +24,10 @@ function urlEntry(loc, { lastmod, changefreq = "weekly", priority = "0.5" } = {}
     lastmod ? `    <lastmod>${new Date(lastmod).toISOString().slice(0, 10)}</lastmod>` : "",
     `    <changefreq>${changefreq}</changefreq>`,
     `    <priority>${priority}</priority>`,
+    // Само-ссылка hreflang="ru": сайты однолокализованные (русский), это
+    // явно говорит Яндексу/Google, что переводов страницы нет, и краулер не
+    // ждёт «другую языковую версию» (см. sitemaps.org, раздел hreflang).
+    `    <xhtml:link rel="alternate" hreflang="ru" href="${escapeXml(loc)}"/>`,
     "  </url>",
   ].filter(Boolean).join("\n");
 }
@@ -31,17 +35,29 @@ function urlEntry(loc, { lastmod, changefreq = "weekly", priority = "0.5" } = {}
 async function neobrainUrls(base) {
   const entries = [
     urlEntry(`${base}/neobrain`, { changefreq: "daily", priority: "1.0" }),
+    urlEntry(`${base}/neobrain/agent`, { changefreq: "weekly", priority: "0.9" }),
+    urlEntry(`${base}/neobrain/deploy`, { changefreq: "weekly", priority: "0.9" }),
     urlEntry(`${base}/neobrain/uslugi`, { changefreq: "weekly", priority: "0.9" }),
+    urlEntry(`${base}/neobrain/examples`, { changefreq: "weekly", priority: "0.7" }),
+    urlEntry(`${base}/neobrain/about`, { changefreq: "monthly", priority: "0.6" }),
     urlEntry(`${base}/neobrain/seo-tools`, { changefreq: "weekly", priority: "0.85" }),
     urlEntry(`${base}/neobrain/guides/first-apk`, { changefreq: "monthly", priority: "0.7" }),
     urlEntry(`${base}/neobrain/plans`, { changefreq: "weekly", priority: "0.9" }),
     urlEntry(`${base}/neobrain/chat`, { changefreq: "monthly", priority: "0.6" }),
     urlEntry(`${base}/neobrain/learn`, { changefreq: "weekly", priority: "0.7" }),
+    urlEntry(`${base}/neobrain/blog`, { changefreq: "weekly", priority: "0.8" }),
+    urlEntry(`${base}/neobrain/blog/kak-sdelat-sayt-vizitku-na-neobrain`, { changefreq: "monthly", priority: "0.6" }),
+    urlEntry(`${base}/neobrain/blog/deply-sayta-iz-github-bez-nastroyki-servera`, { changefreq: "monthly", priority: "0.6" }),
+    urlEntry(`${base}/neobrain/blog/besplatnyy-seo-audit-sayta-chto-proveryat`, { changefreq: "monthly", priority: "0.6" }),
+    urlEntry(`${base}/neobrain/blog/oborot-sayt-v-prilozhenie-capacitor`, { changefreq: "monthly", priority: "0.6" }),
+    urlEntry(`${base}/neobrain/blog/expovs-capacitor-chto-vybrat`, { changefreq: "monthly", priority: "0.6" }),
+    urlEntry(`${base}/neobrain/blog/kak-dobavit-favicon-na-sayt`, { changefreq: "monthly", priority: "0.6" }),
     urlEntry(`${base}/neobrain/faq`, { changefreq: "monthly", priority: "0.6" }),
     urlEntry(`${base}/neobrain/login`, { changefreq: "yearly", priority: "0.3" }),
     urlEntry(`${base}/neobrain/oferta`, { changefreq: "yearly", priority: "0.2" }),
     urlEntry(`${base}/neobrain/privacy`, { changefreq: "yearly", priority: "0.2" }),
     urlEntry(`${base}/neobrain/refund`, { changefreq: "yearly", priority: "0.2" }),
+    urlEntry(`${base}/neobrain/requisites`, { changefreq: "yearly", priority: "0.2" }),
   ];
   const courses = await prisma.course.findMany({
     where: { published: true },
@@ -113,7 +129,8 @@ async function sitemap(req, res) {
     const entries = req.isGamesHost ? await gamesUrls(base) : await neobrainUrls(base);
     const xml =
       `<?xml version="1.0" encoding="UTF-8"?>\n` +
-      `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
+      // xmlns:xhtml нужен для <xhtml:link hreflang="ru"> внутри urlEntry.
+      `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n` +
       entries.join("\n") +
       `\n</urlset>\n`;
     res.type("application/xml").send(xml);
@@ -123,10 +140,39 @@ async function sitemap(req, res) {
   }
 }
 
+// sitemap_index.xml — обёртка над основной картой. У 5mb2.ru в чеклисте
+// (SEO_CHECKLIST_RU.md) он указан как путь для Вебмастера; держим его
+// рабочим, чтобы ссылка из документации/панели не отдавала 404.
+// Файл один, поэтому индекс ссылается ровно на одну карту sitemap.xml.
+function sitemapIndex(_req, res) {
+  const base = `${_req.protocol}://${_req.get("host")}`;
+  const xml =
+    `<?xml version="1.0" encoding="UTF-8"?>\n` +
+    `<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
+    `  <sitemap>\n` +
+    `    <loc>${escapeXml(`${base}/sitemap.xml`)}</loc>\n` +
+    `  </sitemap>\n` +
+    `</sitemapindex>\n`;
+  res.type("application/xml").send(xml);
+}
+
 function robots(req, res) {
   const base = `${req.protocol}://${req.get("host")}`;
+  // Общий блок для Яндекса на обоих сайтах: Clean-param заставляет
+  // краулер не плодить дубли одной страницы с utm-метками (ссылки с
+  // VK/Telegram/рассылок несут utm_source/utm_campaign) и nb_ref (реф.
+  // ссылки /neobrain/login?ref=...). Яндекс ресабмитит свой список по
+  // ссылке, указанной при добавлении сайта в Вебмастер.
+  const yandexLines = [
+    "User-agent: Yandex",
+    "Allow: /",
+    "Disallow: /api/",
+    "Clean-param: utm_source&utm_medium&utm_campaign&utm_content&utm_term&ref&nb_ref&from",
+    "",
+  ];
   const lines = req.isGamesHost
     ? [
+        ...yandexLines,
         "User-agent: *",
         "Allow: /",
         "Disallow: /api/",
@@ -134,6 +180,7 @@ function robots(req, res) {
         `Sitemap: ${base}/sitemap.xml`,
       ]
     : [
+        ...yandexLines,
         "User-agent: *",
         "Allow: /",
         "Disallow: /api/",
@@ -151,4 +198,4 @@ function robots(req, res) {
   res.type("text/plain").send(lines.join("\n") + "\n");
 }
 
-module.exports = { sitemap, robots };
+module.exports = { sitemap, sitemapIndex, robots };

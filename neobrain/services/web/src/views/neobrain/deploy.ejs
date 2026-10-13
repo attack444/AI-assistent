@@ -1,0 +1,132 @@
+<%- include('../partials/head', { title: title, user: user, site: 'neobrain', description: (typeof description !== 'undefined' ? description : undefined) }) %>
+<section class="hero">
+  <h1>Деплой сайта из git в один клик — публикуйте правки за минуты</h1>
+  <p class="lead">Подключите репозиторий GitHub — и каждая правка уезжает на боевой сайт одной кнопкой.
+    Подойдёт для лендингов, React-приложений и HTML5-игр. Без настройки сервера и SSH — NeoBrain сделает это сам.</p>
+  <div class="cta">
+    <a class="btn" href="/neobrain/login" data-ym-goal="signup">Задеплоить сайт бесплатно</a>
+    <a class="btn-ghost" href="#how">Как это работает</a>
+    <a class="btn-ghost" href="/neobrain/plans" data-ym-goal="pay_start">Тарифы от 490 ₽</a>
+  </div>
+  <p class="hint">Деплой из GitHub, ZIP-архива или готового сайта · свой домен на Starter и Pro · деплой HTML5-игр с 5MB2.</p>
+  <!-- Визуал деплоя: «товар лицом» — пуш → пересборка → прод. -->
+  <div class="hero-demo" aria-hidden="true" data-reveal>
+    <div class="demo-bar"><span>🚀 NeoBrain · Деплой</span><span class="demo-status">● онлайн</span></div>
+    <div class="demo-body">
+      <div class="demo-msg ai">git push на main — запускаю пересборку и публикацию…</div>
+      <div class="demo-msg ai">✅ Собрано за 41 сек. Сайт опубликован: https://ваш-сайт.neobrain.site</div>
+      <div class="demo-msg user">Отлично! Обновил страницу — новые правки уже на проде.</div>
+    </div>
+  </div>
+</section>
+
+<%- include('../partials/ecosystem-banner', { site: 'neobrain' }) %>
+
+<!-- Что деплоит — отвечает на «а я смогу свой сайт?» -->
+<section class="how-block" id="what" data-reveal>
+  <h2>Что можно выложить через NeoBrain</h2>
+  <p class="lead">Не только статику: собираем и публикуем сайты, которые обычно требуют настройки.</p>
+  <div class="how-grid">
+    <div class="how-step">
+      <span class="num">🌐</span>
+      <h3>Лендинги и визитки</h3>
+      <p>HTML/CSS/JS сайт из репозитория или ZIP-архива — публикуется за минуты на поддомене NeoBrain.</p>
+    </div>
+    <div class="how-step">
+      <span class="num">⚛️</span>
+      <h3>React / Vite / Next.js</h3>
+      <p>Деплой SPA и статической сборки: агент найдёт корень проекта и соберёт приложение автоматически.</p>
+    </div>
+    <div class="how-step">
+      <span class="num">🎮</span>
+      <h3>HTML5-игры</h3>
+      <p>Игры на Phaser/PixiJS и просто html5: выложите готовую игру и делитесь ссылкой — как на <a href="https://5mb2.ru/games/catalog" rel="noopener">5MB2 GAMES</a>.</p>
+    </div>
+    <div class="how-step">
+      <span class="num">📦</span>
+      <h3>Готовый сайт из ZIP</h3>
+      <p>Нет репозитория? Загрузите архив с собранным сайтом — NeoBrain распакует и опубликует его.</p>
+    </div>
+  </div>
+</section>
+
+<!-- Как работает: git-флоу и альтернативы. -->
+<section class="how-block" id="how" data-reveal>
+  <h2>Как это работает</h2>
+  <p class="lead">Три шага — от репозитория до публикации.</p>
+  <div class="how-grid">
+    <div class="how-step">
+      <span class="num">1</span>
+      <h3>Подключите репозиторий</h3>
+      <p>Вставьте ссылку на GitHub-репозиторий (или загрузите ZIP). Никакого SSH и доступа к серверу.</p>
+    </div>
+    <div class="how-step">
+      <span class="num">2</span>
+      <h3>Нажмите «Задеплоить»</h3>
+      <p>NeoBrain клонирует код, соберёт статику и опубликует на поддомене. Статус виден в реальном времени.</p>
+    </div>
+    <div class="how-step">
+      <span class="num">3</span>
+      <h3>Публикуйте правки одной кнопкой</h3>
+      <p>Обновления из git деплоятся повторно за минуты. Подключите свой домен — правки сразу на нём.</p>
+    </div>
+  </div>
+</section>
+
+<!-- Цифры доверия: снимают страх «сложно и дорого». -->
+<h2 class="section-title" data-reveal>Почему деплой в NeoBrain проще</h2>
+<section class="trust-strip" data-reveal>
+  <div class="trust-item"><span class="t-num">0 ₽</span><span class="t-label">за первый деплой — бесплатно на тарифе Free</span></div>
+  <div class="trust-item"><span class="t-num">1 кнопка</span><span class="t-label">публикация правок — без терминала и SSH</span></div>
+  <div class="trust-item"><span class="t-num">~40 сек</span><span class="t-label">от git push до живого сайта</span></div>
+  <div class="trust-item"><span class="t-num">свой домен</span><span class="t-label">на Starter и Pro — без ограничений</span></div>
+</section>
+
+<!-- FAQ: под целевые запросы «деплой из github», «деплой react», «выложить сайт». -->
+<h2 class="section-title" data-reveal>Вопросы и ответы</h2>
+<section class="faq" data-reveal>
+  <details class="faq-item">
+    <summary>Как задеплоить сайт из GitHub?</summary>
+    <p class="faq-answer">Скопируйте URL репозитория, вставьте его в NeoBrain и нажмите «Задеплоить». Агент сам клонирует код, соберёт статику и опубликует на поддомене — без настройки CI/CD.</p>
+  </details>
+  <details class="faq-item">
+    <summary>Можно ли задеплоить React-приложение?</summary>
+    <p class="faq-answer">Да. NeoBrain находит корень проекта (например, папку со сборкой Vite/Next), запускает сборку и публикует готовую статику. Укажите команду сборки, если она нестандартная.</p>
+  </details>
+  <details class="faq-item">
+    <summary>А если сайт без репозитория?</summary>
+    <p class="faq-answer">Загрузите готовый сайт ZIP-архивом — NeoBrain распакует его и опубликует. Это удобно, когда сайт собран локально или сделан на коленке.</p>
+  </details>
+  <details class="faq-item">
+    <summary>Сколько стоит деплой сайта?</summary>
+    <p class="faq-answer">Первый деплой бесплатен на Free. Starter — 490 ₽/мес (свой домен, больше деплоев), Pro — 1490 ₽/мес. Оплата за использование, без скрытых платежей.</p>
+  </details>
+  <details class="faq-item">
+    <summary>Можно ли подключить свой домен?</summary>
+    <p class="faq-answer">Да, на тарифах Starter и Pro. Правки после деплоя сразу публикуются на вашем домене.</p>
+  </details>
+</section>
+
+<!-- Микроразметка: FAQPage + WebApplication для расширенных сниппетов. -->
+<script type="application/ld+json"><%- JSON.stringify({
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  mainEntity: [
+    { "@type": "Question", name: "Как задеплоить сайт из GitHub?", acceptedAnswer: { "@type": "Answer", text: "Скопируйте URL репозитория, вставьте в NeoBrain и нажмите «Задеплоить». Агент сам клонирует код, соберёт статику и опубликует на поддомене." } },
+    { "@type": "Question", name: "Можно ли задеплоить React-приложение?", acceptedAnswer: { "@type": "Answer", text: "Да. NeoBrain находит корень проекта, запускает сборку и публикует готовую статику." } },
+    { "@type": "Question", name: "А если сайт без репозитория?", acceptedAnswer: { "@type": "Answer", text: "Загрузите готовый сайт ZIP-архивом — NeoBrain распакует его и опубликует." } },
+    { "@type": "Question", name: "Сколько стоит деплой сайта?", acceptedAnswer: { "@type": "Answer", text: "Первый деплой бесплатен на Free. Starter — 490 ₽/мес, Pro — 1490 ₽/мес." } },
+    { "@type": "Question", name: "Можно ли подключить свой домен?", acceptedAnswer: { "@type": "Answer", text: "Да, на тарифах Starter и Pro. Правки после деплоя сразу публикуются на вашем домене." } }
+  ]
+}) %></script>
+<script type="application/ld+json"><%- JSON.stringify({
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  name: "NeoBrain — деплой сайтов из git",
+  operatingSystem: "Web",
+  applicationCategory: "DeveloperApplication",
+  description: "Деплой сайта из git, GitHub или ZIP-архива в один клик: лендинги, React-приложения и HTML5-игры. Без настройки сервера и SSH.",
+  url: "https://neobrain.site/neobrain/deploy",
+  offers: { "@type": "Offer", price: "0", priceCurrency: "RUB" }
+}) %></script>
+<%- include('../partials/foot') %>

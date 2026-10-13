@@ -44,7 +44,7 @@ services:
       - SITES_ROOT=/opt/sites
       - HOST_SITES_PATH=/var/ai-helper/sites
       - AI_HELPER_PROJECT=/opt/ai-helper/project
-      - VPS_PUBLIC_IP=${VPS_PUBLIC_IP:-80.78.248.195}
+      - VPS_PUBLIC_IP=${VPS_PUBLIC_IP:-77.91.94.29}
       - WORKSPACE_ROOTS=/opt/sites,/var/ai-helper/sites,/opt/ai-helper,/workspace
       - MAX_UPLOAD_BYTES=2147483648
       - PUBLIC_WIDGET_GUEST=${PUBLIC_WIDGET_GUEST:-1}
@@ -59,7 +59,7 @@ services:
       - WATCHDOG_API_URL=http://127.0.0.1:8502
       - WATCHDOG_BASE_URL=http://neobrain-web:8080
       - WATCHDOG_HOST_HEADER=5mb2.ru
-      - WATCHDOG_AI_URL=http://80.78.248.195/sites/ai
+      - WATCHDOG_AI_URL=http://77.91.94.29/sites/ai
     networks:
       - ai-net
 

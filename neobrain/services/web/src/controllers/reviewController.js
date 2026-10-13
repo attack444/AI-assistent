@@ -6,6 +6,7 @@
 // =============================================================================
 const { z } = require("zod");
 const prisma = require("../db");
+const { recordEvent } = require("../utils/analytics");
 
 const createSchema = z.object({
   name: z.string().min(1).max(120),
@@ -34,6 +35,7 @@ async function create(req, res) {
     id: review.id,
     message: "Спасибо! Отзыв появится на сайте после проверки модератором.",
   });
+  recordEvent(req, res, "review_submitted", { source: source || "uslugi", rating: rating || 5 });
 }
 
 // Публичный список — только одобренные, для конкретного продукта.

@@ -12,6 +12,7 @@ const cookieParser = require("cookie-parser");
 
 const config = require("./config");
 const { loadUser } = require("./middleware/auth");
+const { trackPageView } = require("./middleware/analytics");
 const { securityHeaders, csrfIssue } = require("./middleware/security");
 
 const neobrain = require("./routes/neobrain");
@@ -55,11 +56,26 @@ app.use((req, res, next) => {
   // Яндекс.Метрика: раздельные счётчики по сайтам — neobrain.site (metrikaId /
   // YANDEX_METRIKA_ID) и 5mb2.ru (metrikaGamesId / YANDEX_METRIKA_GAMES_ID).
   // Пусто у конкретного сайта → аналитика для него не рендерится.
-  res.locals.ymId = isGamesHost(req)
+  res.locals.ymId = isGames
     ? config.yandex.metrikaGamesId || ""
     : config.yandex.metrikaId || "";
+  // Яндекс.Вебмастер: код верификации домена (мета-тег yandex-verification в
+  // head.ejs). Раздельные: neobrain.site (verifyNeobrain) и 5mb2.ru
+  // (verifyGames). Пусто → мета-тег не рендерится.
+  res.locals.yandexVerify = isGames
+    ? config.yandex.verifyGames || ""
+    : config.yandex.verifyNeobrain || "";
+  // Google Search Console: код верификации домена (мета-тег
+  // google-site-verification в head.ejs). Раздельные: neobrain.site
+  // (verifyNeobrain) и 5mb2.ru (verifyGames). Пусто → мета-тег не рендерится.
+  res.locals.googleVerify = isGames
+    ? config.google.verifyGames || ""
+    : config.google.verifyNeobrain || "";
   next();
 });
+
+// Событийная аналитика: page_view для HTML-навигаций (пишет в фоне).
+app.use(trackPageView);
 
 // SEO: canonical на КАЖДОЙ странице без правки каждого route — собственный же
 // SEO-аудит (/neobrain/seo) нашёл, что ни одна страница его не отдавала.
@@ -147,6 +163,56 @@ app.use("/uploads", express.static(process.env.UPLOADS_ROOT || "/data/uploads", 
 // Проверка живости для healthcheck/nginx.
 app.get("/health", (_req, res) => res.json({ ok: true, service: "web" }));
 
+// --- Статус-страница (status.neobrain.site): отдельные health по сервисам -----
+// Каждый эндпоинт ВСЕГДА отвечает 200 + { ok, ... }: даже при сбое status-страница
+// получает JSON с причиной (иначе fetch падал бы в .catch и терялись детали).
+// ok:false → на странице статус «ВНИМАНИЕ/НЕДОСТУПЕН». Проверки мягкие: каждая
+// ловит свои исключения, чтобы сбой одного сервиса не ронял весь health.
+const healthBase = (service) => ({
+  ok: true,
+  service,
+  uptime_s: Math.round(process.uptime()), // живость контейнера web (для uptime %)
+  ts: new Date().toISOString(),
+});
+
+async function healthRedis() {
+  try {
+    const { connection } = require("./queue");
+    const pong = await connection.ping();
+    return pong === "PONG";
+  } catch (e) {
+    return false;
+  }
+}
+
+async function healthDb() {
+  try {
+    const prisma = require("./db");
+    await prisma.$queryRaw`SELECT 1`;
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+// ИИ-агент: очередь ответов LLM (Redis) + БД пользователей/проектов.
+app.get("/health/agent", async (_req, res) => {
+  const [redis, db] = await Promise.all([healthRedis(), healthDb()]);
+  res.json({ ...healthBase("agent"), ok: redis && db, redis, db });
+});
+
+// Деплой: очередь задач деплоя живёт в Redis (services/worker).
+app.get("/health/deploy", async (_req, res) => {
+  const redis = await healthRedis();
+  res.json({ ...healthBase("deploy"), ok: redis, redis });
+});
+
+// SEO: SEO-аудит и генерация sitemap читают БД.
+app.get("/health/seo", async (_req, res) => {
+  const db = await healthDb();
+  res.json({ ...healthBase("seo"), ok: db, db });
+});
+
 // sitemap.xml/robots.txt: контент зависит от того, с какого домена запрос
 // (5mb2 → каталог игр, neobrain → SaaS-страницы) — см. seoFilesController.
 app.get("/sitemap.xml", (req, res, next) => {
@@ -157,6 +223,11 @@ app.get("/robots.txt", (req, res, next) => {
   req.isGamesHost = isGamesHost(req);
   seoFiles.robots(req, res, next);
 });
+// sitemap_index.xml — обёртка над sitemap.xml (см. seoFilesController.sitemapIndex).
+app.get("/sitemap_index.xml", (req, res, next) => {
+  req.isGamesHost = isGamesHost(req);
+  seoFiles.sitemapIndex(req, res, next);
+});
 
 const paymentC = require("./controllers/paymentController");
 const ah = require("./utils/asyncHandler");
@@ -165,9 +236,41 @@ const ah = require("./utils/asyncHandler");
 app.post("/api/payments/robokassa/result", ah(paymentC.robokassaResult));
 app.get("/api/payments/robokassa/result", ah(paymentC.robokassaResult));
 
+// VK Payment notifications для игры «Океан 2048» (get_item / order_status_change).
+// Внешний POST от VK — без CSRF; подлинность проверяется по подписи в контроллере.
+app.post("/api/payments/vk/notify", ah(require("./controllers/vkPaymentsController").notify));
+
+// Внутренний webhook: воркер сообщает о завершении фоновой задачи (деплой,
+// SEO-аудит) — web шлёт письмо владельцу через mailer. Токен в заголовке
+// (TASK_NOTIFY_TOKEN), роут НЕ требует сессии/CSRF — это сервис-сервис.
+app.post("/api/webhook/task-done", ah(require("./controllers/taskNotifyController").taskDone));
+
+// Клиентская событийная аналитика: приём событий со страниц (beacon).
+app.post("/api/analytics/event", ah(require("./controllers/analyticsController").record));
+
 // --- Общий REST API и админка (одинаковы для обоих доменов) ------------------
 app.use("/api", neobrain.api);
 app.use("/", adminRoutes);
+
+// Устранение дублей главной страницы (SEO, Яндекс.Вебмастер):
+// один и тот же контент доступен по нескольким URL, а в sitemap.xml
+// канонические адреса — https://neobrain.site/neobrain (SaaS) и
+// https://5mb2.ru/ (игры). Редиректим дубли на канон, чтобы не делить
+// ссылочный вес и не плодить near-duplicate в индексе. Блок стоит ДО
+// монтирования роутеров /neobrain и /games — иначе префиксы перехватят
+// запросы раньше и редирект не сработает.
+app.use((req, res, next) => {
+  if (isGamesHost(req)) {
+    // Игровой хост: /games → каноническая главная /
+    if (req.path === "/games") return res.redirect(301, "/");
+    return next();
+  }
+  // SaaS-хост: / и /neobrain/ → канон /neobrain (без слэша)
+  if (req.path === "/" || req.path === "/neobrain/") {
+    return res.redirect(301, "/neobrain");
+  }
+  return next();
+});
 
 // --- Явные префиксы (всегда работают, удобно локально) ----------------------
 app.use("/neobrain", neobrain.pages);

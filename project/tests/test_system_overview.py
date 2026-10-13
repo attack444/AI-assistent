@@ -23,17 +23,17 @@ class DnsToolsTests(unittest.TestCase):
 
     def test_lookup_mocked(self):
         with mock.patch.object(dt, "_dig", side_effect=lambda d, t, r="": {
-            "A": ["80.78.248.195"],
+            "A": ["77.91.94.29"],
             "AAAA": [],
             "NS": ["ns1.example.com"],
             "MX": [],
             "TXT": [],
             "CNAME": [],
         }.get(t, [])), mock.patch.object(dt, "_socket_a", return_value=[]):
-            r = dt.lookup_domain("5mb2.ru", expected_ip="80.78.248.195")
+            r = dt.lookup_domain("5mb2.ru", expected_ip="77.91.94.29")
         self.assertTrue(r["ok"])
         self.assertTrue(r["points_to_vps"])
-        self.assertEqual(r["records"]["A"], ["80.78.248.195"])
+        self.assertEqual(r["records"]["A"], ["77.91.94.29"])
 
     def test_hosting_ns_issue(self):
         with mock.patch.object(dt, "_dig", side_effect=lambda d, t, r="": {
@@ -44,7 +44,7 @@ class DnsToolsTests(unittest.TestCase):
             "TXT": [],
             "CNAME": [],
         }.get(t, [])), mock.patch.object(dt, "_socket_a", return_value=[]):
-            r = dt.lookup_domain("5mb2.ru", expected_ip="80.78.248.195")
+            r = dt.lookup_domain("5mb2.ru", expected_ip="77.91.94.29")
         self.assertFalse(r["points_to_vps"])
         self.assertTrue(any("hosting.reg.ru" in x for x in r["issues"]))
 
@@ -61,7 +61,7 @@ class OverviewTests(unittest.TestCase):
             "ok": True,
             "domain": "5mb2.ru",
             "site": "5mb2",
-            "records": {"A": ["80.78.248.195"], "NS": [], "MX": [], "TXT": [], "AAAA": [], "CNAME": []},
+            "records": {"A": ["77.91.94.29"], "NS": [], "MX": [], "TXT": [], "AAAA": [], "CNAME": []},
             "issues": [],
             "healthy": True,
         }]
@@ -69,10 +69,10 @@ class OverviewTests(unittest.TestCase):
             so.sh, "list_incidents", return_value=[]
         ), mock.patch.object(so, "_collect_domains", return_value=fake_dns), mock.patch.object(
             so, "_docker_ps", return_value=[{"name": "ai-helper-app", "status": "Up", "ports": "8502"}]
-        ), mock.patch.object(so.dns_tools, "detect_vps_ip", return_value="80.78.248.195"):
+        ), mock.patch.object(so.dns_tools, "detect_vps_ip", return_value="77.91.94.29"):
             ov = so.build_overview(api_status={"deepseek": True, "version": "2.10.0"})
         self.assertTrue(ov["ok"])
-        self.assertEqual(ov["vps_ip"], "80.78.248.195")
+        self.assertEqual(ov["vps_ip"], "77.91.94.29")
         self.assertTrue(ov["dns"])
         self.assertTrue(any(c["id"] == "backend" for c in ov["capabilities"]))
         self.assertTrue(any(c["id"] == "dns" for c in ov["capabilities"]))

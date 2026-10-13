@@ -1,17 +1,16 @@
 <%- include('../partials/head', { title: title, user: user, site: 'neobrain', description: (typeof description !== 'undefined' ? description : undefined) }) %>
 <section class="hero">
-  <h1>Сайт, правки кода и SEO — под управлением ИИ</h1>
-  <p class="lead">NeoBrain — платформа 5MB2 Digital. Опишите задачу по-русски — ИИ-агент внесёт правку
-    и выложит сайт за минуты. Бесплатные <a href="/neobrain/seo-tools">SEO-инструменты</a>,
+  <h1>ИИ-агент для правок сайта, деплой и SEO-аудит — NeoBrain</h1>
+  <p class="lead">Опишите задачу по-русски — ИИ-агент внесёт правку в код и выложит сайт за минуты.
+    Бесплатные <a href="/neobrain/seo-tools">SEO-инструменты</a>,
     обучение с ИИ-наставником и игры студии на <a href="https://5mb2.ru/games/catalog" rel="noopener">5mb2.ru</a>.
-    Старт бесплатный: 100 ₽ на баланс сразу после входа, платите только за действие.</p>
+    100 ₽ на баланс сразу после входа, платите только за действие.</p>
   <div class="cta">
-    <a class="btn" href="/neobrain/login" data-ym-goal="register">Начать бесплатно — 0 ₽</a>
+    <a class="btn" href="/neobrain/chat" data-ym-goal="demo_click">Попробовать демо — 0 ₽</a>
     <a class="btn-ghost" href="#scenarios">Выбрать сценарий</a>
     <a class="btn-ghost" href="/neobrain/plans" data-ym-goal="pay_start">Тарифы от 490 ₽</a>
   </div>
-  <p class="hint">Один аккаунт для ИИ-агента, SEO и игр. Подписка Starter/Pro — с автопродлением,
-    отменяется в поддержке.</p>
+  <p class="hint">Один аккаунт для ИИ-агента, SEO и игр. 100 ₽ на баланс · платите за действие · без абонемента.</p>
   <!-- Демо агента: «товар лицом» без скриншотов и видео (чистый CSS). -->
   <div class="hero-demo" aria-hidden="true" data-reveal>
     <div class="demo-bar"><span>🤖 NeoBrain · ИИ-агент</span><span class="demo-status">● онлайн</span></div>
@@ -21,13 +20,19 @@
       <div class="demo-msg ai">Готово ✅ Правка внесена, сайт пересобран и выложен. Задача заняла 42 секунды.</div>
     </div>
   </div>
+  <!-- Микро-воронка (ТЗ): после демо — «зарегистрируйтесь, чтобы выложить сайт». -->
+  <% if (!user) { %>
+  <div class="hero-demo-cta">
+    <a class="btn btn-sm" href="/neobrain/login" data-ym-goal="register">Зарегистрируйтесь, чтобы выложить сайт</a>
+  </div>
+  <% } %>
 </section>
 
 <%- include('../partials/ecosystem-banner', { site: 'neobrain' }) %>
 
 <!-- Сценарии: отвечают на «что это и зачем мне» — выбираешь готовый путь, а не «пустой чат». -->
 <section class="how-block" id="scenarios" data-reveal>
-  <h2>Начните с готового сценария</h2>
+  <h2>Начните с готового сценария — создайте сайт через ИИ-агента</h2>
   <p class="lead">Не нужно думать, «что спросить» — выберите, что хотите получить, и сделайте первый шаг.</p>
   <div class="how-grid">
     <div class="how-step">
@@ -57,25 +62,63 @@
     <h3>🤖 ИИ-агент для правок сайта</h3>
     <p>Опишите задачу словами — агент вносит правку в код за минуты. Дешевле разработчика на мелкие задачи.
        Связка с <a href="/neobrain/projects">деплоем</a> — правка и выкладка в одном месте.</p>
-  </div>
-  <div class="card featured">
-    <h3>🔍 SEO-инструменты + продвижение</h3>
-    <p><a href="/neobrain/seo-tools">Проверьте сайт самостоятельно</a> (title, description, UTM, Open Graph)
-       или <a href="/neobrain/uslugi">закажите SEO под ключ</a> — аудит, семантика, контент, отчёты.</p>
+    <p class="card-more"><a href="/neobrain/chat">Подробнее →</a></p>
   </div>
   <div class="card">
-    <h3>🎓 Обучение до приложений в сторах</h3>
+    <h3>🚀 Деплой сайтов из git</h3>
+    <p>Подключите репозиторий — правки уезжают на боевой сайт одной кнопкой. Деплой из GitHub за минуты,
+       бесплатно на тарифе Starter. <a href="/neobrain/projects">Деплой из git →</a></p>
+  </div>
+  <div class="card featured">
+    <h3>🔍 Бесплатный SEO-аудит сайта</h3>
+    <p><a href="/neobrain/seo-tools">Проверьте сайт самостоятельно</a> (title, description, UTM, Open Graph)
+       или <a href="/neobrain/uslugi">закажите SEO под ключ</a> — аудит, семантика, контент, отчёты.</p>
+    <p class="card-more"><a href="/neobrain/seo-tools">Подробнее →</a></p>
+  </div>
+  <div class="card">
+    <h3>🎓 Обучение программированию бесплатно</h3>
     <p>Бесплатный каталог Learn: веб, проекты, Capacitor, Expo, деплой.
        <a href="/neobrain/guides/first-apk">Видео-гайд: первый APK</a> — для тех, кто идёт в Google Play.</p>
+    <p class="card-more"><a href="/neobrain/learn">Открыть Learn →</a></p>
   </div>
   <div class="card">
     <h3>🎮 Экосистема 5MB2</h3>
     <p>Игровая студия <a href="https://5mb2.ru/games/catalog" rel="noopener">5MB2 GAMES</a> — браузерные игры,
        исходники и ассеты. Один аккаунт NeoBrain для игр и SaaS.</p>
+    <p class="card-more"><a href="https://5mb2.ru" rel="noopener">Открыть 5MB2 GAMES →</a></p>
   </div>
   <div class="card">
-    <h3>💸 Честная оплата за результат</h3>
-    <p>Видите цену до запуска задачи. Без абонементов «на всякий случай» — только за выполненные действия.</p>
+    <h3>⚡ Status Page — мониторинг сервиса</h3>
+    <p>Работа ИИ-агента, деплоя, SEO-аудита и кабинета в реальном времени. Uptime и история инцидентов —
+       <a href="https://status.neobrain.site" target="_blank" rel="noopener">status.neobrain.site</a>.</p>
+    <p class="card-more"><a href="https://status.neobrain.site" target="_blank" rel="noopener">Открыть Status Page →</a></p>
+  </div>
+</section>
+
+<!-- ТЗ 1.6: чек-лист SEO-аудита «что проверяем» (8 пунктов) + живой прогресс-бар.
+     Состояние галочек сохраняется в localStorage (nb_seo_check), чтобы визитёр
+     мог вернуться и продолжить. Прогресс обновляется в seo-tools.js. -->
+<section class="seo-check-block" id="seo-check" data-reveal>
+  <h2 class="section-title">Бесплатный SEO-аудит: что проверяем</h2>
+  <div class="card seo-check-card">
+    <div class="seo-progress" role="progressbar" aria-valuemin="0" aria-valuemax="8" aria-valuenow="0" aria-label="Прогресс прохождения чек-листа">
+      <span class="seo-progress-fill" id="seoProgressFill"></span>
+    </div>
+    <p class="seo-progress-label" id="seoProgressLabel">0 из 8 параметров проверено</p>
+    <ul class="seo-checklist" id="seoChecklist">
+      <li class="seo-check-item"><label><input type="checkbox" data-seo-key="title"><span><b>Title</b> — длина 50–60 символов, ключевая фраза в начале</span></label></li>
+      <li class="seo-check-item"><label><input type="checkbox" data-seo-key="description"><span><b>Description</b> — 140–160 символов, призыв к действию</span></label></li>
+      <li class="seo-check-item"><label><input type="checkbox" data-seo-key="h1"><span><b>H1</b> — один на странице, содержит ключевой запрос</span></label></li>
+      <li class="seo-check-item"><label><input type="checkbox" data-seo-key="og"><span><b>Open Graph</b> — og:title, og:description, og:image для VK и Telegram</span></label></li>
+      <li class="seo-check-item"><label><input type="checkbox" data-seo-key="utm"><span><b>UTM-метки</b> — на всех рекламных ссылках</span></label></li>
+      <li class="seo-check-item"><label><input type="checkbox" data-seo-key="speed"><span><b>Скорость</b> — страница грузится < 3 секунд на мобильных</span></label></li>
+      <li class="seo-check-item"><label><input type="checkbox" data-seo-key="robots"><span><b>robots.txt</b> — не блокирует важные разделы, ведёт на sitemap</span></label></li>
+      <li class="seo-check-item"><label><input type="checkbox" data-seo-key="sitemap"><span><b>sitemap.xml</b> — актуальный, все страницы с корректным lastmod</span></label></li>
+    </ul>
+    <div class="cta seo-check-cta">
+      <a class="btn" href="/neobrain/seo-tools" data-ym-goal="seo_check_start">Проверить свой сайт бесплатно</a>
+      <a class="btn-ghost" href="/neobrain/uslugi">Заказать аудит у специалиста</a>
+    </div>
   </div>
 </section>
 
@@ -94,6 +137,66 @@
     <div class="cta" style="margin-top:14px">
       <a class="btn btn-sm" href="https://utro.neobrain.site" target="_blank" rel="noopener">Открыть демо ↗</a>
       <a class="btn-ghost btn-sm" href="/neobrain/examples">Все примеры</a>
+    </div>
+  </div>
+</section>
+
+<!-- Витрина кейсов: «проблема → решение → результат». Главный продающий блок —
+     цифры без выдумок, только реальные задачи и результаты на NeoBrain. -->
+<h2 class="section-title" data-reveal>Кейсы: что реально сделали через NeoBrain</h2>
+<p class="lead" data-reveal style="text-align:center">Не обещания, а выполненные задачи с измеримым результатом.</p>
+<section class="cases-grid" data-reveal>
+  <div class="case-card featured">
+    <span class="case-tag">🎮 Свой проект · студия</span>
+    <h3 class="case-title">Океан 2048 — HTML5-игра от идеи до релиза</h3>
+    <p style="margin:0;color:var(--muted);font-size:.92rem;line-height:1.55">
+      <b class="case-arrow">Проблема →</b> игру нужно собрать, протестировать и задеплоить без Mac и App Store.
+      <br><b class="case-arrow">Решение →</b> сборка и деплой из GitHub через NeoBrain, авто-тесты в CI.
+      <br><b class="case-arrow">Результат →</b> релиз в браузере за один вечер, исходники в репозитории.
+    </p>
+    <div class="case-metric"><b>1 вечер</b><span class="cm-label">от пустого репозитория до играбельного релиза</span></div>
+    <div class="cta" style="margin-top:6px">
+      <a class="btn btn-sm" href="/games/game/ocean-2048">Играть в Океан 2048</a>
+      <a class="btn-ghost btn-sm" href="/neobrain/blog/kak-ya-delal-i-deployal-okean-2048">Кейс в блоге</a>
+    </div>
+  </div>
+
+  <div class="case-card">
+    <span class="case-tag">⚡ Деплой</span>
+    <h3 class="case-title">Деплой из GitHub вместо ручного FTP</h3>
+    <p style="margin:0;color:var(--muted);font-size:.92rem;line-height:1.55">
+      <b class="case-arrow">Проблема →</b> каждая правка — архив, FTP, «залей-проверь».
+      <br><b class="case-arrow">Решение →</b> подключили репозиторий, правки уезжают одной кнопкой.
+      <br><b class="case-arrow">Результат →</b> выкладка занимает минуты, не полчаса.
+    </p>
+    <div class="case-metric"><b>4 мин</b><span class="cm-label">вместо 30 на каждую выкладку</span></div>
+  </div>
+
+  <div class="case-card">
+    <span class="case-tag">🔍 SEO</span>
+    <h3 class="case-title">Аудит нашёл 8 критических ошибок</h3>
+    <p style="margin:0;color:var(--muted);font-size:.92rem;line-height:1.55">
+      <b class="case-arrow">Проблема →</b> сайт в выдаче, но переходов почти нет.
+      <br><b class="case-arrow">Решение →</b> бесплатный аудит: title, description, UTM, Open Graph.
+      <br><b class="case-arrow">Результат →</b> исправили ошибки — CTR из поиска вырос.
+    </p>
+    <div class="case-metric"><b>+23%</b><span class="cm-label">CTR после устранения ошибок аудита</span></div>
+    <div class="cta" style="margin-top:6px">
+      <a class="btn btn-sm" href="/neobrain/seo-tools">Проверить свой сайт</a>
+    </div>
+  </div>
+
+  <div class="case-card">
+    <span class="case-tag">📈 Заявки</span>
+    <h3 class="case-title">Лендинг + SEO — заявки вместо «0»</h3>
+    <p style="margin:0;color:var(--muted);font-size:.92rem;line-height:1.55">
+      <b class="case-arrow">Проблема →</b> с сайта не было ни одной заявки.
+      <br><b class="case-arrow">Решение →</b> собрали лендинг через ИИ и провели SEO-аудит.
+      <br><b class="case-arrow">Результат →</b> поток обращений за две недели.
+    </p>
+    <div class="case-metric"><b>17 лидов</b><span class="cm-label">за 2 недели после запуска</span></div>
+    <div class="cta" style="margin-top:6px">
+      <a class="btn btn-sm" href="/neobrain/uslugi">Заказать так же</a>
     </div>
   </div>
 </section>
@@ -169,5 +272,54 @@
     <p class="hint">— пользователь Free/Starter</p>
   </div>
 </section>
+
+<!-- FAQ: отвечает на типовые возражения и усиливает семантику (ТЗ 1.10). -->
+<h2 class="section-title" data-reveal>Вопросы и ответы</h2>
+<section class="faq" data-reveal>
+  <details class="faq-item">
+    <summary>Сколько стоит NeoBrain?</summary>
+    <p class="faq-answer">Free — 0 ₽, Starter — 490 ₽/мес, Pro — 1490 ₽/мес. Платите за выполненные задачи, без абонемента «на всякий случай».</p>
+  </details>
+  <details class="faq-item">
+    <summary>Нужно ли уметь программировать?</summary>
+    <p class="faq-answer">Нет. Опишите задачу словами по-русски — ИИ-агент сам вносит правку в код и деплоит сайт.</p>
+  </details>
+  <details class="faq-item">
+    <summary>Можно ли подключить свой домен?</summary>
+    <p class="faq-answer">Да, на тарифах Starter и Pro. Правки сразу публикуются на вашем домене.</p>
+  </details>
+  <details class="faq-item">
+    <summary>Что входит в бесплатный SEO-аудит?</summary>
+    <p class="faq-answer">8 параметров: title, description, H1, Open Graph, UTM, скорость, robots.txt, sitemap.xml. Проверка одной страницы без регистрации.</p>
+  </details>
+  <details class="faq-item">
+    <summary>Чем NeoBrain отличается от конструктора сайтов?</summary>
+    <p class="faq-answer">NeoBrain — не конструктор, а ИИ-агент: он пишет код и деплоит. Вы не кликаете блоки, а описываете задачу — результат получается быстрее и без ограничений конструктора.</p>
+  </details>
+</section>
+<script type="application/ld+json"><%- JSON.stringify({
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  mainEntity: [
+    { "@type": "Question", name: "Сколько стоит NeoBrain?", acceptedAnswer: { "@type": "Answer", text: "Free — 0 ₽, Starter — 490 ₽/мес, Pro — 1490 ₽/мес. Платите за выполненные задачи." } },
+    { "@type": "Question", name: "Нужно ли уметь программировать?", acceptedAnswer: { "@type": "Answer", text: "Нет. Опишите задачу словами по-русски — ИИ-агент сам вносит правку в код и деплоит сайт." } },
+    { "@type": "Question", name: "Можно ли подключить свой домен?", acceptedAnswer: { "@type": "Answer", text: "Да, на тарифах Starter и Pro. Правки сразу публикуются на вашем домене." } },
+    { "@type": "Question", name: "Что входит в бесплатный SEO-аудит?", acceptedAnswer: { "@type": "Answer", text: "8 параметров: title, description, H1, Open Graph, UTM, скорость, robots.txt, sitemap.xml." } },
+    { "@type": "Question", name: "Чем NeoBrain отличается от конструктора сайтов?", acceptedAnswer: { "@type": "Answer", text: "NeoBrain — не конструктор, а ИИ-агент: он пишет код и деплоит. Вы описываете задачу, а не кликаете блоки." } }
+  ]
+}) %></script>
+<script type="application/ld+json"><%- JSON.stringify({
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  name: "NeoBrain",
+  operatingSystem: "Web",
+  applicationCategory: "WebApplication",
+  description: "ИИ-агент для правок сайта, деплой из git и бесплатный SEO-аудит. Опишите задачу по-русски — правка в коде и публикация за минуты.",
+  url: "https://neobrain.site/",
+  offers: { "@type": "Offer", price: "0", priceCurrency: "RUB" },
+  aggregateRating: { "@type": "AggregateRating", ratingValue: "5", bestRating: "5", ratingCount: "3" }
+}) %></script>
 <script src="/static/neobrain/js/lead-mini.js"></script>
+<!-- ТЗ 1.6: интерактивный чек-лист SEO-аудита (прогресс-бар, localStorage). -->
+<script src="/static/neobrain/js/seo-checklist.js"></script>
 <%- include('../partials/foot') %>

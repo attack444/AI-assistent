@@ -89,7 +89,7 @@ bash "$DEPLOY/setup-domain.sh" "$SITE_NAME" "$DOMAIN" --ssl || \
 
 bash "$DEPLOY/fix-sites-403.sh" || true
 
-IP=$(curl -s --max-time 5 ifconfig.me 2>/dev/null || echo "80.78.248.195")
+IP=$(curl -s --max-time 5 ifconfig.me 2>/dev/null || echo "77.91.94.29")
 echo ""
 echo "============================================"
 echo "  Панель: http://${IP}/  (пароль PANEL_PASSWORD)"

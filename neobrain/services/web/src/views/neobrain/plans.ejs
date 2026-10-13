@@ -11,6 +11,16 @@
 <figure class="hero-visual" data-reveal>
   <img src="/static/neobrain/img/ill-plans.png" alt="Тарифы NeoBrain: Free, Starter и Pro для ИИ-агента" width="720" height="480" loading="lazy">
 </figure>
+
+<!-- Переключатель «Месяц / Год −20%» (yearly toggle). -->
+<section class="plans-toggle-wrap" data-reveal>
+  <div class="plans-toggle" role="group" aria-label="Период оплаты">
+    <button type="button" class="plans-toggle-btn is-active" data-period="month" aria-pressed="true">За месяц</button>
+    <button type="button" class="plans-toggle-btn" data-period="year" aria-pressed="false">За год <span class="plans-toggle-badge">−20%</span></button>
+  </div>
+  <p class="plans-toggle-hint">Год — это 12 месяцев по цене <b>9,6</b>: вы платите сразу за год со скидкой 20% и не думаете об автопродлении.</p>
+</section>
+
 <section class="cards" data-reveal>
   <div class="card">
     <h3>Free</h3>
@@ -23,29 +33,32 @@
     <% if (!user) { %><a class="btn" href="/neobrain/login" data-ym-goal="register">Начать бесплатно</a><% } %>
   </div>
   <div class="card featured" id="starter-card">
+    <span class="plans-popular">Популярный</span>
     <h3>Starter</h3>
-    <p class="price">490 ₽ / 30 дней</p>
+    <p class="price"><span data-plan-price-month>490 ₽</span><span data-plan-price-year hidden>4 704 ₽</span> <span class="plans-period-label">/ <span data-plan-period>месяц</span></span></p>
+    <p class="plans-per-month" data-plan-per-month hidden>≈ 392 ₽/мес при оплате за год</p>
     <ul>
       <li>Пополняемый баланс — без лишних движений</li>
       <li>До 200 задач в месяц</li>
       <li>Повторные вопросы решаются мгновенно (и бесплатно)</li>
     </ul>
     <% if (user) { %>
-      <button type="button" class="btn primary" data-pay-product="subscription_starter" data-ym-goal="pay_start">Оплатить 490 ₽</button>
+      <button type="button" class="btn primary" data-pay-product="subscription_starter" data-pay-period="month" data-ym-goal="pay_start">Оплатить 490 ₽</button>
     <% } else { %>
       <a class="btn" href="/neobrain/login" data-ym-goal="pay_start">Войти и оплатить</a>
     <% } %>
   </div>
   <div class="card" id="pro-card">
     <h3>Pro</h3>
-    <p class="price">1490 ₽ / 30 дней</p>
+    <p class="price"><span data-plan-price-month>1490 ₽</span><span data-plan-price-year hidden>14 304 ₽</span> <span class="plans-period-label">/ <span data-plan-period>месяц</span></span></p>
+    <p class="plans-per-month" data-plan-per-month hidden>≈ 1192 ₽/мес при оплате за год</p>
     <ul>
       <li>Более мощный ИИ — для сложных и многошаговых задач</li>
       <li>До 1000 задач в месяц</li>
       <li>Полный деплой сайтов из git, правки в Studio</li>
     </ul>
     <% if (user) { %>
-      <button type="button" class="btn primary" data-pay-product="subscription_pro" data-ym-goal="pay_start">Оплатить 1490 ₽</button>
+      <button type="button" class="btn primary" data-pay-product="subscription_pro" data-pay-period="month" data-ym-goal="pay_start">Оплатить 1490 ₽</button>
     <% } else { %>
       <a class="btn" href="/neobrain/login" data-ym-goal="pay_start">Войти и оплатить</a>
     <% } %>
@@ -56,6 +69,121 @@
   <a href="/neobrain/refund">правилах возврата</a>. Вопросы:
   <a href="mailto:hello@5mb2.ru">hello@5mb2.ru</a>
 </p>
+
+<!-- Калькулятор стоимости: сколько задач вы решаете → какой тариф выгоднее. -->
+<section class="plans-calc how-block" data-reveal>
+  <h2>Калькулятор: какой тариф выгоднее</h2>
+  <p class="lead">Оцените, сколько задач вы будете ставить агенту в месяц, — и мы подскажем, какой тариф окупится лучше.</p>
+  <div class="plans-calc-body">
+    <label for="plansCalcTasks">Задач в месяц</label>
+    <input type="range" id="plansCalcTasks" min="5" max="2000" step="5" value="60">
+    <div class="plans-calc-val"><span id="plansCalcVal">60</span> задач/мес</div>
+    <div class="plans-calc-result" id="plansCalcResult"></div>
+  </div>
+  <p class="hint">Расчёт ориентировочный: для типовых правок (текст, блок, кнопка). Сложные многошаговые
+    задачи стоят дороже — цену видно до старта в чате.</p>
+</section>
+
+<!-- Таблица сравнения тарифов. -->
+<section class="plans-compare how-block" data-reveal>
+  <h2>Сравнение тарифов</h2>
+  <div class="plans-table-wrap">
+    <table class="plans-table">
+      <thead>
+        <tr>
+          <th scope="col">Возможность</th>
+          <th scope="col">Free</th>
+          <th scope="col" class="plans-col-hot">Starter <span class="plans-popular plans-popular-mini">популярный</span></th>
+          <th scope="col">Pro</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Баланс на старте</td>
+          <td>100 ₽</td>
+          <td class="plans-col-hot">пополняемый</td>
+          <td>пополняемый</td>
+        </tr>
+        <tr>
+          <td>Задач в месяц</td>
+          <td>до 50</td>
+          <td class="plans-col-hot">до 200</td>
+          <td>до 1000</td>
+        </tr>
+        <tr>
+          <td>Повторные вопросы</td>
+          <td>по тарифу</td>
+          <td class="plans-col-hot">мгновенно, бесплатно</td>
+          <td>мгновенно, бесплатно</td>
+        </tr>
+        <tr>
+          <td>Модель ИИ</td>
+          <td>быстрая</td>
+          <td class="plans-col-hot">сбалансированная</td>
+          <td>мощная</td>
+        </tr>
+        <tr>
+          <td>Деплой сайтов из git</td>
+          <td>—</td>
+          <td class="plans-col-hot">в тарифе</td>
+          <td>в тарифе</td>
+        </tr>
+        <tr>
+          <td>Годовая скидка 20%</td>
+          <td>—</td>
+          <td class="plans-col-hot">✓</td>
+          <td>✓</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- Кейсы (ТЗ: блок кейсов в первый экран на тарифах) — что реально делают на тарифах. -->
+<h2 class="section-title" data-reveal>Что реально делают через NeoBrain</h2>
+<section class="cases-grid" data-reveal>
+  <div class="case-card featured">
+    <span class="case-tag">⚡ Деплой</span>
+    <h3 class="case-title">Деплой из GitHub: 4 минуты вместо 30</h3>
+    <p style="margin:0;color:var(--muted);font-size:.92rem;line-height:1.55">
+      <b class="case-arrow">Проблема →</b> каждая правка — архив, FTP, «залей-проверь».
+      <br><b class="case-arrow">Решение →</b> подключили репозиторий — правки уезжают одной кнопкой.
+      <br><b class="case-arrow">Результат →</b> выкладка на прод занимает минуты.
+    </p>
+    <div class="case-metric"><b>4 мин</b><span class="cm-label">вместо 30 на каждую выкладку · Starter/Pro</span></div>
+    <div class="cta" style="margin-top:6px">
+      <a class="btn btn-sm" href="/neobrain/projects">Попробовать деплой</a>
+    </div>
+  </div>
+
+  <div class="case-card">
+    <span class="case-tag">🎮 Свой проект</span>
+    <h3 class="case-title">Океан 2048 — релиз за один вечер</h3>
+    <p style="margin:0;color:var(--muted);font-size:.92rem;line-height:1.55">
+      <b class="case-arrow">Проблема →</b> игру нужно собрать и выложить без Mac и App Store.
+      <br><b class="case-arrow">Решение →</b> сборка из GitHub, деплой и авто-тесты в CI.
+      <br><b class="case-arrow">Результат →</b> играбельный релиз в браузере.
+    </p>
+    <div class="case-metric"><b>1 вечер</b><span class="cm-label">от репозитория до играбельного релиза</span></div>
+    <div class="cta" style="margin-top:6px">
+      <a class="btn btn-sm" href="/games/game/ocean-2048">Играть в Океан 2048</a>
+    </div>
+  </div>
+
+  <div class="case-card">
+    <span class="case-tag">📈 Заявки</span>
+    <h3 class="case-title">17 лидов за 2 недели вместо «0»</h3>
+    <p style="margin:0;color:var(--muted);font-size:.92rem;line-height:1.55">
+      <b class="case-arrow">Проблема →</b> с сайта не было ни одной заявки.
+      <br><b class="case-arrow">Решение →</b> лендинг через ИИ + бесплатный SEO-аудит.
+      <br><b class="case-arrow">Результат →</b> поток обращений после запуска.
+    </p>
+    <div class="case-metric"><b>17 лидов</b><span class="cm-label">за 2 недели после запуска</span></div>
+    <div class="cta" style="margin-top:6px">
+      <a class="btn btn-sm" href="/neobrain/uslugi">Заказать так же</a>
+    </div>
+  </div>
+</section>
 
 <!-- Подсказка по выбору тарифа — снижает барьер «какой брать?». -->
 <section class="how-block" data-reveal>
@@ -142,5 +270,6 @@
   <p class="hint" style="margin-top:12px">Именно поэтому подписка и кажется «дорогой» только на первый взгляд:
     одна правка у разработчика окупает месяц Starter. Остальное — бесплатные SEO-инструменты и обучение.</p>
 </section>
+<script src="/static/neobrain/js/plans.js"></script>
 <script src="/static/neobrain/js/payment.js"></script>
 <%- include('../partials/foot') %>

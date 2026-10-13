@@ -76,6 +76,9 @@ model User {
   learnProfile        LearnProfile?
   agentTasks         AgentTask[]
   seoAuditReports    SeoAuditReport[]
+  emailLogs          EmailLog[]
+  apiKeys            ApiKey[]
+  analyticsEvents    AnalyticsEvent[]
 
   @@map("users")
 }
@@ -547,6 +550,34 @@ model AgentTask {
 }
 
 // -----------------------------------------------------------------------------
+//  ЖУРНАЛ ТРАНЗАКЦИОННЫХ ПИСЕМ (онбординг-цепочка из 3 писем).
+//  См. services/web/src/onboardingMail.js — планировщик досылки.
+//  Один пользователь = максимум одно письмо каждого kind (UNIQUE userId+kind):
+//    welcome   — сразу после регистрации (3 шага продукта);
+//    nudge_24h — через 24ч, если ещё ни одной задачи не запущено;
+//    upsell_3d — через 3 дня, если юзер на Free и «щупал» продукт.
+//  status: pending → sent | failed | skipped. Пока SMTP не настроен, записи
+//  остаются pending — после подключения провайдера цепочка доедет сама.
+// -----------------------------------------------------------------------------
+model EmailLog {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind      String   // welcome | nudge_24h | upsell_3d
+  readyAt   DateTime // когда письмо «созрело» для отправки
+  status    String   @default("pending") // pending | sent | failed | skipped
+  sentAt    DateTime?
+  attempts  Int      @default(0)
+  error     String   @default("")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, kind])
+  @@index([readyAt, status])
+  @@map("email_logs")
+}
+
+// -----------------------------------------------------------------------------
 //  СОХРАНЁННЫЕ ОТЧЁТЫ SEO-АУДИТА. Раньше результат жил только в returnvalue
 //  BullMQ-задачи (removeOnComplete: 1000) и «испарялся». Теперь worker пишет
 //  результат в БД — отчёт доступен всегда (скачивание PDF, повторный просмотр),
@@ -569,4 +600,57 @@ model SeoAuditReport {
   @@index([userId])
   @@index([createdAt])
   @@map("seo_audit_reports")
+}
+
+// -----------------------------------------------------------------------------
+//  API-КЛЮЧИ ДЛЯ ИНТЕГРАЦИЙ (ТЗ п.5). Владелец ключа — пользователь (UserId),
+//  ключ используется вместо куки/CSRF в публичных API:
+//    POST /api/integrations/audit  — SEO-аудит списка URL;
+//    POST /api/integrations/deploy — деплой из git-репозитория;
+//    POST /api/integrations/fix    — AI-правка фрагмента кода.
+//  Секрет (tokenHash) хранится только в виде SHA-256 (нельзя прочитать из БД),
+//  срок жизни — expiresAt (null = бессрочный). Отзывается через revoke.
+// -----------------------------------------------------------------------------
+model ApiKey {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String   @default("Интеграция")
+  tokenHash String   @unique // sha256 от секрета — сам секрет не храним
+  prefix    String // первые 11 символов секрета (для отображения nb_abc12345…)
+  expiresAt DateTime?
+  lastUsedAt DateTime?
+  createdAt DateTime @default(now())
+  revokedAt DateTime?
+
+  @@index([userId])
+  @@map("api_keys")
+}
+
+
+// -----------------------------------------------------------------------------
+//  СОБЫТИЙНАЯ АНАЛИТИКА (своя, без внешних сервисов).
+//  page_view пишется автоматически (middleware/analytics.js); регистрации,
+//  входы, лиды, платежи, SEO-аудиты, задачи агента — из контроллеров через
+//  utils/analytics.recordEvent. userId опционален (гость), sessionId —
+//  анонимная кука nb_uid. Дашборд — /neobrain/admin/analytics.
+// -----------------------------------------------------------------------------
+model AnalyticsEvent {
+  id        String   @id @default(uuid())
+  name      String // page_view | register | login | lead_created | payment_success | seo_audit_enqueued | agent_task
+  site      String   @default("neobrain") // "neobrain" | "games"
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  sessionId String? // анонимный id браузера (кука nb_uid)
+  path      String? // путь страницы/эндпоинта
+  referrer  String?
+  props     Json? // доп. параметры события
+
+  createdAt DateTime @default(now())
+
+  @@index([name, createdAt])
+  @@index([site, createdAt])
+  @@index([sessionId])
+  @@index([userId])
+  @@map("analytics_events")
 }
