@@ -11,6 +11,7 @@ const { z } = require("zod");
 const prisma = require("../db");
 const llm = require("../llm");
 const { sendAdminAlert } = require("../notify");
+const { recordEvent } = require("../utils/analytics");
 
 const askSchema = z.object({
   message: z.string().min(3, "опишите вопрос подробнее").max(2000),
@@ -77,6 +78,7 @@ async function ask(req, res) {
   }
 
   res.json({ ok: true, ticketId: ticket.id, response: aiResponse, status });
+  recordEvent(req, res, "support_asked", { critical });
 }
 
 // --- Админ: список тикетов + FAQ CRUD ---

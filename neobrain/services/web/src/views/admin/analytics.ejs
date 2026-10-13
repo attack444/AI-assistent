@@ -1,0 +1,25 @@
+<%- include('../partials/head', { title: title, user: user, site: 'neobrain', description: (typeof description !== 'undefined' ? description : undefined) }) %>
+<h1>Аналитика событий</h1>
+<p class="lead">Своя событийная аналитика: страницы, регистрации, лиды, платежи, SEO-аудиты, ИИ-агент. Данные — из таблицы <code>analytics_events</code>.</p>
+
+<div class="row">
+  <label>С <input type="date" id="from"></label>
+  <label>По <input type="date" id="to"></label>
+  <button class="btn" id="reload">Обновить</button>
+</div>
+
+<section class="cards">
+  <div class="card"><h3>Событий</h3><p class="price" id="totalEvents">—</p></div>
+  <div class="card"><h3>Уник. сессий</h3><p class="price" id="uniqSessions">—</p></div>
+  <div class="card"><h3>Уник. пользователей</h3><p class="price" id="uniqUsers">—</p></div>
+</section>
+
+<div class="card"><canvas id="byDay" height="120"></canvas></div>
+<div class="cards">
+  <div class="card"><canvas id="byEvent" height="160"></canvas></div>
+  <div class="card"><canvas id="bySite" height="160"></canvas></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js"></script>
+<script src="/static/admin/analytics.js"></script>
+<%- include('../partials/foot') %>

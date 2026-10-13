@@ -1,0 +1,71 @@
+<%- include('../partials/head', { title: title, user: user, site: 'neobrain', description: 'Публичный API NeoBrain для интеграций: SEO-аудит, деплой и AI-правки через API-ключ.' }) %>
+<h1>🔌 API для интеграций</h1>
+<p class="lead">
+  Подключайте NeoBrain к своим сервисам: SEO-аудит, деплой из git и AI-правки кода
+  через простой REST API. Аутентификация — <code>Authorization: Bearer <ключ></code>.
+</p>
+
+<div class="card">
+  <h3>🔑 Ваши API-ключи</h3>
+  <form id="keyForm" class="inline">
+    <input name="name" placeholder="название ключа (например, «CI деплой»)" maxlength="80">
+    <input name="expiresInDays" type="number" min="1" max="365" placeholder="срок, дней (пусто = бессрочный)">
+    <button class="btn" type="submit">Создать ключ</button>
+  </form>
+  <p class="hint">Секрет показывается <strong>один раз</strong> при создании — сохраните его.</p>
+  <p class="msg" id="keyMsg" hidden></p>
+  <div id="keyList" class="list">Загрузка…</div>
+  <div id="newKey" hidden>
+    <h4>🎉 Ключ создан — сохраните его (больше не покажем):</h4>
+    <pre id="newKeyValue" class="code-block"></pre>
+    <button class="btn-ghost" id="newKeyClose">Понятно</button>
+  </div>
+</div>
+
+<h2>Документация</h2>
+<p class="lead">Все эндпоинты принимают <code>application/json</code>. Заголовок авторизации одинаковый:</p>
+<pre class="code-block">Authorization: Bearer nb_ваш_секретный_ключ</pre>
+
+<div class="card">
+  <h3>1. SEO-аудит списка URL</h3>
+  <p>Асинхронно: возвращает <code>task_id</code>, результат получаете через статус.</p>
+  <pre class="code-block">curl -X POST https://neobrain.site/api/integrations/audit \
+  -H "Authorization: Bearer nb_ваш_ключ" \
+  -H "Content-Type: application/json" \
+  -d '{"urls": ["https://mysite.ru/", "https://mysite.ru/about"]}'
+# → {"ok":true,"task_id":"...","queue":"seo-audit"}
+
+curl https://neobrain.site/api/integrations/status/seo-audit/ВАШ_TASK_ID \
+  -H "Authorization: Bearer nb_ваш_ключ"</pre>
+</div>
+
+<div class="card">
+  <h3>2. Деплой сайта из git-репозитория</h3>
+  <pre class="code-block">curl -X POST https://neobrain.site/api/integrations/deploy \
+  -H "Authorization: Bearer nb_ваш_ключ" \
+  -H "Content-Type: application/json" \
+  -d '{"name":"Мой лендинг","repoUrl":"https://github.com/user/repo.git"}'
+# → {"ok":true,"task_id":"...","queue":"deploy","project_id":"..."}
+
+curl https://neobrain.site/api/integrations/status/deploy/ВАШ_TASK_ID \
+  -H "Authorization: Bearer nb_ваш_ключ"</pre>
+</div>
+
+<div class="card">
+  <h3>3. AI-правка кода</h3>
+  <p>Синхронный вызов: отправьте код + инструкцию, получите исправленный код.</p>
+  <pre class="code-block">curl -X POST https://neobrain.site/api/integrations/fix \
+  -H "Authorization: Bearer nb_ваш_ключ" \
+  -H "Content-Type: application/json" \
+  -d '{"code":"function add(a,b){return a-b}","instruction":"сложение вместо вычитания"}'
+# → {"ok":true,"result":"function add(a,b){return a+b}","model":"...","costRub":0.01}</pre>
+</div>
+
+<p class="hint">
+  Ключ — это доступ к вашим ресурсам: не публикуйте его в открытых репозиториях.
+  Отозванный ключ перестаёт работать мгновенно. Лимиты: аудит — 60 запросов/час,
+  деплой — 60/час, правки — 120/час (на IP).
+</p>
+
+<script src="/static/neobrain/js/integrations.js"></script>
+<%- include('../partials/foot') %>

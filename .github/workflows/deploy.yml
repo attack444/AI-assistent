@@ -2,7 +2,7 @@
 #  CD: при пуше в main — деплой на VPS по SSH.
 #
 #  ЧТО НАСТРОИТЬ (GitHub → Settings → Secrets and variables → Actions):
-#    SSH_HOST        — IP или домен VPS (напр. 80.78.248.195)
+#    SSH_HOST        — IP или домен VPS (напр. 77.91.94.29)
 #    SSH_USER        — пользователь (root)
 #    SSH_KEY         — приватный SSH-ключ (весь текст ключа)
 #

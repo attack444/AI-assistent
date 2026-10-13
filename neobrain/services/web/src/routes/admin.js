@@ -20,6 +20,7 @@ const subC = require("../controllers/subscriptionController");
 const uploadC = require("../controllers/uploadController");
 const supportC = require("../controllers/supportController");
 const adminLlmC = require("../controllers/adminLlmSettingsController");
+const analyticsC = require("../controllers/analyticsController");
 const { requireAuth, requireRole } = require("../middleware/auth");
 const { validate } = require("../middleware/validate");
 const { csrfCheck } = require("../middleware/security");
@@ -52,11 +53,15 @@ router.get("/neobrain/admin/support", ...onlyAdmin, (req, res) =>
 router.get("/neobrain/admin/llm-settings", ...onlyAdmin, (req, res) =>
   res.render("admin/llm-settings", { title: "Настройки ИИ-чата", user: req.user })
 );
+router.get("/neobrain/admin/analytics", ...onlyAdmin, (req, res) =>
+  res.render("admin/analytics", { title: "Аналитика", user: req.user })
+);
 
 // --- API дашборда ---
 // ah() — необработанный reject в async-хендлере валит ВЕСЬ web-процесс
 // (см. index.js), а не только этот один запрос — оборачиваем весь API.
 router.get("/api/admin/billing", ...onlyAdmin, ah(adminC.billing));
+router.get("/api/admin/analytics", ...onlyAdmin, ah(analyticsC.stats));
 router.get("/api/admin/resources", ...onlyAdmin, ah(adminC.resources));
 
 // --- API CMS (изменяющее — под CSRF) ---

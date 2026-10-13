@@ -384,16 +384,23 @@ def emit_lead(
     action: str = "",
     url: str = "",
     who: str = "агент",
+    category: str = "lead",
     dry: bool = False,
 ) -> dict:
-    """Событие «новый лид» — не дедуплицируется по quiet (или короткий интервал)."""
-    fp = fingerprint or make_fingerprint(component, f"lead|{title}|{detail}")
-    category = CATEGORY_BY_SEVERITY["lead"]
+    """Эмитировать событие (лид/эскалация) — не дедуплицируется по quiet.
+
+    category — ключ из CATEGORY_BY_SEVERITY (по умолчанию lead). Другие
+    вызовы (ежедневная сводка) передают category="escalation", чтобы в VK
+    шла категория «🟪 ЭСКАЛАЦИЯ», а не «ЛИД».
+    """
+    fp = fingerprint or make_fingerprint(component, f"{category}|{title}|{detail}")
+    severity_key = category if category in CATEGORY_BY_SEVERITY else "lead"
+    category_label = CATEGORY_BY_SEVERITY.get(category, CATEGORY_BY_SEVERITY["lead"])
     entry = {
         "ts": _now(),
         "component": component,
-        "severity": "lead",
-        "category": category,
+        "severity": severity_key,
+        "category": category_label,
         "fingerprint": fp,
         "title": title,
         "detail": detail,
@@ -505,7 +512,7 @@ def main() -> int:
         res = emit_lead(
             component=args.component, title=args.title, detail=args.detail,
             fingerprint=args.fingerprint, action=args.action, url=args.url,
-            who=args.who, dry=args.dry,
+            who=args.who, category=args.category, dry=args.dry,
         )
         print(json.dumps(res, ensure_ascii=False, indent=2))
         return 0

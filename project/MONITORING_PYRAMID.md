@@ -159,7 +159,7 @@ python3 /opt/ai-helper/project/incident_orchestrator.py list --limit 10
 
 ## Секреты и заметки
 
-- SSH root `80.78.248.195` (алиас `my-vps`) — `5mb2.ru` / `neobrain`.
+- SSH root `77.91.94.29` (алиас `my-vps`) — `5mb2.ru` / `neobrain`.
 - Журнал прогресса работ — [`PROGRESS-NOTES.md`](PROGRESS-NOTES.md).
 - GitHub-токен и ключи — только на сервере (`/opt/ai-helper/project/.env`) и у владельца,
   в репозиторий не кладём.

@@ -4,6 +4,7 @@ const prisma = require("../db");
 const llm = require("../llm");
 const { runChecks } = require("../learnChecks");
 const learnGamification = require("../learnGamification");
+const { recordEvent } = require("../utils/analytics");
 
 const TRACKS = {
   projects: { title: "Реальные проекты", hint: "Соберите готовые кейсы по шагам — вы уже подготовлены базовыми уроками" },
@@ -228,7 +229,10 @@ async function learnHome(req, res) {
     where: { published: true },
     orderBy: [{ sortOrder: "asc" }],
     include: {
-      lessons: { orderBy: { sortOrder: "asc" }, select: { id: true } },
+      lessons: {
+        orderBy: { sortOrder: "asc" },
+        select: { id: true, slug: true, title: true },
+      },
       _count: { select: { lessons: true } },
     },
   });
@@ -292,6 +296,7 @@ async function checkLesson(req, res) {
   if (result.passed && req.user) {
     gamification = await learnGamification.awardOnPass(req.user.id, pair.lesson.id);
   }
+  if (result.passed) recordEvent(req, res, "lesson_completed", { courseSlug, lessonSlug });
 
   res.json({
     ok: true,
@@ -349,6 +354,7 @@ async function askMentor(req, res) {
   }
 
   res.json({ ok: true, response });
+  recordEvent(req, res, "mentor_asked", { courseSlug, lessonSlug });
 }
 
 async function myProgress(req, res) {

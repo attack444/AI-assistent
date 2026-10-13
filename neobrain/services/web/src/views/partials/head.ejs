@@ -30,8 +30,15 @@
   <% if (typeof canonicalUrl !== 'undefined' && canonicalUrl) { %><link rel="canonical" href="<%= canonicalUrl %>"><% } %>
   <% if (typeof noindex !== 'undefined' && noindex) { %><meta name="robots" content="noindex, nofollow"><% } else { %><meta name="robots" content="index, follow"><% } %>
 
-  <!-- Верификация 5mb2.ru в Яндекс.Вебмастере (уникальный код для домена). -->
-  <% if (_site === 'games') { %><meta name="yandex-verification" content="30ae2c77f32bcc83" /><% } %>
+  <!-- Верификация в Яндекс.Вебмастере: уникальный код домена. Выносим в env
+       (см. config.yandex.verifyNeobrain/verifyGames). Рендерится, только если
+       код задан для текущего сайта. -->
+  <% if (typeof yandexVerify !== 'undefined' && yandexVerify) { %><meta name="yandex-verification" content="<%= yandexVerify %>" /><% } %>
+
+  <!-- Верификация в Google Search Console: уникальный код домена. Выносим в env
+       (см. config.google.verifyNeobrain/verifyGames). Рендерится, только если
+       код задан для текущего сайта. -->
+  <% if (typeof googleVerify !== 'undefined' && googleVerify) { %><meta name="google-site-verification" content="<%= googleVerify %>" /><% } %>
 
   <!-- Фавиконки: свои для NeoBrain и для 5MB2 GAMES. -->
   <link rel="icon" href="/static/<%= _site %>/img/favicon.ico" sizes="any">
@@ -56,6 +63,13 @@
 
   <!-- Schema.org: помогает поисковикам показать бренд/лого в выдаче (rich snippets). -->
   <script type="application/ld+json"><%- JSON.stringify(_schema) %></script>
+  <!-- Дополнительная микроразметка страницы (ItemList, FAQPage, VideoGame и т.п.).
+       Страницы передают её вторым параметром include(head, { extraJsonLd: [...] }). -->
+  <% if (typeof extraJsonLd !== 'undefined' && extraJsonLd) { %>
+  <% (Array.isArray(extraJsonLd) ? extraJsonLd : [extraJsonLd]).forEach(function (_ld) { %>
+  <script type="application/ld+json"><%- JSON.stringify(_ld) %></script>
+  <% }) %>
+  <% } %>
   <!-- Тема применяется ДО отрисовки CSS, чтобы не мигало дефолтной темой при загрузке. -->
   <script>
     (function () {
@@ -92,7 +106,7 @@
   <!-- NeoBrain + панель: Inter — тот же шрифт, что в React-админке /admin. -->
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <% } %>
-  <link rel="stylesheet" href="/static/<%= _site %>/css/style.css?v=17">
+  <link rel="stylesheet" href="/static/<%= _site %>/css/style.css?v=20">
 
   <!-- VK Pixel / Top.Mail.Ru — ретаргетинг на оба сайта экосистемы. Рендерится
        только если на сервере задан VK_PIXEL_ID (см. app.js res.locals.vkPixelId). -->
@@ -194,6 +208,7 @@
           </details>
           <a href="/neobrain/plans" class="<%= navActive(_cp, '/neobrain/plans') %>">💎 Тарифы</a>
           <a href="/neobrain/learn" class="<%= navActive(_cp, '/neobrain/learn') %>">🎓 Обучение</a>
+          <a href="/neobrain/blog" class="<%= navActive(_cp, '/neobrain/blog') %>">📰 Блог</a>
         <% } %>
       </nav>
       <div class="auth">

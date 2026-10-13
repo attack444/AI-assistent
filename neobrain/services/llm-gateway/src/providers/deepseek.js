@@ -4,6 +4,7 @@
 //  ошибку, и gateway сделает fallback (в итоге на mock).
 // =============================================================================
 const { estimateTokens } = require("../pricing");
+const { fetchWithRetry } = require("../retry");
 
 const API_URL = "https://api.deepseek.com/chat/completions";
 
@@ -21,14 +22,14 @@ async function complete({ model, messages, temperature }) {
   if (typeof temperature === "number" && temperature >= 0 && temperature <= 2) body.temperature = temperature;
 
   // Node 22 имеет глобальный fetch — внешние зависимости не нужны.
-  const resp = await fetch(API_URL, {
+  const resp = await fetchWithRetry(() => fetch(API_URL, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
       Authorization: `Bearer ${key}`,
     },
     body: JSON.stringify(body),
-  });
+  }), { label: "DeepSeek" });
 
   if (!resp.ok) {
     const body = await resp.text();
@@ -56,11 +57,11 @@ async function* completeStream({ model, messages, temperature }) {
   const body = { model, messages, stream: true, max_tokens: MAX_OUTPUT_TOKENS };
   if (typeof temperature === "number" && temperature >= 0 && temperature <= 2) body.temperature = temperature;
 
-  const resp = await fetch(API_URL, {
+  const resp = await fetchWithRetry(() => fetch(API_URL, {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
     body: JSON.stringify(body),
-  });
+  }), { label: "DeepSeek" });
   if (!resp.ok || !resp.body) {
     const body = await resp.text().catch(() => "");
     throw new Error(`DeepSeek ${resp.status}: ${body.slice(0, 200)}`);

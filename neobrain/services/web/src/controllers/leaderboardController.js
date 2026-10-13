@@ -9,6 +9,7 @@
 // =============================================================================
 const { z } = require("zod");
 const prisma = require("../db");
+const { recordEvent } = require("../utils/analytics");
 
 // Допустимые игры, для которых принимаем рекорды (белый список).
 const GAME_SLUGS = ["pixel-quest", "ocean-2048"];
@@ -77,6 +78,7 @@ async function submit(req, res) {
     improved: true,
     record: { score: row.score, level: row.level, playerName: row.playerName, updatedAt: row.updatedAt },
   });
+  recordEvent(req, res, "game_score_submitted", { gameSlug, score });
 }
 
 // GET /api/games/leaderboard/:gameSlug — топ-10 по счёту (публично).

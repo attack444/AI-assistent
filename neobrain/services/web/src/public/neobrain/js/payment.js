@@ -28,9 +28,11 @@
       const product = btn.getAttribute("data-pay-product");
       const amount = btn.getAttribute("data-pay-amount");
       const slug = btn.getAttribute("data-pay-game-slug");
+      const period = btn.getAttribute("data-pay-period");
       const extra = {};
       if (amount) extra.amountRub = Number(amount);
       if (slug) extra.gameSlug = slug;
+      if (period) extra.period = period;
       startPay(product, extra);
     });
   });

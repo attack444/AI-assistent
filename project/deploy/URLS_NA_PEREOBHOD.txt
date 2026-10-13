@@ -1,0 +1,14 @@
+# Новые страницы NeoBrain (созданы в рамках SEO-плана) — для переобхода
+# в Яндекс.Вебмастер (Инструменты → Переобход страниц) и Google Search Console
+# (URL-инспектор → Запросить индексирование). По одному URL на строку.
+https://neobrain.site/neobrain/agent
+https://neobrain.site/neobrain/deploy
+https://neobrain.site/neobrain/blog
+https://neobrain.site/neobrain/blog/kak-sdelat-sayt-vizitku-na-neobrain
+https://neobrain.site/neobrain/blog/deply-sayta-iz-github-bez-nastroyki-servera
+https://neobrain.site/neobrain/blog/besplatnyy-seo-audit-sayta-chto-proveryat
+https://neobrain.site/neobrain/blog/oborot-sayt-v-prilozhenie-capacitor
+https://neobrain.site/neobrain/blog/expovs-capacitor-chto-vybrat
+https://neobrain.site/neobrain/blog/kak-dobavit-favicon-na-sayt
+# Также переобойти главную 5MB2 (обновлена разметка JSON-LD + OG-картинка):
+https://5mb2.ru/

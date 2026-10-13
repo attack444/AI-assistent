@@ -1,0 +1,44 @@
+<%- include('../partials/head', { title: title, user: user, site: 'neobrain', description: (typeof description !== 'undefined' ? description : undefined) }) %>
+<%- include('../partials/breadcrumbs', { breadcrumbs: [{ label: 'Главная', href: '/neobrain' }, { label: 'Блог' }] }) %>
+<section class="hero">
+  <h1>Блог NeoBrain</h1>
+  <p class="lead">Статьи о сайтах, деплое, SEO и обучении программированию: как сделать сайт без программиста,
+    выложить его из GitHub и вывести в топ.</p>
+</section>
+
+<% if (typeof posts !== 'undefined' && posts.length) { %>
+<section class="cards">
+  <% posts.forEach(function(p){ %>
+    <article class="card">
+      <p style="margin:0 0 6px">
+        <span class="tag-blog"><%= p.tag %></span>
+        <span class="hint" style="margin-left:8px"><%= p.date %></span>
+        <span class="hint"> · <%= p.readingTime %> мин</span>
+      </p>
+      <h3 style="margin:4px 0 6px"><a href="/neobrain/blog/<%= p.slug %>"><%= p.title %></a></h3>
+      <p><%- String(p.description).slice(0, 140) %>…</p>
+      <p class="card-more"><a href="/neobrain/blog/<%= p.slug %>">Читать статью →</a></p>
+    </article>
+  <% }) %>
+</section>
+<% } else { %>
+  <p class="hint">Статей пока нет.</p>
+<% } %>
+
+<!-- Микроразметка блога: ItemList для списка статей (расширенные сниппеты). -->
+<script type="application/ld+json"><%- JSON.stringify({
+  "@context": "https://schema.org",
+  "@type": "ItemList",
+  name: "Блог NeoBrain",
+  url: (typeof canonicalUrl !== 'undefined' && canonicalUrl) ? canonicalUrl : 'https://neobrain.site/blog',
+  numberOfItems: (typeof posts !== 'undefined' ? posts.length : 0),
+  itemListElement: (typeof posts !== 'undefined' ? posts.map(function(p, i) {
+    return {
+      "@type": "ListItem",
+      position: i + 1,
+      url: (typeof canonicalUrl !== 'undefined' && canonicalUrl) ? canonicalUrl.replace(/\/$/, '') + '/' + p.slug : 'https://neobrain.site/neobrain/blog/' + p.slug,
+      name: p.title
+    };
+  }) : [])
+}) %></script>
+<%- include('../partials/foot') %>

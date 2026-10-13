@@ -1,0 +1,143 @@
+<%- include('../partials/head', { title: title, user: user, site: 'neobrain', description: (typeof description !== 'undefined' ? description : undefined) }) %>
+<section class="hero">
+  <h1>ИИ-агент для правок сайта — опишите задачу, правка в коде за минуты</h1>
+  <p class="lead">Не ждёте разработчика: нейросеть NeoBrain понимает русский язык, вносит правку в код и показывает diff.
+    Мелкие задачи — за минуты, цена видна до старта. Попробуйте бесплатно — 3 запроса в день без регистрации.</p>
+  <div class="cta">
+    <a class="btn" href="/neobrain/chat" data-ym-goal="demo_click">Попробовать ИИ-агента — 0 ₽</a>
+    <a class="btn-ghost" href="#examples">Примеры задач</a>
+    <a class="btn-ghost" href="/neobrain/plans" data-ym-goal="pay_start">Тарифы от 490 ₽</a>
+  </div>
+  <p class="hint">Без абонемента «на всякий случай» · платите за выполненные задачи · деплой правки на прод — одной кнопкой.</p>
+  <!-- Демо агента: «товар лицом» без скриншотов (чистый CSS, как на главной). -->
+  <div class="hero-demo" aria-hidden="true" data-reveal>
+    <div class="demo-bar"><span>🤖 NeoBrain · ИИ-агент</span><span class="demo-status">● онлайн</span></div>
+    <div class="demo-body">
+      <div class="demo-msg ai">Привет! Опишите, что поправить на сайте — например: «сделать кнопку заметнее».</div>
+      <div class="demo-msg user">Поменяй заголовок H1 на «Заказать лендинг» и выложи.</div>
+      <div class="demo-msg ai">Готово ✅ Правка внесена, сайт пересобран и выложен. Задача заняла 38 секунд.</div>
+    </div>
+  </div>
+</section>
+
+<%- include('../partials/ecosystem-banner', { site: 'neobrain' }) %>
+
+<!-- Что может агент — отвечает на «а что именно он умеет?» -->
+<section class="how-block" id="examples" data-reveal>
+  <h2>Что умеет ИИ-агент NeoBrain</h2>
+  <p class="lead">Правки текста, вёрстки, стилей, багов и целые страницы — по вашему описанию на русском языке.</p>
+  <div class="how-grid">
+    <div class="how-step">
+      <span class="num">✍️</span>
+      <h3>Правки текста и заголовков</h3>
+      <p>Изменить title, H1, описание, кнопки, поменять оффер — агент находит нужный код и вносит правку без «а это где?».</p>
+    </div>
+    <div class="how-step">
+      <span class="num">🎨</span>
+      <h3>Вёрстка и стили</h3>
+      <p>«Сделай блок по центру», «добавь тень кнопке», «выровняй карточки» — правки CSS и HTML за минуты, с diff для проверки.</p>
+    </div>
+    <div class="how-step">
+      <span class="num">🐛</span>
+      <h3>Исправление багов</h3>
+      <p>«Кнопка не отправляет форму», «сломалась вёрстка на мобильных» — агент разбирает код, находит причину и чинит.</p>
+    </div>
+    <div class="how-step">
+      <span class="num">📄</span>
+      <h3>Новые страницы и блоки</h3>
+      <p>«Добавь страницу “Контакты”», «сделай блок FAQ» — генерация кода и встраивание в сайт в одном диалоге.</p>
+    </div>
+    <div class="how-step">
+      <span class="num">🚀</span>
+      <h3>Деплой правок</h3>
+      <p>Связка с <a href="/neobrain/deploy">деплоем из git</a>: после правки сайт пересобирается и публикуется одной кнопкой.</p>
+    </div>
+    <div class="how-step">
+      <span class="num">🔍</span>
+      <h3>SEO-правки</h3>
+      <p>«Поправь description», «добавь микроразметку», «исправь дубли title» — агент вносит SEO-фиксы в код сайта.</p>
+    </div>
+  </div>
+</section>
+
+<!-- Как работает — коротко и по шагам. -->
+<section class="how-block" id="how-it-works" data-reveal>
+  <h2>Как это работает</h2>
+  <p class="lead">Три шага — от описания до живой правки на сайте.</p>
+  <div class="how-grid">
+    <div class="how-step">
+      <span class="num">1</span>
+      <h3>Опишите задачу словами</h3>
+      <p>Без технических терминов: «сделай заголовок короче», «поменяй цвет кнопки», «добавь форму обратной связи».</p>
+    </div>
+    <div class="how-step">
+      <span class="num">2</span>
+      <h3>Увидьте цену и запустите</h3>
+      <p>Агент оценивает задачу и называет стоимость до старта. Запускаете — он вносит правку и показывает diff.</p>
+    </div>
+    <div class="how-step">
+      <span class="num">3</span>
+      <h3>Проверьте и выложите</h3>
+      <p>Смотрите результат в коде или на превью, деплоите на прод и продолжаете править дальше в том же диалоге.</p>
+    </div>
+  </div>
+</section>
+
+<!-- Цифры доверия: развеивают возражение «дорого/сложно». -->
+<h2 class="section-title" data-reveal>Почему выбирают ИИ-агента</h2>
+<section class="trust-strip" data-reveal>
+  <div class="trust-item"><span class="t-num">0 ₽</span><span class="t-label">за попытку — 3 бесплатных запроса в день без регистрации</span></div>
+  <div class="trust-item"><span class="t-num">38 сек</span><span class="t-label">среднее время правки — вместо ожидания разработчика</span></div>
+  <div class="trust-item"><span class="t-num">1 аккаунт</span><span class="t-label">для ИИ-агента, SEO, деплоя, обучения и игр 5MB2</span></div>
+  <div class="trust-item"><span class="t-num">100 ₽</span><span class="t-label">на баланс сразу после входа — на первые реальные задачи</span></div>
+</section>
+
+<!-- FAQ: под целевые запросы «заменить разработчика ии», «сколько стоит ии-агент». -->
+<h2 class="section-title" data-reveal>Вопросы и ответы</h2>
+<section class="faq" data-reveal>
+  <details class="faq-item">
+    <summary>Сможет ли ИИ-агент заменить разработчика?</summary>
+    <p class="faq-answer">Для мелких правок и типовых задач — да: текст, вёрстка, стили, баги, SEO-фиксы. Сложную архитектуру и кастомную логику лучше доверить человеку, а рутину — агенту.</p>
+  </details>
+  <details class="faq-item">
+    <summary>Сколько стоит ИИ-агент для сайта?</summary>
+    <p class="faq-answer">Цена видна до старта каждой задачи: чем меньше правка, тем дешевле. Free — 3 бесплатных запроса в день, Starter — 490 ₽/мес, Pro — 1490 ₽/мес. Без абонемента «на всякий случай».</p>
+  </details>
+  <details class="faq-item">
+    <summary>Нужно ли уметь программировать?</summary>
+    <p class="faq-answer">Нет. Вы описываете задачу по-русски, а ИИ-агент сам находит код, вносит правку и показывает diff. Код можно не читать — достаточно проверить результат.</p>
+  </details>
+  <details class="faq-item">
+    <summary>Как агент вносит правку в код?</summary>
+    <p class="faq-answer">Агент работает с файлами проекта, как разработчик: находит нужный фрагмент, правит и показывает изменения (diff). Вы видите, что именно изменилось, до деплоя.</p>
+  </details>
+  <details class="faq-item">
+    <summary>Чем NeoBrain отличается от ChatGPT?</summary>
+    <p class="faq-answer">ChatGPT отвечает текстом, а NeoBrain — агент: он работает с вашим реальным кодом, вносит правки в файлы и деплоит сайт. Результат — не совет, а готовая правка.</p>
+  </details>
+</section>
+
+<!-- Микроразметка: SoftwareApplication + FAQPage для расширенных сниппетов. -->
+<script type="application/ld+json"><%- JSON.stringify({
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  mainEntity: [
+    { "@type": "Question", name: "Сможет ли ИИ-агент заменить разработчика?", acceptedAnswer: { "@type": "Answer", text: "Для мелких правок и типовых задач — да: текст, вёрстка, стили, баги, SEO-фиксы. Сложную архитектуру лучше доверить человеку, а рутину — агенту." } },
+    { "@type": "Question", name: "Сколько стоит ИИ-агент для сайта?", acceptedAnswer: { "@type": "Answer", text: "Цена видна до старта каждой задачи. Free — 3 бесплатных запроса в день, Starter — 490 ₽/мес, Pro — 1490 ₽/мес." } },
+    { "@type": "Question", name: "Нужно ли уметь программировать?", acceptedAnswer: { "@type": "Answer", text: "Нет. Вы описываете задачу по-русски, агент вносит правку в код и показывает diff." } },
+    { "@type": "Question", name: "Как агент вносит правку в код?", acceptedAnswer: { "@type": "Answer", text: "Агент работает с файлами проекта, как разработчик: находит фрагмент, правит и показывает diff до деплоя." } },
+    { "@type": "Question", name: "Чем NeoBrain отличается от ChatGPT?", acceptedAnswer: { "@type": "Answer", text: "ChatGPT отвечает текстом, а NeoBrain вносит правки в ваш реальный код и деплоит сайт. Результат — готовая правка." } }
+  ]
+}) %></script>
+<script type="application/ld+json"><%- JSON.stringify({
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  name: "NeoBrain — ИИ-агент для правок сайта",
+  operatingSystem: "Web",
+  applicationCategory: "WebApplication",
+  description: "ИИ-агент для правок сайта: опишите задачу по-русски, и нейросеть внесёт правку в код, покажет diff и поможет задеплоить.",
+  url: "https://neobrain.site/neobrain/agent",
+  offers: { "@type": "Offer", price: "0", priceCurrency: "RUB" },
+  aggregateRating: { "@type": "AggregateRating", ratingValue: "5", bestRating: "5", ratingCount: "3" }
+}) %></script>
+<%- include('../partials/foot') %>

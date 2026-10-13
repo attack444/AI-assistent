@@ -5,7 +5,7 @@
       <div class="footer-grid">
         <div class="footer-col footer-brand">
           <div class="footer-logo"><span class="brand-emoji">🎮</span> 5MB2 GAMES</div>
-          <p class="footer-desc">Инди-студия 5MB2 Digital: яркие браузерные игры без скачивания. Разработка игр под заказ.</p>
+          <p class="footer-desc">Инди-студия 5MB2 Digital: яркие браузерные игры бесплатно, без скачивания. Исходники и ассеты — для своих проектов.</p>
           <div class="footer-social">
             <a href="https://vk.com/5mb2online" target="_blank" rel="noopener" data-ym-goal="vk">VK</a>
             <a href="mailto:hello@5mb2.ru">hello@5mb2.ru</a>
@@ -28,6 +28,7 @@
           <h4>Экосистема</h4>
           <a href="https://neobrain.site/neobrain" target="_blank" rel="noopener">NeoBrain — деплой и SEO</a>
           <a href="https://neobrain.site/neobrain/seo-tools" target="_blank" rel="noopener">SEO-инструменты</a>
+          <a href="https://neobrain.site/neobrain/blog" target="_blank" rel="noopener">Блог NeoBrain</a>
         </div>
         <div class="footer-col">
           <h4>Документы</h4>
@@ -72,10 +73,10 @@
         </div>
         <div class="footer-col">
           <h4>Компания</h4>
-          <a href="/neobrain">О сервисе</a>
+          <a href="/neobrain/about">О сервисе</a>
           <a href="https://5mb2.ru/games/catalog" target="_blank" rel="noopener">5MB2 GAMES</a>
           <a href="/neobrain/login">Личный кабинет</a>
-          <% if (typeof user === 'undefined' || !user) { %><a href="/neobrain/login">Начать бесплатно</a><% } %>
+          <% if (typeof user === 'undefined' || !user) { %><a href="/neobrain/login" data-track="cta_start_free">Начать бесплатно</a><% } %>
         </div>
         <div class="footer-col">
           <h4>Документы</h4>
@@ -104,7 +105,7 @@
        ? 'Привет! Помогу с играми 5MB2: где скачать, баги, аккаунт. Спрашивай!'
        : 'Привет! Помогу с NeoBrain: тарифы, деплой, SEO-аудит, подписка. Спрашивай!'; %>
   <div id="supportWidget">
-    <button id="supportToggle" type="button" aria-label="Техподдержка">💬</button>
+    <button id="supportToggle" type="button" aria-label="Техподдержка" data-track="support_open">💬</button>
     <div id="supportPanel" hidden>
       <div class="support-head">
         <span><%= _supportTitle %></span>
@@ -123,6 +124,7 @@
   <!-- Общий JS: логаут через API с CSRF-токеном из куки. -->
   <script src="/static/neobrain/js/common.js?v=11"></script>
   <script src="/static/neobrain/js/support-widget.js"></script>
+  <script src="/static/neobrain/js/analytics.js"></script>
   <!-- Cookie-согласие (152-ФЗ) — единый баннер для обоих сайтов. -->
   <%- include('cookie-consent', { site: _footSite }) %>
 </body>

@@ -164,7 +164,7 @@ migrate deploy`, потому что это то, что реально выпо
 
 ```bash
 # с локальной машины (SSH-ключ в Cursor Secrets / ~/.ssh):
-ssh -i <ключ> root@80.78.248.195 "bash /opt/ai-helper/project/deploy/deploy.sh"
+ssh -i <ключ> root@77.91.94.29 "bash /opt/ai-helper/project/deploy/deploy.sh"
 ```
 
 Скрипт делает: `git pull origin main` → `docker compose ... up -d --build`
