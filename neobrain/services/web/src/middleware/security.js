@@ -32,7 +32,7 @@ function securityHeaders(req, res, next) {
     //   wss://mc.yandex.ru/solid.ws (отправка в реальном времени) — в connect-src.
     // VK ID SDK (виджет входа) грузится с unpkg.com — он в script-src.
     "script-src 'self' https://cdn.jsdelivr.net https://top-fwz1.mail.ru https://privacy-cs.mail.ru https://unpkg.com https://mc.yandex.ru 'unsafe-inline'",
-    "connect-src 'self' https://top-fwz1.mail.ru https://privacy-cs.mail.ru https://id.vk.com https://id.vk.ru https://mc.yandex.ru wss://mc.yandex.ru",
+    "connect-src 'self' https://top-fwz1.mail.ru https://privacy-cs.mail.ru https://id.vk.com https://id.vk.ru https://mc.yandex.ru wss://mc.yandex.ru https://unpkg.com https://stats.vk-portal.net https://vk.com https://ad.mail.ru",
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com",
   ];
@@ -63,6 +63,20 @@ function csrfIssue(req, res, next) {
 // Проверяем CSRF на «изменяющих» методах (POST/PUT/DELETE).
 function csrfCheck(req, res, next) {
   if (["GET", "HEAD", "OPTIONS"].includes(req.method)) return next();
+  // Публичные эндпоинты API интеграций (/api/integrations/audit|deploy|fix|status)
+  // аутентифицируются НЕ куки-сессией, а заголовком Authorization: Bearer <ключ>.
+  // Такой заголовок браузер не подставит автоматически при CSRF-атаке, поэтому
+  // CSRF-токен тут не нужен и только мешает внешним интеграциям (curl и т.п.).
+  // Управление ключами (/api/integrations/keys*) остаётся под CSRF (куки-сессия).
+  const fullPath = (req.baseUrl || "") + req.path;
+  if (
+    fullPath.startsWith("/api/integrations/audit") ||
+    fullPath.startsWith("/api/integrations/deploy") ||
+    fullPath.startsWith("/api/integrations/fix") ||
+    fullPath.startsWith("/api/integrations/status/")
+  ) {
+    return next(); // далее по цепочке — integC.requireApiKey (401 без валидного ключа)
+  }
   const sent = req.headers["x-csrf-token"] || req.body?._csrf;
   if (!sent || sent !== req.cookies?.csrf) {
     return res.status(403).json({ error: "CSRF-токен неверный" });
