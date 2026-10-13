@@ -5,13 +5,10 @@
 #    SSH_HOST        — IP или домен VPS (напр. 77.91.94.29)
 #    SSH_USER        — пользователь (root)
 #    SSH_KEY         — приватный SSH-ключ (весь текст ключа)
+#    SSH_PORT        — порт SSH (2222 для этого сервера)
 #
 #  Логика: заходим по SSH и запускаем на сервере реальный деплой:
 #    /opt/ai-helper/project/deploy/deploy.sh
-#  (он сам делает git pull + docker compose up -d --build neobrain-web).
-#
-#  ВАЖНО: workflow лежит в .github/workflows/ КОРНЯ репозитория (а не
-#  neobrain/.github/) — иначе GitHub его не видит и автодеплой не работает.
 # =============================================================================
 name: deploy
 
@@ -32,36 +29,18 @@ jobs:
           host: ${{ secrets.SSH_HOST }}
           username: ${{ secrets.SSH_USER }}
           key: ${{ secrets.SSH_KEY }}
-                - name: Deploy over SSH (real deploy.sh на VPS)
-        uses: appleboy/ssh-action@v1.2.0
-        with:
-          host: ${{ secrets.SSH_HOST }}
-          username: ${{ secrets.SSH_USER }}
-          key: ${{ secrets.SSH_KEY }}
-          port: ${{ secrets.SSH_PORT }}         # ← новая строка
-          script: |
-            bash /opt/ai-helper/project/deploy/deploy.sh
+          port: ${{ secrets.SSH_PORT }}
           script: |
             bash /opt/ai-helper/project/deploy/deploy.sh
 
-      # После деплоя — проверка живости ПО SSH (на самом VPS, а не на runner):
-      # если healthcheck не отвечает, job падает (заметно во вкладке Actions),
-      # но сайт уже пересобран.
+      # После деплоя — проверка живости ПО SSH (на самом VPS, а не на runner).
       - name: Healthcheck neobrain (на VPS)
         uses: appleboy/ssh-action@v1.2.0
         with:
           host: ${{ secrets.SSH_HOST }}
           username: ${{ secrets.SSH_USER }}
           key: ${{ secrets.SSH_KEY }}
-                - name: Deploy over SSH (real deploy.sh на VPS)
-        uses: appleboy/ssh-action@v1.2.0
-        with:
-          host: ${{ secrets.SSH_HOST }}
-          username: ${{ secrets.SSH_USER }}
-          key: ${{ secrets.SSH_KEY }}
-          port: ${{ secrets.SSH_PORT }}         # ← новая строка
-          script: |
-            bash /opt/ai-helper/project/deploy/deploy.sh
+          port: ${{ secrets.SSH_PORT }}
           script: |
             sleep 10
             curl -sf http://127.0.0.1:8080/health || (echo "Healthcheck FAILED" && exit 1)
