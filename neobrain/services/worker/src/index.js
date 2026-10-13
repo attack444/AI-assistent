@@ -15,6 +15,7 @@ const os = require("os");
 const codeValidator = require("./codeValidator");
 const { fetchPublic } = require("./ssrf");
 const { slugify } = require("./slugify");
+const { notifyTaskDone } = require("./notify-webhook");
 
 const prisma = new PrismaClient();
 const connection = new IORedis(process.env.REDIS_URL || "redis://127.0.0.1:6379", {
@@ -148,6 +149,16 @@ new Worker(
         console.error("[seo-audit] не удалось сохранить отчёт в БД:", err.message);
       }
     }
+    // Webhook-уведомление владельцу (ТЗ П.5): письмо уходит асинхронно,
+    // не роняет задачу.
+    notifyTaskDone({
+      task: "seoAudit",
+      userId: job.data.userId || null,
+      projectId: job.data.projectId || null,
+      status: "ok",
+      title: "SEO-аудит завершён",
+      detail: `Проверено страниц: ${summary.total}, с замечаниями: ${summary.withIssues}`,
+    });
     return { summary, results, reportId }; // reportId попадёт в returnvalue задачи
   },
   { connection, concurrency: 2 }
@@ -513,8 +524,11 @@ function hasPlaceholder(filename, content) {
   // HTML-комментарий-заглушка: <!-- ... -->.
   if (/<!--\s*(?:\.{3,}|…)/.test(content)) return true;
   // Слова-маркеры заглушек/пропусков (только сильные, чтобы не ловить прозу).
-  if (/(?:остальн[а-я]*\s+аналогичн[а-я]*|здесь\s+будет|вставьт[а-я]*|допишит[а-я]*|заглушк[а-я]*|placeholder|lorem\s+ipsum)/i.test(content)) return true;
-  return false;
+    // Слова-маркеры заглушек/пропусков. Проверяем ТОЛЬКО вне HTML-комментариев:
+  // в комментариях нормально писать пояснения вида "SVG-заглушка для fallback",
+  // и это не должно валить деплой.
+  const withoutHtmlComments = content.replace(/<!--[\s\S]*?-->/g, "");
+  if (/(?:остальн[а-я]*\s+аналогичн[а-я]*|здесь\s+будет|вставьт[а-я]*|допишит[а-я]*|заглушк[а-я]*|placeholder|lorem\s+ipsum|TODO|FIXME)/i.test(withoutHtmlComments)) return true;
 }
 
 async function validateSiteFiles(destDir) {
@@ -693,12 +707,29 @@ new Worker(
         lastError: null,
       });
       await job.updateProgress(100);
+      // Webhook-уведомление владельцу проекта (ТЗ П.5).
+      notifyTaskDone({
+        task: "deploy",
+        projectId,
+        status: "ok",
+        title: "Деплой проекта успешен",
+        detail: `Проект опубликован, ссылка: ${deployUrl}`,
+        url: deployUrl,
+      });
       return {
         deployed: true, projectId, repoUrl, deployUrl, sandboxMode: SANDBOX_MODE, containerName,
         codeValidator: validation.fixedFiles,
       };
     } catch (err) {
       await setProjectStatus(projectId, { status: "error", lastError: String(err.message || err).slice(0, 500) });
+      // Webhook-уведомление об ошибке (ТЗ П.5): письмо владельцу + алерт админу в VK.
+      notifyTaskDone({
+        task: "deploy",
+        projectId,
+        status: "error",
+        title: "Деплой проекта не удался",
+        detail: String(err.message || err).slice(0, 300),
+      });
       throw err;
     } finally {
       if (tmpDir) await fs.rm(tmpDir, { recursive: true, force: true }).catch(() => {});
