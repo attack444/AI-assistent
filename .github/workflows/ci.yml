@@ -43,6 +43,8 @@ jobs:
       TEST_DATABASE_URL: postgresql://neobrain:neobrain@127.0.0.1:5432/neobrain_test?schema=public
       REDIS_URL: redis://127.0.0.1:6379
       TEST_REDIS_URL: redis://127.0.0.1:6379/15
+      UPLOADS_ROOT: /tmp/uploads        # ← добавить
+      SITES_ROOT: /tmp/sites            # ← добавить
 
     steps:
       - uses: actions/checkout@v4
