@@ -157,6 +157,9 @@
     })();
   </script>
   <% } %>
+  <% if (typeof reviewSchemaJson !== 'undefined' && reviewSchemaJson) { %>
+  <script type="application/ld+json"><%- reviewSchemaJson %></script>
+  <% } %>
 </head>
 <body class="<%= _site %>">
   <!-- Скип-ссылка для клавиатуры и скринридеров: первым Tab-переходом пропускаем

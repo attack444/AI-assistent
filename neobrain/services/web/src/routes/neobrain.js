@@ -56,6 +56,8 @@ const { rateLimit, enforceQuota, requireBalance } = require("../middleware/quota
 const { chatTierGate, enforceTokenQuota } = require("../middleware/chatQuota");
 const ah = require("../utils/asyncHandler");
 const blogPosts = require("../blogPosts");
+const { getApprovedReviews } = require("../utils/reviewsHelper");
+const { reviewSchema } = require("../utils/schema");
 
 // Баланс проверяем ТОЛЬКО у платных подписчиков — гость и бесплатный
 // аккаунт используют принудительно бесплатную модель (chatQuota.js), для
@@ -69,10 +71,20 @@ function requireBalanceIfPaid(req, res, next) {
 // --- Публичные страницы -----------------------------------------------------
 // Главная — SEO-требования по ТЗ (часть 1, стр. 1): title с целевым запросом
 // «ии-агент для правок сайта» + «деплой» + «seo-аудит бесплатно».
-router.get("/", (req, res) => res.render("neobrain/home", {
-  title: "NeoBrain — ИИ-агент для правок сайта, деплой и SEO-аудит бесплатно",
-  description: "Опишите задачу по-русски — ИИ-агент внесёт правку в код и выложит сайт за минуты. Бесплатный SEO-аудит, деплой из git, обучение программированию.",
-  user: req.user,
+router.get("/", ah(async (req, res) => {
+  const reviews = await getApprovedReviews("uslugi", 10);
+  const reviewSchemaObj = reviewSchema({
+    reviews,
+    itemName: "NeoBrain — ИИ-агент для правок сайта, деплой и SEO-аудит",
+    itemUrl: "https://neobrain.site/neobrain",
+  });
+  res.render("neobrain/home", {
+    title: "NeoBrain — ИИ-агент для правок сайта, деплой и SEO-аудит бесплатно",
+    description: "Опишите задачу по-русски — ИИ-агент внесёт правку в код и выложит сайт за минуты. Бесплатный SEO-аудит, деплой из git, обучение программированию.",
+    user: req.user,
+    reviews,
+    reviewSchemaJson: reviewSchemaObj ? JSON.stringify(reviewSchemaObj) : null,
+  });
 }));
 // Страница 2 по ТЗ — конверсионный лендинг ИИ-агента под семантику
 // «ии для правок сайта», «ии-агент для сайта», «нейросеть для правок кода».
@@ -111,15 +123,35 @@ router.get("/blog/:slug", (req, res) => {
     post,
   });
 });
-router.get("/plans", (req, res) => res.render("neobrain/plans", {
-  title: "Тарифы NeoBrain",
-  description: "Тарифы NeoBrain: Free, Starter, Pro. Оплата за действие, без подписки «на всякий случай».",
-  user: req.user,
+router.get("/plans", ah(async (req, res) => {
+  const reviews = await getApprovedReviews("uslugi", 10);
+  const reviewSchemaObj = reviewSchema({
+    reviews,
+    itemName: "NeoBrain — тарифы",
+    itemUrl: "https://neobrain.site/neobrain/plans",
+  });
+  res.render("neobrain/plans", {
+    title: "Тарифы NeoBrain",
+    description: "Тарифы NeoBrain: Free, Starter, Pro. Оплата за действие, без подписки «на всякий случай».",
+    user: req.user,
+    reviews,
+    reviewSchemaJson: reviewSchemaObj ? JSON.stringify(reviewSchemaObj) : null,
+  });
 }));
-router.get("/uslugi", (req, res) => res.render("neobrain/uslugi", {
-  title: "SEO-продвижение под ключ — NeoBrain",
-  description: "SEO-аудит, продвижение и Local SEO для бизнеса от NeoBrain. Фикс-цены от 29 000 ₽, отчёт по итогам работы.",
-  user: req.user,
+router.get("/uslugi", ah(async (req, res) => {
+  const reviews = await getApprovedReviews("uslugi", 10);
+  const reviewSchemaObj = reviewSchema({
+    reviews,
+    itemName: "NeoBrain — SEO-продвижение под ключ",
+    itemUrl: "https://neobrain.site/neobrain/uslugi",
+  });
+  res.render("neobrain/uslugi", {
+    title: "SEO-продвижение под ключ — NeoBrain",
+    description: "SEO-аудит, продвижение и Local SEO для бизнеса от NeoBrain. Фикс-цены от 29 000 ₽, отчёт по итогам работы.",
+    user: req.user,
+    reviews,
+    reviewSchemaJson: reviewSchemaObj ? JSON.stringify(reviewSchemaObj) : null,
+  });
 }));
 // Витрина примеров — живые сайты, созданные ИИ (демо «Кофейня Утро» на utro.neobrain.site).
 router.get("/examples", (req, res) => res.render("neobrain/examples", {
