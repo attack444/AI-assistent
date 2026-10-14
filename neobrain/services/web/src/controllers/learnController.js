@@ -5,6 +5,7 @@ const llm = require("../llm");
 const { runChecks } = require("../learnChecks");
 const learnGamification = require("../learnGamification");
 const { recordEvent } = require("../utils/analytics");
+const { markdownToHtml } = require("../utils/markdown");
 
 const TRACKS = {
   projects: { title: "Реальные проекты", hint: "Соберите готовые кейсы по шагам — вы уже подготовлены базовыми уроками" },
@@ -219,6 +220,7 @@ async function lessonPage(req, res) {
     prevLesson,
     nextLesson,
     lessonJson: JSON.stringify(lessonPayload(lesson, course)),
+    lessonContentHtml: markdownToHtml(lesson.content || ""),
     learnProfile,
     site: "neobrain",
   });

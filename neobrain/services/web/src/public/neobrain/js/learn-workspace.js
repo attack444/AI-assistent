@@ -294,7 +294,11 @@
   }
 
   initFiles();
-  if (contentEl) contentEl.innerHTML = simpleMarkdown(lesson.content);
+  // SSR: если контент уже отрендерен сервером (Google увидит его) — не затираем.
+  // Иначе (старые страницы / API-загрузка) — рендерим клиентски.
+  if (contentEl && !contentEl.innerHTML.trim()) {
+    contentEl.innerHTML = simpleMarkdown(lesson.content);
+  }
 
   if (lesson.isProject || lesson.isProduction) {
     projectComfort?.removeAttribute("hidden");
