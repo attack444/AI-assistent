@@ -2,6 +2,27 @@
 <link rel="stylesheet" href="/static/neobrain/css/learn.css">
 <%- include('../partials/breadcrumbs', { breadcrumbs: [{ label: 'Главная', href: '/neobrain' }, { label: 'Обучение', href: '/neobrain/learn' }, { label: course.title, href: '/neobrain/learn/' + course.slug }, { label: lesson.title }] }) %>
 
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "LearningResource",
+  "name": <%- JSON.stringify(lesson.title) %>,
+  "description": <%- JSON.stringify(typeof description !== "undefined" ? description : "") %>,
+  "learningResourceType": <%- JSON.stringify(lesson.kind === "project" ? "Project" : "Lesson") %>,
+  "inLanguage": "ru",
+  "isPartOf": {
+    "@type": "Course",
+    "name": <%- JSON.stringify(course.title) %>,
+    "provider": {
+      "@type": "Organization",
+      "name": "NeoBrain",
+      "url": "https://neobrain.site"
+    }
+  },
+  "url": <%- JSON.stringify("https://neobrain.site/neobrain/learn/" + course.slug + "/" + lesson.slug) %>
+}
+</script>
+
 <section class="learn-lesson-head">
   <div>
     <% if (course.track === 'projects' || lesson.kind === 'project') { %>
@@ -26,7 +47,7 @@
 <div class="learn-workspace" id="learnWorkspace">
   <aside class="learn-panel learn-theory">
     <div class="learn-panel-head">Урок</div>
-    <div id="lessonContent" class="learn-prose"></div>
+    <div id="lessonContent" class="learn-prose"><%- typeof lessonContentHtml !== "undefined" ? lessonContentHtml : "" %></div>
     <div id="projectComfort" class="learn-comfort" hidden>
       <p><strong>Вы готовы.</strong> Базовые темы уже в других уроках — здесь вы применяете их в реальном кейсе. Спросите наставника «с чего начать» или «почему так».</p>
     </div>
