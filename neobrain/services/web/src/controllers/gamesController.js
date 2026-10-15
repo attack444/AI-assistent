@@ -91,16 +91,37 @@ async function articleContext(article) {
   return { linkedCourse, relatedGame };
 }
 
+
+// Игры, у которых есть живой лидерборд (совпадает с GAME_SLUGS в
+// leaderboardController — web-фоллбэк из игры шлёт сюда же, см. leaderboard-web.js).
+const LEADERBOARD_GAME_SLUGS = new Set(["ocean-2048", "pixel-quest"]);
+
+// Топ игроков для страницы игры. Возвращает { entries, totalPlayers } или null.
+async function leaderboardFor(slug, limit = 5) {
+  if (!LEADERBOARD_GAME_SLUGS.has(slug)) return null;
+  const [entries, totalPlayers] = await Promise.all([
+    prisma.gameScore.findMany({
+      where: { gameSlug: slug },
+      orderBy: [{ score: "desc" }, { updatedAt: "asc" }],
+      take: limit,
+      select: { playerName: true, score: true, level: true },
+    }),
+    prisma.gameScore.count({ where: { gameSlug: slug } }),
+  ]);
+  return { entries, totalPlayers };
+}
+
 // Страница игры: сама игра (из каталога) + её лента релизов/патчей.
 async function gamePage(slug) {
-  const [game, releases] = await Promise.all([
+  const [game, releases, leaderboard] = await Promise.all([
     prisma.game.findUnique({ where: { slug } }),
     prisma.gameRelease.findMany({
       where: { published: true, gameSlug: slug },
       orderBy: { publishedAt: "desc" },
     }),
+    leaderboardFor(slug, 5),
   ]);
-  return { game, releases };
+  return { game, releases, leaderboard };
 }
 
 // Статическая страница студии (напр. «О студии»): site='games'.
@@ -150,4 +171,4 @@ async function recentUpdates(limit = 10) {
   }));
 }
 
-module.exports = { catalog, featured, feed, byKind, gamePage, staticPage, released, recentUpdates, stats, articleBySlug, articles, articleContext };
+module.exports = { catalog, featured, feed, byKind, gamePage, staticPage, released, recentUpdates, stats, articleBySlug, articles, articleContext, leaderboardFor, LEADERBOARD_GAME_SLUGS };

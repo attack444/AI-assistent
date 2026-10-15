@@ -492,3 +492,74 @@ const initAtmosphere = (function () {
     glow.classList.remove("is-on");
   });
 })();
+
+// =============================================================================
+//  C1 (Roo): «живые цифры» — числа в .case-metric b доезжают до значения
+//  при появлении блока в зоне видимости. Формат сохраняем: префикс («+»),
+//  число, суффикс («%», « лидов», « мин», « вечер»).
+//  Без JS: текст остаётся статичным, ничего не ломается.
+// =============================================================================
+(function initCountUp() {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (!("IntersectionObserver" in window)) return;
+
+  const els = document.querySelectorAll(".case-metric b, [data-count-up]");
+  if (!els.length) return;
+
+  // Разбор строки на { prefix, value, suffix, decimals }. Ищем ПЕРВОЕ число
+  // (с опциональным знаком) — этого достаточно для «+23%», «17 лидов», «4 мин».
+  const parse = (raw) => {
+    const s = String(raw || "").replace(/\s+/g, " ").trim();
+    const m = s.match(/^([^\d\-+]*)([+\-]?\d+(?:[.,]\d+)?)(.*)$/);
+    if (!m) return null;
+    const numStr = m[2].replace(",", ".");
+    const value = parseFloat(numStr);
+    if (!Number.isFinite(value)) return null;
+    const decimals = (numStr.split(".")[1] || "").length;
+    return { prefix: m[1], value, suffix: m[3], decimals };
+  };
+
+  // Анимация одного элемента от 0 до value за ~1000 мс с easeOutCubic.
+  const animate = (el, info) => {
+    const dur = 900;
+    const t0 = performance.now();
+    const fmt = (n) => {
+      const rounded = info.decimals
+        ? n.toFixed(info.decimals)
+        : Math.round(n).toString();
+      // Пробел-разделитель разрядов (4 704, 98 765)
+      const withGap = info.decimals
+        ? rounded
+        : rounded.replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+      return info.prefix + withGap + info.suffix;
+    };
+    const step = (t) => {
+      const k = Math.min(1, (t - t0) / dur);
+      const eased = 1 - Math.pow(1 - k, 3);
+      el.textContent = fmt(info.value * eased);
+      if (k < 1) requestAnimationFrame(step);
+      else el.textContent = fmt(info.value);
+    };
+    requestAnimationFrame(step);
+  };
+
+  const io = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((e) => {
+        if (!e.isIntersecting) return;
+        const el = e.target;
+        const info = parse(el.dataset.countOriginal || el.textContent);
+        if (!info) { io.unobserve(el); return; }
+        el.dataset.countOriginal = el.textContent;
+        // Стартуем с «нуля в формате» — чтобы ширина блока не прыгала.
+        el.textContent =
+          info.prefix + (info.decimals ? (0).toFixed(info.decimals) : "0") + info.suffix;
+        animate(el, info);
+        io.unobserve(el);
+      });
+    },
+    { threshold: 0.4 }
+  );
+
+  els.forEach((el) => io.observe(el));
+})();
