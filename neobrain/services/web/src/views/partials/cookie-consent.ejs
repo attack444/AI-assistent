@@ -3,9 +3,10 @@
 <div id="ccBanner" class="cc-banner" role="dialog" aria-live="polite" hidden>
   <div class="cc-banner-text">
     Мы используем файлы cookie и обезличенную аналитику, чтобы сайт работал лучше.
-    <% if (site === 'neobrain') { %>
-      Подробнее — в <a href="/neobrain/privacy" target="_blank" rel="noopener">политике конфиденциальности</a>.
-    <% } %>
+    <%
+      var _privacyUrl = (site === 'games') ? '/games/privacy' : '/neobrain/privacy';
+    %>
+    Подробнее — в <a href="<%= _privacyUrl %>" target="_blank" rel="noopener">политике конфиденциальности</a>.
   </div>
   <div class="cc-banner-actions">
     <button id="ccAccept" type="button" class="cc-btn cc-btn-primary">Принять</button>

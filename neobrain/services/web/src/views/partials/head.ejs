@@ -251,8 +251,10 @@
           <% if (_site === 'neobrain') { %>
             <!-- CTA в шапке для неавторизованных — конверсия из «посмотреть» в «попробовать». -->
             <a class="btn btn-sm btn-cta" href="/neobrain/login">Начать бесплатно</a>
+            <a class="btn-ghost" href="/neobrain/login">Вход</a>
           <% } %>
-          <a class="btn-ghost" href="/neobrain/login<%= _site === 'games' ? '?from=games' : '' %>">Вход</a>
+          <%# На 5mb2 кнопки входа нет — игроки не логинятся. Личный кабинет
+              игрока и касса — в разработке (см. обсуждение архитектуры). %>
         <% } %>
       </div>
     </div>
