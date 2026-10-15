@@ -292,4 +292,52 @@
 </section>
 <script src="/static/neobrain/js/plans.js"></script>
 <script src="/static/neobrain/js/payment.js"></script>
+<!-- Schema.org Product + AggregateOffer для тарифов — Google покажет цены в выдаче. -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Product",
+  "name": "NeoBrain — тарифы ИИ-агента",
+  "description": "Тарифы NeoBrain: Free (0 ₽), Starter (490 ₽/мес), Pro (1490 ₽/мес). Оплата за выполненные задачи без абонемента «на всякий случай».",
+  "brand": { "@type": "Organization", "name": "NeoBrain" },
+  "url": "https://neobrain.site/neobrain/plans",
+  "offers": {
+    "@type": "AggregateOffer",
+    "priceCurrency": "RUB",
+    "lowPrice": "0",
+    "highPrice": "1490",
+    "offerCount": "3",
+    "offers": [
+      {
+        "@type": "Offer",
+        "name": "Free",
+        "description": "100 ₽ на баланс, до 50 задач в месяц, бесплатно",
+        "price": "0",
+        "priceCurrency": "RUB",
+        "availability": "https://schema.org/InStock",
+        "url": "https://neobrain.site/neobrain/plans"
+      },
+      {
+        "@type": "Offer",
+        "name": "Starter",
+        "description": "До 200 задач в месяц, пополняемый баланс, свой домен",
+        "price": "490",
+        "priceCurrency": "RUB",
+        "availability": "https://schema.org/InStock",
+        "url": "https://neobrain.site/neobrain/plans"
+      },
+      {
+        "@type": "Offer",
+        "name": "Pro",
+        "description": "До 1000 задач в месяц, мощный ИИ, деплой из git",
+        "price": "1490",
+        "priceCurrency": "RUB",
+        "availability": "https://schema.org/InStock",
+        "url": "https://neobrain.site/neobrain/plans"
+      }
+    ]
+  }
+}
+</script>
+
 <%- include('../partials/foot') %>
