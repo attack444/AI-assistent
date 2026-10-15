@@ -3,7 +3,9 @@
 <div id="ccBanner" class="cc-banner" role="dialog" aria-live="polite" hidden>
   <div class="cc-banner-text">
     Мы используем файлы cookie и обезличенную аналитику, чтобы сайт работал лучше.
-    Подробнее — в <a href="/neobrain/privacy" target="_blank" rel="noopener">политике конфиденциальности</a>.
+    <% if (site === 'neobrain') { %>
+      Подробнее — в <a href="/neobrain/privacy" target="_blank" rel="noopener">политике конфиденциальности</a>.
+    <% } %>
   </div>
   <div class="cc-banner-actions">
     <button id="ccAccept" type="button" class="cc-btn cc-btn-primary">Принять</button>
@@ -26,11 +28,23 @@
 </style>
 <script>
 (function () {
-  var KEY = "nb_consent_v1";
+  // Ключ согласия привязан к сайту: на 5mb2 и neobrain — разные баннеры,
+  // разные согласия (152-ФЗ требует согласие для каждого сайта отдельно).
+  var SITE = "<%= site %>";
+  var KEY = "nb_consent_v1_" + SITE;
+  var LEGACY_KEY = "nb_consent_v1";
   var banner = document.getElementById("ccBanner");
   if (!banner) return;
   var done = false;
-  try { done = !!localStorage.getItem(KEY); } catch (e) {}
+  try {
+    done = !!localStorage.getItem(KEY);
+    // Обратная совместимость: если старая запись без суффикса есть — не мучаем
+    // пользователя повторным баннером, переносим согласие в новый ключ.
+    if (!done && localStorage.getItem(LEGACY_KEY)) {
+      localStorage.setItem(KEY, localStorage.getItem(LEGACY_KEY));
+      done = true;
+    }
+  } catch (e) {}
   if (done) return;
   banner.hidden = false;
   function set(value) {
