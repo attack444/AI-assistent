@@ -253,25 +253,21 @@
   <div class="trust-item"><span class="t-num">2 мин</span><span class="t-label">от задачи до выкладки правки на прод</span></div>
 </section>
 
-<!-- Социальное доказательство: живые кейсы (без выдуманных цифр). -->
+<!-- Социальное доказательство: реальные отзывы из БД (SSR, Google видит). -->
+<% if (typeof reviews !== 'undefined' && reviews.length) { %>
 <h2 class="section-title" data-reveal>Отзывы</h2>
-<section class="cards" data-reveal>
-  <div class="card">
-    <div class="review-stars">★★★★★</div>
-    <p>«Попросил поправить лендинг под ключ — агент внёс правки и сразу выложил. Быстрее, чем ждать разработчика».</p>
-    <p class="hint">— владелец сайта-визитки (отзыв из VK-сообщества)</p>
-  </div>
-  <div class="card">
-    <div class="review-stars">★★★★★</div>
-    <p>«SEO-аудит бесплатный и по делу: нашёл проблемы с title и description, заказал продвижение — отчёты по запросу».</p>
-    <p class="hint">— клиент SEO-услуг</p>
-  </div>
-  <div class="card">
-    <div class="review-stars">★★★★★</div>
-    <p>«Плачу только за готовые задачи, без абонемента. Идеально для мелких правок, которые раньше копились».</p>
-    <p class="hint">— пользователь Free/Starter</p>
+<section class="reviews-slider" data-reveal>
+  <div class="reviews-grid">
+    <% reviews.forEach((r) => { %>
+      <div class="card review-card">
+        <p class="review-stars"><%= '★'.repeat(r.rating) + '☆'.repeat(5 - r.rating) %></p>
+        <p><%= r.text %></p>
+        <p class="muted tiny">— <%= r.name %>, <%= new Date(r.createdAt).toLocaleDateString('ru-RU') %></p>
+      </div>
+    <% }) %>
   </div>
 </section>
+<% } %>
 
 <!-- FAQ: отвечает на типовые возражения и усиливает семантику (ТЗ 1.10). -->
 <h2 class="section-title" data-reveal>Вопросы и ответы</h2>
