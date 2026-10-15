@@ -123,24 +123,6 @@
 
   <div class="prose" style="margin-top:16px"><%- game.description || '<p class="hint">Описание скоро появится.</p>' %></div>
 
-  <h2>Исходный код игры</h2>
-  <p class="lead">
-    Хотите свою версию, но не с нуля? Покупаете полный исходный код <%= game.title %> —
-    добавляете свою графику, звук и название — и выпускаете собственную версию.
-  </p>
-  <p class="hint">
-    Исходный код — <strong><%= Number(assetSourcePriceRub || 15000).toLocaleString('ru-RU') %> ₽</strong>
-    (лицензия на одну коммерческую версию, передача файлов после оплаты).
-  </p>
-  <div class="row" style="gap:10px;flex-wrap:wrap;margin-top:12px">
-    <% if (user) { %>
-      <button type="button" class="btn primary" data-pay-product="asset_source" data-pay-game-slug="<%= game.slug %>">Оплатить исходники — <%= Number(assetSourcePriceRub || 15000).toLocaleString('ru-RU') %> ₽</button>
-    <% } else { %>
-      <a class="btn" href="/neobrain/login?from=games">Войти и оплатить исходники</a>
-    <% } %>
-  </div>
-  <p class="hint msg" data-pay-msg style="margin-top:8px"></p>
-
   <h2>Поддержать разработку</h2>
   <p class="lead">
     Понравилась игра — поддержите студию. На эти деньги выпускаем новые игры и курсы
