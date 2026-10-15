@@ -159,6 +159,28 @@ router.get(
   })
 );
 // Страница «Реквизиты» — отдельная, в стиле 5mb2 (games), а не neobrain.
+// Политика конфиденциальности 5mb2: описывает cookie, аналитику, анонимный
+// playerKey, отсутствие аккаунтов и задел под будущие донаты.
+router.get(
+  "/privacy",
+  (req, res) => res.render("games/legal-privacy", {
+    title: "Политика конфиденциальности — 5MB2 GAMES",
+    description: "Как 5MB2 GAMES обращается с данными игроков: cookie, аналитика, анонимные рекорды.",
+    user: req.user, legal: config.legal, site: "games",
+  })
+);
+
+// Пользовательское соглашение 5mb2: правила использования сайта и игр.
+// Публичная оферта и возврат средств появятся, когда запустим донаты.
+router.get(
+  "/terms",
+  (req, res) => res.render("games/legal-terms", {
+    title: "Пользовательское соглашение — 5MB2 GAMES",
+    description: "Правила использования сайта 5mb2.ru и браузерных игр 5MB2.",
+    user: req.user, legal: config.legal, site: "games",
+  })
+);
+
 router.get(
   "/requisites",
   (req, res) => res.render("games/legal-requisites", {

@@ -125,19 +125,12 @@
 
   <h2>Поддержать разработку</h2>
   <p class="lead">
-    Понравилась игра — поддержите студию. На эти деньги выпускаем новые игры и курсы
-    по разработке. Сумму выбираете сами.
+    Понравилась игра — поддержите студию. Скоро здесь появится возможность
+    сделать это прямо на 5mb2 — мы делаем собственные аккаунты и кассу.
   </p>
-  <div class="row" style="gap:10px;flex-wrap:wrap;margin-top:12px">
-    <% if (user) { %>
-      <% [100, 300, 500, 1000].forEach(function(amount){ %>
-        <button type="button" class="btn-ghost" data-pay-product="education_support" data-pay-amount="<%= amount %>">Поддержать на <%= amount %> ₽</button>
-      <% }) %>
-    <% } else { %>
-      <a class="btn btn-ghost" href="/neobrain/login?from=games">Войти и поддержать</a>
-    <% } %>
-  </div>
-  <p class="hint" style="margin-top:8px">Это добровольная поддержка, без подписки и обязательств.</p>
+  <p class="hint" style="margin-top:8px">
+    А пока — играйте, делитесь с друзьями и оставляйте отзывы. Это тоже поддержка.
+  </p>
 
   <h2>Релизы и патчи</h2>
   <% if (!releases || releases.length === 0) { %>
@@ -155,5 +148,4 @@
   </div>
 </div>
 <script src="/static/games/js/anim.js?v=7"></script>
-<script src="/static/neobrain/js/payment.js"></script>
 <%- include('../partials/foot') %>
