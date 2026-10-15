@@ -7,6 +7,7 @@
 const { z } = require("zod");
 const prisma = require("../db");
 const { recordEvent } = require("../utils/analytics");
+const { sendAdminAlert } = require("../notify");
 
 const createSchema = z.object({
   name: z.string().min(1).max(120),
@@ -30,12 +31,37 @@ async function create(req, res) {
       source: source || "uslugi",
     },
   });
+
+  // 1) Аналитика — пока res ещё живой, ДО отправки ответа.
+  try {
+    recordEvent(req, res, "review_submitted", { source: source || "uslugi", rating: rating || 5 });
+  } catch (err) {
+    console.error("[review] recordEvent error:", err && err.message);
+  }
+
+  // 2) Отвечаем клиенту.
   res.status(201).json({
     ok: true,
     id: review.id,
     message: "Спасибо! Отзыв появится на сайте после проверки модератором.",
   });
-  recordEvent(req, res, "review_submitted", { source: source || "uslugi", rating: rating || 5 });
+
+  // 3) Fire-and-forget: уведомляем админа в VK/Telegram ПОСЛЕ ответа.
+  setImmediate(() => {
+    const stars = "\u2605".repeat(review.rating || 5) + "\u2606".repeat(5 - (review.rating || 5));
+    const srcLabel = (source === "games") ? "\u0438\u0433\u0440\u044b" : "\u0443\u0441\u043b\u0443\u0433\u0438";
+    const previewText = String(text || "").slice(0, 200);
+    const adminUrl = "https://neobrain.site/neobrain/admin/reviews";
+    const lines = [
+      "\u{1F195} \u041d\u043e\u0432\u044b\u0439 \u043e\u0442\u0437\u044b\u0432 (" + srcLabel + ")",
+      stars + " " + (review.rating || 5) + "/5",
+      "\u041e\u0442: " + name,
+      "\u0422\u0435\u043a\u0441\u0442: " + previewText,
+      "\u041c\u043e\u0434\u0435\u0440\u0438\u0440\u043e\u0432\u0430\u0442\u044c: " + adminUrl,
+    ];
+    sendAdminAlert(lines.join("\n"))
+      .catch((err) => console.error("[review] sendAdminAlert error:", err && err.message));
+  });
 }
 
 // Публичный список — только одобренные, для конкретного продукта.
