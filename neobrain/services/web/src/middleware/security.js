@@ -31,8 +31,8 @@ function securityHeaders(req, res, next) {
     // Яндекс.Метрика: mc.yandex.ru — tag.js (script), хиты (connect) и websocket
     //   wss://mc.yandex.ru/solid.ws (отправка в реальном времени) — в connect-src.
     // VK ID SDK (виджет входа) грузится с unpkg.com — он в script-src.
-    "script-src 'self' https://cdn.jsdelivr.net https://top-fwz1.mail.ru https://privacy-cs.mail.ru https://unpkg.com https://mc.yandex.ru 'unsafe-inline'",
-    "connect-src 'self' https://top-fwz1.mail.ru https://privacy-cs.mail.ru https://id.vk.com https://id.vk.ru https://mc.yandex.ru wss://mc.yandex.ru https://unpkg.com https://stats.vk-portal.net https://vk.com https://ad.mail.ru",
+    "script-src 'self' https://cdn.jsdelivr.net https://top-fwz1.mail.ru https://privacy-cs.mail.ru https://unpkg.com https://mc.yandex.ru https://static.cloudflareinsights.com 'unsafe-inline'",
+    "connect-src 'self' https://top-fwz1.mail.ru https://privacy-cs.mail.ru https://id.vk.com https://id.vk.ru https://mc.yandex.ru wss://mc.yandex.ru https://unpkg.com https://stats.vk-portal.net https://vk.com https://ad.mail.ru https://cloudflareinsights.com",
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com",
   ];
@@ -41,7 +41,7 @@ function securityHeaders(req, res, next) {
     // (и самого себя для предпросмотра на 5mb2.ru).
     cspParts.push("frame-ancestors 'self' https://vk.com https://*.vk.com https://*.vk.me https://vk.ru https://m.vk.ru https://ok.ru https://*.ok.ru https://m.ok.ru");
   } else {
-    cspParts.push("frame-src https://id.vk.com https://id.vk.ru");
+    cspParts.push("frame-src https://id.vk.com https://id.vk.ru https://mc.yandex.ru");
   }
   res.setHeader("Content-Security-Policy", cspParts.join("; "));
   next();

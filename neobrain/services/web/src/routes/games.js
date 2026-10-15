@@ -24,11 +24,19 @@ router.use((req, res, next) => {
 router.get(
   "/",
   ah(async (req, res) => {
-    const [featured, items, stats] = await Promise.all([games.featured(3), games.feed(8), games.stats()]);
+    // B2: топ игроков «Океана 2048» — соцдоказательство на главной.
+    // leaderboardFor вернёт null, если игроков ещё нет — шаблон скроет блок.
+    const [featured, items, stats, oceanLeaderboard] = await Promise.all([
+      games.featured(3),
+      games.feed(8),
+      games.stats(),
+      games.leaderboardFor("ocean-2048", 5),
+    ]);
     res.render("games/home", {
       title: "Бесплатные браузерные игры онлайн — 5MB2 GAMES",
       description: "Бесплатные браузерные игры 5MB2: играй онлайн без скачивания и регистрации. Инди-студия публикует свои игры и продаёт ассеты и исходники.",
       user: req.user, featured, items, stats,
+      oceanLeaderboard,
       assetSourcePriceRub: config.payments.assetSourcePriceRub,
     });
   })
@@ -50,13 +58,13 @@ router.get(
 router.get(
   "/game/:slug",
   ah(async (req, res) => {
-    const { game, releases } = await games.gamePage(req.params.slug);
+    const { game, releases, leaderboard } = await games.gamePage(req.params.slug);
     if (!game) return res.status(404).render("games/404", { title: "Игра не найдена", user: req.user });
     res.render("games/game", {
       title: `${game.title} — 5MB2 GAMES`,
       description: game.tagline || game.description?.replace(/<[^>]+>/g, "").slice(0, 160) || `${game.title} — игра студии 5MB2.`,
       ogImage: game.coverUrl || undefined,
-      user: req.user, game, releases,
+      user: req.user, game, releases, leaderboard,
       assetSourcePriceRub: config.payments.assetSourcePriceRub,
     });
   })

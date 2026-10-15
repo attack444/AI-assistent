@@ -126,10 +126,24 @@ app.use("/static", (req, res, next) => {
   res.locals.__vCached = /\?v=\d+/.test(req.originalUrl);
   next();
 });
+// STATIC_CACHE=dev — отключает долгий кэш статики (?v=N immutable / max-age).
+// Удобно в период разработки: правки JS/CSS видны сразу, ?v= бампать не надо.
+// STATIC_CACHE=prod (или не задан) — обычное поведение (1 год для ?v=N, 1 день иначе).
+const STATIC_CACHE_MODE = process.env.STATIC_CACHE === "dev" ? "dev" : "prod";
 const cacheControl = (res, v) => res.set("Cache-Control", v);
 const staticOpts = {
   maxAge: "1d", etag: true,
-  setHeaders: (res) => {
+  setHeaders: (res, path) => {
+    // HTML-страницы (index.html у игр и т.п.) — НЕ кэшируем надолго.
+    // Иначе Cloudflare/браузер залипают на старую версию после деплоя до суток,
+    // и правки разметки/подключения скриптов не видны пользователю. Файл .html
+    // на сервере перезаписывается атомарно — свежесть гарантируется etag/Last-Mod.
+    if (path && path.endsWith(".html")) {
+      return cacheControl(res, "no-cache, must-revalidate");
+    }
+    if (STATIC_CACHE_MODE === "dev") {
+      return cacheControl(res, "no-store, no-cache, must-revalidate");
+    }
     if (res.locals.__vCached) return cacheControl(res, "public, max-age=31536000, immutable");
     return cacheControl(res, "public, max-age=86400, must-revalidate");
   },
@@ -144,6 +158,7 @@ const staticOpts = {
 // корректный Content-Type для остальных файлов.
 const manifestOpts = { ...staticOpts, setHeaders: (res, path) => {
   if (path.endsWith(".webmanifest")) res.set("Content-Type", "application/manifest+json");
+  if (STATIC_CACHE_MODE === "dev") return cacheControl(res, "no-store, no-cache, must-revalidate");
   if (res.locals.__vCached) return cacheControl(res, "public, max-age=31536000, immutable");
   return cacheControl(res, path.endsWith(".webmanifest") ? "public, max-age=3600" : "public, max-age=86400, must-revalidate");
 } };
