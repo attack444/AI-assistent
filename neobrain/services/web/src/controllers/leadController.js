@@ -2,10 +2,12 @@
 //  ЗАЯВКИ с публичного лендинга услуг (/neobrain/uslugi).
 //  Публичная форма (без входа) → сохраняем в БД, менеджер смотрит в админке.
 //  Honeypot-поле `website` должно быть пустым — боты его заполняют.
+//  При новой заявке админу уходит VK-уведомление (см. sendAdminAlert).
 // =============================================================================
 const { z } = require("zod");
 const prisma = require("../db");
 const { recordEvent } = require("../utils/analytics");
+const { sendAdminAlert } = require("../notify");
 
 const leadSchema = z.object({
   name: z.string().min(1).max(120),
@@ -31,8 +33,35 @@ async function create(req, res) {
       source: source || "neobrain",
     },
   });
+
+  // 1) Аналитика — до ответа клиенту.
+  try {
+    recordEvent(req, res, "lead_created", { service: service || "", source: source || "neobrain" });
+  } catch (err) {
+    console.error("[lead] recordEvent error:", err && err.message);
+  }
+
+  // 2) Отвечаем клиенту.
   res.status(201).json({ ok: true, id: lead.id });
-  recordEvent(req, res, "lead_created", { service: service || "", source: source || "neobrain" });
+
+  // 3) Fire-and-forget: уведомляем админа в VK/Telegram.
+  setImmediate(() => {
+    const serviceLabel = service ? service : "не указана";
+    const srcLabel = source || "neobrain";
+    const previewMsg = String(message || "").slice(0, 300);
+    const adminUrl = "https://neobrain.site/neobrain/admin/leads";
+    const lines = [
+      "🆕 Новая заявка!",
+      "👤 Имя: " + name,
+      "📞 Контакт: " + contact,
+      "🛠 Услуга: " + serviceLabel,
+      "📄 Источник: " + srcLabel,
+      previewMsg ? "💬 Текст: " + previewMsg : "",
+      "Админка: " + adminUrl,
+    ].filter(Boolean);
+    sendAdminAlert(lines.join("\n"))
+      .catch((err) => console.error("[lead] sendAdminAlert error:", err && err.message));
+  });
 }
 
 async function list(req, res) {
