@@ -47,7 +47,6 @@
      открыл и играешь. Инди-студия 5MB2 Digital постоянно добавляет релизы и патчи.</p>
   <div class="row" style="justify-content:center">
     <a class="btn" href="/games/catalog" data-ym-goal="play">Играть бесплатно</a>
-    <a class="btn-ghost" href="/games/assets" data-ym-goal="catalog">Ассеты и исходники</a>
     <a class="btn-ghost" href="https://neobrain.site/neobrain/seo-tools" data-ym-goal="catalog">SEO-инструменты</a>
   </div>
   <p class="hint" style="margin:18px auto 0;max-width:560px">
@@ -116,46 +115,6 @@
   </ol>
 </section>
 <% } %>
-
-<!-- Блок «Ассеты и исходники» (ТЗ 2.6, аудит G9): превью 3–4 карточек ассетов
-     (спрайты/звуки/UI-наборы/исходный код) с типом и ценой. Без отдельной
-     модели в БД — статичные категории; цены платных наборов из конфига. -->
-<section class="game-cta assets-preview" style="margin:28px 0">
-  <h3>Ассеты и исходники — под свои проекты</h3>
-  <p class="hint" style="max-width:560px;margin:6px auto 0">Мы — инди-студия: делаем браузерные игры бесплатно, а под свои проекты
-     продаём готовые ассеты и исходники. Берите наборы из наших игр и выпускайте собственные версии.</p>
-  <div class="assets-grid">
-    <a class="asset-card" href="/games/assets" data-ym-goal="assets">
-      <span class="asset-preview asset-preview-sprites">🎨</span>
-      <span class="asset-type">Спрайты</span>
-      <span class="asset-title">Персонажи и тайлы</span>
-      <span class="asset-price">от 1 500 ₽</span>
-    </a>
-    <a class="asset-card" href="/games/assets" data-ym-goal="assets">
-      <span class="asset-preview asset-preview-sfx">🔊</span>
-      <span class="asset-type">Звуки</span>
-      <span class="asset-title">Эффекты и музыка</span>
-      <span class="asset-price">от 900 ₽</span>
-    </a>
-    <a class="asset-card" href="/games/assets" data-ym-goal="assets">
-      <span class="asset-preview asset-preview-ui">🧩</span>
-      <span class="asset-type">UI-наборы</span>
-      <span class="asset-title">Интерфейс и HUD</span>
-      <span class="asset-price">от 1 200 ₽</span>
-    </a>
-    <a class="asset-card" href="/games/assets" data-ym-goal="assets">
-      <span class="asset-preview asset-preview-code">⌨️</span>
-      <span class="asset-type">Исходный код</span>
-      <span class="asset-title">Игра целиком, HTML5</span>
-      <span class="asset-price"><%= (typeof assetSourcePriceRub !== 'undefined' && assetSourcePriceRub) ? assetSourcePriceRub.toLocaleString('ru-RU') + ' ₽' : 'по запросу' %></span>
-    </a>
-  </div>
-  <div class="row" style="justify-content:center;margin-top:18px">
-    <a class="btn" href="/games/assets" data-ym-goal="assets">Все ассеты →</a>
-    <a class="btn-ghost" href="/games/catalog" data-ym-goal="catalog">Все игры</a>
-    <a class="btn-ghost" href="https://vk.com/5mb2online" target="_blank" rel="noopener" data-ym-goal="vk">Мы в VK</a>
-  </div>
-</section>
 
 <!-- Соц. доказательство (Волна 9a): отзывы игроков. Источник — /api/reviews?source=games,
      одобренные админом. Форма — на /games/about. -->

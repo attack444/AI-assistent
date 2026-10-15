@@ -34,10 +34,9 @@ router.get(
     ]);
     res.render("games/home", {
       title: "Бесплатные браузерные игры онлайн — 5MB2 GAMES",
-      description: "Бесплатные браузерные игры 5MB2: играй онлайн без скачивания и регистрации. Инди-студия публикует свои игры и продаёт ассеты и исходники.",
+      description: "Бесплатные браузерные игры 5MB2: играй онлайн без скачивания и регистрации. Инди-студия публикует свои браузерные игры, доступные также в VK, OK и мобильных сторах.",
       user: req.user, featured, items, stats,
       oceanLeaderboard,
-      assetSourcePriceRub: config.payments.assetSourcePriceRub,
     });
   })
 );
@@ -65,7 +64,6 @@ router.get(
       description: game.tagline || game.description?.replace(/<[^>]+>/g, "").slice(0, 160) || `${game.title} — игра студии 5MB2.`,
       ogImage: game.coverUrl || undefined,
       user: req.user, game, releases, leaderboard,
-      assetSourcePriceRub: config.payments.assetSourcePriceRub,
     });
   })
 );
@@ -119,22 +117,12 @@ router.get(
   })
 );
 
-// Галерея CSS-анимаций заменена на что-то с реальной пользой: продажа
-// исходников/ассетов вышедших игр (см. запрос "толку от галереи нет,
-// добавить продажу ассетов/исходников"). Старый адрес — 301, не 404.
-router.get("/gallery", (req, res) => res.redirect(301, "/games/assets"));
-router.get(
-  "/assets",
-  ah(async (req, res) => {
-    res.render("games/assets", {
-      title: "Ассеты и исходники — 5MB2 GAMES",
-      description: "Купите исходный код или ассеты игр студии 5MB2 — добавьте свою графику и звук, выпустите свою версию.",
-      user: req.user,
-      games: await games.released(),
-      assetSourcePriceRub: config.payments.assetSourcePriceRub,
-    });
-  })
-);
+// Продажа ассетов и исходников отложена — фокус на браузерных играх и
+// обратной связи от игроков (см. обсуждение архитектуры). Старые адреса —
+// 301 на каталог, чтобы закладки не упирались в 404. Если фича вернётся —
+// просто восстановим рендер games/assets и ссылки в шаблонах.
+router.get("/gallery", (req, res) => res.redirect(301, "/games/catalog"));
+router.get("/assets",  (req, res) => res.redirect(301, "/games/catalog"));
 
 // «Приколюшки» убрали (низкая ценность — кликер/конфетти без геймплея,
 // см. запрос про что-то "посерьёзнее и масштабнее"). 301 — не 404, чтобы
