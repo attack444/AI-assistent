@@ -106,6 +106,22 @@ async function top(req, res) {
       : Promise.resolve(null),
   ]);
 
+  // B3: место игрока среди всех (не только в топ-5). Правила те же, что
+  // в orderBy: сначала по score desc, при равенстве — по updatedAt asc.
+  let personalRank = null;
+  if (personalRaw) {
+    const betterCount = await prisma.gameScore.count({
+      where: {
+        gameSlug,
+        OR: [
+          { score: { gt: personalRaw.score } },
+          { score: personalRaw.score, updatedAt: { lt: personalRaw.updatedAt } },
+        ],
+      },
+    });
+    personalRank = betterCount + 1;
+  }
+
   res.json({
     gameSlug,
     entries: entries.map((e, i) => ({
@@ -116,7 +132,12 @@ async function top(req, res) {
       isYou: !!personalRaw && e.playerKey === String(req.query.playerKey),
     })),
     personal: personalRaw
-      ? { playerName: personalRaw.playerName, score: personalRaw.score, level: personalRaw.level }
+      ? {
+          playerName: personalRaw.playerName,
+          score: personalRaw.score,
+          level: personalRaw.level,
+          rank: personalRank,
+        }
       : null,
   });
 }
