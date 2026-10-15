@@ -16,10 +16,12 @@ datasource db {
 }
 
 // -----------------------------------------------------------------------------
-//  ПОЛЬЗОВАТЕЛИ.
-//  Один аккаунт работает на обоих сайтах (SSO). Роль определяет права:
-//   - visitor : обычный посетитель студии игр 5mb2 (может комментировать/лайкать)
-//   - client  : платящий клиент SaaS neobrain (есть проекты, квоты, биллинг)
+//  ПОЛЬЗОВАТЕЛИ NEOBRAIN.
+//  Аккаунты клиентов SaaS: деплой, SEO-аудит, ИИ-агент, обучение. Отдельные
+//  от игровых аккаунтов 5mb2 — см. GameUser. SSO между сайтами нет: куки
+//  host-only, сессии раздельные. Роль определяет права:
+//   - visitor : зашёл, но ещё ничего не купил (доступ к демо/инструментам)
+//   - client  : платящий клиент SaaS (есть проекты, квоты, биллинг)
 //   - admin   : владелец/администратор (видит дашборд расходов)
 // -----------------------------------------------------------------------------
 enum Role {
@@ -654,3 +656,82 @@ model AnalyticsEvent {
   @@index([userId])
   @@map("analytics_events")
 }
+
+// =============================================================================
+//  ИГРОВОЙ КОНТУР 5MB2 — отдельные аккаунты, сессии и платежи.
+//
+//  Зачем отдельно от User:
+//   - У 5mb2 своя аудитория (игроки) и своя бизнес-логика (донаты, рекорды,
+//     достижения) — смешивать с клиентами SaaS neobrain нельзя.
+//   - Куки host-only, раздельные сессии: логин на 5mb2.ru не даёт доступа к
+//     neobrain.site и наоборот.
+//   - Robokassa у нас общая (тот же договор), но платежи игроков в отдельной
+//     таблице — проще сверка и отчётность.
+//
+//  Связь с игрой: game.js в браузере хранит playerKey в localStorage. Если
+//  игрок анонимный — playerKey = <uuid>. Если залогинен — playerKey =
+//  "gameUser:<id>". При логине анонимные рекорды мигрируют в аккаунт.
+// =============================================================================
+
+model GameUser {
+  id           String   @id @default(uuid())
+  // email/пароль опциональны: аккаунт может быть создан через OAuth (VK/Яндекс).
+  email        String?  @unique
+  passwordHash String? // bcrypt-хеш, НИКОГДА не храним пароль открытым текстом
+  displayName  String? // как показывать в таблице лидеров и кабинете
+  // VK ID пользователя — основной провайдер для игроков (там же VK Mini App).
+  vkId         String?  @unique
+  // Яндекс ID — альтернативный вход.
+  yandexId     String?  @unique
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  sessions GameSession[]
+  payments GamePayment[]
+
+  @@map("game_users")
+}
+
+// Сессия игрока. Токен — в HttpOnly-куке nb_game_session, host-only (без
+// Domain), чтобы её не видел neobrain.site. Redis-кэш — тот же, ключ gs:<token>.
+model GameSession {
+  id         String   @id @default(uuid())
+  gameUserId String
+  gameUser   GameUser @relation(fields: [gameUserId], references: [id], onDelete: Cascade)
+  token      String   @unique
+  userAgent  String?
+  ip         String?
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+
+  @@index([gameUserId])
+  @@map("game_sessions")
+}
+
+// Платёж игрока (донат). providerPaymentId — id платежа у Robokassa (для
+// сверки вебхука). invId — целочисленный InvId Robokassa (уникален в общем
+// счёте, генерируется из общей последовательности robokassa_inv_id_seq).
+model GamePayment {
+  id                String   @id @default(uuid())
+  gameUserId        String
+  gameUser          GameUser @relation(fields: [gameUserId], references: [id], onDelete: Cascade)
+
+  provider          String // "robokassa" | "manual" ...
+  providerPaymentId String?  @unique
+  invId             Int?     @unique // Robokassa InvId
+  // Тип покупки: donate_small / donate_medium / donate_large / donate_mega /
+  // support — конкретные SKU опишем в коде (см. gamePaymentController).
+  productType       String
+  productMeta       Json? // { pearls: 1000, ... } — что именно начислили
+  amountRub         Decimal  @db.Decimal(12, 2)
+  status            String   @default("pending") // pending | succeeded | failed | refunded
+
+  createdAt   DateTime  @default(now())
+  confirmedAt DateTime?
+
+  @@index([gameUserId])
+  @@index([status])
+  @@map("game_payments")
+}
+
