@@ -336,7 +336,18 @@
         "url": "https://neobrain.site/neobrain/plans"
       }
     ]
+  }<% if (typeof reviews !== 'undefined' && reviews.length) {
+    var _sum = reviews.reduce(function (s, r) { return s + (Number(r.rating) || 0); }, 0);
+    var _avg = Math.round((_sum / reviews.length) * 10) / 10;
+  %>,
+  "aggregateRating": {
+    "@type": "AggregateRating",
+    "ratingValue": "<%= _avg %>",
+    "reviewCount": "<%= reviews.length %>",
+    "bestRating": "5",
+    "worstRating": "1"
   }
+  <% } %>
 }
 </script>
 

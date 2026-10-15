@@ -125,17 +125,13 @@ router.get("/blog/:slug", (req, res) => {
 });
 router.get("/plans", ah(async (req, res) => {
   const reviews = await getApprovedReviews("uslugi", 10);
-  const reviewSchemaObj = reviewSchema({
-    reviews,
-    itemName: "NeoBrain — тарифы",
-    itemUrl: "https://neobrain.site/neobrain/plans",
-  });
+  // reviewSchemaJson НЕ передаём: на /plans свой Product с AggregateOffer + aggregateRating
+  // (см. plans.ejs), иначе конфликт двух Product с разными рейтингами.
   res.render("neobrain/plans", {
     title: "Тарифы NeoBrain",
     description: "Тарифы NeoBrain: Free, Starter, Pro. Оплата за действие, без подписки «на всякий случай».",
     user: req.user,
     reviews,
-    reviewSchemaJson: reviewSchemaObj ? JSON.stringify(reviewSchemaObj) : null,
   });
 }));
 router.get("/uslugi", ah(async (req, res) => {
