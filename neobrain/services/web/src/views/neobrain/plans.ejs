@@ -75,7 +75,8 @@
 <section class="reviews-block-ssr how-block" data-reveal>
   <h2>Что говорят клиенты</h2>
   <p class="lead">Реальные отзывы тех, кто уже пользуется NeoBrain.</p>
-  <div class="reviews-grid">
+  <div class="reviews-slider">
+    <div class="reviews-grid">
     <% reviews.slice(0, 3).forEach((r) => { %>
       <div class="card review-card">
         <p class="review-stars"><%= '★'.repeat(r.rating) + '☆'.repeat(5 - r.rating) %></p>
@@ -83,6 +84,7 @@
         <p class="muted tiny">— <%= r.name %>, <%= new Date(r.createdAt).toLocaleDateString('ru-RU') %></p>
       </div>
     <% }) %>
+  </div>
   </div>
   <p class="hint"><a href="/neobrain/uslugi#reviewForm">Оставить свой отзыв</a> · <a href="/neobrain/uslugi">Все отзывы</a></p>
 </section>
