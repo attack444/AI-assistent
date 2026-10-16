@@ -735,3 +735,42 @@ model GamePayment {
   @@map("game_payments")
 }
 
+
+// =============================================================================
+//  ЖУРНАЛ КРИТИЧНЫХ ОПЕРАЦИЙ.
+//
+//  Зачем: чтобы расследовать инциденты (кто, когда, что сделал).
+//  Примеры событий:
+//   - миграции БД (применил safe-migrate.sh, какая миграция)
+//   - действия админа в CMS (создал игру, удалил отзыв, изменил релиз)
+//   - безопасности (неудачный логин, смена пароля, подозрительная активность)
+//   - платежи (успех/провал Robokassa)
+//
+//  Не заменяет analytics_events (та — маркетинговая статистика),
+//  это внутренний технический журнал.
+// =============================================================================
+model AuditEvent {
+  id        String   @id @default(uuid())
+  // Тип: migration_applied | admin_action | security | payment | system
+  kind      String
+  // Конкретное действие: 'game_created', 'migration_20261016', 'login_failed'
+  action    String
+  // Кто: тип актора (user / game_user / admin / system)
+  actorType String?
+  // ID актора (users.id / game_users.id) — без foreign key, чтобы не терять
+  // записи при удалении пользователя (аудит должен жить дольше актора).
+  actorId   String?
+  // Детали в JSON: что именно изменилось, сумма, параметры
+  details   Json?
+  // Технические поля для security-событий
+  ip        String?
+  userAgent String?
+  // Результат: 'success' | 'failure'
+  result    String   @default("success")
+  createdAt DateTime @default(now())
+
+  @@index([kind, createdAt])
+  @@index([actorType, actorId])
+  @@index([action, createdAt])
+  @@map("audit_events")
+}

@@ -9,6 +9,7 @@ const prisma = require("../db");
 const authGame = require("../middleware/authGame");
 const { GAME_SLUGS } = require("./leaderboardController");
 const { recordEvent } = require("../utils/analytics");
+const audit = require("../utils/audit");
 
 // Схемы валидации. DisplayName — как показывать в таблице рекордов.
 const registerSchema = z.object({
@@ -40,6 +41,14 @@ async function register(req, res) {
 
   await authGame.createSession(user, req, res);
   recordEvent(req, res, "game_register", { method: "email" });
+  // Аудит: регистрация нового игрока (важно для расследования инцидентов).
+  audit.recordAsync(req, {
+    kind: "security",
+    action: "game_register",
+    actorType: "game_user",
+    actorId: user.id,
+    details: { email: user.email, method: "email" },
+  });
   res.json({ ok: true, user: publicUser(user) });
 }
 
@@ -51,16 +60,41 @@ async function login(req, res) {
   });
   // passwordHash может быть null (аккаунт создан через OAuth без пароля).
   if (!user || !user.passwordHash || !(await bcrypt.compare(password, user.passwordHash))) {
+    // Аудит: неудачный логин (защита от перебора, пометка подозрительной активности).
+    audit.recordAsync(req, {
+      kind: "security",
+      action: "game_login_failed",
+      actorType: "game_user",
+      actorId: user ? user.id : null,
+      details: { email: String(email || "").slice(0, 120) },
+      result: "failure",
+    });
     return res.status(401).json({ error: "неверный email или пароль" });
   }
   await authGame.createSession(user, req, res);
   recordEvent(req, res, "game_login", {});
+  audit.recordAsync(req, {
+    kind: "security",
+    action: "game_login_success",
+    actorType: "game_user",
+    actorId: user.id,
+    details: { method: "email" },
+  });
   res.json({ ok: true, user: publicUser(user) });
 }
 
 // Выход.
 async function logout(req, res) {
+  const gameUser = req.gameUser;
   await authGame.destroySession(req, res);
+  if (gameUser) {
+    audit.recordAsync(req, {
+      kind: "security",
+      action: "game_logout",
+      actorType: "game_user",
+      actorId: gameUser.id,
+    });
+  }
   res.json({ ok: true });
 }
 
