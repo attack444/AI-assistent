@@ -690,6 +690,9 @@ model GameUser {
   sessions GameSession[]
   payments GamePayment[]
   grants   GameGrant[]
+  wallet       GameWallet?
+  transactions GameWalletTransaction[]
+  plays        GamePlay[]
 
   @@map("game_users")
 }
@@ -803,4 +806,80 @@ model GameGrant {
 
   @@index([gameUserId, consumed])
   @@map("game_grants")
+}
+
+
+// =============================================================================
+//  КОШЕЛЁК 5MB2 КРЕДИТОВ (₡).
+//
+//  Кредиты — внутренние баллы программы лояльности. Не платёжное средство,
+//  не подлежат возврату в рублях, сгорают при удалении аккаунта.
+//  См. /games/credits (правила использования).
+//
+//  Пополнение: через Robokassa (пакеты с бонусом + свободная сумма 1:1).
+//  Трата: обмен на игровую валюту (жемчуг в Ocean 2048), бусты, скины.
+// =============================================================================
+model GameWallet {
+  id          String   @id @default(uuid())
+  gameUserId  String   @unique // один кошелёк на игрока
+  gameUser    GameUser @relation(fields: [gameUserId], references: [id], onDelete: Cascade)
+
+  balanceCoins Int @default(0) // баланс в кредитах (₡), целое
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  transactions GameWalletTransaction[]
+
+  @@map("game_wallets")
+}
+
+// История операций кошелька. Каждая запись — одно изменение баланса.
+// amountCoins: положительное — начисление, отрицательное — списание.
+model GameWalletTransaction {
+  id         String     @id @default(uuid())
+  gameUserId String
+  gameUser   GameUser   @relation(fields: [gameUserId], references: [id], onDelete: Cascade)
+  walletId   String
+  wallet     GameWallet @relation(fields: [walletId], references: [id], onDelete: Cascade)
+
+  // kind: purchase_pack | purchase_custom | exchange_to_pearls |
+  //       bonus | refund | admin_adjust
+  kind        String
+  amountCoins Int // + начисление, − списание
+  balanceAfter Int // снимок баланса после операции (для аудита)
+
+  // Ссылка на платёж, если операция — пополнение через Robokassa.
+  paymentId String?
+  // Мета: productType пакета или custom-суммы, pearls при обмене и т.п.
+  meta Json?
+
+  createdAt DateTime @default(now())
+
+  @@index([gameUserId, createdAt])
+  @@index([kind])
+  @@map("game_wallet_transactions")
+}
+
+// =============================================================================
+//  ИСТОРИЯ ПАРТИЙ. Для статистики в кабинете: «сколько партий», «средний счёт»,
+//  «рекорд недели». GameScore остаётся как «лучший результат», а здесь — все
+//  партии подряд.
+// =============================================================================
+model GamePlay {
+  id         String   @id @default(uuid())
+  gameUserId String
+  gameUser   GameUser @relation(fields: [gameUserId], references: [id], onDelete: Cascade)
+
+  gameSlug String // "ocean-2048" и т.п.
+  score    Int
+  level    Int      @default(1)
+  mode     String   @default("classic") // classic | depth | puzzle | tournament | duel
+  // Продолжительность партии в секундах — для статистики.
+  durationSec Int?
+  playedAt    DateTime @default(now())
+
+  @@index([gameUserId, playedAt])
+  @@index([gameSlug, playedAt])
+  @@map("game_plays")
 }
