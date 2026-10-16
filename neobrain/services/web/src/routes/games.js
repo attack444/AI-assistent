@@ -236,6 +236,15 @@ api.post("/auth/logout", ah(authGameC.logout));
 // Текущий игрок (для game.js и кабинета). 401 если гость.
 api.get("/auth/me", ah(authGameC.me));
 
+// Перенос анонимных рекордов в аккаунт. Вызывается один раз при первом
+// сабмите после логина, чтобы старые партии не потерялись.
+api.post(
+  "/auth/adopt-anonymous",
+  rateLimit({ windowSec: 60, max: 20 }),
+  validate(authGameC.adoptAnonymousSchema),
+  ah(authGameC.adoptAnonymous)
+);
+
 // =============================================================================
 //  Страницы auth на самом 5mb2:
 // =============================================================================
