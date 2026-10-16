@@ -13,6 +13,7 @@ const { sendAdminAlert } = require("../notify");
 const referral = require("../utils/referral");
 const onboardingMail = require("../onboardingMail");
 const { recordEvent } = require("../utils/analytics");
+const audit = require("../utils/audit");
 
 // Схемы валидации (zod) — понятные правила для входных данных.
 // ref — необязательный реф-код пригласившего (см. utils/referral.js).
@@ -97,6 +98,13 @@ async function register(req, res) {
   onboardingMail.scheduleWelcome(user.id).catch(() => {});
   onboardingMail.scheduleFollowups(user.id).catch(() => {});
   recordEvent(req, res, "register", { method: "email" });
+  audit.recordAsync(req, {
+    kind: "security",
+    action: "user_register",
+    actorType: "user",
+    actorId: user.id,
+    details: { email: user.email, method: "email" },
+  });
   res.json({ ok: true, user: publicUser(user) });
 }
 
@@ -106,15 +114,39 @@ async function login(req, res) {
     where: { email: { equals: email, mode: "insensitive" } },
   });
   if (!user || !(await bcrypt.compare(password, user.passwordHash))) {
+    audit.recordAsync(req, {
+      kind: "security",
+      action: "login_failed",
+      actorType: "user",
+      actorId: user ? user.id : null,
+      details: { email: String(email || "").slice(0, 120) },
+      result: "failure",
+    });
     return res.status(401).json({ error: "неверный email или пароль" });
   }
   await auth.createSession(user, req, res);
   recordEvent(req, res, "login", {});
+  audit.recordAsync(req, {
+    kind: "security",
+    action: "login_success",
+    actorType: "user",
+    actorId: user.id,
+    details: { method: "email" },
+  });
   res.json({ ok: true, user: publicUser(user) });
 }
 
 async function logout(req, res) {
+  const user = req.user;
   await auth.destroySession(req, res);
+  if (user) {
+    audit.recordAsync(req, {
+      kind: "security",
+      action: "logout",
+      actorType: "user",
+      actorId: user.id,
+    });
+  }
   res.json({ ok: true });
 }
 
@@ -202,6 +234,13 @@ async function resetPassword(req, res) {
   ]);
   // Отдельно от транзакции — трогает Redis, не только БД (см. revokeAllSessions).
   await auth.revokeAllSessions(record.userId);
+  audit.recordAsync(req, {
+    kind: "security",
+    action: "password_reset",
+    actorType: "user",
+    actorId: record.userId,
+    details: { method: "email_token" },
+  });
   res.json({ ok: true });
 }
 
@@ -221,6 +260,12 @@ async function changePassword(req, res) {
   // выдаём новую сессию, чтобы пользователя не выбрасывало из кабинета.
   await auth.revokeAllSessions(user.id);
   await auth.createSession(user, req, res);
+  audit.recordAsync(req, {
+    kind: "security",
+    action: "password_changed",
+    actorType: "user",
+    actorId: user.id,
+  });
   res.json({ ok: true });
 }
 

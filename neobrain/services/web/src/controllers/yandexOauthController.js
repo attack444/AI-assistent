@@ -31,6 +31,7 @@ const prisma = require("../db");
 const auth = require("../middleware/auth");
 const { sendAdminAlert } = require("../notify");
 const referral = require("../utils/referral");
+const audit = require("../utils/audit");
 
 // --- find-or-create пользователя по профилю Яндекса --------------------------
 // Общая логика для обоих потоков (колбэк с code и виджет с access_token):
@@ -119,6 +120,13 @@ async function callback(req, res) {
     res.clearCookie("nb_ref", { httpOnly: true, sameSite: "lax", secure: req.secure });
     // ?yandex=1 — маркер для кабинета: фронт засчитает цель пикселя "login"
     // (Yandex OAuth редиректит сюда целиком, клиентский auth.js не участвует).
+    audit.recordAsync(req, {
+      kind: "security",
+      action: "login_success",
+      actorType: "user",
+      actorId: user.id,
+      details: { method: "yandex" },
+    });
     res.redirect("/neobrain/cabinet?yandex=1");
   } catch (e) {
     console.error("[yandex] callback:", e.message);

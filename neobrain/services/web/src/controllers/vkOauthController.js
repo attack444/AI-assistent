@@ -17,6 +17,7 @@ const prisma = require("../db");
 const auth = require("../middleware/auth");
 const { sendAdminAlert } = require("../notify");
 const referral = require("../utils/referral");
+const audit = require("../utils/audit");
 
 // --- Обмен кода на токен через сервер (VK ID, PKCE) --------------------------
 // Клиент (виджет VK ID SDK) в обработчике LOGIN_SUCCESS присылает сюда
@@ -83,6 +84,13 @@ async function token(req, res) {
     await auth.createSession(user, req, res);
     // Кука nb_ref одноразовая — очищаем после учёта реф-связи.
     res.clearCookie("nb_ref", { httpOnly: true, sameSite: "lax", secure: req.secure });
+    audit.recordAsync(req, {
+      kind: "security",
+      action: "login_success",
+      actorType: "user",
+      actorId: user.id,
+      details: { method: "vk" },
+    });
     res.json({ ok: true });
   } catch (e) {
     console.error("[vk] token:", e.message);
