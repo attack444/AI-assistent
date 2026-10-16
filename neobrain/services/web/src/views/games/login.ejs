@@ -1,0 +1,64 @@
+<%- include('../partials/head', { title: title, user: user, site: 'games', description: description }) %>
+<section class="game-hero" style="text-align:left;padding-bottom:6px">
+  <h1>Вход в аккаунт игрока</h1>
+  <p class="lead" style="margin:12px 0 20px">
+    Аккаунт 5MB2 нужен, чтобы сохранить рекорды под своим именем и (скоро)
+    поддержать студию донатом. Играть можно и без него — прогресс останется
+    в этом браузере.
+  </p>
+</section>
+
+<div class="card" style="max-width:420px">
+  <form id="loginForm" autocomplete="on">
+    <label style="display:block;margin-bottom:12px">
+      <span style="display:block;font-weight:600;margin-bottom:4px">Email</span>
+      <input type="email" id="email" name="email" required autocomplete="email"
+             style="width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line,#2a332b);background:rgba(0,0,0,.25);color:inherit;font:inherit;box-sizing:border-box">
+    </label>
+    <label style="display:block;margin-bottom:12px">
+      <span style="display:block;font-weight:600;margin-bottom:4px">Пароль</span>
+      <input type="password" id="password" name="password" required autocomplete="current-password"
+             style="width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line,#2a332b);background:rgba(0,0,0,.25);color:inherit;font:inherit;box-sizing:border-box">
+    </label>
+    <button type="submit" class="btn" style="width:100%">Войти</button>
+    <p id="msg" class="hint" style="min-height:1.4em;margin-top:10px;color:#ff8a80"></p>
+  </form>
+
+  <p class="hint" style="margin-top:16px;text-align:center">
+    Нет аккаунта? <a href="/games/register">Зарегистрироваться</a>
+  </p>
+  <p class="hint" style="margin-top:8px;text-align:center;font-size:.85rem">
+    Вход через VK и Яндекс ID — скоро.
+  </p>
+</div>
+
+<script>
+(function () {
+  var form = document.getElementById('loginForm');
+  var msg = document.getElementById('msg');
+  if (!form) return;
+  form.addEventListener('submit', async function (e) {
+    e.preventDefault();
+    msg.textContent = '';
+    var email = document.getElementById('email').value.trim();
+    var password = document.getElementById('password').value;
+    try {
+      var csrf = (document.cookie.match(/(?:^|; )csrf=([^;]*)/) || [])[1] || '';
+      var r = await fetch('/games-api/auth/login', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': decodeURIComponent(csrf) },
+        body: JSON.stringify({ email: email, password: password }),
+      });
+      var j = await r.json().catch(function () { return {}; });
+      if (!r.ok) { msg.textContent = j.error || 'Не удалось войти'; return; }
+      location.href = '/games/cabinet';
+    } catch (err) {
+      msg.textContent = 'Ошибка сети, попробуйте ещё раз';
+    }
+  });
+})();
+</script>
+
+<script src="/static/games/js/anim.js?v=7"></script>
+<%- include('../partials/foot') %>

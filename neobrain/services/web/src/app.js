@@ -289,7 +289,10 @@ app.use((req, res, next) => {
 
 // --- Явные префиксы (всегда работают, удобно локально) ----------------------
 app.use("/neobrain", neobrain.pages);
-app.use("/games", gamesRoutes);
+app.use("/games", gamesRoutes.pages);
+// Игровой API 5mb2 (auth игроков, будущие платежи). Отдельный префикс
+// /games-api, чтобы не пересекаться с /api (тот целиком у neobrain.api).
+app.use("/games-api", gamesRoutes.api);
 
 // --- Корень «/» и игровые маршруты отдаём по домену -------------------------
 // Раньше здесь был только gamesRoutes.handle() — обработчик ОДНОЙ главной,
@@ -301,7 +304,7 @@ app.use("/games", gamesRoutes);
 // доходит только то, что не совпало, — и не-игровые хосты продолжают на
 // SaaS-главную ниже.
 app.use((req, res, next) => {
-  if (isGamesHost(req)) return gamesRoutes(req, res, next); // 5mb2 → вся студия
+  if (isGamesHost(req)) return gamesRoutes.pages(req, res, next); // 5mb2 → вся студия
   return next(); // не-игровой хост → SaaS ниже
 });
 app.get("/", (req, res, next) => neobrain.pages.handle(req, res, next)); // иначе → SaaS
