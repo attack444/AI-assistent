@@ -15,7 +15,7 @@ set -uo pipefail
 
 CONTAINER="${CONTAINER:-neobrain-web}"
 CHECK_URL="${CHECK_URL:-https://neobrain.site}"
-SSH_PORT="${SSH_PORT:-22}"
+SSH_PORT="${SSH_PORT:-2222}"
 STATE_FILE="${STATE_FILE:-/var/lib/watchdog-alert.state}"
 DISK_WARN_PCT="${DISK_WARN_PCT:-85}"
 MEM_WARN_PCT="${MEM_WARN_PCT:-90}"
@@ -41,8 +41,11 @@ send_vk() {
 # ---------- проверки ----------
 problems=""
 http_code="000"
-http_code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "$CHECK_URL" 2>/dev/null)"
-if [[ "$http_code" != "200" ]]; then
+# -L: следовать редиректам (neobrain.site/ -> 301 /neobrain). Без -L
+# watchdog видел 301 и считал это проблемой — ложная тревога.
+# Ожидаем 2xx после редиректов.
+http_code="$(curl -sL -o /dev/null -w '%{http_code}' --max-time 10 "$CHECK_URL" 2>/dev/null)"
+if [[ ! "$http_code" =~ ^2[0-9][0-9]$ ]]; then
   problems+="- Сайт $CHECK_URL -> HTTP $http_code\n"
 fi
 
