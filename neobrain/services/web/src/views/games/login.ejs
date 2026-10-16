@@ -24,11 +24,20 @@
     <p id="msg" class="hint" style="min-height:1.4em;margin-top:10px;color:#ff8a80"></p>
   </form>
 
+  <div style="display:flex;align-items:center;gap:12px;margin:16px 0">
+    <span style="flex:1;height:1px;background:rgba(255,255,255,.15)"></span>
+    <span class="hint" style="font-size:.85rem;opacity:.7">или</span>
+    <span style="flex:1;height:1px;background:rgba(255,255,255,.15)"></span>
+  </div>
+
+  <button id="yandexLoginBtn" type="button" class="btn"
+          style="width:100%;background:linear-gradient(135deg,#fc3f1d,#e33510);color:#fff;border:none;font-weight:700">
+    Войти через Яндекс ID
+  </button>
+  <p id="yandexMsg" class="hint" style="min-height:1.4em;margin-top:8px;color:#ff8a80;text-align:center"></p>
+
   <p class="hint" style="margin-top:16px;text-align:center">
     Нет аккаунта? <a href="/games/register">Зарегистрироваться</a>
-  </p>
-  <p class="hint" style="margin-top:8px;text-align:center;font-size:.85rem">
-    Вход через VK и Яндекс ID — скоро.
   </p>
 </div>
 
@@ -57,6 +66,23 @@
       msg.textContent = 'Ошибка сети, попробуйте ещё раз';
     }
   });
+
+  // Кнопка «Войти через Яндекс»: получаем auth-url с сервера и редиректим.
+  var yBtn = document.getElementById('yandexLoginBtn');
+  var yMsg = document.getElementById('yandexMsg');
+  if (yBtn) {
+    yBtn.addEventListener('click', async function () {
+      yMsg.textContent = '';
+      try {
+        var r = await fetch('/games-api/auth/yandex/auth-url', { credentials: 'same-origin' });
+        var j = await r.json();
+        if (!r.ok || !j.url) { yMsg.textContent = (j && j.error) || 'Яндекс-вход временно недоступен'; return; }
+        location.href = j.url;
+      } catch (e) {
+        yMsg.textContent = 'Ошибка сети, попробуйте ещё раз';
+      }
+    });
+  }
 })();
 </script>
 

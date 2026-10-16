@@ -10,6 +10,7 @@ const config = require("../config");
 const games = require("../controllers/gamesController");
 const ah = require("../utils/asyncHandler");
 const authGameC = require("../controllers/authGameController");
+const yandexGameC = require("../controllers/yandexGameOauthController");
 const { loadGameUser, requireGameAuth } = require("../middleware/authGame");
 const { csrfCheck } = require("../middleware/security");
 const { validate } = require("../middleware/validate");
@@ -236,6 +237,10 @@ api.post("/auth/logout", ah(authGameC.logout));
 // Текущий игрок (для game.js и кабинета). 401 если гость.
 api.get("/auth/me", ah(authGameC.me));
 
+// Вход через Яндекс ID: фронт делает GET → получает { url } → редиректит.
+// Сам обмен code на сессию — в /games/oauth/yandex/callback (ниже).
+api.get("/auth/yandex/auth-url", ah(yandexGameC.authUrl));
+
 // Перенос анонимных рекордов в аккаунт. Вызывается один раз при первом
 // сабмите после логина, чтобы старые партии не потерялись.
 api.post(
@@ -248,6 +253,10 @@ api.post(
 // =============================================================================
 //  Страницы auth на самом 5mb2:
 // =============================================================================
+// OAuth-колбэк Яндекса для игрового контура. GET от oauth.yandex.ru с code+state.
+// Под CSRF не нужен (кросс-доменный редирект), защита — через Redis-state.
+router.get("/oauth/yandex/callback", ah(yandexGameC.callback));
+
 router.get("/login", (req, res) => {
   if (req.gameUser) return res.redirect("/games/cabinet");
   res.render("games/login", {
