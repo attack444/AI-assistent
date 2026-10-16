@@ -1,0 +1,84 @@
+<%- include('../partials/head', { title: title, user: user, site: 'games', description: description }) %>
+<section class="game-hero" style="text-align:left;padding-bottom:6px">
+  <h1>Регистрация игрока</h1>
+  <p class="lead" style="margin:12px 0 20px">
+    Создайте аккаунт 5MB2 — рекорды будут храниться под вашим именем
+    и не потеряются при смене устройства.
+  </p>
+</section>
+
+<div class="card" style="max-width:420px">
+  <form id="registerForm" autocomplete="on">
+    <label style="display:block;margin-bottom:12px">
+      <span style="display:block;font-weight:600;margin-bottom:4px">Имя игрока</span>
+      <input type="text" id="displayName" name="displayName" maxlength="40"
+             placeholder="Как показывать в таблице рекордов"
+             autocomplete="nickname"
+             style="width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line,#2a332b);background:rgba(0,0,0,.25);color:inherit;font:inherit;box-sizing:border-box">
+    </label>
+    <label style="display:block;margin-bottom:12px">
+      <span style="display:block;font-weight:600;margin-bottom:4px">Email</span>
+      <input type="email" id="email" name="email" required autocomplete="email"
+             style="width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line,#2a332b);background:rgba(0,0,0,.25);color:inherit;font:inherit;box-sizing:border-box">
+    </label>
+    <label style="display:block;margin-bottom:12px">
+      <span style="display:block;font-weight:600;margin-bottom:4px">Пароль</span>
+      <input type="password" id="password" name="password" required minlength="6"
+             autocomplete="new-password"
+             style="width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line,#2a332b);background:rgba(0,0,0,.25);color:inherit;font:inherit;box-sizing:border-box">
+      <span class="hint" style="display:block;margin-top:4px;font-size:.8rem;opacity:.7">Минимум 6 символов</span>
+    </label>
+    <button type="submit" class="btn" style="width:100%">Зарегистрироваться</button>
+    <p id="msg" class="hint" style="min-height:1.4em;margin-top:10px;color:#ff8a80"></p>
+  </form>
+
+  <p class="hint" style="margin-top:16px;text-align:center">
+    Уже есть аккаунт? <a href="/games/login">Войти</a>
+  </p>
+  <p class="hint" style="margin-top:12px;text-align:center;font-size:.8rem;opacity:.75">
+    Регистрируясь, вы соглашаетесь с
+    <a href="/games/terms" target="_blank" rel="noopener">Пользовательским соглашением</a>
+    и <a href="/games/privacy" target="_blank" rel="noopener">Политикой конфиденциальности</a>.
+  </p>
+</div>
+
+<script>
+(function () {
+  var form = document.getElementById('registerForm');
+  var msg = document.getElementById('msg');
+  if (!form) return;
+  form.addEventListener('submit', async function (e) {
+    e.preventDefault();
+    msg.textContent = '';
+    var email = document.getElementById('email').value.trim();
+    var password = document.getElementById('password').value;
+    var displayName = document.getElementById('displayName').value.trim();
+    var body = { email: email, password: password };
+    if (displayName) body.displayName = displayName;
+    try {
+      var csrf = (document.cookie.match(/(?:^|; )csrf=([^;]*)/) || [])[1] || '';
+      var r = await fetch('/games-api/auth/register', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': decodeURIComponent(csrf) },
+        body: JSON.stringify(body),
+      });
+      var j = await r.json().catch(function () { return {}; });
+      if (!r.ok) {
+        if (j.details && j.details.length) {
+          msg.textContent = j.details.map(function (d) { return d.message; }).join('; ');
+        } else {
+          msg.textContent = j.error || 'Не удалось зарегистрироваться';
+        }
+        return;
+      }
+      location.href = '/games/cabinet';
+    } catch (err) {
+      msg.textContent = 'Ошибка сети, попробуйте ещё раз';
+    }
+  });
+})();
+</script>
+
+<script src="/static/games/js/anim.js?v=7"></script>
+<%- include('../partials/foot') %>

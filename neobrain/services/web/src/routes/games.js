@@ -9,6 +9,11 @@ const router = express.Router();
 const config = require("../config");
 const games = require("../controllers/gamesController");
 const ah = require("../utils/asyncHandler");
+const authGameC = require("../controllers/authGameController");
+const { loadGameUser, requireGameAuth } = require("../middleware/authGame");
+const { csrfCheck } = require("../middleware/security");
+const { validate } = require("../middleware/validate");
+const { rateLimit } = require("../middleware/quota");
 
 // Делает res.locals.site доступным во ВСЕХ инклюдах (включая foot.ejs, куда
 // раньше site никогда не передавался — из-за этого подвал всегда писал
@@ -17,6 +22,10 @@ router.use((req, res, next) => {
   res.locals.site = "games";
   next();
 });
+
+// Прикрепляем req.gameUser из куки nb_game_session — на всех /games-страницах.
+// Отдельно от req.user (neobrain): игрок и клиент SaaS — разные аккаунты.
+router.use(loadGameUser);
 
 // Главная: избранные игры + свежая лента.
 // ah() — без него упавший await (напр. БД на секунду недоступна) валил бы
@@ -197,4 +206,71 @@ router.get(
   })
 );
 
-module.exports = router;
+// =============================================================================
+//  /games-api — API игрового контура 5mb2 (auth, рекорды, будущие платежи).
+//  csrfCheck глобально: как в neobrain.api, все POST под CSRF-токеном.
+// =============================================================================
+const api = express.Router();
+api.use(loadGameUser);  // req.gameUser для /auth/me
+api.use(csrfCheck);     // защита от CSRF на всех POST/PUT/DELETE
+
+// Регистрация игрока (email/пароль). Rate-limit — против подбора.
+api.post(
+  "/auth/register",
+  rateLimit({ windowSec: 60, max: 10 }),
+  validate(authGameC.registerSchema),
+  ah(authGameC.register)
+);
+
+// Вход игрока.
+api.post(
+  "/auth/login",
+  rateLimit({ windowSec: 60, max: 10 }),
+  validate(authGameC.loginSchema),
+  ah(authGameC.login)
+);
+
+// Выход.
+api.post("/auth/logout", ah(authGameC.logout));
+
+// Текущий игрок (для game.js и кабинета). 401 если гость.
+api.get("/auth/me", ah(authGameC.me));
+
+// =============================================================================
+//  Страницы auth на самом 5mb2:
+// =============================================================================
+router.get("/login", (req, res) => {
+  if (req.gameUser) return res.redirect("/games/cabinet");
+  res.render("games/login", {
+    title: "Вход в аккаунт игрока — 5MB2 GAMES",
+    description: "Войдите в аккаунт 5MB2, чтобы сохранять рекорды и получать достижения.",
+    user: req.user, gameUser: req.gameUser,
+  });
+});
+
+router.get("/register", (req, res) => {
+  if (req.gameUser) return res.redirect("/games/cabinet");
+  res.render("games/register", {
+    title: "Регистрация игрока — 5MB2 GAMES",
+    description: "Создайте аккаунт 5MB2, чтобы сохранять рекорды под своим именем.",
+    user: req.user, gameUser: req.gameUser,
+  });
+});
+
+// Кабинет игрока: рекорды, топ, история. Пока — минимальная версия,
+// развивать будем по мере надобности (см. обсуждение архитектуры).
+router.get("/cabinet", requireGameAuth, ah(async (req, res) => {
+  const scores = await require("../db").gameScore.findMany({
+    where: { playerKey: `gameUser:${req.gameUser.id}` },
+    orderBy: [{ updatedAt: "desc" }],
+    take: 50,
+  });
+  res.render("games/cabinet", {
+    title: "Личный кабинет — 5MB2 GAMES",
+    description: "Ваши рекорды в играх 5MB2.",
+    user: req.user, gameUser: req.gameUser,
+    scores,
+  });
+}));
+
+module.exports = { pages: router, api };
