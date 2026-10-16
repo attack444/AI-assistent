@@ -3,7 +3,7 @@
   <h1>Личный кабинет</h1>
   <p class="lead" style="margin:12px 0 20px">
     Привет, <strong><%= gameUser.displayName || gameUser.email || 'игрок' %></strong>!
-    Здесь ваши рекорды.
+    Здесь ваши кредиты, рекорды и история партий.
   </p>
 </section>
 
@@ -20,10 +20,116 @@
   </div>
 </div>
 
-<h2 style="margin-top:24px">Мои рекорды</h2>
+<!-- ===== Кошелёк 5MB2 кредитов ===== -->
+<h2 style="margin-top:24px">5MB2 кредиты</h2>
+<div class="card" style="margin-bottom:20px;background:linear-gradient(135deg,rgba(255,200,80,.10),rgba(0,0,0,0));border:1px solid rgba(255,200,80,.28)">
+  <div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px">
+    <div>
+      <div style="opacity:.7;font-size:.9rem">Ваш баланс</div>
+      <div style="font-size:2.2rem;font-weight:700;color:#ffd700;line-height:1.2">
+        <%= wallet.balanceCoins.toLocaleString('ru-RU') %> <span style="font-size:1.2rem;opacity:.7">₡</span>
+      </div>
+    </div>
+    <div class="hint" style="max-width:320px;font-size:.82rem;opacity:.8">
+      Кредиты — внутренние баллы лояльности. Не являются платёжным средством,
+      не подлежат возврату в рублях. <a href="/games/credits">Правила</a>.
+    </div>
+  </div>
+
+  <h3 style="margin:0 0 10px;font-size:1.05rem">Пополнить баланс</h3>
+  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-bottom:14px">
+    <% coinPacks.forEach(function(p){ %>
+    <button type="button" class="buy-pack-btn" data-pack-id="<%= p.id %>"
+            style="padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,.15);background:rgba(0,0,0,.25);color:inherit;cursor:pointer;text-align:left;font-family:inherit">
+      <div style="font-weight:700;color:#ffd700;font-size:1.1rem">
+        <%= p.coins.toLocaleString('ru-RU') %> ₡
+      </div>
+      <% if (p.bonus > 0) { %>
+        <div style="font-size:.8rem;color:#7fe1f4">+<%= p.bonus %>% бонус</div>
+      <% } %>
+      <div style="margin-top:6px;font-size:.9rem"><%= p.priceRub.toLocaleString('ru-RU') %> ₽</div>
+    </button>
+    <% }) %>
+  </div>
+
+  <div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;padding-top:12px;border-top:1px solid rgba(255,255,255,.10)">
+    <label style="flex:1;min-width:200px">
+      <span style="display:block;font-weight:600;font-size:.9rem;margin-bottom:4px">Своя сумма (от 50 ₽)</span>
+      <input type="number" id="customAmount" min="50" max="100000" step="1" placeholder="Например, 777"
+             style="width:100%;padding:9px 12px;border-radius:8px;border:1px solid rgba(255,255,255,.2);background:rgba(0,0,0,.25);color:inherit;font:inherit;box-sizing:border-box">
+    </label>
+    <button type="button" id="buyCustomBtn" class="btn btn-primary">Пополнить</button>
+  </div>
+
+  <p id="walletMsg" class="hint" style="min-height:1.4em;margin-top:10px;color:#ff8a80"></p>
+</div>
+
+<% if (transactions && transactions.length > 0) { %>
+<div class="card" style="margin-bottom:20px">
+  <h3 style="margin:0 0 10px;font-size:1.05rem">История операций</h3>
+  <table style="width:100%;border-collapse:collapse;font-size:.9rem">
+    <thead>
+      <tr style="border-bottom:1px solid var(--line,#2a332b)">
+        <th style="text-align:left;padding:6px 8px">Дата</th>
+        <th style="text-align:left;padding:6px 8px">Операция</th>
+        <th style="text-align:right;padding:6px 8px">Сумма</th>
+        <th style="text-align:right;padding:6px 8px">Баланс</th>
+      </tr>
+    </thead>
+    <tbody>
+      <% transactions.forEach(function(t){ 
+        var kindLabel = ({
+          purchase_pack: 'Пополнение (пакет)',
+          purchase_custom: 'Пополнение',
+          exchange_to_pearls: 'Обмен на жемчуг',
+          bonus: 'Бонус',
+          refund: 'Возврат',
+          admin_adjust: 'Корректировка',
+        })[t.kind] || t.kind;
+        var sign = t.amountCoins > 0 ? '+' : '';
+        var color = t.amountCoins > 0 ? '#7fe1f4' : '#ff8a80';
+      %>
+      <tr style="border-bottom:1px solid rgba(255,255,255,.05)">
+        <td style="padding:6px 8px;opacity:.8"><%= new Date(t.createdAt).toLocaleString('ru-RU', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' }) %></td>
+        <td style="padding:6px 8px"><%= kindLabel %></td>
+        <td style="padding:6px 8px;text-align:right;font-weight:700;color:<%= color %>"><%= sign %><%= t.amountCoins.toLocaleString('ru-RU') %> ₡</td>
+        <td style="padding:6px 8px;text-align:right;opacity:.8"><%= t.balanceAfter.toLocaleString('ru-RU') %></td>
+      </tr>
+      <% }) %>
+    </tbody>
+  </table>
+</div>
+<% } %>
+
+<!-- ===== Статистика ===== -->
+<h2 style="margin-top:24px">Статистика</h2>
+<div class="card" style="margin-bottom:20px">
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:14px;text-align:center">
+    <div>
+      <div style="font-size:1.8rem;font-weight:700;color:#7fe1f4"><%= stats.playsCount.toLocaleString('ru-RU') %></div>
+      <div style="font-size:.85rem;opacity:.75;margin-top:4px">Партий сыграно</div>
+    </div>
+    <div>
+      <div style="font-size:1.8rem;font-weight:700;color:#ffd700"><%= stats.bestScore.toLocaleString('ru-RU') %></div>
+      <div style="font-size:.85rem;opacity:.75;margin-top:4px">Лучший результат</div>
+    </div>
+    <div>
+      <div style="font-size:1.8rem;font-weight:700;color:#7fe1f4"><%= stats.avgScore.toLocaleString('ru-RU') %></div>
+      <div style="font-size:.85rem;opacity:.75;margin-top:4px">Средний счёт</div>
+    </div>
+  </div>
+  <% if (stats.playsCount === 0) { %>
+    <p class="hint" style="text-align:center;margin:16px 0 0;opacity:.7">
+      Пока нет партий под аккаунтом. Сыграйте — статистика появится.
+    </p>
+  <% } %>
+</div>
+
+<!-- ===== Мои рекорды по играм ===== -->
+<h2 style="margin-top:24px">Рекорды по играм</h2>
 
 <% if (!scores || scores.length === 0) { %>
-  <div class="card">
+  <div class="card" style="margin-bottom:20px">
     <p class="hint" style="margin:0">
       Пока нет рекордов под аккаунтом. Сыграйте в игру — рекорды появятся здесь.
     </p>
@@ -32,7 +138,7 @@
     </p>
   </div>
 <% } else { %>
-  <div class="card">
+  <div class="card" style="margin-bottom:20px">
     <table style="width:100%;border-collapse:collapse">
       <thead>
         <tr style="border-bottom:1px solid var(--line,#2a332b)">
@@ -45,9 +151,7 @@
       <tbody>
         <% scores.forEach(function(s){ %>
         <tr style="border-bottom:1px solid rgba(255,255,255,.06)">
-          <td style="padding:8px 10px">
-            <a href="/games/game/<%= s.gameSlug %>"><%= s.gameSlug %></a>
-          </td>
+          <td style="padding:8px 10px"><a href="/games/game/<%= s.gameSlug %>"><%= s.gameSlug %></a></td>
           <td style="padding:8px 10px;text-align:right;font-variant-numeric:tabular-nums;font-weight:700">
             <%= s.score.toLocaleString('ru-RU') %>
           </td>
@@ -62,21 +166,86 @@
   </div>
 <% } %>
 
+<!-- ===== Последние партии ===== -->
+<% if (plays && plays.length > 0) { %>
+<h2 style="margin-top:24px">Последние партии</h2>
+<div class="card" style="margin-bottom:20px">
+  <table style="width:100%;border-collapse:collapse;font-size:.9rem">
+    <thead>
+      <tr style="border-bottom:1px solid var(--line,#2a332b)">
+        <th style="text-align:left;padding:6px 8px">Когда</th>
+        <th style="text-align:left;padding:6px 8px">Игра</th>
+        <th style="text-align:right;padding:6px 8px">Очки</th>
+        <th style="text-align:right;padding:6px 8px">Уровень</th>
+      </tr>
+    </thead>
+    <tbody>
+      <% plays.forEach(function(p){ %>
+      <tr style="border-bottom:1px solid rgba(255,255,255,.05)">
+        <td style="padding:6px 8px;opacity:.8"><%= new Date(p.playedAt).toLocaleString('ru-RU', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' }) %></td>
+        <td style="padding:6px 8px"><%= p.gameSlug %></td>
+        <td style="padding:6px 8px;text-align:right;font-weight:700"><%= p.score.toLocaleString('ru-RU') %></td>
+        <td style="padding:6px 8px;text-align:right"><%= p.level %></td>
+      </tr>
+      <% }) %>
+    </tbody>
+  </table>
+</div>
+<% } %>
+
 <script>
 (function () {
-  var btn = document.getElementById('logoutBtn');
-  if (!btn) return;
-  btn.addEventListener('click', async function () {
+  var csrf = function () {
+    return decodeURIComponent((document.cookie.match(/(?:^|; )csrf=([^;]*)/) || [])[1] || "");
+  };
+  var msg = document.getElementById("walletMsg");
+  function setMsg(text, color) { if (msg) { msg.textContent = text; msg.style.color = color || "#ff8a80"; } }
+
+  async function createCheckout(body) {
+    setMsg("Создаём заказ…", "#7fe1f4");
     try {
-      var csrf = (document.cookie.match(/(?:^|; )csrf=([^;]*)/) || [])[1] || '';
-      await fetch('/games-api/auth/logout', {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': decodeURIComponent(csrf) },
+      var r = await fetch("/games-api/wallet/checkout", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf() },
+        body: JSON.stringify(body),
       });
-    } catch (e) {}
-    location.href = '/games';
+      var j = await r.json().catch(function () { return {}; });
+      if (!r.ok || !j.paymentUrl) { setMsg(j.error || "Не удалось создать заказ"); return; }
+      location.href = j.paymentUrl;
+    } catch (e) {
+      setMsg("Ошибка сети, попробуйте ещё раз");
+    }
+  }
+
+  document.querySelectorAll(".buy-pack-btn").forEach(function (b) {
+    b.addEventListener("click", function () { createCheckout({ packId: b.dataset.packId }); });
   });
+  var customBtn = document.getElementById("buyCustomBtn");
+  var customInput = document.getElementById("customAmount");
+  if (customBtn && customInput) {
+    customBtn.addEventListener("click", function () {
+      var v = Math.floor(Number(customInput.value));
+      if (!Number.isFinite(v) || v < 50 || v > 100000) {
+        setMsg("Сумма должна быть от 50 до 100 000 ₽"); return;
+      }
+      createCheckout({ customAmount: v });
+    });
+  }
+
+  // Logout
+  var logoutBtn = document.getElementById("logoutBtn");
+  if (logoutBtn) {
+    logoutBtn.addEventListener("click", async function () {
+      try {
+        await fetch("/games-api/auth/logout", {
+          method: "POST", credentials: "same-origin",
+          headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf() },
+        });
+      } catch (e) {}
+      location.href = "/games";
+    });
+  }
 })();
 </script>
 
