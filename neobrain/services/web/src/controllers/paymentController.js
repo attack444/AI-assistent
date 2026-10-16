@@ -4,6 +4,7 @@
 const { z } = require("zod");
 const prisma = require("../db");
 const config = require("../config");
+const gamePaymentC = require("./gamePaymentController");
 const audit = require("../utils/audit");
 const robokassa = require("../robokassa");
 const subC = require("./subscriptionController");
@@ -261,24 +262,44 @@ async function robokassaResult(req, res) {
     return res.status(403).send("bad signature");
   }
 
-  const payment = await prisma.payment.findFirst({
+  // Ищем сначала в платежах neobrain, потом в игровых (5mb2).
+  // Один Robokassa-магазин обслуживает оба сайта — таблицы разные,
+  // Result URL общий (см. PROJECT_RULES.md, раздел про Robokassa).
+  let payment = await prisma.payment.findFirst({
     where: { invId: Number(invId) },
     include: { subscription: { include: { user: true } } },
   });
+  let gamePayment = null;
   if (!payment) {
-    console.error("[payment] Robokassa: платёж не найден", invId);
-    return res.status(404).send("not found");
+    gamePayment = await prisma.gamePayment.findFirst({
+      where: { invId: Number(invId) },
+      include: { gameUser: true },
+    });
+    if (!gamePayment) {
+      console.error("[payment] Robokassa: платёж не найден ни в payments, ни в game_payments", invId);
+      return res.status(404).send("not found");
+    }
   }
 
-  // Подпись подтверждает целостность OutSum, но не то, что сумма совпадает с
-  // выставленным счётом — сверяем с amountRub из нашей записи платежа.
-  if (Number(outSum) !== Number(payment.amountRub)) {
+  // Сверка суммы: у игрового платежа поле amountRub тоже Decimal.
+  const expectedRub = payment ? Number(payment.amountRub) : Number(gamePayment.amountRub);
+  if (Number(outSum) !== expectedRub) {
     console.error("[payment] Robokassa: сумма не совпадает со счётом", {
-      invId,
-      outSum,
-      expectedRub: Number(payment.amountRub),
+      invId, outSum, expectedRub,
+      source: payment ? "payments" : "game_payments",
     });
     return res.status(400).send("bad sum");
+  }
+
+  // Если это игровой платёж — обрабатываем игровым fulfill'ом и выходим.
+  if (gamePayment) {
+    try {
+      await gamePaymentC.fulfillGamePayment(gamePayment);
+    } catch (err) {
+      console.error("[payment] Robokassa game fulfill error:", err);
+      return res.status(500).send("error");
+    }
+    return res.send(`OK${invId}`);
   }
 
   try {

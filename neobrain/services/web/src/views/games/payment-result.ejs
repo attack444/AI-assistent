@@ -1,0 +1,44 @@
+<%- include('../partials/head', { title: title, user: user, site: 'games', description: title }) %>
+<section class="game-hero" style="text-align:center;padding-bottom:6px">
+  <div style="font-size:4rem;line-height:1;margin-bottom:12px">
+    <%= ok ? '🎉' : '😔' %>
+  </div>
+  <h1 style="margin:0">
+    <%= ok ? 'Оплата прошла!' : 'Оплата не выполнена' %>
+  </h1>
+</section>
+
+<div class="card" style="max-width:520px;margin:20px auto;text-align:center">
+  <% if (ok) { %>
+    <p style="margin:0 0 14px">
+      Спасибо за поддержку студии! Жемчуг зачислится в игру <strong>автоматически</strong>
+      при следующем запуске.
+    </p>
+    <% if (gameUser) { %>
+      <p class="hint" style="margin:0 0 14px">
+        Он появится в <a href="/games/cabinet">личном кабинете</a> и в игре
+        (Океан 2048 → магазин донатов).
+      </p>
+    <% } else { %>
+      <p class="hint" style="margin:0 0 14px">
+        Войдите под тем же аккаунтом, что и при оплате, — иначе жемчуг не найдётся.
+      </p>
+    <% } %>
+    <div class="row" style="justify-content:center;gap:10px;flex-wrap:wrap">
+      <a class="btn btn-primary" href="/static/games/ocean-2048/index.html">🎮 Играть в Океан 2048</a>
+      <a class="btn-ghost" href="/games/cabinet">Личный кабинет</a>
+    </div>
+  <% } else { %>
+    <p style="margin:0 0 14px">
+      Платёж не был завершён. Деньги не списаны. Попробуйте ещё раз — или напишите нам,
+      если что-то пошло не так.
+    </p>
+    <div class="row" style="justify-content:center;gap:10px;flex-wrap:wrap">
+      <a class="btn btn-primary" href="/static/games/ocean-2048/index.html">🎮 Вернуться к игре</a>
+      <a class="btn-ghost" href="mailto:hello@5mb2.ru">Написать в поддержку</a>
+    </div>
+  <% } %>
+</div>
+
+<script src="/static/games/js/anim.js?v=7"></script>
+<%- include('../partials/foot') %>

@@ -689,6 +689,7 @@ model GameUser {
 
   sessions GameSession[]
   payments GamePayment[]
+  grants   GameGrant[]
 
   @@map("game_users")
 }
@@ -773,4 +774,33 @@ model AuditEvent {
   @@index([actorType, actorId])
   @@index([action, createdAt])
   @@map("audit_events")
+}
+
+
+// =============================================================================
+//  НАЧИСЛЕНИЯ ЖЕМЧУГА ИГРОКАМ (web-версия 5mb2, оплата Robokassa).
+//
+//  Схема как в VK-версии (Storage + grants), только у нас в БД:
+//    1) оплата прошла → создаём запись GameGrant (consumed=false)
+//    2) игра при запуске: GET /games-api/me/grants → получает список
+//    3) игра добавляет жемчуг в state, зовёт consume → consumed=true
+//
+//  Это защищает от race conditions (игра ещё не забрала — а мы уже
+//  начислили) и от потери начисления при перезагрузке страницы.
+// =============================================================================
+model GameGrant {
+  id         String   @id @default(uuid())
+  gameUserId String
+  gameUser   GameUser @relation(fields: [gameUserId], references: [id], onDelete: Cascade)
+  // Сколько жемчуга начислено.
+  pearls     Int
+  // Ссылка на платёж, которым это начисление создано (для аудита).
+  paymentId  String?
+  // Игра забрала и подтвердила → true. До этого игра видит grant при запуске.
+  consumed   Boolean  @default(false)
+  consumedAt DateTime?
+  createdAt  DateTime @default(now())
+
+  @@index([gameUserId, consumed])
+  @@map("game_grants")
 }
