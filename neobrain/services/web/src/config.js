@@ -74,6 +74,15 @@ module.exports = {
       .split(",")
       .map((s) => Number(s.trim()))
       .filter((n) => n > 0),
+    // Донат-паки для игроков 5mb2 (web-версия, оплата Robokassa).
+    // ID совпадают с VK-версией (donate_small/medium/large/mega), но цены
+    // в рублях и жемчуг начисляем у нас в БД (GameGrant).
+    gameDonatePacks: [
+      { id: "donate_small",  title: "Мешочек жемчуга",   priceRub: 50,  pearls: 1000,  icon: "🦪" },
+      { id: "donate_medium", title: "Сундук с жемчугом", priceRub: 150, pearls: 3000,  icon: "💰" },
+      { id: "donate_large",  title: "Сокровища глубин",  priceRub: 400, pearls: 8000,  icon: "👑" },
+      { id: "donate_mega",   title: "Наследие Кракена",  priceRub: 900, pearls: 20000, icon: "🐙" },
+    ],
   },
 
   // GitHub-интеграция (ядро идеи: "в чате сделали сайт — взяли и развернули").

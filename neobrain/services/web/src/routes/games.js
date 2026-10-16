@@ -11,6 +11,7 @@ const games = require("../controllers/gamesController");
 const ah = require("../utils/asyncHandler");
 const authGameC = require("../controllers/authGameController");
 const yandexGameC = require("../controllers/yandexGameOauthController");
+const gamePaymentC = require("../controllers/gamePaymentController");
 const { loadGameUser, requireGameAuth } = require("../middleware/authGame");
 const { csrfCheck } = require("../middleware/security");
 const { validate } = require("../middleware/validate");
@@ -254,12 +255,46 @@ api.post(
   ah(authGameC.adoptAnonymous)
 );
 
+// ===== Платежи Robokassa и начисления жемчуга =====
+
+// Создать чек на донат. Требует входа (иначе некуда начислять жемчуг).
+api.post(
+  "/payments/robokassa/create",
+  requireGameAuth,
+  rateLimit({ windowSec: 60, max: 10 }),
+  ah(gamePaymentC.createCheckout)
+);
+
+// Невыданные начисления жемчуга для текущего игрока.
+api.get("/me/grants", ah(gamePaymentC.listGrants));
+
+// Игра подтверждает, что забрала жемчуг (чтобы не начислить дважды).
+api.post("/me/grants/consume", ah(gamePaymentC.consumeGrants));
+
 // =============================================================================
 //  Страницы auth на самом 5mb2:
 // =============================================================================
 // OAuth-колбэк Яндекса для игрового контура. GET от oauth.yandex.ru с code+state.
 // Под CSRF не нужен (кросс-доменный редирект), защита — через Redis-state.
 router.get("/oauth/yandex/callback", ah(yandexGameC.callback));
+
+// Страницы возврата после оплаты Robokassa. Result URL (вебхук для начисления)
+// общий с neobrain — /api/payments/robokassa/result (см. paymentController).
+// Сюда игрок попадает только после успешной/неудачной оплаты в браузере.
+router.get("/payment/success", (req, res) => {
+  res.render("games/payment-result", {
+    title: "Оплата прошла успешно — 5MB2 GAMES",
+    ok: true,
+    user: req.user, gameUser: req.gameUser,
+  });
+});
+router.get("/payment/fail", (req, res) => {
+  res.render("games/payment-result", {
+    title: "Оплата не выполнена — 5MB2 GAMES",
+    ok: false,
+    user: req.user, gameUser: req.gameUser,
+  });
+});
 
 router.get("/login", (req, res) => {
   if (req.gameUser) return res.redirect("/games/cabinet");
