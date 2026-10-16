@@ -1,8 +1,11 @@
 // =============================================================================
-//  Web-фоллбэк лидерборда: шлём рекорды в /api/games/leaderboard/:slug,
-//  если нативная платформа (VK/Yandex/CrazyGames) не сработала.
-//  B1: при первом рекорде показываем попап «Как тебя зовут?» — иначе в топе
-//  все будут «Гость». Имя хранится в localStorage.ocean2048_name.
+//  Web-фоллбэк лидерборда + связка с аккаунтом игрока 5mb2.
+//
+//  Анонимный режим (по умолчанию): playerKey = uuid из localStorage.
+//  Залогиненный режим: playerKey = "gameUser:<id>" — рекорды идут в аккаунт.
+//
+//  При первом сабмите после логина один раз вызываем /games-api/auth/adopt-anonymous
+//  с анонимным uuid — старые партии переезжают в аккаунт.
 // =============================================================================
 import sdk from "./platform-sdk-v2.js";
 
@@ -10,12 +13,17 @@ const GAME_SLUG = "ocean-2048";
 const PK_KEY    = "ocean2048_pk";
 const NAME_KEY  = "ocean2048_name";
 
+// Кэш сессии: { gameUser: {id, displayName, ...} | null }. Заполняется один
+// раз при загрузке страницы игры (см. resolveSession ниже).
+let session = { gameUser: null, resolved: false };
+let adoptPromise = null; // single-flight для adopt-anonymous
+
 let namePromptOpen = false;
 const pendingSubmits = [];
 
 function readCookie(name) {
   try {
-    const m = document.cookie.match(new RegExp("(?:^|; )" + name + "=([^;]*)"));
+    const m = document.cookie.match(new RegExp("(?:^|; )" + name + "=([^;]*)" ));
     return m ? decodeURIComponent(m[1]) : "";
   } catch { return ""; }
 }
@@ -27,7 +35,8 @@ async function csrfToken() {
   return readCookie("csrf");
 }
 
-function playerKey() {
+// Анонимный идентификатор игрока (создаётся при первом заходе).
+function anonymousKey() {
   let k = null;
   try { k = localStorage.getItem(PK_KEY); } catch {}
   if (!k) {
@@ -39,11 +48,64 @@ function playerKey() {
   return k;
 }
 
+// Эффективный playerKey: gameUser:<id> для залогиненного, uuid для анонима.
+function effectivePlayerKey() {
+  if (session.gameUser) return "gameUser:" + session.gameUser.id;
+  return anonymousKey();
+}
+
+// Имя для таблицы рекордов: displayName аккаунта > сохранённое в localStorage > Гость.
 function playerName() {
+  if (session.gameUser && session.gameUser.displayName) return session.gameUser.displayName;
   try { return localStorage.getItem(NAME_KEY) || "Гость"; } catch { return "Гость"; }
 }
 
-// --- Попап ввода имени ------------------------------------------------------
+// --- Определение сессии игрока --------------------------------------------
+// Один раз при загрузке спрашиваем /games-api/auth/me. Не бросаем и не падаем,
+// если игрок не залогинен (обычный случай) — просто остаёмся анонимными.
+async function resolveSession() {
+  if (session.resolved) return session;
+  session.resolved = true;
+  try {
+    const r = await fetch("/games-api/auth/me", { credentials: "same-origin" });
+    if (r.ok) {
+      const j = await r.json();
+      if (j && j.user) session.gameUser = j.user;
+    }
+  } catch {}
+  return session;
+}
+
+// --- Перенос анонимных рекордов в аккаунт (один раз) -----------------------
+function adoptFlagKey() {
+  return session.gameUser ? "ocean2048_adopted_" + session.gameUser.id : null;
+}
+
+async function adoptAnonymousOnce() {
+  if (adoptPromise) return adoptPromise;
+  if (!session.gameUser) return Promise.resolve();
+  const flagKey = adoptFlagKey();
+  try { if (localStorage.getItem(flagKey)) return Promise.resolve(); } catch {}
+  adoptPromise = (async () => {
+    try {
+      const token = await csrfToken();
+      const r = await fetch("/games-api/auth/adopt-anonymous", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json", "X-CSRF-Token": token },
+        body: JSON.stringify({ anonymousKey: anonymousKey() }),
+      });
+      if (r.ok) {
+        try { localStorage.setItem(flagKey, "1"); } catch {}
+      }
+    } catch (e) {
+      console.warn("[leaderboard-web] adopt failed:", e && e.message);
+    }
+  })();
+  return adoptPromise;
+}
+
+// --- Попап ввода имени (для анонимных игроков) -----------------------------
 function showNamePrompt() {
   return new Promise((resolve) => {
     const overlay = document.createElement("div");
@@ -65,7 +127,6 @@ function showNamePrompt() {
 
     const finish = (name) => {
       overlay.remove();
-      // При «Гость» тоже пишем в localStorage — чтобы не спрашивать повторно.
       const finalName = name || "Гость";
       try { localStorage.setItem(NAME_KEY, finalName); } catch {}
       resolve(!!name);
@@ -86,7 +147,7 @@ function showNamePrompt() {
   });
 }
 
-// --- Реальный POST на наш бэкенд --------------------------------------------
+// --- Реальный POST на наш бэкенд ------------------------------------------
 async function doSubmit(score, level) {
   try {
     const token = await csrfToken();
@@ -96,7 +157,7 @@ async function doSubmit(score, level) {
       headers: { "Content-Type": "application/json", "X-CSRF-Token": token },
       body: JSON.stringify({
         gameSlug: GAME_SLUG,
-        playerKey: playerKey(),
+        playerKey: effectivePlayerKey(),
         playerName: playerName(),
         score: Math.round(Number(score) || 0),
         level: Math.max(0, Number(level) | 0),
@@ -116,20 +177,28 @@ async function flushPending() {
   }
 }
 
-// --- submitScore: натив → если не сработал, web-фоллбэк ---------------------
+// --- submitScore: натив → web-фоллбэк -------------------------------------
 const _submitScore = sdk.submitScore.bind(sdk);
 sdk.submitScore = async function (score, level) {
   let native = false;
   try { native = await _submitScore(score, level); } catch {}
   if (native) return true;
 
-  // Пока попап открыт — все сабмиты копим, отправим после ввода имени.
+  await resolveSession();
+
+  // Залогинен — перед первым сабмитом переносим анонимные рекорды в аккаунт.
+  if (session.gameUser) {
+    await adoptAnonymousOnce();
+    return await doSubmit(score, level);
+  }
+
+  // Анонимный: если попап уже открыт — копим сабмиты.
   if (namePromptOpen) {
     pendingSubmits.push({ score, level });
     return true;
   }
 
-  // Первый сабмит на web без имени — показываем попап.
+  // Первый сабмит без имени — показываем попап.
   let storedName = null;
   try { storedName = localStorage.getItem(NAME_KEY); } catch {}
   if (!storedName) {
@@ -144,7 +213,7 @@ sdk.submitScore = async function (score, level) {
   return await doSubmit(score, level);
 };
 
-// --- getLeaderboard: натив → если пусто, читаем наш топ ---------------------
+// --- getLeaderboard: натив → если пусто, читаем наш топ -------------------
 const _getLeaderboard = sdk.getLeaderboard.bind(sdk);
 sdk.getLeaderboard = async function () {
   try {
@@ -152,8 +221,10 @@ sdk.getLeaderboard = async function () {
     if (Array.isArray(native) && native.length) return native;
   } catch {}
 
+  await resolveSession();
+
   try {
-    const qs = new URLSearchParams({ limit: "10", playerKey: playerKey() });
+    const qs = new URLSearchParams({ limit: "10", playerKey: effectivePlayerKey() });
     const res = await fetch(`/api/games/leaderboard/${GAME_SLUG}?${qs}`, { credentials: "same-origin" });
     if (!res.ok) return [];
     const j = await res.json();
@@ -168,5 +239,8 @@ const _isPlatform = sdk.isPlatform.bind(sdk);
 sdk.isPlatform = function () {
   return _isPlatform() || this.host === "web";
 };
+
+// Предзагрузка сессии в фоне, чтобы первый сабмит был быстрым.
+resolveSession();
 
 export default sdk;

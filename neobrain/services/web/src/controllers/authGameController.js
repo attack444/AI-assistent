@@ -7,6 +7,7 @@ const bcrypt = require("bcryptjs");
 const { z } = require("zod");
 const prisma = require("../db");
 const authGame = require("../middleware/authGame");
+const { GAME_SLUGS } = require("./leaderboardController");
 const { recordEvent } = require("../utils/analytics");
 
 // Схемы валидации. DisplayName — как показывать в таблице рекордов.
@@ -81,7 +82,68 @@ function publicUser(u) {
   };
 }
 
+// Схема adoptAnonymous: анонимный uuid из localStorage игры.
+const adoptAnonymousSchema = z.object({
+  anonymousKey: z.string().min(8).max(80).regex(/^[a-zA-Z0-9:_-]+$/),
+});
+
+// Переносит анонимные рекорды в аккаунт игрока.
+// Вызывается один раз при первом сабмите после логина: игрок играл анонимно
+// под uuid в localStorage, теперь у него есть gameUser:<id> — надо склеить.
+//
+// Логика: для каждой игры из белого списка:
+//   - если анонимного рекорда нет — пропускаем;
+//   - если записи под gameUser:<id> ещё нет — просто переименовываем playerKey;
+//   - если есть у обоих — оставляем лучший score (при равенстве — лучший level),
+//     остальное удаляем.
+async function adoptAnonymous(req, res) {
+  if (!req.gameUser) return res.status(401).json({ error: "нужен вход" });
+  const { anonymousKey } = req.body;
+  const targetKey = `gameUser:${req.gameUser.id}`;
+
+  let moved = 0;
+  for (const slug of GAME_SLUGS) {
+    const anon = await prisma.gameScore.findUnique({
+      where: { gameSlug_playerKey: { gameSlug: slug, playerKey: anonymousKey } },
+    });
+    if (!anon) continue;
+
+    const target = await prisma.gameScore.findUnique({
+      where: { gameSlug_playerKey: { gameSlug: slug, playerKey: targetKey } },
+    });
+
+    if (!target) {
+      // Просто переименовываем — рекордов под аккаунтом ещё нет.
+      await prisma.gameScore.update({
+        where: { id: anon.id },
+        data: { playerKey: targetKey },
+      });
+      moved += 1;
+      continue;
+    }
+
+    // Есть оба — оставляем лучший, второй удаляем.
+    const anonBetter =
+      anon.score > target.score ||
+      (anon.score === target.score && (anon.level || 0) > (target.level || 0));
+    if (anonBetter) {
+      await prisma.gameScore.update({
+        where: { id: target.id },
+        data: {
+          score: anon.score,
+          level: anon.level,
+          playerName: anon.playerName || target.playerName,
+        },
+      });
+    }
+    await prisma.gameScore.delete({ where: { id: anon.id } });
+    moved += 1;
+  }
+
+  res.json({ ok: true, moved });
+}
+
 module.exports = {
-  register, login, logout, me, publicUser,
-  registerSchema, loginSchema,
+  register, login, logout, me, adoptAnonymous, publicUser,
+  registerSchema, loginSchema, adoptAnonymousSchema,
 };
