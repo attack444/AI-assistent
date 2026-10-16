@@ -103,7 +103,7 @@ services:
     # services/web -> ../../prisma), но образ собирается плоским (/app/prisma),
     # поэтому относительный путь из package.json ломается и migrate deploy
     # падает с "Could not load schema ... file or directory not found".
-    command: sh -c "npx prisma migrate deploy --schema=prisma/schema.prisma && node src/index.js"
+    command: sh -c "./node_modules/.bin/prisma migrate deploy --schema=prisma/schema.prisma && node src/index.js"
     volumes:
       # Bind-mount (НЕ named volume): нужен путь, совпадающий 1:1 с тем, что
       # neobrain-worker передаёт демону Docker в `docker run -v` — у named
