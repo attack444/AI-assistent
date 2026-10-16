@@ -27,6 +27,14 @@ const { sendAdminAlert } = require("../notify");
 async function fulfillGamePayment(payment) {
   if (payment.status === "succeeded") return;
 
+  // Диспетчер по типу продукта:
+  //   coins_*      — пополнение кошелька 5MB2 кредитов (см. gameWalletController)
+  //   donate_*     — донат-паки с жемчугом напрямую в игру (см. gameDonatePacks)
+  if (String(payment.productType).startsWith("coins_")) {
+    const walletC = require("./gameWalletController");
+    return await walletC.fulfillWalletPurchase(payment);
+  }
+
   // Ищем пак в конфиге (донат-паки игр).
   const packs = config.payments.gameDonatePacks || [];
   const pack = packs.find((p) => p.id === payment.productType);

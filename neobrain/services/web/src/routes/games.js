@@ -12,6 +12,7 @@ const ah = require("../utils/asyncHandler");
 const authGameC = require("../controllers/authGameController");
 const yandexGameC = require("../controllers/yandexGameOauthController");
 const gamePaymentC = require("../controllers/gamePaymentController");
+const gameWalletC = require("../controllers/gameWalletController");
 const { loadGameUser, requireGameAuth } = require("../middleware/authGame");
 const { csrfCheck } = require("../middleware/security");
 const { validate } = require("../middleware/validate");
@@ -271,6 +272,19 @@ api.get("/me/grants", ah(gamePaymentC.listGrants));
 // Игра подтверждает, что забрала жемчуг (чтобы не начислить дважды).
 api.post("/me/grants/consume", ah(gamePaymentC.consumeGrants));
 
+// ===== Кошелёк 5MB2 кредитов (₡) =====
+
+// Баланс кредитов + история + список доступных пакетов пополнения.
+api.get("/me/wallet", ah(gameWalletC.getBalance));
+
+// Создать чек на пополнение. Body: { packId } или { customAmount }.
+api.post(
+  "/wallet/checkout",
+  requireGameAuth,
+  rateLimit({ windowSec: 60, max: 10 }),
+  ah(gameWalletC.createCheckout)
+);
+
 // =============================================================================
 //  Страницы auth на самом 5mb2:
 // =============================================================================
@@ -317,16 +331,42 @@ router.get("/register", (req, res) => {
 // Кабинет игрока: рекорды, топ, история. Пока — минимальная версия,
 // развивать будем по мере надобности (см. обсуждение архитектуры).
 router.get("/cabinet", requireGameAuth, ah(async (req, res) => {
-  const scores = await require("../db").gameScore.findMany({
-    where: { playerKey: `gameUser:${req.gameUser.id}` },
-    orderBy: [{ updatedAt: "desc" }],
-    take: 50,
-  });
+  const prisma = require("../db");
+  const [scores, wallet, transactions, plays, playsCount, playsAgg] = await Promise.all([
+    prisma.gameScore.findMany({
+      where: { playerKey: `gameUser:${req.gameUser.id}` },
+      orderBy: [{ updatedAt: "desc" }],
+      take: 50,
+    }),
+    gameWalletC.ensureWallet(req.gameUser.id),
+    prisma.gameWalletTransaction.findMany({
+      where: { gameUserId: req.gameUser.id },
+      orderBy: { createdAt: "desc" },
+      take: 10,
+      select: { id: true, kind: true, amountCoins: true, balanceAfter: true, meta: true, createdAt: true },
+    }),
+    prisma.gamePlay.findMany({
+      where: { gameUserId: req.gameUser.id },
+      orderBy: { playedAt: "desc" },
+      take: 20,
+    }),
+    prisma.gamePlay.count({ where: { gameUserId: req.gameUser.id } }),
+    prisma.gamePlay.aggregate({
+      where: { gameUserId: req.gameUser.id },
+      _sum: { score: true },
+      _max: { score: true },
+    }),
+  ]);
+  const totalScore = playsAgg._sum.score || 0;
+  const avgScore = playsCount > 0 ? Math.round(totalScore / playsCount) : 0;
+  const bestScore = playsAgg._max.score || 0;
   res.render("games/cabinet", {
     title: "Личный кабинет — 5MB2 GAMES",
-    description: "Ваши рекорды в играх 5MB2.",
+    description: "Ваши рекорды, кредиты и статистика в играх 5MB2.",
     user: req.user, gameUser: req.gameUser,
-    scores,
+    scores, wallet, transactions, plays,
+    coinPacks: gameWalletC.COIN_PACKS,
+    stats: { playsCount, avgScore, bestScore },
   });
 }));
 
