@@ -18,6 +18,7 @@ const yandexGame = require("../game-yandex-oauth");
 const prisma = require("../db");
 const authGame = require("../middleware/authGame");
 const { recordEvent } = require("../utils/analytics");
+const audit = require("../utils/audit");
 
 // Найти или создать GameUser по профилю Яндекса.
 async function findOrCreateByProfile(profile) {
@@ -71,6 +72,13 @@ async function callback(req, res) {
     await authGame.createSession(user, req, res);
 
     recordEvent(req, res, "game_register_or_login", { method: "yandex" });
+    audit.recordAsync(req, {
+      kind: "security",
+      action: "game_login_success",
+      actorType: "game_user",
+      actorId: user.id,
+      details: { method: "yandex" },
+    });
     res.redirect("/games/cabinet?yandex=1");
   } catch (e) {
     console.error("[yandexGame] callback:", e.message);
