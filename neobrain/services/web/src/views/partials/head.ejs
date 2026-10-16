@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <!-- Общая «шапка» страниц. Параметры: title, user, site ('neobrain'|'games') -->
 <% var _site = (typeof site !== 'undefined') ? site : 'neobrain'; %>
+<% var _gameUser = (typeof gameUser !== 'undefined' && gameUser) ? gameUser : null; %>
 <%
   var _defaultDesc = _site === 'games'
     ? '5MB2 GAMES — инди-игры в браузере без скачивания. Студия 5MB2 Digital: игры, NeoBrain (деплой, SEO, обучение).'
@@ -252,9 +253,17 @@
             <!-- CTA в шапке для неавторизованных — конверсия из «посмотреть» в «попробовать». -->
             <a class="btn btn-sm btn-cta" href="/neobrain/login">Начать бесплатно</a>
             <a class="btn-ghost" href="/neobrain/login">Вход</a>
+          <% } else if (_site === 'games') { %>
+            <!-- 5mb2: у игроков отдельные аккаунты (email/VK/Яндекс). -->
+            <% if (_gameUser) { %>
+              <a href="/games/cabinet" class="btn-ghost" title="Личный кабинет">
+                <%= _gameUser.displayName || _gameUser.email || 'Игрок' %>
+              </a>
+              <button id="gameLogoutBtn" class="btn-ghost" type="button">Выйти</button>
+            <% } else { %>
+              <a class="btn-ghost" href="/games/login">Войти</a>
+            <% } %>
           <% } %>
-          <%# На 5mb2 кнопки входа нет — игроки не логинятся. Личный кабинет
-              игрока и касса — в разработке (см. обсуждение архитектуры). %>
         <% } %>
       </div>
     </div>

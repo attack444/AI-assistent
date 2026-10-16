@@ -23,10 +23,19 @@ async function nbFetch(url, options = {}) {
   return res;
 }
 
-// Логаут (кнопка в шапке).
+// Логаут клиента NeoBrain (кнопка в шапке /neobrain/*).
 document.getElementById("logoutBtn")?.addEventListener("click", async () => {
   await nbFetch("/api/auth/logout", { method: "POST" });
   location.href = "/neobrain";
+});
+
+// Логаут ИГРОКА 5mb2 (кнопка в шапке /games/*). Отдельное API,
+// отдельная кука nb_game_session, свой редирект на главную игр.
+document.getElementById("gameLogoutBtn")?.addEventListener("click", async () => {
+  try {
+    await nbFetch("/games-api/auth/logout", { method: "POST" });
+  } catch (e) { /* даже если упало — ведём на главную */ }
+  location.href = "/games";
 });
 
 window.nbFetch = nbFetch;

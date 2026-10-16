@@ -19,14 +19,18 @@ const { rateLimit } = require("../middleware/quota");
 // Делает res.locals.site доступным во ВСЕХ инклюдах (включая foot.ejs, куда
 // раньше site никогда не передавался — из-за этого подвал всегда писал
 // «© NeoBrain» даже на страницах игровой студии).
-router.use((req, res, next) => {
-  res.locals.site = "games";
-  next();
-});
-
 // Прикрепляем req.gameUser из куки nb_game_session — на всех /games-страницах.
 // Отдельно от req.user (neobrain): игрок и клиент SaaS — разные аккаунты.
 router.use(loadGameUser);
+
+// Делает res.locals.site и res.locals.gameUser доступными во ВСЕХ инклюдах
+// (head.ejs, foot.ejs и т.д.). gameUser нужен шапке, чтобы показать «Войти»
+// или имя игрока с кнопкой «Выйти».
+router.use((req, res, next) => {
+  res.locals.site = "games";
+  res.locals.gameUser = req.gameUser;
+  next();
+});
 
 // Главная: избранные игры + свежая лента.
 // ah() — без него упавший await (напр. БД на секунду недоступна) валил бы
