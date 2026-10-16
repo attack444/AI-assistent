@@ -183,7 +183,7 @@ docker exec ai-helper-db psql -U aihelper -d neobrain -c "SELECT 'games' t, COUN
 6. Разобраться: ~/.bash_history, docker logs
 
 
-## 12. Работа с файлами: line endings (CRLF)
+## 11. Работа с файлами: line endings (CRLF)
 
 ### Проблема
 
@@ -263,3 +263,98 @@ git diff --stat путь/к/файлу.js
 **Автор:** совместно (Вячеслав + Claude)
 
 При начале новой сессии — прочитать ЭТОТ ФАЙЛ ПЕРВЫМ.
+
+## 12. Robokassa и игровые платежи
+
+Один магазин Robokassa на оба сайта (MerchantLogin=neobrain).
+Не создаём второй договор — используем существующий.
+
+### Что где лежит
+
+- **NeoBrain платежи**: таблица `payments` (модель Payment). Продукты: подписки, обучение, исходники.
+- **Игровые платежи 5mb2**: таблица `game_payments` (модель GamePayment). Продукты: донат-паки `donate_small/medium/large/mega`.
+- **Начисления жемчуга**: таблица `game_grants`. Очередь: pending → игрок забирает → consumed.
+- **Будущее (кредиты 5MB2)**: таблицы `game_wallets` + `game_wallet_transactions` (см. раздел 14).
+
+### Общий Result URL
+
+В кабинете Robokassa прописан **один** Result URL:
+`https://neobrain.site/api/payments/robokassa/result`
+
+Обработчик `paymentController.robokassaResult`:
+1. Проверяет подпись (`md5(OutSum:InvId:Password2 + Shp_*)`)
+2. Ищет InvId сначала в `payments`, потом fallback на `game_payments`
+3. Для neobrain → `fulfillPayment` (подписки/обучение)
+4. Для игр → `gamePaymentController.fulfillGamePayment` (создаёт GameGrant)
+
+
+### Env-переменные Robokassa
+
+- ROBOKASSA_MERCHANT_LOGIN = neobrain
+- ROBOKASSA_PASSWORD1 — подпись исходящих платежей
+- ROBOKASSA_PASSWORD2 — подпись входящих вебхуков
+- ROBOKASSA_TEST_MODE = 0 (боевой) или 1 (тестовый)
+- ROBOKASSA_SNO = npd (самозанятый)
+- ROBOKASSA_RESULT_URL = https://neobrain.site/api/payments/robokassa/result
+
+В тестовом режиме Robokassa требует ОТДЕЛЬНЫЕ пароли (Password1/2 для теста).
+Если TEST_MODE=1 без тестовых паролей — ошибка 29.
+
+Сейчас: TEST_MODE=0 (боевой), пароли боевые.
+
+### Как эмулировать вебхук Robokassa
+
+Правильнее тестировать через TEST_MODE + тестовые пароли. Если их нет —
+можно эмулировать вебхук локально (без реальных денег).
+
+Формула подписи (см. robokassa.js::resultSignature):
+
+    md5(OutSum:InvId:Password2 + shpSuffix(shp))
+
+где shpSuffix — параметры Shp_*, отсортированные по имени ключа (без префикса Shp_):
+
+    :Shp_gameUserId=<uuid>:Shp_paymentId=<uuid>
+
+Пошагово:
+
+1. Создать платёж через API (POST /games-api/payments/robokassa/create),
+   получить invId и paymentId.
+
+2. Собрать подпись:
+
+    INVID=10008
+    PAYID=<paymentId>
+    GUID=<gameUserId>
+    OUTSUM="50.00"
+    P2=$(docker exec neobrain-web sh -c 'echo $ROBOKASSA_PASSWORD2')
+    SHP=":Shp_gameUserId=$GUID:Shp_paymentId=$PAYID"
+    SIG=$(echo -n "${OUTSUM}:${INVID}:${P2}${SHP}" | md5sum | cut -d' ' -f1)
+
+3. Отправить POST на Result URL:
+
+    curl -s -X POST https://neobrain.site/api/payments/robokassa/result \
+      -H "Content-Type: application/x-www-form-urlencoded" \
+      --data-urlencode "OutSum=$OUTSUM" \
+      --data-urlencode "InvId=$INVID" \
+      --data-urlencode "SignatureValue=$SIG" \
+      --data-urlencode "Shp_paymentId=$PAYID" \
+      --data-urlencode "Shp_gameUserId=$GUID"
+
+Ответ: OK<invId>. После — game_payments.status=succeeded,
+создаётся game_grants, пишется audit_event game_payment_success.
+
+### Ключевые файлы
+
+- src/robokassa.js — подписи (paymentSignature, resultSignature) и buildPaymentUrl
+- src/controllers/paymentController.js — createCheckout (neobrain), robokassaResult (общий)
+- src/controllers/gamePaymentController.js — createCheckout (игры), listGrants, consumeGrants, fulfillGamePayment
+- src/config.js — payments.gameDonatePacks (50/150/400/900 ₽)
+- src/public/games/ocean-2048/js/donate-web.js — патч SDK для web-версии
+
+### Что делаем при добавлении новой игры с донатами
+
+1. Добавить игру в GAME_SLUGS (leaderboardController.js) — если есть рекорды
+2. Убедиться, что игра использует platform-sdk-v2.js (иначе подключаем)
+3. Подключить donate-web.js в index.html перед main.js
+4. Синхронизировать цены (WEB_PRICES в donate-web.js) с бэком
+5. Проверить, что isWeb() правильно определяется (sdk._realHost === "web")
