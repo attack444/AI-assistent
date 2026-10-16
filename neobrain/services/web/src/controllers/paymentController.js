@@ -4,6 +4,7 @@
 const { z } = require("zod");
 const prisma = require("../db");
 const config = require("../config");
+const audit = require("../utils/audit");
 const robokassa = require("../robokassa");
 const subC = require("./subscriptionController");
 const { sendAdminAlert } = require("../notify");
@@ -137,6 +138,19 @@ async function createCheckout(req, res) {
     },
   });
 
+  audit.recordAsync(req, {
+    kind: "payment",
+    action: "payment_initiated",
+    actorType: "user",
+    actorId: req.user.id,
+    details: {
+      paymentId: payment.id,
+      invId,
+      productType: resolved.productType,
+      amountRub: resolved.amountRub,
+    },
+  });
+
   const shp = { paymentId: payment.id, userId: req.user.id };
   const receiptItems = [
     robokassa.buildReceiptItem({
@@ -183,6 +197,21 @@ async function fulfillPayment(payment) {
   await prisma.payment.update({
     where: { id: payment.id },
     data: { status: "succeeded", confirmedAt: new Date() },
+  });
+
+  // Аудит: успешный платёж. req недоступен (вызывается из воркфлоу webhook
+  // без req), поэтому системное событие.
+  audit.record(null, {
+    kind: "payment",
+    action: "payment_success",
+    actorType: "system",
+    details: {
+      paymentId: payment.id,
+      invId: payment.invId,
+      productType: payment.productType,
+      amountRub: String(payment.amountRub),
+      userId: payment.subscription?.userId || null,
+    },
   });
 
   const user = payment.subscription?.user;

@@ -7,6 +7,7 @@
 // =============================================================================
 const { z } = require("zod");
 const prisma = require("../db");
+const audit = require("../utils/audit");
 const { addJob } = require("../queue");
 const llm = require("../llm");
 
@@ -43,6 +44,13 @@ async function createGame(req, res) {
   const exists = await prisma.game.findUnique({ where: { slug: data.slug } });
   if (exists) return res.status(409).json({ error: "игра с таким slug уже есть" });
   const game = await prisma.game.create({ data });
+  audit.recordAsync(req, {
+    kind: "admin_action",
+    action: "game_created",
+    actorType: "user",
+    actorId: req.user ? req.user.id : null,
+    details: { id: game.id, slug: game.slug, title: game.title },
+  });
   res.json({ ok: true, game });
 }
 
@@ -65,11 +73,26 @@ const gamePatchSchema = gameUpdateSchema;
 async function updateGame(req, res) {
   const game = await prisma.game.update({ where: { id: req.params.id }, data: req.body }).catch(() => null);
   if (!game) return res.status(404).json({ error: "игра не найдена" });
+  audit.recordAsync(req, {
+    kind: "admin_action",
+    action: "game_updated",
+    actorType: "user",
+    actorId: req.user ? req.user.id : null,
+    details: { id: game.id, slug: game.slug, fields: Object.keys(req.body || {}) },
+  });
   res.json({ ok: true, game });
 }
 
 async function deleteGame(req, res) {
+  const before = await prisma.game.findUnique({ where: { id: req.params.id } }).catch(() => null);
   await prisma.game.delete({ where: { id: req.params.id } }).catch(() => null);
+  audit.recordAsync(req, {
+    kind: "admin_action",
+    action: "game_deleted",
+    actorType: "user",
+    actorId: req.user ? req.user.id : null,
+    details: { id: req.params.id, slug: before ? before.slug : null, title: before ? before.title : null },
+  });
   res.json({ ok: true });
 }
 
@@ -91,6 +114,13 @@ const releaseSchema = z.object({
 // Создаём ЧЕРНОВИК релиза (published=false).
 async function createRelease(req, res) {
   const release = await prisma.gameRelease.create({ data: { ...req.body, published: false } });
+  audit.recordAsync(req, {
+    kind: "admin_action",
+    action: "release_created",
+    actorType: "user",
+    actorId: req.user ? req.user.id : null,
+    details: { id: release.id, gameSlug: release.gameSlug, kind: release.kind, title: release.title },
+  });
   res.json({ ok: true, release });
 }
 
@@ -99,6 +129,13 @@ async function publishRelease(req, res) {
   const rel = await prisma.gameRelease.findUnique({ where: { id: req.params.id } });
   if (!rel) return res.status(404).json({ error: "релиз не найден" });
   const taskId = await addJob("gameRelease", { releaseId: rel.id });
+  audit.recordAsync(req, {
+    kind: "admin_action",
+    action: "release_published",
+    actorType: "user",
+    actorId: req.user ? req.user.id : null,
+    details: { id: rel.id, gameSlug: rel.gameSlug, title: rel.title, taskId },
+  });
   res.status(202).json({ ok: true, task_id: taskId, queue: "game-release" });
 }
 
@@ -122,11 +159,26 @@ const releaseUpdateSchema = z.object({
 async function updateRelease(req, res) {
   const release = await prisma.gameRelease.update({ where: { id: req.params.id }, data: req.body }).catch(() => null);
   if (!release) return res.status(404).json({ error: "запись не найдена" });
+  audit.recordAsync(req, {
+    kind: "admin_action",
+    action: "release_updated",
+    actorType: "user",
+    actorId: req.user ? req.user.id : null,
+    details: { id: release.id, gameSlug: release.gameSlug, fields: Object.keys(req.body || {}) },
+  });
   res.json({ ok: true, release });
 }
 
 async function deleteRelease(req, res) {
+  const before = await prisma.gameRelease.findUnique({ where: { id: req.params.id } }).catch(() => null);
   await prisma.gameRelease.delete({ where: { id: req.params.id } }).catch(() => null);
+  audit.recordAsync(req, {
+    kind: "admin_action",
+    action: "release_deleted",
+    actorType: "user",
+    actorId: req.user ? req.user.id : null,
+    details: { id: req.params.id, gameSlug: before ? before.gameSlug : null, title: before ? before.title : null },
+  });
   res.json({ ok: true });
 }
 
@@ -230,6 +282,13 @@ async function upsertPage(req, res) {
     where: { site_slug: { site, slug } },
     update: { title, html },
     create: { site, slug, title, html },
+  });
+  audit.recordAsync(req, {
+    kind: "admin_action",
+    action: "page_upserted",
+    actorType: "user",
+    actorId: req.user ? req.user.id : null,
+    details: { site, slug, title },
   });
   res.json({ ok: true, page });
 }
