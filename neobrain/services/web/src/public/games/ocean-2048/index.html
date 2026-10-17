@@ -19,6 +19,13 @@
     <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
 <title>Океан 2048 — головоломка 2048</title>
     <link rel="stylesheet" href="css/styles.css">
+    <style>
+      /* UX-переделка: скрываем второстепенные статы в шапке.
+         Данные остаются в DOM (main.js их обновляет), но визуально
+         шапка компактнее — не горизонтальный скролл на мобильном.
+         Переехали в меню ☰ → «Статистика» (позже). */
+      .stat.hidden-stat { display: none !important; }
+    </style>
 </head>
 <body>
     <script>
@@ -92,19 +99,19 @@
                     <span class="label" data-i18n="stat.best">Рекорд</span>
                     <span id="best-score" class="value">0</span>
                 </div>
-                <div class="stat">
+                <div class="stat hidden-stat">
                     <span class="label" data-i18n="stat.games">Партий</span>
                     <span id="games-played" class="value">0</span>
                 </div>
-                <div class="stat">
+                <div class="stat hidden-stat">
                     <span class="label" data-i18n="stat.tile">Плитка</span>
                     <span id="best-tile" class="value">0</span>
                 </div>
-                <div class="stat">
+                <div class="stat hidden-stat">
                     <span class="label" data-i18n="stat.moves">Ходы</span>
                     <span id="moves" class="value">0</span>
                 </div>
-                <div class="stat">
+                <div class="stat hidden-stat">
                     <span class="label" data-i18n="stat.streak">Серия</span>
                     <span id="combo" class="value">0</span>
                 </div>
