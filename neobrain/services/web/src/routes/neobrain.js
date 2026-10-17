@@ -80,8 +80,8 @@ router.get("/", ah(async (req, res) => {
     itemUrl: "https://neobrain.site/neobrain",
   });
   res.render("neobrain/home", {
-    title: "NeoBrain — ИИ-агент для правок сайта, деплой и SEO-аудит бесплатно",
-    description: "Опишите задачу по-русски — ИИ-агент внесёт правку в код и выложит сайт за минуты. Бесплатный SEO-аудит, деплой из git, обучение программированию.",
+    title: "ИИ-агент для правок сайта — правки и деплой за минуты | NeoBrain",
+    description: "Опишите задачу по-русски: ИИ-агент внесёт правку в код, соберёт и выложит сайт за минуты. 100 ₽ на баланс после входа, без абонемента.",
     user: req.user,
     reviews,
     reviewSchemaJson: reviewSchemaObj ? JSON.stringify(reviewSchemaObj) : null,
@@ -90,8 +90,8 @@ router.get("/", ah(async (req, res) => {
 // Страница 2 по ТЗ — конверсионный лендинг ИИ-агента под семантику
 // «ии для правок сайта», «ии-агент для сайта», «нейросеть для правок кода».
 router.get("/agent", (req, res) => res.render("neobrain/agent", {
-  title: "ИИ-агент для правок сайта — правка кода нейросетью за минуты | NeoBrain",
-  description: "ИИ-агент для правок сайта: опишите задачу по-русски — нейросеть внесёт правку в код, покажет diff и поможет задеплоить. Цена до старта, 3 бесплатных запроса в день без регистрации.",
+  title: "ИИ-агент для правок сайта — правки кода за минуты | NeoBrain",
+  description: "Опишите задачу по-русски — ИИ-агент внесёт правку в код, покажет diff и задеплоит. 3 бесплатных запроса в день, цена известна до старта.",
   user: req.user,
 }));
 // Страница 3 по ТЗ — конверсионный лендинг деплоя под семантику
@@ -263,9 +263,9 @@ router.get(
 router.get("/seo", requireAuth, (req, res) => res.render("neobrain/seo", { title: "SEO-аудит", user: req.user }));
 router.get("/seo-tools", (req, res) =>
   res.render("neobrain/seo-tools", {
-    title: "SEO-инструменты онлайн — NeoBrain",
+    title: "SEO-аудит сайта бесплатно — 8 проверок онлайн | NeoBrain",
     description:
-      "Бесплатные SEO-инструменты: проверка страницы, длина title/description, UTM, Open Graph, ИИ-мета-теги. Или закажите продвижение под ключ.",
+      "Проверьте сайт по 8 параметрам: title, description, H1, Open Graph, UTM, robots, sitemap. Бесплатно и без регистрации. Нужен результат — продвижение под ключ.",
     user: req.user,
   })
 );
