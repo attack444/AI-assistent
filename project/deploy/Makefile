@@ -20,11 +20,11 @@ COMPOSE_DEV  := $(COMPOSE_PROD) -f docker-compose.override.yml
 CONTAINER    := neobrain-web
 DB_CONTAINER := ai-helper-db
 
-.PHONY: help dev build sync bump smoke logs psql redis shell restart check clean i18n
+.PHONY: help dev build sync bump smoke logs psql redis shell restart check clean i18n db-backup
 
 help:  ## Показать список команд
 	@echo "Доступные команды:"
-	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}'
+	@grep -E '^[a-zA-Z0-9_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}'
 
 dev:  ## Запустить dev-режим (hot-reload, volume)
 	$(COMPOSE_DEV) up -d $(CONTAINER)
@@ -62,6 +62,9 @@ restart:  ## Рестарт web
 
 i18n:  ## Проверить переводы (216 ключей, 193 использования)
 	bash i18n-check.sh
+
+db-backup:  ## Быстрый ad-hoc дамп БД в /var/backups/neobrain/
+	bash db-backup-quick.sh
 
 check:  ## Проверить синтаксис всех изменённых JS (за 24 часа)
 	@echo "=== Проверка JS ==="
