@@ -358,3 +358,101 @@ git diff --stat путь/к/файлу.js
 3. Подключить donate-web.js в index.html перед main.js
 4. Синхронизировать цены (WEB_PRICES в donate-web.js) с бэком
 5. Проверить, что isWeb() правильно определяется (sdk._realHost === "web")
+
+## 13. 5MB2 кредиты (₡) и кошелёк игрока
+
+### Что это
+
+**5MB2 кредиты (₡)** — внутренние баллы программы лояльности. НЕ платёжное
+средство, НЕ электронные деньги. Не подлежат возврату в рублях. Сгорают
+при удалении аккаунта.
+
+Юридическая база: `/games/credits` (правила использования). Обновлены
+`/games/terms` и `/games/privacy` — разделы про платежи.
+
+### Зачем нужны
+
+- Одно пополнение — играешь во все игры 5mb2 (не переплачиваешь за гемы в каждой игре)
+- Один баланс, одна история — удобно для пользователя и для нас
+- Универсальные акции и бонусы («100₡ за регистрацию», «×1.5 на выходных»)
+- Международно-дружелюбно (не «рубли», а «кредиты»)
+
+
+### Пакеты пополнения (config.payments... но НЕ там — в gameWalletController.COIN_PACKS)
+
+Пакеты с бонусом:
+
+| ID | Цена ₽ | Получаешь ₡ | Бонус |
+|----|--------|-------------|-------|
+| coins_start | 100 | 100 | 0% |
+| coins_plus | 500 | 550 | +10% |
+| coins_pro | 1500 | 1800 | +20% |
+| coins_max | 5000 | 6500 | +30% |
+
+Свободное пополнение: 1 ₽ = 1 ₡, от 50 до 100 000 ₽.
+
+### Курс обмена ₡ → 🦪
+
+1 ₡ = 10 🦪 (`COINS_TO_PEARLS_RATE` в gameWalletController.js).
+Минимум 10 ₡ за раз, максимум 100 000 ₡.
+
+Обмен внутри игры: списываем ₡ (GameWalletTransaction kind=exchange_to_pearls),
+создаём GameGrant с жемчугом. Игра забирает его при следующем старте (как после
+доната).
+
+
+### Схема БД
+
+game_wallets — баланс кредитов (1:1 с game_users):
+  id, gameUserId @unique, balanceCoins Int, createdAt, updatedAt
+
+game_wallet_transactions — история операций:
+  id, gameUserId, walletId, kind, amountCoins (±), balanceAfter,
+  paymentId?, meta Json?, createdAt
+
+  kind: purchase_pack | purchase_custom | exchange_to_pearls |
+        bonus | refund | admin_adjust
+
+game_plays — история партий (для статистики в кабинете):
+  id, gameUserId, gameSlug, score, level, mode, durationSec?, playedAt
+
+Все три связаны с game_users через FK ON DELETE CASCADE. При удалении
+аккаунта — сгорает всё (баланс, история, партии).
+
+### Диспетчер в fulfillGamePayment
+
+gamePaymentController.fulfillGamePayment смотрит на productType:
+- coins_*  → gameWalletController.fulfillWalletPurchase (начисляем ₡)
+- donate_* → старая логика (создаём GameGrant с жемчугом)
+
+### Ключевые файлы
+
+- src/controllers/gameWalletController.js — CRUD кошелька, createCheckout,
+  fulfillWalletPurchase, exchangeToPearls, creditCoins, debitCoins
+- src/controllers/gamePlayController.js — приём партий, потолок 500/сутки
+- src/public/games/ocean-2048/js/wallet-web.js — UI кошелька в игре
+  (секция в Сокровищнице, обмен ₡ → 🦪)
+- src/views/games/cabinet.ejs — баланс, история, статистика, партии
+- src/views/games/legal-credits.ejs — правила использования ₡
+
+### Эмуляция обмена для теста (без реальной оплаты)
+
+1. Создать игрока, получить GUID из ответа /games-api/auth/register
+
+2. Начислить ₡ через SQL:
+
+   docker exec ai-helper-db psql -U aihelper -d neobrain -c "
+   INSERT INTO game_wallets (id, \"gameUserId\", \"balanceCoins\", \"createdAt\", \"updatedAt\")
+   VALUES (gen_random_uuid()::text, '<GUID>', 100, NOW(), NOW());
+   INSERT INTO game_wallet_transactions (id, \"gameUserId\", \"walletId\", kind, \"amountCoins\", \"balanceAfter\", \"createdAt\")
+   SELECT gen_random_uuid()::text, '<GUID>', id, 'purchase_pack', 100, 100, NOW()
+   FROM game_wallets WHERE \"gameUserId\" = '<GUID>';"
+
+3. Обменять через API:
+
+   curl -X POST https://5mb2.ru/games-api/wallet/exchange \
+     -H "Content-Type: application/json" -H "X-CSRF-Token: <TOKEN>" \
+     -d '{"coins":100}'
+   → {ok:true, pearls:1000, balance:0, grantId:...}
+
+4. Проверить /games-api/me/grants → {total: 1000}
