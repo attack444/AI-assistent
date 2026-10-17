@@ -109,7 +109,7 @@ function renderSection() {
        </a>`;
 
   return `
-    <div class="chest-section" id="wallet-section">
+    <div class="chest-section" id="wallet-section" data-chest-tab="credits" data-chest-tab-hidden>
       <div class="chest-head">
         <span class="chest-title">💳 5MB2 кредиты</span>
         <span class="hint" style="font-size:.8rem;opacity:.7">1 ₡ = ${RATE} 🦪</span>

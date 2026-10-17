@@ -20,6 +20,24 @@
 <title>Океан 2048 — головоломка 2048</title>
     <link rel="stylesheet" href="css/styles.css">
     <style>
+      /* UX-переделка: табы в модалке «Кошелёк» (Итерация 3). */
+      .chest-tabs {
+        display: flex; gap: 6px; flex-wrap: wrap;
+        margin: 12px 0 14px; justify-content: center;
+      }
+      .chest-tab {
+        background: rgba(0,0,0,.3); border: 1px solid rgba(255,255,255,.15);
+        color: #b8d4e8; padding: 8px 14px; border-radius: 999px;
+        font: inherit; font-size: .85rem; font-weight: 600; cursor: pointer;
+        transition: all .15s;
+      }
+      .chest-tab:hover { color: #ffd700; border-color: rgba(255,215,0,.4); }
+      .chest-tab.active {
+        background: linear-gradient(135deg, #ffd700, #00b8d4);
+        color: #04222e; border-color: transparent;
+      }
+      .chest-section[data-chest-tab-hidden] { display: none !important; }
+
       /* UX-переделка: скрываем второстепенные статы в шапке.
          Данные остаются в DOM (main.js их обновляет), но визуально
          шапка компактнее — не горизонтальный скролл на мобильном.
@@ -535,7 +553,14 @@
         <div class="modal chest-modal">
             <h2 data-i18n="chest.title">🎁 Сокровищница</h2>
 
-            <div class="chest-section">
+            <div class="chest-tabs" role="tablist" id="chest-tabs">
+                <button type="button" class="chest-tab active" data-chest-target="chest" role="tab">🗝️ Сундук</button>
+                <button type="button" class="chest-tab" data-chest-target="exchange" role="tab">🔄 Обмен</button>
+                <button type="button" class="chest-tab" data-chest-target="credits" role="tab">💳 Кредиты</button>
+                <button type="button" class="chest-tab" data-chest-target="donate" role="tab">💎 Донат</button>
+            </div>
+
+            <div class="chest-section" data-chest-tab="chest">
                 <div class="chest-head">
                     <span class="chest-title" data-i18n="chest.depthsChest">🗝️ Сундук глубин</span>
                     <span class="chest-cost" id="chest-cost">1500</span> 🦪
@@ -546,7 +571,7 @@
                 <button class="btn btn-primary" id="open-chest-btn" data-i18n="chest.open">🎲 Открыть сундук</button>
             </div>
 
-            <div class="chest-section">
+            <div class="chest-section" data-chest-tab="exchange" data-chest-tab-hidden>
                 <div class="chest-head">
                     <span class="chest-title" data-i18n="chest.exchange">🔄 Обмен очков</span>
                 </div>
@@ -561,7 +586,7 @@
                 <button class="btn btn-primary" id="exchange-btn" data-i18n="chest.exchangeAll">🔄 Обменять все очки</button>
             </div>
 
-            <div class="chest-section">
+            <div class="chest-section" data-chest-tab="donate" data-chest-tab-hidden>
                 <div class="chest-head">
                     <span class="chest-title" data-i18n="chest.donate">💎 Донат</span>
                 </div>
@@ -593,7 +618,8 @@
     <script type="module" src="js/donate-web.js?v=2"></script>
     <script type="module" src="js/game-menu.js?v=3"></script>
     <script type="module" src="js/lang-web.js?v=2"></script>
-    <script type="module" src="js/wallet-web.js?v=4"></script>
+    <script type="module" src="js/chest-tabs.js?v=1"></script>
+    <script type="module" src="js/wallet-web.js?v=5"></script>
     <script type="module" src="js/main.js?v=20261017"></script>
 </body>
 </html>
