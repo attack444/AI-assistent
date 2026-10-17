@@ -20,7 +20,7 @@ COMPOSE_DEV  := $(COMPOSE_PROD) -f docker-compose.override.yml
 CONTAINER    := neobrain-web
 DB_CONTAINER := ai-helper-db
 
-.PHONY: help dev build sync bump smoke logs psql redis shell restart check clean
+.PHONY: help dev build sync bump smoke logs psql redis shell restart check clean i18n
 
 help:  ## Показать список команд
 	@echo "Доступные команды:"
@@ -59,6 +59,9 @@ shell:  ## sh в контейнере web
 restart:  ## Рестарт web
 	$(COMPOSE_PROD) restart $(CONTAINER)
 	@echo "✓ Рестарт."
+
+i18n:  ## Проверить переводы (216 ключей, 193 использования)
+	bash i18n-check.sh
 
 check:  ## Проверить синтаксис всех изменённых JS (за 24 часа)
 	@echo "=== Проверка JS ==="
