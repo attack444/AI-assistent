@@ -456,3 +456,140 @@ gamePaymentController.fulfillGamePayment смотрит на productType:
    → {ok:true, pearls:1000, balance:0, grantId:...}
 
 4. Проверить /games-api/me/grants → {total: 1000}
+
+## 14. Стек и технические возможности
+
+Что у нас под капотом. Зафиксировано, чтобы не изобретать велосипед.
+
+### Runtime (контейнер web)
+
+- Node.js 22.23.3 (встроенный `node --watch` = hot reload без nodemon)
+- npm 10.9.9
+- Alpine Linux (тонкий образ)
+- git + python3 (нужны агенту и IDE)
+- NODE_ENV=production (в контейнере)
+
+
+### Production-зависимости (services/web/package.json)
+
+- express 4.21 — веб-фреймворк
+- ejs 3.1 — шаблоны (в dev НЕ кэшируются, в prod кэш)
+- @prisma/client 6.2 + prisma 6.19 (CLI) — БД
+- ioredis 5.4 + rate-limit-redis + express-rate-limit — Redis, лимиты
+- bullmq 5.34 — очереди (worker)
+- bcryptjs 2.4 — пароли
+- zod 3.24 — валидация
+- cookie-parser 1.4 — куки
+- multer 2.2 — загрузка файлов
+- nodemailer 9.0 — email
+- pdfkit 0.20 — PDF-отчёты
+- undici 7.16 — fetch/ProxyAgent
+- adm-zip 0.6 — zip-распаковка (деплой)
+
+devDependencies (не в прод-образе):
+- jest 30 + supertest 7 — тесты (есть `npm test`)
+
+
+### Инфраструктура
+
+- PostgreSQL 16.15 (Alpine) — контейнер ai-helper-db
+- Redis 7.4.11 — контейнер ai-helper-redis (сессии, rate-limit, state, кэш)
+- Docker Compose — оркестрация
+- Cloudflare — прокси, TLS, DDoS-защита, Cache Rules
+- nginx (на хосте) — принимает :80/:443, проксирует в :8080
+- Certbot — Let's Encrypt SSL
+
+### Cache Rules в Cloudflare (5mb2.ru)
+
+- **No cache for HTML** (`http.request.uri.path.extension eq "html"`)
+  → Bypass cache. HTML всегда с origin, никаких залипаний.
+- JS/CSS/IMG — кэшируются по заголовкам origin
+- В dev (STATIC_CACHE=dev): origin отдаёт `no-store` → CF не кэширует
+- В prod (STATIC_CACHE=prod): `?v=N` → `immutable` (1 год), без `?v=` → 1 день
+
+### Платёжные интеграции
+
+- Robokassa — общий магазин на оба сайта (neobrain)
+- VK Payments — только VK Mini App (не трогаем)
+
+### Auth-провайдеры
+
+- neobrain: email/password + VK ID + Yandex ID + GitHub OAuth
+- 5mb2: email/password + VK ID (отложено, домен блокируется) + Yandex ID
+- SSO между сайтами НЕТ (host-only куки, раздельные сессии)
+
+
+## 15. Dev-workflow: инструменты и правила
+
+Как ускорить разработку и не наступать на грабли.
+
+### Инструменты (в project/deploy/)
+
+- sync-to-container.sh — синхронизирует изменённые за 24ч файлы из
+  src/ в контейнер. Проверяет синтаксис JS перед копированием, рестартит,
+  ждёт /health. Заменяет ручные docker cp + grep проверки.
+  Запуск: bash sync-to-container.sh (с рестартом) или с --no-restart.
+
+- bump.sh — увеличивает ?v=N у JS в index.html игры.
+  Запуск: bash bump.sh wallet-web (v=4 -> v=5).
+  Список: bash bump.sh --list.
+
+- safe-migrate.sh — дамп + проверка games>0 + prisma migrate deploy.
+  Запуск: bash safe-migrate.sh. См. раздел 2.2.
+
+- check-db-alive.sh — cron */30, alert при пустых таблицах.
+- check-5xx.sh — cron */30, alert при 5xx > 50.
+- watchdog-alert.sh — cron */5, сайты/SSH/диск/память.
+
+- docker-compose.override.yml — dev-режим: volume mount + node --watch.
+  В git НЕ коммитится (добавить в .gitignore).
+  Использование:
+    cd project/deploy
+    docker compose -f docker-compose.prod.yml -f docker-compose.neobrain.yml \
+                   -f docker-compose.override.yml up -d neobrain-web
+  Возврат в прод: та же команда БЕЗ -f override + --build.
+
+
+### Dev-цикл: как правильно разрабатывать
+
+**Вариант A (с override.yml, самый быстрый):**
+1. Запустить dev-режим: `docker compose ... -f override.yml up -d neobrain-web`
+2. Править файл на хосте (Python/sed/VSCode)
+3. **JS** — node --watch перезапустит контейнер за 1-2 сек
+4. **EJS** — перезагрузить страницу (шаблоны в dev не кэшируются)
+5. **JS в игре (public/)** — bump версии: `bash bump.sh wallet-web` + Ctrl+F5
+6. Перед коммитом — вернуться в прод: `docker compose ... up -d --build`
+
+**Вариант B (без override, как раньше):**
+1. Править файл на хосте
+2. `bash sync-to-container.sh` — синхронизирует + синтаксис + рестарт
+3. Для JS в игре — `bash bump.sh <файл>` + Ctrl+F5
+4. Перед коммитом — `docker compose ... up -d --build`
+
+### Чек-лист перед коммитом (ОБЯЗАТЕЛЬНО)
+
+1. `git status --short` — нет .bak.*, нет docker-compose.override.yml
+2. `node --check <изменённые.js>` — синтаксис
+3. В контейнере (или override) — что правка попала: grep ключевой строки
+4. Если правил JS в игре — `bash bump.sh <файл>` — новая версия
+5. Если миграция — `bash safe-migrate.sh` (не npx prisma!)
+6. `git add` конкретные файлы, `git commit -m "..."`, `git push`
+7. **После коммита — `docker compose ... up -d --build`** (закрепить в образе)
+
+### .gitignore — что НЕ коммитить
+
+Добавить в `/opt/ai-helper/.gitignore`:
+- `project/deploy/docker-compose.override.yml` (dev-only)
+- `**/*.bak.*` (наши бэкапы)
+- `**/*.bak` (старые бэкапы)
+
+### Антипаттерны (что НЕ делать)
+
+- ❌ Править файл на хосте и НЕ делать sync/docker cp → игроки видят старое
+- ❌ Патчить JS в игре без `bump.sh` → кэш браузера держит старое
+- ❌ Коммитить .bak.* файлы
+- ❌ `npx prisma migrate diff --shadow-database-url "$DATABASE_URL"` (см. 2.2)
+- ❌ `docker compose down -v`
+- ❌ Python `read_text/write_text` для CRLF-файлов (см. раздел 11)
+- ❌ Оставлять docker-compose.override.yml активным в проде
+
