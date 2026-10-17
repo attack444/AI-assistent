@@ -463,6 +463,8 @@
             const event = JSON.parse(line.slice(6));
             if (event.type === "delta") {
               clearTimeout(slowTimer);
+              metaDiv.style.color = ""; // Сбрасываем цвет после инструмента
+              metaDiv.textContent = ""; // Очищаем статус инструмента
               fullText += event.delta;
               answerEl.innerHTML = window.renderAgentAnswer(fullText);
               messagesEl.scrollTop = messagesEl.scrollHeight;
@@ -486,6 +488,18 @@
                   }
                 } catch (e) { /* localStorage недоступен — цель пропускаем, не критично */ }
               }
+            } else if (event.type === "tool_call") {
+              clearTimeout(slowTimer);
+              const toolName = event.tool;
+              const fileName = event.args?.path ? event.args.path.split('/').pop() : '';
+              let actionText = "⏳ Выполняю действие агента...";
+              if (toolName === "read_file") actionText = "🔍 Читаю файл " + fileName + "...";
+              else if (toolName === "write_file") actionText = "✍️ Записываю изменения в " + fileName + "...";
+              else if (toolName === "list_files") actionText = "📂 Смотрю файлы проекта...";
+              
+              metaDiv.textContent = actionText;
+              metaDiv.style.color = "#7fe1f4";
+              messagesEl.scrollTop = messagesEl.scrollHeight;
             } else if (event.type === "error") {
               throw new Error(event.error);
             }
