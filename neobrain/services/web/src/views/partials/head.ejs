@@ -97,17 +97,12 @@
       }
     })();
   </script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <% if (_site === 'games') { %>
-  <!-- Фирменные шрифты студии: Manrope (текст) + Unbounded (заголовки) +
-       JetBrains Mono (для темы CRT — переключается на клиенте, поэтому грузим всегда). -->
-  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&family=Unbounded:wght@600;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
-  <% } else { %>
-  <!-- NeoBrain + панель: Inter — тот же шрифт, что в React-админке /admin. -->
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <% } %>
-  <link rel="stylesheet" href="/static/<%= _site %>/css/style.css?v=20">
+  <!-- Шрифты хостятся локально: нет зависимости от fonts.googleapis.com,
+       меньше запросов и работает в сетях, где Google недоступен. -->
+  <% const _fontPreload = _site === 'games' ? 'manrope-400-800-cyrillic.woff2' : 'inter-400-800-cyrillic.woff2'; %>
+  <link rel="preload" href="/static/<%= _site %>/fonts/<%= _fontPreload %>" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/static/<%= _site %>/fonts/fonts.css?v=1">
+  <link rel="stylesheet" href="/static/<%= _site %>/css/style.css?v=21">
 
   <!-- VK Pixel / Top.Mail.Ru — ретаргетинг на оба сайта экосистемы. Рендерится
        только если на сервере задан VK_PIXEL_ID (см. app.js res.locals.vkPixelId). -->
