@@ -21,6 +21,7 @@ if (IS_WEB) initGameMenu();
 // mountMenu() из-за того, что функции ниже ссылаются на эти let-переменные.
 let _overlay = null;
 let _userCache = undefined; // undefined = ещё не спрашивали, null = гость
+let _walletCache = undefined; // undefined = ещё не спрашивали, null = не загружен
 
 function initGameMenu() {
   // Ждём DOM: index.html может загрузить нас до готовности контейнера.
@@ -99,6 +100,20 @@ function injectStyles() {
       height: 1px; background: rgba(255,255,255,.10);
       margin: 8px 0;
     }
+    .gm-wallet {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; flex-wrap: wrap;
+      padding: 12px 14px; border-radius: 12px;
+      background: linear-gradient(135deg, rgba(255,200,80,.12), rgba(0,0,0,0));
+      border: 1px solid rgba(255,200,80,.35);
+      margin-bottom: 16px;
+    }
+    .gm-wallet-label { color: #ffd700; font-weight: 600; font-size: .85rem; }
+    .gm-wallet-balance { color: #fff; font-weight: 700; font-size: 1.15rem; }
+    .gm-wallet-topup {
+      color: #7fe1f4; text-decoration: none; font-size: .85rem; font-weight: 600;
+    }
+    .gm-wallet-topup:hover { color: #fff; }
   `;
   document.head.appendChild(style);
 }
@@ -146,19 +161,32 @@ function openMenu() {
   _overlay.innerHTML = renderContent();
   _overlay.classList.add("open");
   bindActions();
-  // Подтягиваем /games-api/auth/me в фоне — обновим имя, если было "Гость".
-  if (_userCache === undefined) {
-    fetch("/games-api/auth/me", { credentials: "same-origin" })
+
+  // Обновляем auth, если ещё не знаем.
+  const authReady = (_userCache === undefined)
+    ? fetch("/games-api/auth/me", { credentials: "same-origin" })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((j) => { _userCache = j && j.user ? j.user : null; })
+        .catch(() => { _userCache = null; })
+    : Promise.resolve();
+
+  // После auth — если игрок залогинен, всегда подтягиваем свежий баланс
+  // (мог измениться после обмена/пополнения).
+  authReady.then(() => {
+    if (!_userCache) {
+      _walletCache = null;
+      return;
+    }
+    return fetch("/games-api/me/wallet", { credentials: "same-origin" })
       .then((r) => (r.ok ? r.json() : null))
-      .then((j) => {
-        _userCache = j && j.user ? j.user : null;
-        if (_overlay.classList.contains("open")) {
-          _overlay.innerHTML = renderContent();
-          bindActions();
-        }
-      })
-      .catch(() => { _userCache = null; });
-  }
+      .then((j) => { _walletCache = j || null; })
+      .catch(() => { _walletCache = null; });
+  }).then(() => {
+    if (_overlay.classList.contains("open")) {
+      _overlay.innerHTML = renderContent();
+      bindActions();
+    }
+  });
 }
 
 function closeMenu() {
@@ -179,6 +207,15 @@ function renderContent() {
          <div class="gm-guest">👋 Вы играете как гость. Войдите, чтобы сохранять рекорды под именем и получать жемчуг за донаты.</div>
        </div>`;
 
+  // Блок 5MB2 кредитов (только если залогинен).
+  const walletBlock = (isAuth && _walletCache !== undefined)
+    ? `<div class="gm-wallet">
+         <div class="gm-wallet-label">5MB2 кредиты</div>
+         <div class="gm-wallet-balance">${(_walletCache ? _walletCache.balance : 0).toLocaleString("ru-RU")} <span style="opacity:.6;font-size:.85em">₡</span></div>
+         <a class="gm-wallet-topup" href="/games/cabinet">Пополнить →</a>
+       </div>`
+    : "";
+
   const authItems = isAuth
     ? `<a class="gm-item gm-item-primary" href="/games/cabinet">
          <span class="gm-item-icon">👤</span><span>Личный кабинет</span>
@@ -197,6 +234,7 @@ function renderContent() {
         <button type="button" class="gm-close" data-gm-action="close" aria-label="Закрыть">✕</button>
       </div>
       ${userBlock}
+      ${walletBlock}
       <div class="gm-list">
         ${authItems}
         <div class="gm-sep"></div>
