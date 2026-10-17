@@ -41,6 +41,7 @@
         <span class="status status-<%= g.status %>"><%= gameStatusLabel(g.status) %></span>
         <h3 style="margin:8px 0 4px"><%= g.title %></h3>
         <p class="hint"><%= g.tagline || '' %></p>
+        <span class="card-play"><%= g.status === 'released' ? 'Играть →' : 'Подробнее →' %></span>
       </div>
     </a>
   <% }) %>
