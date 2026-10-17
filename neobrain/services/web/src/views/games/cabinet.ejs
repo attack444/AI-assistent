@@ -125,6 +125,42 @@
   <% } %>
 </div>
 
+<!-- ===== Реферальная программа ===== -->
+<h2 style="margin-top:24px">Пригласи друга</h2>
+<div class="card" id="referral-card" style="margin-bottom:20px;background:linear-gradient(135deg,rgba(127,225,244,.10),rgba(0,0,0,0));border:1px solid rgba(127,225,244,.35)">
+  <p style="margin:0 0 12px;line-height:1.5">
+    Делитесь ссылкой — за каждого друга, который зарегистрируется, вы получаете
+    <strong style="color:#7fe1f4">100 ₡</strong> (5MB2 кредитов). Друг тоже
+    получает <strong>50 ₡</strong> приветственного бонуса.
+  </p>
+
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+    <input type="text" id="ref-link" readonly
+           style="flex:1;min-width:200px;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.3);color:#fff;font:inherit;font-size:.9rem;box-sizing:border-box"
+           value="Загрузка…">
+    <button type="button" id="ref-copy" class="btn btn-primary" style="white-space:nowrap">📋 Скопировать</button>
+  </div>
+
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <button type="button" id="ref-share" class="btn btn-ghost" style="display:none">📤 Поделиться</button>
+    <a id="ref-share-vk" class="btn btn-ghost" href="#" target="_blank" rel="noopener">🅱️ ВКонтакте</a>
+    <a id="ref-share-tg" class="btn btn-ghost" href="#" target="_blank" rel="noopener">📨 Telegram</a>
+  </div>
+
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px;text-align:center">
+    <div>
+      <div id="ref-count" style="font-size:1.8rem;font-weight:700;color:#7fe1f4">0</div>
+      <div style="font-size:.85rem;opacity:.75">Друзей пришло</div>
+    </div>
+    <div>
+      <div id="ref-earned" style="font-size:1.8rem;font-weight:700;color:#ffd700">0 ₡</div>
+      <div style="font-size:.85rem;opacity:.75">Заработано</div>
+    </div>
+  </div>
+
+  <p id="ref-msg" class="hint" style="min-height:1.4em;margin-top:12px;font-size:.85rem;color:#7fe1f4"></p>
+</div>
+
 <!-- ===== Мои рекорды по играм ===== -->
 <h2 style="margin-top:24px">Рекорды по играм</h2>
 
@@ -231,6 +267,67 @@
       }
       createCheckout({ customAmount: v });
     });
+  }
+
+  // === Реферальная программа ===
+  var refLink = document.getElementById("ref-link");
+  var refCopy = document.getElementById("ref-copy");
+  var refCount = document.getElementById("ref-count");
+  var refEarned = document.getElementById("ref-earned");
+  var refMsg = document.getElementById("ref-msg");
+  var refShare = document.getElementById("ref-share");
+  var refVk = document.getElementById("ref-share-vk");
+  var refTg = document.getElementById("ref-share-tg");
+
+  if (refLink) {
+    fetch("/games-api/me/referral", { credentials: "same-origin" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) {
+        if (!j) { refLink.value = "Ошибка загрузки"; return; }
+        refLink.value = j.url;
+        refCount.textContent = j.count.toLocaleString("ru-RU");
+        refEarned.textContent = j.earnedCoins.toLocaleString("ru-RU") + " ₡";
+
+        // Нативный шаринг (мобильные) — если доступен.
+        if (navigator.share) {
+          refShare.style.display = "";
+          refShare.addEventListener("click", function () {
+            navigator.share({
+              title: "5MB2 GAMES",
+              text: "Играй со мной в Океан 2048 и получай 5MB2 кредиты!",
+              url: j.url,
+            }).catch(function () {});
+          });
+        }
+
+        // VK и Telegram — обычные ссылки с предзаполненным текстом.
+        var shareText = encodeURIComponent("Играй со мной в Океан 2048: " + j.url);
+        refVk.href = "https://vk.com/share.php?url=" + encodeURIComponent(j.url) + "&title=" + shareText;
+        refTg.href = "https://t.me/share/url?url=" + encodeURIComponent(j.url) + "&text=" + shareText;
+      })
+      .catch(function () { refLink.value = "Ошибка загрузки"; });
+
+    refCopy.addEventListener("click", function () {
+      var v = refLink.value;
+      if (!v || v === "Загрузка…") return;
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(v).then(function () {
+          refMsg.textContent = "✓ Ссылка скопирована";
+          setTimeout(function () { refMsg.textContent = ""; }, 2000);
+        }).catch(function () { fallbackCopy(refLink); });
+      } else {
+        fallbackCopy(refLink);
+      }
+    });
+
+    function fallbackCopy(el) {
+      el.select();
+      try {
+        document.execCommand("copy");
+        refMsg.textContent = "✓ Ссылка скопирована";
+        setTimeout(function () { refMsg.textContent = ""; }, 2000);
+      } catch (e) { refMsg.textContent = "Скопируйте вручную: Ctrl+C"; }
+    }
   }
 
   // Logout
