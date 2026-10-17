@@ -125,6 +125,22 @@
   <% } %>
 </div>
 
+<!-- ===== Достижения ===== -->
+<h2 style="margin-top:24px">🏆 Достижения</h2>
+<div class="card" style="margin-bottom:20px">
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px">
+    <% achievements.forEach(function(a) { %>
+      <div style="display:flex;align-items:center;gap:12px;padding:12px;border-radius:12px;border:1px solid <%= a.unlocked ? 'rgba(255,215,0,.4)' : 'rgba(255,255,255,.1)' %>;background:<%= a.unlocked ? 'linear-gradient(135deg,rgba(255,215,0,.1),rgba(0,0,0,0))' : 'rgba(0,0,0,.2)' %>;opacity:<%= a.unlocked ? '1' : '0.6' %>">
+        <div style="font-size:2rem;filter:<%= a.unlocked ? 'none' : 'grayscale(100%)' %>"><%= a.icon %></div>
+        <div>
+          <div style="font-weight:600;color:<%= a.unlocked ? '#ffd700' : '#b8d4e8' %>"><%= a.title %></div>
+          <div style="font-size:.75rem;opacity:.8;margin-top:2px"><%= a.description %></div>
+        </div>
+      </div>
+    <% }); %>
+  </div>
+</div>
+
 <!-- ===== Реферальная программа ===== -->
 <h2 style="margin-top:24px">Пригласи друга</h2>
 <div class="card" id="referral-card" style="margin-bottom:20px;background:linear-gradient(135deg,rgba(127,225,244,.10),rgba(0,0,0,0));border:1px solid rgba(127,225,244,.35)">

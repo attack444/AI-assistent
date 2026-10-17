@@ -6,6 +6,7 @@
 const bcrypt = require("bcryptjs");
 const { z } = require("zod");
 const prisma = require("../db");
+const achievementsC = require("./achievementsController");
 const authGame = require("../middleware/authGame");
 const { GAME_SLUGS } = require("./leaderboardController");
 const { recordEvent } = require("../utils/analytics");

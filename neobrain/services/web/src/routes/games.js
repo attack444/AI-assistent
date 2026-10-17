@@ -13,6 +13,7 @@ const authGameC = require("../controllers/authGameController");
 const yandexGameC = require("../controllers/yandexGameOauthController");
 const gamePaymentC = require("../controllers/gamePaymentController");
 const gameWalletC = require("../controllers/gameWalletController");
+const achievementsC = require("../controllers/achievementsController");
 const gamePlayC = require("../controllers/gamePlayController");
 const { loadGameUser, requireGameAuth } = require("../middleware/authGame");
 const { csrfCheck } = require("../middleware/security");
@@ -315,6 +316,7 @@ api.post(
 
 // Реферальная программа: ссылка + статистика.
 api.get("/me/referral", ah(gameWalletC.getReferral));
+api.get("/me/achievements", ah(achievementsC.getMe));
 
 // =============================================================================
 //  Страницы auth на самом 5mb2:
@@ -405,7 +407,12 @@ router.get("/cabinet", requireGameAuth, ah(async (req, res) => {
   const totalScore = playsAgg._sum.score || 0;
   const avgScore = playsCount > 0 ? Math.round(totalScore / playsCount) : 0;
   const bestScore = playsAgg._max.score || 0;
-  res.render("games/cabinet", {
+  const allAch = await prisma.gameAchievement.findMany({ orderBy: { order: "asc" } });
+  const userAch = await prisma.gameUserAchievement.findMany({ where: { gameUserId: req.gameUser.id } });
+  const unlockedCodes = new Set(userAch.map(u => u.achievementCode));
+  const achievements = allAch.map(a => ({ ...a, unlocked: unlockedCodes.has(a.code) }));
+
+  res.render("games/cabinet", { achievements,
     title: "Личный кабинет — 5MB2 GAMES",
     description: "Ваши рекорды, кредиты и статистика в играх 5MB2.",
     user: req.user, gameUser: req.gameUser,
