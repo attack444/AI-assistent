@@ -14,7 +14,10 @@
   </div>
 </div>
 <style>
-  .cc-banner{position:fixed;left:16px;right:16px;bottom:16px;z-index:9999;max-width:640px;margin:0 auto;display:flex;gap:16px;align-items:center;justify-content:space-between;background:#fff;color:#1f2430;border:1px solid rgba(15,23,42,.12);border-radius:12px;padding:14px 18px;box-shadow:0 10px 30px rgba(0,0,0,.18);font-size:14px;line-height:1.45;flex-wrap:wrap}
+  .cc-banner{position:fixed;left:0;right:0;bottom:0;z-index:9999;display:flex;gap:16px;align-items:center;justify-content:space-between;background:#fff;color:#1f2430;border-top:1px solid rgba(15,23,42,.14);border-radius:0;padding:12px 20px;box-shadow:0 -6px 24px rgba(0,0,0,.16);font-size:14px;line-height:1.4;flex-wrap:wrap}
+  .cc-banner-content{display:flex;gap:16px;align-items:center;justify-content:space-between;width:100%;max-width:1180px;margin:0 auto;flex-wrap:wrap}
+  body.cc-visible{padding-bottom:96px}
+  @media (max-width:640px){.cc-banner{padding:10px 14px;font-size:13px}body.cc-visible{padding-bottom:132px}.cc-banner-actions{width:100%}.cc-btn{flex:1 1 auto}}
   .cc-banner[hidden]{display:none}
   .cc-banner-text{flex:1 1 280px;min-width:220px}
   .cc-banner-text a{color:#4f46e5;text-decoration:underline}
@@ -48,9 +51,11 @@
   } catch (e) {}
   if (done) return;
   banner.hidden = false;
+  document.body.classList.add("cc-visible");
   function set(value) {
     try { localStorage.setItem(KEY, value); } catch (e) {}
     banner.hidden = true;
+    document.body.classList.remove("cc-visible");
     // Согласие дано → активируем Яндекс.Метрику (сниппет в head.ejs ждёт
     // window.__ymInit). Если Метрика не подключена, вызов безопасен (no-op).
     if (value === "accepted" && typeof window.__ymInit === "function") {
