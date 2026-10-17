@@ -9,6 +9,6 @@
     "test": "node ../../scripts/test-gateway.js"
   },
   "dependencies": {
-    "express": "^4.21.2"
+    "express": "^5.3.0"
   }
 }
