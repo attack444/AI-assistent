@@ -580,6 +580,32 @@ devDependencies (не в прод-образе):
     после потери данных)
   Отключить для одного коммита: git commit --no-verify
 
+- **i18n-check.sh** — проверка переводов:
+  * Читает 216 ключей из i18n.js
+  * Сканирует 193 использования в HTML/EJS/JS
+  * Проверяет: missing (0 сейчас), en-переводы, неиспользуемые
+  Запуск: `make i18n`. После правки текстов/кнопок/модалок.
+
+- **db-backup-quick.sh** — ad-hoc дамп (не ротируется, для ручных нужд):
+  * Проверяет games > 0 (защита от дампа пустой БД)
+  * pg_dumpall -> /var/backups/neobrain/db_manual_TIMESTAMP.sql.gz
+  * Проверяет целостность (gzip + ocean-2048 в дампе)
+  * Подсказывает команду восстановления
+  Запуск: `make db-backup`. Перед ручными правками БД.
+
+### Алиасы (~/.bashrc)
+
+Добавляются один раз, живут в shell:
+    alias ai='cd /opt/ai-helper'
+    alias dcp='cd /opt/ai-helper/project/deploy'
+    alias m='make -C /opt/ai-helper/project/deploy'
+    alias smoke='make -C /opt/ai-helper/project/deploy smoke'
+    alias dcl='make -C /opt/ai-helper/project/deploy logs'
+    alias db='make -C /opt/ai-helper/project/deploy psql'
+    alias rules='less /opt/ai-helper/PROJECT_RULES.md'
+После добавления: source ~/.bashrc.
+Проверка: type ai.
+
 
 ### Dev-цикл: как правильно разрабатывать
 
