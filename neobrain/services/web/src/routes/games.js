@@ -13,6 +13,7 @@ const authGameC = require("../controllers/authGameController");
 const yandexGameC = require("../controllers/yandexGameOauthController");
 const gamePaymentC = require("../controllers/gamePaymentController");
 const gameWalletC = require("../controllers/gameWalletController");
+const gamePlayC = require("../controllers/gamePlayController");
 const { loadGameUser, requireGameAuth } = require("../middleware/authGame");
 const { csrfCheck } = require("../middleware/security");
 const { validate } = require("../middleware/validate");
@@ -272,6 +273,15 @@ api.get("/me/grants", ah(gamePaymentC.listGrants));
 // Игра подтверждает, что забрала жемчуг (чтобы не начислить дважды).
 api.post("/me/grants/consume", ah(gamePaymentC.consumeGrants));
 
+// ===== Приём партий (история + статистика) =====
+// Игра шлёт при Game Over/Win, только если игрок залогинен.
+api.post(
+  "/plays",
+  requireGameAuth,
+  rateLimit({ windowSec: 60, max: 30 }),
+  ah(gamePlayC.record)
+);
+
 // ===== Кошелёк 5MB2 кредитов (₡) =====
 
 // Баланс кредитов + история + список доступных пакетов пополнения.
@@ -283,6 +293,14 @@ api.post(
   requireGameAuth,
   rateLimit({ windowSec: 60, max: 10 }),
   ah(gameWalletC.createCheckout)
+);
+
+// Обмен кредитов на жемчуг в игре (курс 1₡ = 10🦪).
+api.post(
+  "/wallet/exchange",
+  requireGameAuth,
+  rateLimit({ windowSec: 60, max: 20 }),
+  ah(gameWalletC.exchangeToPearls)
 );
 
 // =============================================================================

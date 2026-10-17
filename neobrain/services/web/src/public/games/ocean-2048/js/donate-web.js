@@ -134,4 +134,39 @@ sdk.init = async function (...args) {
   return host;
 };
 
+// --- Отправка партии на бэк (для истории и статистики в кабинете) -------
+// Патчим submitScore: параллельно с отправкой рекорда (leaderboard) шлём
+// POST /games-api/plays. Только если игрок залогинен (иначе бэк вернёт 401).
+// Партия — событие завершения игры, не путаем с рекордом: рекорд — лучший
+// счёт за всё время, партия — «сыграл только что».
+const _submitScore2 = sdk.submitScore.bind(sdk);
+sdk.submitScore = async function (score, level) {
+  const result = await _submitScore2(score, level);
+
+  // Отправляем партию в фоне, не блокируем ответ.
+  if (isWeb()) {
+    try {
+      const me = await fetch("/games-api/auth/me", { credentials: "same-origin" });
+      if (me.ok) {
+        const token = await csrfToken();
+        // gameSlug и mode: у нас одна игра, classic — по умолчанию.
+        // TODO: main.js должен передавать mode сам — пока не трогаем
+        // (не хватает информации, останется classic).
+        await fetch("/games-api/plays", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json", "X-CSRF-Token": token },
+          body: JSON.stringify({
+            gameSlug: "ocean-2048",
+            score: Math.round(Number(score) || 0),
+            level: Math.max(0, Number(level) | 0) || 1,
+          }),
+        }).catch(() => {});
+      }
+    } catch (e) { /* тихо */ }
+  }
+
+  return result;
+};
+
 export default sdk;
