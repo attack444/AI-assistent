@@ -23,6 +23,7 @@ const config = require("../config");
 const prisma = require("../db");
 const { collectDiff, diffToPrompt } = require("../utils/diff");
 const { runTool } = require("../agentTools");
+const gitUtils = require("../utils/git");
 const { forceModelForTier } = require("../middleware/chatQuota");
 const { recordEvent } = require("../utils/analytics");
 const llmSettings = require("../llmSettings");
@@ -292,6 +293,7 @@ async function run(req, res) {
 
     // 2) Живой вызов модели с поддержкой Function Calling (Tools)
     const projectDir = await resolveOwnedRepoDir(projectId, userId);
+    if (projectDir) await gitUtils.ensureGitRepo(projectDir).catch(console.error);
     let currentMessages = [...messages];
     let result = null;
     let totalCost = 0;
@@ -328,6 +330,11 @@ async function run(req, res) {
       return res.status(500).json({ error: "Агент не смог завершить задачу." });
     }
     result.costRub = totalCost;
+
+    // Автокоммит: если агент правил файлы, сохраняем изменения в Git
+    if (projectDir && result.text) {
+      await gitUtils.commitChanges(projectDir, "Agent: " + instruction.slice(0, 50)).catch(console.error);
+    }
 
     // 3) Кладём в кэш на сутки + сохраняем в историю задач (для кабинета).
     await cache.set(cacheKey, result);
@@ -394,6 +401,7 @@ async function runStream(req, res) {
     }
 
     const projectDir = await resolveOwnedRepoDir(projectId, userId);
+    if (projectDir) await gitUtils.ensureGitRepo(projectDir).catch(console.error);
     let currentMessages = [...messages];
     let fullText = "";
     let totalCost = 0;
@@ -470,6 +478,12 @@ async function runStream(req, res) {
 
     if (finalDoneEvent) {
       finalDoneEvent.costRub = totalCost;
+      
+      // Автокоммит после успешного завершения стрима
+      if (projectDir && fullText) {
+        await gitUtils.commitChanges(projectDir, "Agent: " + instruction.slice(0, 50)).catch(console.error);
+      }
+      
       send({ type: "done", ...finalDoneEvent });
       await cache.set(cacheKey, {
         text: fullText,
