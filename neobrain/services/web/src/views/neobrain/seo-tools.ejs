@@ -1,18 +1,36 @@
 <%- include('../partials/head', { title: title, user: user, site: 'neobrain', description: (typeof description !== 'undefined' ? description : undefined) }) %>
-<%- include('../partials/breadcrumbs', { breadcrumbs: [{ label: 'Главная', href: '/neobrain' }, { label: 'SEO-инструменты' }] }) %>
+<%- include('../partials/breadcrumbs', { breadcrumbs: [{ label: 'Главная', href: '/neobrain' }, { label: 'SEO-аудит' }] }) %>
 
 <section class="hero">
-  <h1>SEO-инструменты онлайн</h1>
-  <p class="lead">Проверьте сайт самостоятельно — бесплатно и без ожидания. Или закажите
-    <a href="/neobrain/uslugi">SEO-продвижение под ключ</a>: аудит, семантика, контент и отчёты от специалиста.</p>
+  <h1>SEO-аудит сайта бесплатно — проверка по 8 параметрам</h1>
+  <p class="lead">Вставьте адрес страницы и за секунду увидите, что мешает ей попасть в выдачу:
+    title, description, H1, Open Graph, robots и sitemap. Без регистрации и установки.</p>
   <div class="cta">
-    <a class="btn" href="#tool-quick">Проверить страницу</a>
-    <a class="btn-ghost" href="/neobrain/uslugi">Заказать SEO у нас</a>
+    <a class="btn" href="#tool-quick">Проверить свой сайт</a>
+    <a class="btn-ghost" href="/neobrain/uslugi">Заказать продвижение</a>
+  </div>
+  <p class="hint">Бесплатно · без регистрации · результат сразу на экране</p>
+</section>
+
+<!-- Что проверяем: 8 параметров — это же и есть SEO-семантика страницы. -->
+<section class="how-block" id="what">
+  <h2>Что проверяет бесплатный SEO-аудит</h2>
+  <p class="lead">Восемь параметров, которые чаще всего решают, попадёт страница в выдачу или нет.</p>
+  <div class="card">
+    <ul style="margin:0;padding-left:20px;line-height:1.85">
+      <li><b>Title</b> — 50–60 символов, ключевая фраза в начале, без «вода».</li>
+      <li><b>Description</b> — 140–160 символов с призывом к действию: он формирует сниппет.</li>
+      <li><b>H1</b> — один на страницу и содержит основной запрос.</li>
+      <li><b>Open Graph</b> — как страница выглядит при репосте в VK и Telegram.</li>
+      <li><b>UTM-метки</b> — чтобы видеть, какая реклама привела клиента, а какая нет.</li>
+      <li><b>Robots.txt</b> — не закрыт ли сайт от индексации по ошибке.</li>
+      <li><b>Sitemap.xml</b> — есть ли карта сайта, по которой ходят поисковики.</li>
+      <li><b>Скорость и вес страницы</b> — влияют на поведенческие факторы и LCP.</li>
+    </ul>
   </div>
 </section>
 
-<%- include('../partials/ecosystem-banner', { site: 'neobrain' }) %>
-
+<!-- Инструменты: интерактив, работающий без бэкенда (см. seo-tools.js). -->
 <section class="seo-tools-hub">
   <h2>Аудит и анализ</h2>
   <div class="seo-tool-grid">
@@ -100,12 +118,100 @@
   </div>
 </section>
 
+<!-- Как читать отчёт: снимает главный вопрос «и что мне с этим делать». -->
+<section class="how-block" id="report">
+  <h2>Как читать результат проверки</h2>
+  <div class="how-grid">
+    <div class="how-step">
+      <span class="num">🟢</span>
+      <h3>Всё в норме</h3>
+      <p>Параметр укладывается в рекомендации — трогать не нужно. Так выглядит здоровая страница.</p>
+    </div>
+    <div class="how-step">
+      <span class="num">🟡</span>
+      <h3>Можно улучшить</h3>
+      <p>Работает, но теряет позиции: короткий title, длинное описание, два H1, нет Open Graph.</p>
+    </div>
+    <div class="how-step">
+      <span class="num">🔴</span>
+      <h3>Критично</h3>
+      <p>Страница закрыта от индексации, нет sitemap или сломаны мета-теги. Сначала чинится это.</p>
+    </div>
+  </div>
+</section>
+
+<!-- Развилка: сам или под ключ. Главный коммерческий блок страницы. -->
+<section class="how-block" id="next">
+  <h2>Аудит — это диагностика, а не лечение</h2>
+  <p class="lead">Инструменты показывают, что не так. Дальше два пути — выберите по объёму работ.</p>
+  <div class="how-grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr))">
+    <div class="how-step">
+      <span class="num">🛠️</span>
+      <h3>Исправить самому</h3>
+      <p>Если правок немного: поправить title и description, добавить H1, собрать sitemap.
+        Это умеет <a href="/neobrain/agent">ИИ-агент</a> — он внесёт правку в код и выложит сайт за минуты.</p>
+      <div class="cta" style="margin-top:12px"><a class="btn btn-sm" href="/neobrain/agent">Открыть агента</a></div>
+    </div>
+    <div class="how-step">
+      <span class="num">📈</span>
+      <h3>Отдать под ключ</h3>
+      <p>Если нужны позиции и заявки: семантика, структура, контент, ссылки и отчёты.
+        Это <a href="/neobrain/uslugi">SEO-продвижение</a> — фикс-цена от 29 000 ₽.</p>
+      <div class="cta" style="margin-top:12px"><a class="btn btn-sm" href="/neobrain/uslugi">Оставить заявку</a></div>
+    </div>
+  </div>
+</section>
+
+<section class="how-block" id="faq">
+  <h2>Частые вопросы</h2>
+  <section class="faq">
+    <details class="faq-item">
+      <summary>Аудит действительно бесплатный?</summary>
+      <p class="faq-answer">Да. Быстрая проверка страницы и инструменты мета-тегов работают без регистрации и оплаты.
+        Пакетный аудит по списку URL требует входа в аккаунт — он проверяет много страниц фоном.</p>
+    </details>
+    <details class="faq-item">
+      <summary>Сколько страниц можно проверить?</summary>
+      <p class="faq-answer">Быстрая проверка — по одной странице за раз, без ограничений. Пакетный аудит принимает список URL
+        и формирует отчёт по всем страницам сразу.</p>
+    </details>
+    <details class="faq-item">
+      <summary>Чем аудит отличается от продвижения?</summary>
+      <p class="faq-answer">Аудит — диагностика: показывает, что технически мешает странице. Продвижение — лечение и рост:
+        семантика, переписывание текстов, структура, ссылки и работа с позициями. Первое бесплатно, второе — платная услуга.</p>
+    </details>
+    <details class="faq-item">
+      <summary>Нужно ли уметь программировать, чтобы исправить ошибки?</summary>
+      <p class="faq-answer">Нет. Мета-теги и H1 правятся через ИИ-агента словами: «сделай title короче и добавь описание».
+        Агент внесёт изменение в код и выложит сайт.</p>
+    </details>
+    <details class="faq-item">
+      <summary>Когда будет результат от продвижения?</summary>
+      <p class="faq-answer">Первые технические улучшения видны в течение недели, рост позиций по конкурентным запросам —
+        обычно 2–3 месяца. Срок фиксируем в брифе до старта работ.</p>
+    </details>
+  </section>
+</section>
+
+<script type="application/ld+json"><%- JSON.stringify({
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  mainEntity: [
+    { "@type": "Question", name: "Аудит действительно бесплатный?", acceptedAnswer: { "@type": "Answer", text: "Да. Быстрая проверка страницы и инструменты мета-тегов работают без регистрации и оплаты. Пакетный аудит по списку URL требует входа в аккаунт." } },
+    { "@type": "Question", name: "Сколько страниц можно проверить?", acceptedAnswer: { "@type": "Answer", text: "Быстрая проверка — по одной странице за раз, без ограничений. Пакетный аудит принимает список URL и формирует отчёт по всем страницам сразу." } },
+    { "@type": "Question", name: "Чем аудит отличается от продвижения?", acceptedAnswer: { "@type": "Answer", text: "Аудит — диагностика: показывает, что технически мешает странице. Продвижение — лечение и рост: семантика, тексты, структура, ссылки и позиции." } },
+    { "@type": "Question", name: "Нужно ли уметь программировать, чтобы исправить ошибки?", acceptedAnswer: { "@type": "Answer", text: "Нет. Мета-теги и H1 правятся через ИИ-агента словами, агент вносит изменение в код и выкладывает сайт." } },
+    { "@type": "Question", name: "Когда будет результат от продвижения?", acceptedAnswer: { "@type": "Answer", text: "Технические улучшения видны в течение недели, рост позиций по конкурентным запросам — обычно 2–3 месяца." } }
+  ]
+}) %></script>
+
 <section class="card seo-tools-cta">
   <h2>Нужен результат, а не только чеклист?</h2>
   <p>Инструменты — для самопроверки. Продвижение «под ключ» — когда нужны позиции, заявки и отчёты.</p>
   <a class="btn" href="/neobrain/uslugi">Заказать SEO-продвижение</a>
-  <a class="btn-ghost" href="/neobrain/chat">ИИ-агент для правок сайта</a>
+  <a class="btn-ghost" href="/neobrain/agent">ИИ-агент для правок сайта</a>
 </section>
 
 <script src="/static/neobrain/js/seo-tools.js?v=1"></script>
 <%- include('../partials/foot') %>
+
