@@ -73,16 +73,56 @@
   </div>
 </section>
 
+<!-- Снимает страх «это надо долго настраивать». -->
+<section class="how-block" id="start" data-reveal>
+  <h2>Что нужно для старта</h2>
+  <p class="lead">Три вещи, и ничего больше — сервер, SSH и CI/CD не требуются.</p>
+  <div class="how-grid">
+    <div class="how-step">
+      <span class="num">📦</span>
+      <h3>Репозиторий или ZIP</h3>
+      <p>Ссылка на GitHub-репозиторий или архив с готовым сайтом. Публичный или приватный — не важно.</p>
+    </div>
+    <div class="how-step">
+      <span class="num">⏱️</span>
+      <h3>Пять минут</h3>
+      <p>Первая публикация занимает около пяти минут вместе с регистрацией. Дальше — одна кнопка.</p>
+    </div>
+    <div class="how-step">
+      <span class="num">🌐</span>
+      <h3>Домен — по желанию</h3>
+      <p>Можно начать на бесплатном поддомене и подключить свой позже, когда всё устроит.</p>
+    </div>
+  </div>
+</section>
+
+
+
 <!-- Цифры доверия: снимают страх «сложно и дорого». -->
-<h2 class="section-title" data-reveal>Почему деплой в NeoBrain проще</h2>
+<!-- Цена: вопрос, который возникает до регистрации. -->
+<h2 class="section-title" data-reveal id="price">Сколько стоит деплой</h2>
 <section class="trust-strip" data-reveal>
-  <div class="trust-item"><span class="t-num">0 ₽</span><span class="t-label">за первый деплой — бесплатно на тарифе Free</span></div>
-  <div class="trust-item"><span class="t-num">1 кнопка</span><span class="t-label">публикация правок — без терминала и SSH</span></div>
-  <div class="trust-item"><span class="t-num">~40 сек</span><span class="t-label">от git push до живого сайта</span></div>
-  <div class="trust-item"><span class="t-num">свой домен</span><span class="t-label">на Starter и Pro — без ограничений</span></div>
+  <div class="trust-item"><span class="t-num">0 ₽</span><span class="t-label">первый деплой на Free — проверить, как это работает</span></div>
+  <div class="trust-item"><span class="t-num">490 ₽</span><span class="t-label">Starter: свой домен и больше деплоев, 30 дней</span></div>
+  <div class="trust-item"><span class="t-num">1490 ₽</span><span class="t-label">Pro: до 1000 задач и сложные проекты</span></div>
+  <div class="trust-item"><span class="t-num">1 кнопка</span><span class="t-label">на каждую следующую правку — без повторной настройки</span></div>
 </section>
 
 <!-- FAQ: под целевые запросы «деплой из github», «деплой react», «выложить сайт». -->
+<!-- Домен и HTTPS: частый поисковый интент, раньше был только в FAQ. -->
+<section class="how-block" id="domain" data-reveal>
+  <h2>Свой домен и HTTPS</h2>
+  <p class="lead">Сайт открывается по вашему адресу, а не по техническому поддомену.</p>
+  <div class="card">
+    <ul style="margin:0;padding-left:20px;line-height:1.85">
+      <li><b>Свой домен</b> — добавьте его в панели и пропишите DNS-запись. Подойдёт домен от любого регистратора.</li>
+      <li><b>HTTPS автоматически</b> — сертификат выпускается и продлевается без вашего участия.</li>
+      <li><b>Поддомены</b> — можно повесить несколько сайтов на один домен: <code>blog.</code>, <code>shop.</code>, <code>docs.</code></li>
+      <li><b>Доступно на Starter и Pro</b> — на Free сайт живёт на поддомене NeoBrain.</li>
+    </ul>
+  </div>
+</section>
+
 <h2 class="section-title" data-reveal>Вопросы и ответы</h2>
 <section class="faq" data-reveal>
   <details class="faq-item">
@@ -108,6 +148,15 @@
 </section>
 
 <!-- Микроразметка: FAQPage + WebApplication для расширенных сниппетов. -->
+<section class="cta-panel final" data-reveal>
+  <h2>Опубликуйте сайт сегодня</h2>
+  <p>Первый деплой бесплатно. Свой домен и HTTPS — на Starter за 490 ₽.</p>
+  <div class="cta">
+    <a class="btn" href="/neobrain/chat">Задеплоить сайт</a>
+    <a class="btn-ghost" href="/neobrain/plans">Тарифы</a>
+  </div>
+</section>
+
 <script type="application/ld+json"><%- JSON.stringify({
   "@context": "https://schema.org",
   "@type": "FAQPage",
