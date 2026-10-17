@@ -23,6 +23,7 @@ async function complete({ model, messages, temperature }) {
 
   // Node 22 имеет глобальный fetch — внешние зависимости не нужны.
   const resp = await fetchWithRetry(() => fetch(API_URL, {
+      signal: AbortSignal.timeout(30000),
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -58,6 +59,7 @@ async function* completeStream({ model, messages, temperature }) {
   if (typeof temperature === "number" && temperature >= 0 && temperature <= 2) body.temperature = temperature;
 
   const resp = await fetchWithRetry(() => fetch(API_URL, {
+      signal: AbortSignal.timeout(30000),
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
     body: JSON.stringify(body),
