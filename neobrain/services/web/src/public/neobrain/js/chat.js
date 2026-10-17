@@ -496,6 +496,8 @@
               if (toolName === "read_file") actionText = "🔍 Читаю файл " + fileName + "...";
               else if (toolName === "write_file") actionText = "✍️ Записываю изменения в " + fileName + "...";
               else if (toolName === "list_files") actionText = "📂 Смотрю файлы проекта...";
+              else if (toolName === "search_files") actionText = "🔍 Ищу \"" + (event.args?.query || "") + "\" в проекте...";
+              else if (toolName === "edit_file") actionText = "✏️ Редактирую файл " + fileName + "...";
               
               metaDiv.textContent = actionText;
               metaDiv.style.color = "#7fe1f4";
