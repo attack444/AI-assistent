@@ -333,7 +333,11 @@ async function runStream(req, res) {
       }
     }
   } catch (err) {
-    send({ type: "error", error: err.message });
+    console.error("[agent] runStream error:", err);
+    const msg = (err.name === 'TimeoutError' || (err.message && err.message.includes('timeout')))
+      ? 'Сервис ИИ не ответил вовремя. Попробуйте позже.'
+      : 'Не удалось получить ответ от ИИ. Попробуйте позже.';
+    send({ type: "error", error: msg });
   } finally {
     res.end();
   }
