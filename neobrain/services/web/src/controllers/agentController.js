@@ -22,6 +22,7 @@ const cache = require("../middleware/cache");
 const config = require("../config");
 const prisma = require("../db");
 const { collectDiff, diffToPrompt } = require("../utils/diff");
+const { runTool } = require("../agentTools");
 const { forceModelForTier } = require("../middleware/chatQuota");
 const { recordEvent } = require("../utils/analytics");
 const llmSettings = require("../llmSettings");
@@ -97,7 +98,16 @@ function systemPromptFor(tone, hasCodeContext) {
   const codeRules =
     "Если задача связана с изменением кода, приложи готовую правку отдельным блоком в ```diff. " +
     "Простые вопросы и объяснения оформляй обычным текстом или markdown (заголовки, списки, код в ```).";
-  return `${base} ${codeRules}` + (hasCodeContext ? " Пользователь прислал изменения кода (diff) — учти их в ответе." : "");
+  
+  const toolRules = hasCodeContext
+    ? "\n\nУ тебя есть доступ к файлам проекта. Если тебе нужно прочитать, посмотреть или изменить файл, верни СТРОГО JSON без markdown-оберток:\n" +
+      '{"tool": "read_file", "args": {"path": "путь/к/файлу"}}\n' +
+      '{"tool": "list_files", "args": {"path": "."}}\n' +
+      '{"tool": "write_file", "args": {"path": "путь/к/файлу", "content": "новый код"}}\n' +
+      "После вызова инструмента ты получишь результат. Когда задача будет выполнена, верни обычный текстовый ответ."
+    : "";
+
+  return `${base} ${codeRules}${toolRules}` + (hasCodeContext ? " Пользователь прислал изменения кода (diff) — учти их в ответе." : "");
 }
 
 // Построить сообщения для модели: system + история диалога + новый запрос
@@ -277,16 +287,44 @@ async function run(req, res) {
       return res.json({ ...cached, cached: true });
     }
 
-    // 2) Живой вызов модели (gateway сам выберет модель и посчитает цену,
-    // если forceModel не задан).
-    const result = await llm.complete({
-      taskType: "agent",
-      messages,
-      userId,
-      projectId,
-      forceModel,
-      temperature,
-    });
+    // 2) Живой вызов модели с поддержкой Function Calling (Tools)
+    const projectDir = await resolveOwnedRepoDir(projectId, userId);
+    let currentMessages = [...messages];
+    let result = null;
+    let totalCost = 0;
+
+    for (let i = 0; i < 3; i++) {
+      result = await llm.complete({
+        taskType: "agent",
+        messages: currentMessages,
+        userId,
+        projectId,
+        forceModel,
+        temperature,
+      });
+      totalCost += result.costRub || 0;
+
+      let toolCall = null;
+      try {
+        const cleaned = result.text.trim().replace(/^```(json)?\n?/, '').replace(/\n?```$/, '');
+        const parsed = JSON.parse(cleaned);
+        if (parsed.tool && parsed.args) toolCall = parsed;
+      } catch (e) {}
+
+      if (toolCall && projectDir) {
+        console.log(`[agent] Tool call: ${toolCall.tool}`, toolCall.args);
+        const toolResult = await runTool(toolCall.tool, toolCall.args, projectDir);
+        currentMessages.push({ role: "assistant", content: result.text });
+        currentMessages.push({ role: "user", content: `Результат инструмента ${toolCall.tool}:\n${JSON.stringify(toolResult, null, 2)}` });
+        continue;
+      }
+      break; // Если это не tool call, то это финальный ответ
+    }
+
+    if (!result) {
+      return res.status(500).json({ error: "Агент не смог завершить задачу." });
+    }
+    result.costRub = totalCost;
 
     // 3) Кладём в кэш на сутки + сохраняем в историю задач (для кабинета).
     await cache.set(cacheKey, result);
