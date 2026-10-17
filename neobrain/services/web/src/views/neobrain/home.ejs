@@ -219,6 +219,12 @@
 </section>
 <%- include('../partials/ecosystem-banner', { site: 'neobrain' }) %>
 
+<%- include('../partials/related', { links: [
+      { href: '/neobrain/agent', title: 'ИИ-агент для правок', text: 'Что умеет, что вы контролируете и сколько стоит.' },
+      { href: '/neobrain/deploy', title: 'Деплой из git', text: 'Публикация сайта и правок в один клик.' },
+      { href: '/neobrain/seo-tools', title: 'SEO-аудит бесплатно', text: 'Проверка страницы по 8 параметрам.' }
+] }) %>
+
 <!-- Финальный CTA: последняя точка конверсии после FAQ. -->
 <section class="cta-panel final" id="start" data-reveal>
   <h2>Опишите задачу — через минуту увидите результат</h2>
