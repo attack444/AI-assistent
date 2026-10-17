@@ -1185,3 +1185,43 @@ html.js.nb-reveal-ready [data-reveal].in{opacity:1;transform:none}
 .section-nav::-webkit-scrollbar{display:none}
 .section-nav a{flex:0 0 auto;padding:7px 14px;border-radius:999px;border:1px solid rgba(128,128,128,.28);color:var(--ink);text-decoration:none;font-size:.88rem;opacity:.8;transition:opacity .18s,border-color .18s}
 .section-nav a:hover,.section-nav a:focus-visible{opacity:1;border-color:rgba(128,128,128,.55)}
+
+/* ================= ПОЛИРОВКА ГЛАВНОЙ (2026-10) =================
+   Цель: первый экран короче, выбор пути виден сразу и выглядит главным. */
+@media (min-width:861px){ .hero{padding:26px 0 16px} }
+.hero h1{font-size:clamp(27px,3.1vw,41px);line-height:1.08;margin-bottom:12px}
+.hero .lead{max-width:600px;margin:0 auto 14px;font-size:1rem}
+.hero .hint{margin-top:10px}
+.hero-demo{max-width:560px;margin:16px auto 0}
+.demo-body{padding:12px 14px;gap:8px}
+.demo-msg{font-size:.88rem;line-height:1.45}
+
+/* Навигация по разделам — заметнее */
+.section-nav{justify-content:center;padding:2px 0 12px;margin-bottom:6px}
+.section-nav a{background:var(--panel);border-color:var(--line);opacity:.9;font-weight:600;font-size:.86rem}
+.section-nav a:hover{opacity:1;border-color:color-mix(in oklab,var(--brand) 55%,var(--line));color:var(--brand)}
+
+/* Три пути — главный блок выбора */
+#scenarios{margin-top:14px}
+#scenarios > h2{font-size:clamp(22px,2.2vw,30px)}
+#scenarios .how-grid{gap:16px;margin-top:16px}
+#scenarios .how-step{
+  position:relative;overflow:hidden;border-radius:18px;padding:24px 22px;
+  background:linear-gradient(180deg,color-mix(in oklab,var(--brand) 8%,var(--panel)),var(--panel));
+  border-color:color-mix(in oklab,var(--brand) 24%,var(--line));
+  transition:transform .18s,border-color .18s,box-shadow .18s;
+}
+#scenarios .how-step::before{
+  content:"";position:absolute;left:0;right:0;top:0;height:3px;
+  background:linear-gradient(90deg,var(--brand),var(--brand2));opacity:.9;
+}
+#scenarios .how-step:hover{transform:translateY(-4px);box-shadow:0 18px 44px var(--glow-1);border-color:color-mix(in oklab,var(--brand) 50%,var(--line))}
+#scenarios .how-step .num{width:46px;height:46px;min-width:46px;font-size:22px;border-radius:14px;margin-bottom:14px}
+#scenarios .how-step h3{font-size:1.12rem;margin-bottom:8px}
+#scenarios .how-step p{font-size:.94rem;line-height:1.55}
+#scenarios .how-step .btn{margin-top:6px}
+
+/* Финальная панель призыва */
+.cta-panel.final{padding:42px 24px;margin:44px 0}
+.cta-panel.final h2{font-size:clamp(22px,2.4vw,32px)}
+.cta-panel.final .cta{margin-top:6px}
