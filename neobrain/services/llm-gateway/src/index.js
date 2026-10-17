@@ -39,7 +39,13 @@ app.get("/health", (_req, res) => res.json({ ok: true, service: "llm-gateway" })
 
 // /models открыт только авторизованным сервисам (web/worker), наружу не публикуется.
 app.get("/models", requireAuth, (_req, res) => {
-  res.json({ models: MODELS, taskModel: TASK_MODEL, rate: pricing.USD_RUB_RATE, markup: pricing.PRICE_MARKUP });
+  res.json({
+    models: MODELS,
+    status: gateway.getModelsStatus(),
+    taskModel: TASK_MODEL,
+    rate: pricing.USD_RUB_RATE,
+    markup: pricing.PRICE_MARKUP,
+  });
 });
 
 // Смета: сколько примерно будет стоить задача. Клиент видит цену до подтверждения.

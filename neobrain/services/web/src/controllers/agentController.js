@@ -142,6 +142,25 @@ async function resolveModel(req) {
 }
 
 // «Температура» генерации: настройка запроса > профиль пользователя > внутренняя.
+// Проверка: доступна ли выбранная пользователем модель сейчас?
+// Возвращает { ok: true } или { ok: false, available: [...] }.
+// Учитывает только ЯВНЫЙ выбор (forceModel). Если модель не выбрана — ок.
+async function checkModelAvailable(forceModel) {
+  if (!forceModel) return { ok: true };
+  const status = await llm.getModelsStatus().catch(() => null);
+  if (!status) return { ok: true }; // gateway недоступен — не блокируем
+  const found = status.find((s) => s.id === forceModel);
+  if (!found) return { ok: true }; // неизвестная модель — пропускаем (gateway сам разберётся)
+  if (found.available === false) {
+    return {
+      ok: false,
+      reason: found.reason,
+      available: status.filter((s) => s.available !== false).map((s) => ({ id: s.id })),
+    };
+  }
+  return { ok: true };
+}
+
 async function resolveTemperature(req) {
   const fromReq = req.body?.settings?.temperature;
   if (typeof fromReq === "number") return fromReq;
@@ -238,6 +257,17 @@ async function run(req, res) {
     const forceModel = await resolveModel(req);
     const temperature = await resolveTemperature(req);
 
+    // 0) Проверка доступности модели (если выбрана явно).
+    const modelCheck = await checkModelAvailable(forceModel);
+    if (!modelCheck.ok) {
+      return res.status(400).json({
+        error: "Выбранная модель сейчас недоступна. Выберите другую в настройках ⚙️.",
+        code: "MODEL_UNAVAILABLE",
+        reason: modelCheck.reason,
+        available: modelCheck.available,
+      });
+    }
+
     // 1) Кэш: одинаковый запрос не оплачиваем повторно.
     const cacheKey = cache.key("agent", messages);
     const cached = await cache.get(cacheKey);
@@ -282,6 +312,28 @@ async function run(req, res) {
 async function runStream(req, res) {
   const { projectId, instruction, diffText, attachments, history, settings } = req.body;
   const userId = req.user?.id || null;
+
+  // Сначала проверяем доступность модели ДО открытия SSE — чтобы клиент
+  // получил обычный JSON 400, а не обрывок стрима.
+  let forceModel;
+  let temperature;
+  try {
+    forceModel = await resolveModel(req);
+    temperature = await resolveTemperature(req);
+    const modelCheck = await checkModelAvailable(forceModel);
+    if (!modelCheck.ok) {
+      return res.status(400).json({
+        error: "Выбранная модель сейчас недоступна. Выберите другую в настройках ⚙️.",
+        code: "MODEL_UNAVAILABLE",
+        reason: modelCheck.reason,
+        available: modelCheck.available,
+      });
+    }
+  } catch (err) {
+    console.error("[agent] runStream pre-check error:", err);
+    return res.status(500).json({ error: "внутренняя ошибка сервера" });
+  }
+
   res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
   res.setHeader("Cache-Control", "no-cache");
   res.setHeader("Connection", "keep-alive");
@@ -290,8 +342,6 @@ async function runStream(req, res) {
 
   try {
     const messages = await buildMessages({ instruction, diffText, attachments, userId, projectId, history, settings });
-    const forceModel = await resolveModel(req);
-    const temperature = await resolveTemperature(req);
 
     const cacheKey = cache.key("agent", messages);
     const cached = await cache.get(cacheKey);

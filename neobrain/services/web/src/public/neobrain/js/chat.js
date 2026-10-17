@@ -434,6 +434,18 @@
             stopBtn.hidden = true;
             return;
           }
+          if (err.code === "MODEL_UNAVAILABLE") {
+            aiMsg.innerHTML = "⚠️ " + escapeHtml(err.error) + "<br><i>Открываю настройки...</i>";
+            aiMsg.appendChild(metaDiv);
+            clearTimeout(slowTimer);
+            runBtn.disabled = false;
+            runBtn.hidden = false;
+            stopBtn.hidden = true;
+            // Автоматически открываем панель настроек
+            const settingsBtn = document.getElementById("settingsBtn");
+            if (settingsBtn) settingsBtn.click();
+            return;
+          }
           throw new Error(err.error || "HTTP " + res.status);
         }
         const reader = res.body.getReader();
@@ -522,7 +534,11 @@
       const models = (CS.availableModels && CS.availableModels.length)
         ? CS.availableModels
         : [{ id: "deepseek-chat", label: "DeepSeek Chat" }];
-      modelSel.innerHTML = models.map((m) => '<option value="' + m.id + '">' + escapeHtml(m.label) + "</option>").join("");
+      modelSel.innerHTML = models.map((m) => {
+        const isDisabled = m.available === false;
+        const suffix = isDisabled ? " (недоступна)" : "";
+        return '<option value="' + m.id + '"' + (isDisabled ? ' disabled' : '') + '>' + escapeHtml(m.label + suffix) + "</option>";
+      }).join("");
       modelSel.value = chatPrefs.model;
       // Гости и бесплатный тариф — модель фиксируется сервером (FREE_TIER_MODEL).
       modelSel.disabled = !CS.paid;

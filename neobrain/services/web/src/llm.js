@@ -250,4 +250,26 @@ async function logCached({ taskType, model, userId, projectId }) {
   });
 }
 
-module.exports = { quote, complete, completeStream, logCached, promptHash, normalizePromptForHash };
+
+// Статус моделей из gateway (для UI выбора модели).
+// Кэшируем на 30 секунд, чтобы не дергать gateway на каждый рендер.
+let _modelsCache = { at: 0, data: null };
+async function getModelsStatus() {
+  const now = Date.now();
+  if (_modelsCache.data && now - _modelsCache.at < 30_000) return _modelsCache.data;
+  try {
+    const resp = await fetch(`${config.llmGatewayUrl}/models`, {
+      headers: gatewayHeaders(),
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!resp.ok) return null;
+    const data = await resp.json();
+    _modelsCache = { at: now, data: data.status || [] };
+    return _modelsCache.data;
+  } catch (err) {
+    console.error("[llm] getModelsStatus error:", err.message);
+    return null;
+  }
+}
+
+module.exports = { quote, complete, completeStream, logCached, promptHash, normalizePromptForHash, getModelsStatus };

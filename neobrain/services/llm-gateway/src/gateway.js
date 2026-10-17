@@ -17,11 +17,30 @@ const providers = {
   claude: require("./providers/claude"),
 };
 
+// --- CIRCUIT BREAKER ------------------------------------------------------
+// Если провайдер вернул 401 (нет ключа) или 402 (нет баланса) — выключаем
+// его на 15 минут, чтобы не ждать таймаут на каждый запрос.
+const DOWN_PROVIDERS = new Map(); // provider -> timestamp восстановления
+const DOWN_TIMEOUT_MS = 15 * 60 * 1000;
+
+function markProviderDown(providerName, reason) {
+  DOWN_PROVIDERS.set(providerName, { until: Date.now() + DOWN_TIMEOUT_MS, reason: reason || "temporary" });
+  console.warn("[gateway] Провайдер " + providerName + " выключен на 15 мин: " + (reason || "unknown"));
+}
+
+function getProviderStatus(providerName) {
+  const v = DOWN_PROVIDERS.get(providerName);
+  if (!v) return { down: false };
+  if (Date.now() < v.until) return { down: true, reason: v.reason, until: v.until };
+  DOWN_PROVIDERS.delete(providerName);
+  return { down: false };
+}
+
 // Есть ли у нас реальный ключ для провайдера этой модели?
 function hasKey(modelId) {
   const p = MODELS[modelId]?.provider;
-  if (p === "deepseek") return !!process.env.DEEPSEEK_API_KEY;
-  if (p === "claude") return !!process.env.ANTHROPIC_API_KEY;
+  if (p === "deepseek") return !!process.env.DEEPSEEK_API_KEY && !getProviderStatus("deepseek").down;
+  if (p === "claude") return !!process.env.ANTHROPIC_API_KEY && !getProviderStatus("claude").down;
   return true; // mock всегда доступен
 }
 
@@ -68,6 +87,11 @@ async function complete({ taskType = "default", messages = [], forceModel, tempe
       };
     } catch (err) {
       lastError = err;
+      const msg = String(err && err.message || "");
+      if (msg.includes("402") || msg.includes("401") || msg.includes("403")) {
+        const reason = msg.includes("402") ? "no_balance" : "no_key";
+        markProviderDown(MODELS[modelId].provider, reason);
+      }
       // Пробуем следующую модель в цепочке.
     }
   }
@@ -110,6 +134,11 @@ async function* completeStream({ taskType = "default", messages = [], forceModel
       return;
     } catch (err) {
       lastError = err;
+      const msg = String(err && err.message || "");
+      if (msg.includes("402") || msg.includes("401") || msg.includes("403")) {
+        const reason = msg.includes("402") ? "no_balance" : "no_key";
+        markProviderDown(MODELS[modelId].provider, reason);
+      }
       if (startedStreaming) {
         yield { type: "error", error: err.message };
         return;
@@ -120,4 +149,30 @@ async function* completeStream({ taskType = "default", messages = [], forceModel
   yield { type: "error", error: `Все модели недоступны: ${lastError?.message}` };
 }
 
-module.exports = { complete, completeStream, pickModel, buildChain, MODELS };
+
+// Публичный статус моделей для UI (используется web-сервисом).
+function getModelsStatus() {
+  const out = [];
+  for (const [id, meta] of Object.entries(MODELS)) {
+    const provider = meta.provider;
+    let available = true;
+    let reason = null;
+    if (provider === "deepseek") {
+      if (!process.env.DEEPSEEK_API_KEY) { available = false; reason = "no_api_key"; }
+      else {
+        const st = getProviderStatus("deepseek");
+        if (st.down) { available = false; reason = st.reason || "temporary"; }
+      }
+    } else if (provider === "claude") {
+      if (!process.env.ANTHROPIC_API_KEY) { available = false; reason = "no_api_key"; }
+      else {
+        const st = getProviderStatus("claude");
+        if (st.down) { available = false; reason = st.reason || "temporary"; }
+      }
+    }
+    out.push({ id, tier: meta.tier, provider, available, reason });
+  }
+  return out;
+}
+
+module.exports = { complete, completeStream, getModelsStatus, pickModel, buildChain, MODELS, markProviderDown };
