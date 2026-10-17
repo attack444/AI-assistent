@@ -219,6 +219,45 @@
   </div>
 </section>
 
+<!-- FAQ: закрывает возражения новичка и даёт расширенный сниппет. -->
+<section class="learn-section" id="faq">
+  <h2>Частые вопросы об обучении</h2>
+  <section class="faq">
+    <details class="faq-item">
+      <summary>Обучение действительно бесплатное?</summary>
+      <p class="faq-answer">Да, все курсы, уроки и ИИ-наставник бесплатны — без подписки и лимитов. Платить нужно только за деплой своих проектов, если решите публиковать их на своём домене.</p>
+    </details>
+    <details class="faq-item">
+      <summary>Нужно ли что-то устанавливать на компьютер?</summary>
+      <p class="faq-answer">Нет. Практика идёт прямо в браузере: редактор кода, проверка заданий и подсказки наставника уже внутри. Устанавливать Python, Node.js и редактор не требуется.</p>
+    </details>
+    <details class="faq-item">
+      <summary>Подойдёт ли новичку без опыта?</summary>
+      <p class="faq-answer">Да, программа начинается с основ: переменные, условия, циклы, первые функции. Дальше — веб, проекты, мобильные приложения через Capacitor и Expo.</p>
+    </details>
+    <details class="faq-item">
+      <summary>Сколько времени нужно в неделю?</summary>
+      <p class="faq-answer">Комфортный темп — 3–4 часа в неделю: один-два урока и практика. Прогресс сохраняется, можно возвращаться к урокам в любой момент.</p>
+    </details>
+    <details class="faq-item">
+      <summary>Что будет в конце обучения?</summary>
+      <p class="faq-answer">Несколько собранных проектов: сайт, приложение и игра. Их можно выложить на NeoBrain или опубликовать в App Store и Google Play по видео-гайду.</p>
+    </details>
+  </section>
+</section>
+
+<script type="application/ld+json"><%- JSON.stringify({
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  mainEntity: [
+    { "@type": "Question", name: "Обучение действительно бесплатное?", acceptedAnswer: { "@type": "Answer", text: "Да, все курсы, уроки и ИИ-наставник бесплатны — без подписки и лимитов." } },
+    { "@type": "Question", name: "Нужно ли что-то устанавливать на компьютер?", acceptedAnswer: { "@type": "Answer", text: "Нет. Практика идёт прямо в браузере: редактор кода, проверка заданий и подсказки наставника уже внутри." } },
+    { "@type": "Question", name: "Подойдёт ли новичку без опыта?", acceptedAnswer: { "@type": "Answer", text: "Да, программа начинается с основ: переменные, условия, циклы, первые функции." } },
+    { "@type": "Question", name: "Сколько времени нужно в неделю?", acceptedAnswer: { "@type": "Answer", text: "Комфортный темп — 3–4 часа в неделю: один-два урока и практика. Прогресс сохраняется." } },
+    { "@type": "Question", name: "Что будет в конце обучения?", acceptedAnswer: { "@type": "Answer", text: "Несколько собранных проектов: сайт, приложение и игра — их можно выложить на NeoBrain или опубликовать в сторах." } }
+  ]
+}) %></script>
+
 <section class="card learn-donate-card" style="margin-top:24px">
   <h2>Поддержать проект по желанию</h2>
   <p class="hint">
@@ -236,6 +275,15 @@
   <% } else if (!user) { %>
     <p class="muted" style="margin-top:8px">Донат доступен после <a href="/neobrain/login">входа</a> — учиться можно без входа.</p>
   <% } %>
+</section>
+
+<section class="cta-panel final" data-reveal style="margin-top:32px">
+  <h2>Начните с первого урока — это бесплатно</h2>
+  <p>Без установки и оплаты. Наставник объяснит каждую строку и проверит задание.</p>
+  <div class="cta">
+    <a class="btn" href="/neobrain/learn/python-start">Начать бесплатно</a>
+    <a class="btn-ghost" href="#program">Посмотреть программу</a>
+  </div>
 </section>
 
 <script src="/static/neobrain/js/payment.js?v=1"></script>
