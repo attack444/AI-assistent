@@ -21,17 +21,15 @@
 </section>
 <!-- Навигация по длинной странице: посетитель видит структуру сразу. -->
 <nav class="section-nav" aria-label="Разделы страницы">
-  <a href="#scenarios">Сценарии</a>
-  <a href="#abilities">Возможности</a>
-  <a href="#seo-check">SEO-аудит</a>
-  <a href="#cases">Кейсы</a>
+  <a href="#scenarios">С чего начать</a>
+  <a href="#cases">Примеры</a>
   <a href="#how-it-works">Как это работает</a>
   <a href="#terms">Условия</a>
+  <a href="#reviews">Отзывы</a>
   <a href="#faq">Вопросы</a>
 </nav>
 
 
-<%- include('../partials/ecosystem-banner', { site: 'neobrain' }) %>
 
 <!-- Сценарии: отвечают на «что это и зачем мне» — выбираешь готовый путь, а не «пустой чат». -->
 <section class="how-block" id="scenarios" data-reveal>
@@ -59,90 +57,13 @@
   </div>
 </section>
 
-<h2 class="section-title" data-reveal id="abilities">Что умеет NeoBrain</h2>
-<section class="cards" data-reveal>
-  <div class="card">
-    <h3>🤖 ИИ-агент для правок сайта</h3>
-    <p>Опишите задачу словами — агент вносит правку в код за минуты. Дешевле разработчика на мелкие задачи.
-       Связка с <a href="/neobrain/projects">деплоем</a> — правка и выкладка в одном месте.</p>
-    <p class="card-more"><a href="/neobrain/chat">Подробнее →</a></p>
-  </div>
-  <div class="card">
-    <h3>🚀 Деплой сайтов из git</h3>
-    <p>Подключите репозиторий — правки уезжают на боевой сайт одной кнопкой. Деплой из GitHub за минуты,
-       бесплатно на тарифе Starter. <a href="/neobrain/projects">Деплой из git →</a></p>
-  </div>
-  <div class="card featured">
-    <h3>🔍 Бесплатный SEO-аудит сайта</h3>
-    <p><a href="/neobrain/seo-tools">Проверьте сайт самостоятельно</a> (title, description, UTM, Open Graph)
-       или <a href="/neobrain/uslugi">закажите SEO под ключ</a> — аудит, семантика, контент, отчёты.</p>
-    <p class="card-more"><a href="/neobrain/seo-tools">Подробнее →</a></p>
-  </div>
-  <div class="card">
-    <h3>🎓 Обучение программированию бесплатно</h3>
-    <p>Бесплатный каталог Learn: веб, проекты, Capacitor, Expo, деплой.
-       <a href="/neobrain/guides/first-apk">Видео-гайд: первый APK</a> — для тех, кто идёт в Google Play.</p>
-    <p class="card-more"><a href="/neobrain/learn">Открыть Learn →</a></p>
-  </div>
-  <div class="card">
-    <h3>🎮 Экосистема 5MB2</h3>
-    <p>Игровая студия <a href="https://5mb2.ru/games/catalog" rel="noopener">5MB2 GAMES</a> — браузерные игры,
-       исходники и ассеты. Один аккаунт NeoBrain для игр и SaaS.</p>
-    <p class="card-more"><a href="https://5mb2.ru" rel="noopener">Открыть 5MB2 GAMES →</a></p>
-  </div>
-  <div class="card">
-    <h3>⚡ Status Page — мониторинг сервиса</h3>
-    <p>Работа ИИ-агента, деплоя, SEO-аудита и кабинета в реальном времени. Uptime и история инцидентов —
-       <a href="https://status.neobrain.site" target="_blank" rel="noopener">status.neobrain.site</a>.</p>
-    <p class="card-more"><a href="https://status.neobrain.site" target="_blank" rel="noopener">Открыть Status Page →</a></p>
-  </div>
-</section>
 
-<!-- ТЗ 1.6: чек-лист SEO-аудита «что проверяем» (8 пунктов) + живой прогресс-бар.
-     Состояние галочек сохраняется в localStorage (nb_seo_check), чтобы визитёр
-     мог вернуться и продолжить. Прогресс обновляется в seo-tools.js. -->
-<section class="seo-check-block" id="seo-check" data-reveal>
-  <h2 class="section-title">Что проверяет бесплатный SEO-аудит</h2>
-  <div class="card seo-check-card">
-    <div class="seo-progress" role="progressbar" aria-valuemin="0" aria-valuemax="8" aria-valuenow="0" aria-label="Прогресс прохождения чек-листа">
-      <span class="seo-progress-fill" id="seoProgressFill"></span>
-    </div>
-    <p class="seo-progress-label" id="seoProgressLabel">0 из 8 параметров проверено</p>
-    <ul class="seo-checklist" id="seoChecklist">
-      <li class="seo-check-item"><label><input type="checkbox" data-seo-key="title"><span><b>Title</b> — длина 50–60 символов, ключевая фраза в начале</span></label></li>
-      <li class="seo-check-item"><label><input type="checkbox" data-seo-key="description"><span><b>Description</b> — 140–160 символов, призыв к действию</span></label></li>
-      <li class="seo-check-item"><label><input type="checkbox" data-seo-key="h1"><span><b>H1</b> — один на странице, содержит ключевой запрос</span></label></li>
-      <li class="seo-check-item"><label><input type="checkbox" data-seo-key="og"><span><b>Open Graph</b> — og:title, og:description, og:image для VK и Telegram</span></label></li>
-      <li class="seo-check-item"><label><input type="checkbox" data-seo-key="utm"><span><b>UTM-метки</b> — на всех рекламных ссылках</span></label></li>
-      <li class="seo-check-item"><label><input type="checkbox" data-seo-key="speed"><span><b>Скорость</b> — страница грузится < 3 секунд на мобильных</span></label></li>
-      <li class="seo-check-item"><label><input type="checkbox" data-seo-key="robots"><span><b>robots.txt</b> — не блокирует важные разделы, ведёт на sitemap</span></label></li>
-      <li class="seo-check-item"><label><input type="checkbox" data-seo-key="sitemap"><span><b>sitemap.xml</b> — актуальный, все страницы с корректным lastmod</span></label></li>
-    </ul>
-    <div class="cta seo-check-cta">
-      <a class="btn" href="/neobrain/seo-tools" data-ym-goal="seo_check_start">Проверить свой сайт бесплатно</a>
-      <a class="btn-ghost" href="/neobrain/uslugi">Заказать аудит у специалиста</a>
-    </div>
-  </div>
-</section>
 
-<!-- Иллюстрация: SEO-дашборд (контент-наполнение ЭТАП 6). -->
-<figure class="hero-visual" data-reveal>
-  <img src="/static/neobrain/img/ill-home.png" alt="SEO-аудит и аналитика в NeoBrain: проверка title, description, UTM и Open Graph" width="720" height="480" loading="lazy">
-</figure>
 
-<!-- Витрина: живой пример «товар лицом» — сайт, созданный ИИ на NeoBrain. -->
-<h2 class="section-title" data-reveal>Живой пример — сайт, созданный ИИ</h2>
-<section class="cards" data-reveal>
-  <div class="card featured">
-    <h3>☕ Кофейня «Утро» — сайт-визитка</h3>
-    <p>Лендинг кофейни: меню, галерея с лайтбоксом, «о нас» и контакты. Сгенерирован нейросетью
-       по описанию и сразу задеплоен на отдельный адрес. Откройте — это настоящий живой сайт.</p>
-    <div class="cta" style="margin-top:14px">
-      <a class="btn btn-sm" href="https://utro.neobrain.site" target="_blank" rel="noopener">Открыть демо ↗</a>
-      <a class="btn-ghost btn-sm" href="/neobrain/examples">Все примеры</a>
-    </div>
-  </div>
-</section>
+
+
+
+
 
 <!-- Витрина кейсов: «проблема → решение → результат». Главный продающий блок —
      цифры без выдумок, только реальные задачи и результаты на NeoBrain. -->
@@ -258,7 +179,7 @@
 
 <!-- Социальное доказательство: реальные отзывы из БД (SSR, Google видит). -->
 <% if (typeof reviews !== 'undefined' && reviews.length) { %>
-<h2 class="section-title" data-reveal>Отзывы</h2>
+<h2 class="section-title" data-reveal id="reviews">Отзывы</h2>
 <section class="reviews-slider" data-reveal>
   <div class="reviews-grid">
     <% reviews.forEach((r) => { %>
@@ -296,6 +217,18 @@
     <p class="faq-answer">NeoBrain — не конструктор, а ИИ-агент: он пишет код и деплоит. Вы не кликаете блоки, а описываете задачу — результат получается быстрее и без ограничений конструктора.</p>
   </details>
 </section>
+<%- include('../partials/ecosystem-banner', { site: 'neobrain' }) %>
+
+<!-- Финальный CTA: последняя точка конверсии после FAQ. -->
+<section class="card" id="start" data-reveal style="text-align:center;padding:34px 22px;margin:34px 0">
+  <h2 style="margin-top:0">Опишите задачу — через минуту увидите результат</h2>
+  <p class="muted" style="max-width:560px;margin:0 auto 18px">Демо бесплатно. 100 ₽ на баланс после регистрации. Платите за действие, без абонемента.</p>
+  <div class="cta" style="justify-content:center">
+    <a class="btn" href="/neobrain/chat" data-ym-goal="demo_click">Попробовать бесплатно</a>
+    <a class="btn-ghost" href="/neobrain/plans">Посмотреть тарифы</a>
+  </div>
+</section>
+
 <script type="application/ld+json"><%- JSON.stringify({
   "@context": "https://schema.org",
   "@type": "FAQPage",
@@ -320,5 +253,4 @@
 }) %></script>
 <script src="/static/neobrain/js/lead-mini.js?v=1"></script>
 <!-- ТЗ 1.6: интерактивный чек-лист SEO-аудита (прогресс-бар, localStorage). -->
-<script src="/static/neobrain/js/seo-checklist.js?v=1"></script>
 <%- include('../partials/foot') %>
