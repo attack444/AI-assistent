@@ -19,6 +19,17 @@
   </div>
   <!-- CTA под демо убран: на первом экране одно главное действие (WAVE2/UX). -->
 </section>
+<!-- Навигация по длинной странице: посетитель видит структуру сразу. -->
+<nav class="section-nav" aria-label="Разделы страницы">
+  <a href="#scenarios">Сценарии</a>
+  <a href="#abilities">Возможности</a>
+  <a href="#seo-check">SEO-аудит</a>
+  <a href="#cases">Кейсы</a>
+  <a href="#how-it-works">Как это работает</a>
+  <a href="#terms">Условия</a>
+  <a href="#faq">Вопросы</a>
+</nav>
+
 
 <%- include('../partials/ecosystem-banner', { site: 'neobrain' }) %>
 
@@ -48,7 +59,7 @@
   </div>
 </section>
 
-<h2 class="section-title" data-reveal>Что умеет NeoBrain</h2>
+<h2 class="section-title" data-reveal id="abilities">Что умеет NeoBrain</h2>
 <section class="cards" data-reveal>
   <div class="card">
     <h3>🤖 ИИ-агент для правок сайта</h3>
@@ -91,7 +102,7 @@
      Состояние галочек сохраняется в localStorage (nb_seo_check), чтобы визитёр
      мог вернуться и продолжить. Прогресс обновляется в seo-tools.js. -->
 <section class="seo-check-block" id="seo-check" data-reveal>
-  <h2 class="section-title">Бесплатный SEO-аудит: что проверяем</h2>
+  <h2 class="section-title">Что проверяет бесплатный SEO-аудит</h2>
   <div class="card seo-check-card">
     <div class="seo-progress" role="progressbar" aria-valuemin="0" aria-valuemax="8" aria-valuenow="0" aria-label="Прогресс прохождения чек-листа">
       <span class="seo-progress-fill" id="seoProgressFill"></span>
@@ -135,7 +146,7 @@
 
 <!-- Витрина кейсов: «проблема → решение → результат». Главный продающий блок —
      цифры без выдумок, только реальные задачи и результаты на NeoBrain. -->
-<h2 class="section-title" data-reveal>Кейсы: что реально сделали через NeoBrain</h2>
+<h2 class="section-title" data-reveal id="cases">Кейсы: что реально сделали через NeoBrain</h2>
 <p class="lead" data-reveal style="text-align:center">Не обещания, а выполненные задачи с измеримым результатом.</p>
 <section class="cases-grid" data-reveal>
   <div class="case-card featured">
@@ -195,7 +206,7 @@
 
 <!-- Форма сбора email: бесплатный SEO-аудит → контакт для менеджера (см. lead-mini.js). -->
 <section class="card" id="lead-mini" data-reveal>
-  <h2>Бесплатный SEO-аудит вашего сайта</h2>
+  <h2>Проверить свой сайт бесплатно</h2>
   <p class="muted">Проверим title, description, скорость и технические ошибки. Пришлём отчёт на email — без
     регистрации и без обязательств.</p>
   <form id="leadMiniForm" class="stack" autocomplete="off">
@@ -236,8 +247,8 @@
   </div>
 </section>
 
-<!-- Цифры доверия: развеивают главные возражения. -->
-<h2 class="section-title" data-reveal>Почему нам доверяют</h2>
+<!-- Условия работы: снимают возражения по деньгам и формату. -->
+<h2 class="section-title" data-reveal id="terms">Что вы получаете</h2>
 <section class="trust-strip" data-reveal>
   <div class="trust-item"><span class="t-num">100 ₽</span><span class="t-label">на баланс сразу после входа — попробовать бесплатно</span></div>
   <div class="trust-item"><span class="t-num">0 ₽</span><span class="t-label">пока агент не сделал работу — платите за действие</span></div>
@@ -262,7 +273,7 @@
 <% } %>
 
 <!-- FAQ: отвечает на типовые возражения и усиливает семантику (ТЗ 1.10). -->
-<h2 class="section-title" data-reveal>Вопросы и ответы</h2>
+<h2 class="section-title" data-reveal id="faq">Вопросы и ответы</h2>
 <section class="faq" data-reveal>
   <details class="faq-item">
     <summary>Сколько стоит NeoBrain?</summary>
