@@ -25,6 +25,7 @@ const prisma = require("../db");
 const { addJob } = require("../queue");
 const config = require("../config");
 const llm = require("../llm");
+const { validateCode } = require("../code_validator");
 const { safeJoin, safeJoinReal } = require("../utils/safePath");
 
 const generateSchema = z.object({
@@ -166,32 +167,67 @@ async function generate(req, res) {
   const project = await prisma.project.findFirst({ where: { id: req.params.id, ownerId: userId } });
   if (!project) return res.status(404).json({ error: "проект не найден" });
 
-  const messages = buildMessages(description);
-  const result = await llm.complete({
-    taskType: "site-generate",
-    messages,
-    userId,
-    projectId: project.id,
-  });
+  const MAX_ATTEMPTS = 2;
+  let messages = buildMessages(description);
+  let parsed = null;
+  let files = null;
+  let lastResult = null;
+  let lastError = null;
 
-  let parsed;
-  try {
-    parsed = extractJson(result.text);
-  } catch (err) {
+  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+    lastResult = await llm.complete({
+      taskType: "site-generate",
+      messages,
+      userId,
+      projectId: project.id,
+    });
+
+    try {
+      parsed = extractJson(lastResult.text);
+    } catch (err) {
+      lastError = "JSON: " + err.message;
+      if (attempt < MAX_ATTEMPTS) {
+        messages.push({ role: "assistant", content: lastResult.text });
+        messages.push({ role: "user", content: "Твой ответ не парсится как JSON: " + err.message + ". Верни ТОЛЬКО чистый JSON без markdown-обёртки и без пояснений." });
+      }
+      continue;
+    }
+
+    try {
+      files = validateAndCollectFiles(parsed.files);
+    } catch (err) {
+      lastError = "структура: " + err.message;
+      if (attempt < MAX_ATTEMPTS) {
+        messages.push({ role: "assistant", content: lastResult.text });
+        messages.push({ role: "user", content: "Нарушена структура ответа: " + err.message + ". Исправь и верни JSON заново." });
+      }
+      continue;
+    }
+
+    const v = validateCode(files);
+    if (!v.ok) {
+      lastError = "код: " + v.errors.slice(0, 3).join("; ");
+      if (attempt < MAX_ATTEMPTS) {
+        messages.push({ role: "assistant", content: lastResult.text });
+        messages.push({ role: "user", content: "Код содержит ошибки: " + v.errors.join("; ") + ". Исправь все ошибки и верни ПОЛНЫЙ JSON заново. Никаких плейсхолдеров, все теги должны быть закрыты." });
+      }
+      continue;
+    }
+
+    lastError = null;
+    break;
+  }
+
+  if (!files || lastError) {
     return res.status(502).json({
-      error: err.message,
-      model: result.model,
-      costRub: result.costRub,
-      sample: String(result.text || "").slice(0, 300),
+      error: "модель не смогла сгенерировать валидный сайт за " + MAX_ATTEMPTS + " попытки: " + (lastError || "unknown"),
+      model: lastResult ? lastResult.model : null,
+      costRub: lastResult ? lastResult.costRub : 0,
+      attempts: MAX_ATTEMPTS,
     });
   }
 
-  let files;
-  try {
-    files = validateAndCollectFiles(parsed.files);
-  } catch (err) {
-    return res.status(400).json({ error: err.message });
-  }
+  const result = lastResult;
 
   // --- пишем файлы в папку проекта (worker дальше сделает деплой) -------------
   const projectDir = path.join(config.sitesRoot, project.id);
