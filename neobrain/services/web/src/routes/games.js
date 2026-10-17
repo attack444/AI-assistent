@@ -188,12 +188,22 @@ router.get(
 );
 
 // Пользовательское соглашение 5mb2: правила использования сайта и игр.
-// Публичная оферта и возврат средств появятся, когда запустим донаты.
 router.get(
   "/terms",
   (req, res) => res.render("games/legal-terms", {
     title: "Пользовательское соглашение — 5MB2 GAMES",
     description: "Правила использования сайта 5mb2.ru и браузерных игр 5MB2.",
+    user: req.user, legal: config.legal, site: "games",
+  })
+);
+
+// Правила использования 5MB2 кредитов: что такое ₡, как пополнить и потратить,
+// почему нельзя вернуть в рублях, что при удалении аккаунта.
+router.get(
+  "/credits",
+  (req, res) => res.render("games/legal-credits", {
+    title: "Правила 5MB2 кредитов — 5MB2 GAMES",
+    description: "Как работают внутренние баллы 5MB2 кредитов (₡): пополнение, обмен на игровую валюту, срок действия.",
     user: req.user, legal: config.legal, site: "games",
   })
 );
