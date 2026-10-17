@@ -32,6 +32,7 @@ const learnC = require("../controllers/learnController");
 const leadC = require("../controllers/leadController");
 const reviewC = require("../controllers/reviewController");
 const subC = require("../controllers/subscriptionController");
+const llm = require("../llm");
 const supportC = require("../controllers/supportController");
 const reportC = require("../controllers/reportController");
 const projFilesC = require("../controllers/projectFilesController");
@@ -241,7 +242,20 @@ router.get(
       chatSettings,
       llmSettings: {
         internal: llmSettings.get(),
-        availableModels: Object.entries(llmSettings.AVAILABLE_MODELS).map(([id, label]) => ({ id, label })),
+        availableModels: await (async () => {
+          // Статусы доступности моделей берём из llm-gateway (cache 30s).
+          const status = await llm.getModelsStatus().catch(() => null);
+          const statusMap = new Map((status || []).map((s) => [s.id, s]));
+          return Object.entries(llmSettings.AVAILABLE_MODELS).map(([id, label]) => {
+            const st = statusMap.get(id);
+            return {
+              id,
+              label,
+              available: st ? st.available !== false : true,
+              reason: st ? st.reason : null,
+            };
+          });
+        })(),
       },
     });
   })
