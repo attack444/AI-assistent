@@ -78,3 +78,18 @@ clean:  ## Убрать .bak файлы из проекта (по подтвер
 		find /opt/ai-helper/neobrain/services/web/src \( -name '*.bak.*' -o -name '*.bak' \) -delete; \
 		echo "✓ Очищено."; \
 	else echo "Отменено."; fi
+
+# --- Дополнительные инструменты (добавлено Claude) ---
+
+studio: ## Открыть Prisma Studio (http://localhost:5555)
+	@docker rm -f prisma-studio 2>/dev/null || true
+	@DB_URL=$$(docker exec neobrain-web printenv DATABASE_URL) && \
+	docker run -d --name prisma-studio --network deploy_ai-net \
+		-p 127.0.0.1:5555:5555 -e DATABASE_URL="$$DB_URL" \
+		-v /opt/ai-helper/neobrain/prisma:/app/prisma -w /app \
+		node:22-alpine sh -c "npm install -g prisma@6.19.3 && npx prisma studio --port 5555 --browser none"
+	@echo "Prisma Studio запущен на http://localhost:5555 (пробросьте порт в VS Code)"
+
+studio-down: ## Остановить Prisma Studio
+	@docker rm -f prisma-studio 2>/dev/null || true
+	@echo "Prisma Studio остановлен"
