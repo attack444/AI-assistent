@@ -277,6 +277,12 @@
   <% } %>
 </section>
 
+<%- include('../partials/related', { links: [
+      { href: '/neobrain/agent', title: 'ИИ-агент', text: 'Применить навыки: правки кода на реальном сайте.' },
+      { href: '/neobrain/deploy', title: 'Деплой', text: 'Выложить свой проект на боевой домен.' },
+      { href: '/neobrain/seo-tools', title: 'SEO-аудит', text: 'Проверить сайт, который соберёте.' }
+] }) %>
+
 <section class="cta-panel final" data-reveal style="margin-top:32px">
   <h2>Начните с первого урока — это бесплатно</h2>
   <p>Без установки и оплаты. Наставник объяснит каждую строку и проверит задание.</p>

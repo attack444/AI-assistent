@@ -169,6 +169,12 @@
 </section>
 
 <!-- Микроразметка: SoftwareApplication + FAQPage для расширенных сниппетов. -->
+<%- include('../partials/related', { links: [
+      { href: '/neobrain/deploy', title: 'Деплой из git', text: 'Как выложить правку на боевой сайт.' },
+      { href: '/neobrain/seo-tools', title: 'SEO-аудит бесплатно', text: 'Что проверить после правок.' },
+      { href: '/neobrain/learn', title: 'Обучение с ИИ', text: 'Курсы по вебу и мобильной разработке.' }
+] }) %>
+
 <script type="application/ld+json"><%- JSON.stringify({
   "@context": "https://schema.org",
   "@type": "FAQPage",

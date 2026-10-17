@@ -1,0 +1,16 @@
+<%# related.ejs — блок «Смотрите также» для перелинковки ключевых страниц.
+     Параметр links: [{ href, title, text }] %>
+<% if (typeof links !== 'undefined' && links && links.length) { %>
+<section class="related-links" aria-label="Смотрите также">
+  <h2 class="section-title">Смотрите также</h2>
+  <div class="how-grid">
+    <% links.forEach(function (l) { %>
+      <a class="how-step" href="<%= l.href %>">
+        <h3><%= l.title %></h3>
+        <p><%= l.text %></p>
+      </a>
+    <% }) %>
+  </div>
+</section>
+<% } %>
+
