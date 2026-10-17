@@ -58,3 +58,12 @@ logs/
 
 # Аудиофайлы игры (12 МБ) — не в git, отдаются статикой
 **/games/ocean-2048/audio/
+
+# === Dev-workflow (см. PROJECT_RULES.md раздел 15) ===
+# docker-compose.override.yml — dev-режим (volume + node --watch).
+# НЕ коммитить: в проде его быть не должно.
+project/deploy/docker-compose.override.yml
+
+# Наши бэкапы (.bak.1792..., .bak.2.1792...) — в git не нужны
+**/*.bak.*
+**/*.bak
