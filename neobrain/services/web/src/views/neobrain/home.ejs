@@ -1,16 +1,13 @@
 <%- include('../partials/head', { title: title, user: user, site: 'neobrain', description: (typeof description !== 'undefined' ? description : undefined) }) %>
 <section class="hero">
-  <h1>ИИ-агент для правок сайта, деплой и SEO-аудит — NeoBrain</h1>
-  <p class="lead">Опишите задачу по-русски — ИИ-агент внесёт правку в код и выложит сайт за минуты.
-    Бесплатные <a href="/neobrain/seo-tools">SEO-инструменты</a>,
-    обучение с ИИ-наставником и игры студии на <a href="https://5mb2.ru/games/catalog" rel="noopener">5mb2.ru</a>.
-    100 ₽ на баланс сразу после входа, платите только за действие.</p>
+  <h1>ИИ-агент правит сайт по описанию — и сразу выкладывает</h1>
+  <p class="lead">Опишите, что поменять: агент внесёт правку в код, соберёт и задеплоит за минуты.
+    Платите за действие, не за подписку.</p>
   <div class="cta">
-    <a class="btn" href="/neobrain/chat" data-ym-goal="demo_click">Попробовать демо — 0 ₽</a>
-    <a class="btn-ghost" href="#scenarios">Выбрать сценарий</a>
-    <a class="btn-ghost" href="/neobrain/plans" data-ym-goal="pay_start">Тарифы от 490 ₽</a>
+    <a class="btn" href="/neobrain/chat" data-ym-goal="demo_click">Попробовать бесплатно</a>
+    <a class="btn-ghost" href="#how-it-works">Посмотреть, как это работает</a>
   </div>
-  <p class="hint">Один аккаунт для ИИ-агента, SEO и игр. 100 ₽ на баланс · платите за действие · без абонемента.</p>
+  <p class="hint">0 ₽ за демо · <a href="/neobrain/plans">100 ₽ на баланс</a> после регистрации · без абонемента</p>
   <!-- Демо агента: «товар лицом» без скриншотов и видео (чистый CSS). -->
   <div class="hero-demo" aria-hidden="true" data-reveal>
     <div class="demo-bar"><span>🤖 NeoBrain · ИИ-агент</span><span class="demo-status">● онлайн</span></div>
@@ -20,12 +17,7 @@
       <div class="demo-msg ai">Готово ✅ Правка внесена, сайт пересобран и выложен. Задача заняла 42 секунды.</div>
     </div>
   </div>
-  <!-- Микро-воронка (ТЗ): после демо — «зарегистрируйтесь, чтобы выложить сайт». -->
-  <% if (!user) { %>
-  <div class="hero-demo-cta">
-    <a class="btn btn-sm" href="/neobrain/login" data-ym-goal="register">Зарегистрируйтесь, чтобы выложить сайт</a>
-  </div>
-  <% } %>
+  <!-- CTA под демо убран: на первом экране одно главное действие (WAVE2/UX). -->
 </section>
 
 <%- include('../partials/ecosystem-banner', { site: 'neobrain' }) %>

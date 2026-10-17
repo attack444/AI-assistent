@@ -645,3 +645,7 @@ canvas{max-width:100%;background:var(--bg);border-radius:8px;margin-top:8px}
 @media (max-width:760px){
   .assets-grid{grid-template-columns:repeat(2,1fr)}
 }
+
+/* Карточка игры: явный призыв «Играть» (вся карточка — ссылка). */
+.card-play{display:inline-block;margin-top:10px;font-weight:700;font-size:.92rem;color:#ffd700;letter-spacing:.01em}
+.game-card:hover .card-play{text-decoration:underline}
