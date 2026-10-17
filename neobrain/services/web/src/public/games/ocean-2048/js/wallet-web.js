@@ -26,7 +26,6 @@ function init() {
 
 // Кэш состояния кошелька (обновляется при каждом открытии Сокровищницы).
 let _wallet = null;
-let _walletLoaded = false;
 let _isAuth = false;
 
 // Курс: должен совпадать с gameWalletController.COINS_TO_PEARLS_RATE.
@@ -162,19 +161,38 @@ async function exchange(coins) {
     });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) { setMsg(j.error || "Не удалось обменять"); return; }
-    // Обновляем баланс и перерисовываем секцию.
-    await fetchWallet();
-    const section = document.getElementById("wallet-section");
-    if (section) {
-      const wrap = document.createElement("div");
-      wrap.innerHTML = renderSection();
-      section.parentNode.replaceChild(wrap.firstElementChild, section);
-      bindActions(document.getElementById("wallet-section"));
-    }
-    setMsg(`+${j.pearls.toLocaleString("ru-RU")} 🦪 зачислено!`, "#7fe1f4");
+    // Toast + авторелоад через 1.8 сек, чтобы main.js подтянул жемчуг
+    // через ci() → getVkGrants → clearVkGrants. Жемчуг применится к счёту.
+    showToast(`+${j.pearls.toLocaleString("ru-RU")} 🦪 зачислено!`, { color: "#7fe1f4", duration: 1800 });
+    setMsg(`Обменяно ${j.exchanged} ₡ → ${j.pearls.toLocaleString("ru-RU")} 🦪. Перезагружаем игру…`, "#7fe1f4");
+    setTimeout(() => location.reload(), 1800);
   } catch (e) {
     setMsg("Ошибка сети, попробуйте ещё раз");
   }
+}
+
+// --- Toast: всплывающее уведомление по центру экрана ----------------------
+function showToast(text, opts) {
+  const duration = (opts && opts.duration) || 3000;
+  const color = (opts && opts.color) || "#ffd700";
+  const el = document.createElement("div");
+  el.style.cssText = `
+    position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    z-index: 99999; background: rgba(10,30,50,.95);
+    border: 2px solid ${color}; border-radius: 14px;
+    padding: 16px 24px; color: #fff; font-size: 1.1rem;
+    font-weight: 700; text-align: center; font-family: inherit;
+    box-shadow: 0 12px 40px rgba(0,0,0,.7);
+    pointer-events: none; opacity: 0;
+    transition: opacity .25s ease;
+  `;
+  el.textContent = text;
+  document.body.appendChild(el);
+  requestAnimationFrame(() => { el.style.opacity = "1"; });
+  setTimeout(() => {
+    el.style.opacity = "0";
+    setTimeout(() => el.remove(), 300);
+  }, duration);
 }
 
 // --- Монтирование: следим за открытием Сокровищницы ---------------------
@@ -186,10 +204,9 @@ function mount() {
   // Если ещё нет — повторим при клике на кнопку 🎁 (chest-btn).
   const tryInject = async () => {
     await fetchAuth();
-    if (_isAuth && !_walletLoaded) {
-      await fetchWallet();
-      _walletLoaded = true;
-    }
+    // Всегда подтягиваем свежий баланс — он мог измениться после пополнения
+    // через Robokassa или после обмена на другом устройстве.
+    if (_isAuth) await fetchWallet();
     if (!injectSection()) {
       setTimeout(injectSection, 300);
     }
