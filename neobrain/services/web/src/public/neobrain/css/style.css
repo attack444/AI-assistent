@@ -1191,8 +1191,8 @@ html.js.nb-reveal-ready [data-reveal].in{opacity:1;transform:none}
 @media (min-width:861px){ .hero{padding:26px 0 16px} }
 .hero h1{font-size:clamp(27px,3.1vw,41px);line-height:1.08;margin-bottom:12px}
 .hero .lead{max-width:600px;margin:0 auto 14px;font-size:1rem}
-.hero .hint{margin-top:10px}
-.hero-demo{max-width:560px;margin:16px auto 0}
+.hero .hint{margin-top:10px;margin-bottom:4px}
+.hero-demo{max-width:560px;margin:22px auto 0;animation:none}
 .demo-body{padding:12px 14px;gap:8px}
 .demo-msg{font-size:.88rem;line-height:1.45}
 
@@ -1225,3 +1225,14 @@ html.js.nb-reveal-ready [data-reveal].in{opacity:1;transform:none}
 .cta-panel.final{padding:42px 24px;margin:44px 0}
 .cta-panel.final h2{font-size:clamp(22px,2.4vw,32px)}
 .cta-panel.final .cta{margin-top:6px}
+
+/* ===== Мобильная эргономика: тап-таргеты не меньше 44px ===== */
+@media (max-width:860px){
+  .btn,.btn-ghost,.btn-sm,.cc-btn,.filter-chip,.plans-toggle-btn,button[type="submit"],input[type="submit"]{
+    min-height:44px;display:inline-flex;align-items:center;justify-content:center
+  }
+  .filter-chip{min-width:44px}
+  .section-nav a{min-height:40px;display:inline-flex;align-items:center}
+  .hero .cta{flex-direction:column;align-items:stretch;gap:10px;max-width:340px;margin:0 auto}
+  .hero .cta .btn,.hero .cta .btn-ghost{width:100%}
+}

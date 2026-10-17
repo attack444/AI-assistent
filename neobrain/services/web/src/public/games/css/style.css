@@ -153,7 +153,7 @@ label{font-weight:700;font-size:14px;display:block;margin-top:8px}
 .game-card .cover{height:150px;background:linear-gradient(135deg,var(--glow),rgba(6,8,6,.6));display:flex;align-items:center;justify-content:center;font-family:Unbounded;font-size:22px;color:#fff}
 .game-card .cover img{width:100%;height:100%;object-fit:cover}
 .game-card .body{padding:14px}
-.status{font-size:11px;text-transform:uppercase;font-weight:800;padding:3px 8px;border-radius:20px;border:1px solid var(--line)}
+.status{font-size:12px;text-transform:uppercase;font-weight:800;padding:3px 8px;border-radius:20px;border:1px solid var(--line)}
 .status-released{color:var(--accent2)}.status-dev{color:#ffd21e}.status-soon{color:#8ab4ff}
 .tag{font-size:11px;text-transform:uppercase;font-weight:800;padding:3px 8px;border-radius:20px}
 .tag-announce{background:#3b2f00;color:#ffd21e}.tag-release{background:#0e2b00;color:var(--accent2)}
@@ -649,3 +649,14 @@ canvas{max-width:100%;background:var(--bg);border-radius:8px;margin-top:8px}
 /* Карточка игры: явный призыв «Играть» (вся карточка — ссылка). */
 .card-play{display:inline-block;margin-top:10px;font-weight:700;font-size:.92rem;color:#ffd700;letter-spacing:.01em}
 .game-card:hover .card-play{text-decoration:underline}
+
+/* ===== Мобильная эргономика: тап-таргеты не меньше 44px ===== */
+@media (max-width:860px){
+  .btn,.btn-ghost,.btn-sm,.cc-btn,.filter-chip,button[type="submit"],input[type="submit"]{
+    min-height:44px;display:inline-flex;align-items:center;justify-content:center
+  }
+  .filter-chip{min-width:44px}
+  .section-nav a{min-height:40px;display:inline-flex;align-items:center}
+  .hero .cta{flex-direction:column;align-items:stretch;gap:10px;max-width:340px;margin:0 auto}
+  .hero .cta .btn,.hero .cta .btn-ghost{width:100%}
+}
