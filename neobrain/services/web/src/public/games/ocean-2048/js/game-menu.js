@@ -14,14 +14,16 @@ import sdk from "./platform-sdk-v2.js";
 
 const IS_WEB = (sdk._realHost === "web" || sdk.host === "web");
 
-// Не мешаем VK-версии: там своя навигация.
-if (IS_WEB) initGameMenu();
-
-// Объявления заранее — иначе TDZ (ReferenceError) при первом вызове
-// mountMenu() из-за того, что функции ниже ссылаются на эти let-переменные.
+// ОБЪЯВЛЕНИЯ ПЕРЕД ВЫЗОВОМ initGameMenu() — иначе TDZ.
+// Модульный <script type="module"> грузится после DOMContentLoaded,
+// значит initGameMenu() вызывает mountMenu() синхронно. Если let-объявления
+// ниже — ensureOverlay() падает с "Cannot access before initialization".
 let _overlay = null;
 let _userCache = undefined; // undefined = ещё не спрашивали, null = гость
 let _walletCache = undefined; // undefined = ещё не спрашивали, null = не загружен
+
+// Не мешаем VK-версии: там своя навигация.
+if (IS_WEB) initGameMenu();
 
 function initGameMenu() {
   // Ждём DOM: index.html может загрузить нас до готовности контейнера.

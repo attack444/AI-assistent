@@ -86,9 +86,9 @@ function renderSection() {
            Обменять всё
          </button>
        </div>
-       <a href="/games/cabinet" class="btn btn-ghost" style="display:inline-block;width:100%;text-align:center;text-decoration:none">
+       <button type="button" class="btn btn-ghost" style="display:block;width:100%" data-wallet-action="open-topup">
          💰 Пополнить кредиты
-       </a>`
+       </button>`
     : `<a href="/games/login" class="btn btn-primary" style="display:block;width:100%;text-align:center;text-decoration:none">
          Войти и пополнить
        </a>`;
@@ -135,6 +135,7 @@ function bindActions(sectionEl) {
       const act = btn.getAttribute("data-wallet-action");
       if (act === "exchange-100") return exchange(100);
       if (act === "exchange-all") return exchange(_wallet ? _wallet.balance : 0);
+      if (act === "open-topup") return showTopupModal();
     });
   });
 }
@@ -206,4 +207,140 @@ function mount() {
 
   // Первичная попытка (если модалка уже открыта при загрузке).
   if (chestModal.classList.contains("visible")) tryInject();
+}
+
+// --- Модалка пополнения кредитов -----------------------------------------
+// Отдельный оверлей поверх Сокровищницы. Показывает 4 пакета с бонусами
+// и поле свободной суммы. При выборе — создаём чек Robokassa и редиректим.
+function showTopupModal() {
+  if (!_isAuth) { setMsg("Сначала войдите в аккаунт"); return; }
+  // Защита от двойного открытия.
+  if (document.getElementById("wallet-topup-overlay")) return;
+
+  const packs = (_wallet && _wallet.packs) || [];
+  const overlay = document.createElement("div");
+  overlay.id = "wallet-topup-overlay";
+  overlay.style.cssText = `
+    position: fixed; inset: 0; z-index: 10000;
+    background: rgba(0,0,0,.8); backdrop-filter: blur(6px);
+    display: flex; align-items: center; justify-content: center;
+    padding: 20px; overflow-y: auto;
+  `;
+
+  const packCards = packs.map((p) => `
+    <button type="button" class="wallet-pack-card" data-pack-id="${p.id}"
+            style="padding:14px;border-radius:12px;border:1px solid rgba(255,215,0,.35);
+                   background:linear-gradient(135deg,rgba(255,215,0,.10),rgba(0,0,0,.3));
+                   color:inherit;cursor:pointer;text-align:left;font-family:inherit;
+                   transition:transform .12s,border-color .12s">
+      <div style="font-weight:700;color:#ffd700;font-size:1.15rem">
+        ${p.coins.toLocaleString("ru-RU")} ₡
+      </div>
+      ${p.bonus > 0 ? `<div style="font-size:.78rem;color:#7fe1f4">+${p.bonus}% бонус</div>` : `<div style="font-size:.78rem;opacity:.5">&nbsp;</div>`}
+      <div style="margin-top:6px;font-size:.95rem">${p.priceRub.toLocaleString("ru-RU")} ₽</div>
+    </button>
+  `).join("");
+
+  overlay.innerHTML = `
+    <div style="background:linear-gradient(180deg,#1a3a52,#0c2138);
+                border:2px solid #ffd700;border-radius:18px;
+                max-width:520px;width:100%;padding:24px 22px;
+                color:#f5f5f5;font-family:inherit;
+                box-shadow:0 20px 50px rgba(0,0,0,.7);max-height:90vh;overflow-y:auto">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+        <div style="color:#ffd700;font-size:1.2rem;font-weight:700">💳 Пополнение кредитов</div>
+        <button type="button" id="wallet-topup-close"
+                style="background:transparent;border:none;color:#b8d4e8;font-size:1.5rem;cursor:pointer;padding:4px 8px;line-height:1">✕</button>
+      </div>
+
+      <p style="font-size:.85rem;color:#b8d4e8;margin:0 0 14px;line-height:1.5">
+        Кредиты ₡ — внутренние баллы. Не подлежат возврату в рублях.
+        <a href="/games/credits" target="_blank" style="color:#7fe1f4">Правила</a>.
+      </p>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px">
+        ${packCards}
+      </div>
+
+      <div style="border-top:1px solid rgba(255,255,255,.12);padding-top:14px;margin-top:8px">
+        <div style="font-weight:600;font-size:.95rem;margin-bottom:8px">Своя сумма (от 50 ₽)</div>
+        <div style="display:flex;gap:8px">
+          <input type="number" id="wallet-topup-custom" min="50" max="100000" step="1"
+                 placeholder="777"
+                 style="flex:1;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.25);
+                        background:rgba(0,0,0,.35);color:#fff;font:inherit;font-size:1rem;box-sizing:border-box">
+          <button type="button" id="wallet-topup-custom-go"
+                  style="padding:10px 18px;border-radius:10px;border:none;
+                         background:linear-gradient(135deg,#ffd700,#00b8d4);color:#04222e;
+                         font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap">
+            Оплатить
+          </button>
+        </div>
+      </div>
+
+      <p id="wallet-topup-msg" style="min-height:1.4em;margin:12px 0 0;font-size:.85rem;color:#ff8a80"></p>
+    </div>
+  `;
+
+  document.body.appendChild(overlay);
+
+  // Закрытие.
+  const close = () => overlay.remove();
+  overlay.querySelector("#wallet-topup-close").addEventListener("click", close);
+  overlay.addEventListener("click", (e) => {
+    if (e.target === overlay) close();
+  });
+  document.addEventListener("keydown", function esc(e) {
+    if (e.key === "Escape") { close(); document.removeEventListener("keydown", esc); }
+  });
+
+  // Клики по пакетам.
+  overlay.querySelectorAll(".wallet-pack-card").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      createWalletCheckout({ packId: btn.dataset.packId }, overlay);
+    });
+    btn.addEventListener("mouseenter", () => { btn.style.transform = "translateY(-2px)"; });
+    btn.addEventListener("mouseleave", () => { btn.style.transform = ""; });
+  });
+
+  // Свободная сумма.
+  const customInput = overlay.querySelector("#wallet-topup-custom");
+  const customGo = overlay.querySelector("#wallet-topup-custom-go");
+  const setTopupMsg = (text) => {
+    const m = overlay.querySelector("#wallet-topup-msg");
+    if (m) m.textContent = text;
+  };
+  customGo.addEventListener("click", () => {
+    const v = Math.floor(Number(customInput.value));
+    if (!Number.isFinite(v) || v < 50 || v > 100000) {
+      setTopupMsg("Сумма должна быть от 50 до 100 000 ₽"); return;
+    }
+    createWalletCheckout({ customAmount: v }, overlay);
+  });
+  customInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") { e.preventDefault(); customGo.click(); }
+  });
+}
+
+async function createWalletCheckout(body, overlay) {
+  const m = overlay && overlay.querySelector("#wallet-topup-msg");
+  if (m) { m.textContent = "Создаём заказ…"; m.style.color = "#7fe1f4"; }
+  try {
+    const r = await fetch("/games-api/wallet/checkout", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json", "X-CSRF-Token": csrfToken() },
+      body: JSON.stringify(body),
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.paymentUrl) {
+      if (m) { m.textContent = j.error || "Не удалось создать заказ"; m.style.color = "#ff8a80"; }
+      return;
+    }
+    // Уходим на Robokassa. После оплаты игрок вернётся на
+    // /games/payment/success, где сможет запустить игру заново.
+    location.href = j.paymentUrl;
+  } catch (e) {
+    if (m) { m.textContent = "Ошибка сети, попробуйте ещё раз"; m.style.color = "#ff8a80"; }
+  }
 }
