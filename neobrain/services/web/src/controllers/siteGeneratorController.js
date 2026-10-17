@@ -26,6 +26,7 @@ const { addJob } = require("../queue");
 const config = require("../config");
 const llm = require("../llm");
 const { validateCode } = require("../code_validator");
+const gitUtils = require("../utils/git");
 const { safeJoin, safeJoinReal } = require("../utils/safePath");
 
 const generateSchema = z.object({
@@ -239,6 +240,9 @@ async function generate(req, res) {
     await fs.mkdir(path.dirname(target), { recursive: true });
     await fs.writeFile(target, f.content, "utf8");
   }
+
+  // Инициализируем Git (если ещё нет) и делаем первый коммит
+  await gitUtils.ensureGitRepo(projectDir).catch(err => console.error("[site-gen] git init error:", err.message));
 
   // Название проекта: явное из запроса > предложенное моделью > дефолт.
   const name =
