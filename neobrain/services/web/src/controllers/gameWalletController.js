@@ -12,6 +12,7 @@
 //  и запись в истории (мы всегда внутри prisma.$transaction).
 // =============================================================================
 const prisma = require("../db");
+const achievementsC = require("./achievementsController");
 const config = require("../config");
 const robokassa = require("../robokassa");
 const audit = require("../utils/audit");
@@ -367,6 +368,9 @@ async function exchangeToPearls(req, res) {
     console.error("[wallet] exchange error:", e.message);
     return res.status(500).json({ error: "ошибка обмена" });
   }
+
+  // Достижение за первый обмен
+  achievementsC.checkExchangeAchievement(req.gameUser.id).catch(console.error);
 
   audit.recordAsync(req, {
     kind: "payment",

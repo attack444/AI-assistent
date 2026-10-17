@@ -12,6 +12,7 @@
 // =============================================================================
 const { z } = require("zod");
 const prisma = require("../db");
+const achievementsC = require("./achievementsController");
 
 const playSchema = z.object({
   gameSlug: z.enum(["ocean-2048", "pixel-quest", "neon-racer", "cube-lab"]),
@@ -57,6 +58,9 @@ async function record(req, res) {
       durationSec: durationSec != null ? Math.floor(durationSec) : null,
     },
   });
+
+  // Асинхронно проверяем достижения
+  achievementsC.checkPlayAchievements(req.gameUser.id, play).catch(console.error);
 
   res.status(201).json({ ok: true, saved: true, id: play.id });
 }

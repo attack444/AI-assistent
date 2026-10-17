@@ -700,9 +700,11 @@ model GameUser {
   wallet       GameWallet?
   transactions GameWalletTransaction[]
   plays        GamePlay[]
+  achievements GameUserAchievement[]
 
   @@map("game_users")
 }
+
 
 // Сессия игрока. Токен — в HttpOnly-куке nb_game_session, host-only (без
 // Domain), чтобы её не видел neobrain.site. Redis-кэш — тот же, ключ gs:<token>.
@@ -873,6 +875,29 @@ model GameWalletTransaction {
 //  «рекорд недели». GameScore остаётся как «лучший результат», а здесь — все
 //  партии подряд.
 // =============================================================================
+
+model GameAchievement {
+  code        String   @id
+  title       String
+  description String
+  icon        String
+  order       Int      @default(0)
+
+  @@map("game_achievements")
+}
+
+model GameUserAchievement {
+  id              String          @id @default(uuid())
+  gameUserId      String
+  gameUser        GameUser        @relation(fields: [gameUserId], references: [id], onDelete: Cascade)
+  achievementCode String
+  unlockedAt      DateTime        @default(now())
+
+  @@unique([gameUserId, achievementCode])
+  @@index([gameUserId])
+  @@map("game_user_achievements")
+}
+
 model GamePlay {
   id         String   @id @default(uuid())
   gameUserId String
