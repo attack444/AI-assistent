@@ -166,6 +166,20 @@ app.use("/static/neobrain", express.static(path.join(__dirname, "public/neobrain
 app.use("/static/games", express.static(path.join(__dirname, "public/games"), staticOpts));
 app.use("/static/admin", express.static(path.join(__dirname, "public/admin"), staticOpts));
 
+// Критический CSS: минифицированный файл стилей читается один раз при старте и
+// встраивается прямо в <head>. Это убирает render-blocking запрос стилей:
+// браузер рисует первый экран сразу, не дожидаясь отдельного CSS-файла.
+const fs = require("fs");
+const criticalCss = {};
+for (const site of ["neobrain", "games"]) {
+  try {
+    criticalCss[site] = fs.readFileSync(path.join(__dirname, "public", site, "css", "style.min.css"), "utf8");
+  } catch (e) {
+    criticalCss[site] = "";
+  }
+}
+app.use((req, res, next) => { res.locals.criticalCss = criticalCss; next(); });
+
 // Опубликованные клиентские проекты (см. очередь "deploy" в services/worker).
 // В проде (DEPLOY_SANDBOX_MODE=container) — это ПРОКСИ в изолированный
 // Docker-контейнер сайта, не прямая раздача файлов процессом web. См.
