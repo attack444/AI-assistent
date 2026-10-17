@@ -549,6 +549,37 @@ devDependencies (не в прод-образе):
                    -f docker-compose.override.yml up -d neobrain-web
   Возврат в прод: та же команда БЕЗ -f override + --build.
 
+- **Makefile** — единая точка входа. Все команды через `make`:
+    make help       — список команд
+    make dev        — dev-режим (hot-reload)
+    make build      — пересобрать образ (прод)
+    make sync       — синхронизация изменённых файлов
+    make bump f=x   — bump версии JS: make bump f=wallet-web
+    make smoke      — 22 проверки URL + БД за 5 сек
+    make logs       — логи web в реальном времени
+    make psql       — psql в neobrain БД
+    make redis      — redis-cli
+    make shell      — sh в контейнере web
+    make restart    — рестарт web
+    make check      — синтаксис изменённых JS
+    make clean      — убрать .bak файлы
+
+- **smoke.sh** — 22 проверки за 5 сек:
+  * HTTP: 5mb2 (8 URL), neobrain (3 URL)
+  * API: 5 endpoints (200 публично / 401 для гостя)
+  * БД: games > 0, users > 0, game_users >= 0
+  * Контейнеры: neobrain-web, ai-helper-db, ai-helper-redis running
+  Запуск: `make smoke`. После деплоя ОБЯЗАТЕЛЬНО.
+
+- **pre-commit hook** (.git/hooks/pre-commit) — автоматическая защита:
+  * Блокирует .bak.* файлы в staged
+  * Блокирует docker-compose.override.yml
+  * Блокирует .env (секреты)
+  * Проверяет синтаксис staged JS
+  * Проверяет games > 0 и users > 0 в БД (защита от коммита
+    после потери данных)
+  Отключить для одного коммита: git commit --no-verify
+
 
 ### Dev-цикл: как правильно разрабатывать
 
