@@ -10,6 +10,7 @@ const prisma = require("../db");
 const { addJob } = require("../queue");
 const config = require("../config");
 const { recordEvent } = require("../utils/analytics");
+const gitUtils = require("../utils/git");
 
 const createSchema = z.object({
   name: z.string().min(1).max(120),
@@ -163,6 +164,34 @@ async function remove(req, res) {
   res.json({ ok: true, removed: true, task_id: taskId || null });
 }
 
+// Откат проекта на 1 коммит назад (Git rollback) + автодеплой.
+async function rollback(req, res) {
+  const project = await prisma.project.findFirst({
+    where: { id: req.params.id, ownerId: req.user.id },
+  });
+  if (!project) return res.status(404).json({ error: "проект не найден" });
+
+  const dir = path.join(config.sitesRoot, project.id);
+  const result = await gitUtils.rollback(dir, 1);
+
+  if (!result.ok) {
+    return res.status(400).json({ error: "Не удалось откатить: " + (result.error || "нет истории изменений") });
+  }
+
+  // Если проект опубликован — передеплоим, чтобы изменения вступили в силу
+  let taskId = null;
+  if (project.status === "live") {
+    taskId = await addJob("deploy", { projectId: project.id, source: "local" }).catch(() => null);
+    await prisma.project.update({
+      where: { id: project.id },
+      data: { status: "deploying", lastError: null },
+    });
+  }
+
+  recordEvent(req, res, "project_rollback", { projectId: project.id });
+  res.json({ ok: true, message: result.message, task_id: taskId });
+}
+
 // Текущее состояние проекта для UI: статус деплоя, публичный URL, ошибки.
 async function status(req, res) {
   // ВАЖНО: в модели Project нет поля updatedAt (см. prisma/schema.prisma) —
@@ -185,4 +214,4 @@ async function status(req, res) {
   res.json({ project });
 }
 
-module.exports = { list, create, deploy, createSchema, deployZip, deployLocal, status, remove };
+module.exports = { list, create, deploy, createSchema, deployZip, deployLocal, status, remove, rollback };
