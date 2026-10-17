@@ -275,3 +275,76 @@ module.exports = {
   createCheckout,
   fulfillWalletPurchase,
 };
+
+// =============================================================================
+//  Обмен кредитов на жемчуг внутри игры.
+//
+//  Курс: 1 ₡ = 10 🦪. Константы ниже — если будем менять, меняем здесь.
+//  Одна транзакция: списываем кредиты + создаём GameGrant с жемчугом.
+//  Игра забирает жемчуг при следующем старте (как после доната).
+// =============================================================================
+const COINS_TO_PEARLS_RATE = 10;   // 1 ₡ = 10 🦪
+const MIN_EXCHANGE_COINS = 10;     // минимум 10 ₡ за раз (иначе спам)
+const MAX_EXCHANGE_COINS = 100_000;
+
+// POST /games-api/wallet/exchange
+// Body: { coins: 100 }
+async function exchangeToPearls(req, res) {
+  if (!req.gameUser) return res.status(401).json({ error: "нужен вход" });
+
+  const coins = Math.floor(Number(req.body && req.body.coins));
+  if (!Number.isFinite(coins) || coins < MIN_EXCHANGE_COINS || coins > MAX_EXCHANGE_COINS) {
+    return res.status(400).json({ error: `сумма обмена: от ${MIN_EXCHANGE_COINS} до ${MAX_EXCHANGE_COINS} ₡` });
+  }
+
+  const pearls = coins * COINS_TO_PEARLS_RATE;
+
+  let walletAfter = null;
+  let grant = null;
+  try {
+    await prisma.$transaction(async (tx) => {
+      const debit = await debitCoins(tx, req.gameUser.id, coins, "exchange_to_pearls",
+        { pearls, rate: COINS_TO_PEARLS_RATE });
+      if (!debit.ok) {
+        const err = new Error(
+          debit.reason === "not_enough" ? "недостаточно кредитов" : "не удалось списать"
+        );
+        err.code = debit.reason;
+        throw err;
+      }
+      walletAfter = debit.wallet;
+      grant = await tx.gameGrant.create({
+        data: {
+          gameUserId: req.gameUser.id,
+          pearls,
+          paymentId: null,
+          consumed: false,
+        },
+      });
+    });
+  } catch (e) {
+    if (e.code === "not_enough") {
+      return res.status(400).json({ error: "недостаточно кредитов", balance: walletAfter });
+    }
+    console.error("[wallet] exchange error:", e.message);
+    return res.status(500).json({ error: "ошибка обмена" });
+  }
+
+  audit.recordAsync(req, {
+    kind: "payment",
+    action: "wallet_exchange_to_pearls",
+    actorType: "game_user",
+    actorId: req.gameUser.id,
+    details: { coins, pearls, rate: COINS_TO_PEARLS_RATE, grantId: grant.id },
+  });
+
+  res.json({
+    ok: true,
+    exchanged: coins,
+    pearls,
+    balance: walletAfter.balanceCoins,
+    grantId: grant.id,
+  });
+}
+
+module.exports.exchangeToPearls = exchangeToPearls;
