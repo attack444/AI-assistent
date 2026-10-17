@@ -265,7 +265,45 @@ async function fulfillWalletPurchase(payment) {
   return { ok: true, coins, balance: walletAfter ? walletAfter.balanceCoins : null };
 }
 
-module.exports = {
+// GET /games-api/me/referral
+// Возвращает ссылку для шаринга + статистику (сколько друзей, сколько заработано).
+async function getReferral(req, res) {
+  if (!req.gameUser) return res.status(401).json({ error: "нужен вход" });
+
+  // Lazy-init: если referralCode нет (старые аккаунты) — создаём.
+  let user = req.gameUser;
+  if (!user.referralCode) {
+    const gameReferral = require("../utils/game-referral");
+    const code = await gameReferral.generateUniqueCode();
+    user = await prisma.gameUser.update({
+      where: { id: user.id },
+      data: { referralCode: code },
+    });
+  }
+
+  const base = `${req.protocol}://${req.get("host")}`;
+  const url = `${base}/games/login?ref=${user.referralCode}`;
+
+  // Сколько бонусов получено по рефералке (из истории транзакций).
+  const bonusSum = await prisma.gameWalletTransaction.aggregate({
+    where: {
+      gameUserId: user.id,
+      kind: "bonus",
+      meta: { path: ["reason"], equals: "referral_signup" },
+    },
+    _sum: { amountCoins: true },
+  });
+
+  res.json({
+    code: user.referralCode,
+    url,
+    count: user.referralCount || 0,
+    earnedCoins: bonusSum._sum.amountCoins || 0,
+    bonusPerFriend: 100,
+  });
+}
+
+module.exports = { getReferral, 
   COIN_PACKS,
   findPack,
   ensureWallet,

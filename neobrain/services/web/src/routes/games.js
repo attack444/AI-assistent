@@ -313,6 +313,9 @@ api.post(
   ah(gameWalletC.exchangeToPearls)
 );
 
+// Реферальная программа: ссылка + статистика.
+api.get("/me/referral", ah(gameWalletC.getReferral));
+
 // =============================================================================
 //  Страницы auth на самом 5mb2:
 // =============================================================================
@@ -340,6 +343,20 @@ router.get("/payment/fail", (req, res) => {
 
 router.get("/login", (req, res) => {
   if (req.gameUser) return res.redirect("/games/cabinet");
+
+  // Реферальная программа: ?ref=КОД → cookie nb_game_ref (7 дней).
+  // При регистрации authGameController.register обработает cookie:
+  // начислит бонусы пригласившему (+100₡) и новому (+50₡).
+  const ref = String(req.query.ref || "").trim().toLowerCase();
+  if (ref && ref.length >= 4 && ref.length <= 32) {
+    res.cookie("nb_game_ref", ref, {
+      maxAge: 7 * 24 * 60 * 60 * 1000, // 7 дней
+      sameSite: "lax",
+      path: "/",
+      httpOnly: false, // читается только сервером, но пусть будет прозрачно
+    });
+  }
+
   res.render("games/login", {
     title: "Вход в аккаунт игрока — 5MB2 GAMES",
     description: "Войдите в аккаунт 5MB2, чтобы сохранять рекорды и получать достижения.",

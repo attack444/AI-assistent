@@ -675,14 +675,21 @@ model AnalyticsEvent {
 
 model GameUser {
   id           String   @id @default(uuid())
-  // email/пароль опциональны: аккаунт может быть создан через OAuth (VK/Яндекс).
   email        String?  @unique
-  passwordHash String? // bcrypt-хеш, НИКОГДА не храним пароль открытым текстом
-  displayName  String? // как показывать в таблице лидеров и кабинете
-  // VK ID пользователя — основной провайдер для игроков (там же VK Mini App).
+  passwordHash String?
+  displayName  String?
   vkId         String?  @unique
-  // Яндекс ID — альтернативный вход.
   yandexId     String?  @unique
+
+  // === Реферальная программа ===
+  // referralCode — короткий код для шаринга (генерируется при регистрации).
+  // referralCount — сколько друзей пришло по ссылке (для бейджа в кабинете).
+  // referredById — кто пригласил (для начисления бонусов).
+  referralCode  String?  @unique
+  referralCount Int      @default(0)
+  referredById  String?
+  referredBy    GameUser? @relation("GameReferrals", fields: [referredById], references: [id], onDelete: SetNull)
+  referrals     GameUser[] @relation("GameReferrals")
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

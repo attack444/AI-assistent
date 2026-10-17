@@ -10,6 +10,8 @@ const authGame = require("../middleware/authGame");
 const { GAME_SLUGS } = require("./leaderboardController");
 const { recordEvent } = require("../utils/analytics");
 const audit = require("../utils/audit");
+const gameReferral = require("../utils/game-referral");
+const gameWallet = require("./gameWalletController");
 
 // Схемы валидации. DisplayName — как показывать в таблице рекордов.
 const registerSchema = z.object({
@@ -26,7 +28,6 @@ const loginSchema = z.object({
 // Регистрация по email/паролю.
 async function register(req, res) {
   const { email, password, displayName } = req.body;
-  // Нормализуем email в нижний регистр (как в neobrain — user_email_ci_unique).
   const normalizedEmail = email.toLowerCase();
 
   const exists = await prisma.gameUser.findFirst({
@@ -35,19 +36,65 @@ async function register(req, res) {
   if (exists) return res.status(409).json({ error: "email уже занят" });
 
   const passwordHash = await bcrypt.hash(password, 10);
+
+  // === Реферальная программа ===
+  // Пригласивший берётся из cookie nb_game_ref (ставится на /games/login?ref=XXX).
+  // Генерируем referralCode для НОВОГО игрока заранее.
+  const referralCode = await gameReferral.generateUniqueCode();
+  const refCookie = req.cookies ? req.cookies[gameReferral.REF_COOKIE] : null;
+  const referrer = await gameReferral.findReferrer(refCookie);
+
   const user = await prisma.gameUser.create({
-    data: { email: normalizedEmail, passwordHash, displayName: displayName || null },
+    data: {
+      email: normalizedEmail,
+      passwordHash,
+      displayName: displayName || null,
+      referralCode,
+      referredById: referrer ? referrer.id : null,
+    },
   });
 
+  // Начисляем бонусы: пригласившему +100₡, новому игроку +50₡.
+  // Всё в одной транзакции — если что-то упадёт, не будет половинчатых начислений.
+  if (referrer) {
+    try {
+      await prisma.$transaction(async (tx) => {
+        // 1) Бонус пригласившему.
+        await gameWallet.creditCoins(tx, referrer.id, gameReferral.BONUS_REFERRER,
+          "bonus", { reason: "referral_signup", invitedUserId: user.id });
+        // 2) Бонус новому игроку.
+        await gameWallet.creditCoins(tx, user.id, gameReferral.BONUS_REFERRED,
+          "bonus", { reason: "referral_welcome", referrerId: referrer.id });
+        // 3) Счётчик приглашённых у пригласившего.
+        await tx.gameUser.update({
+          where: { id: referrer.id },
+          data: { referralCount: { increment: 1 } },
+        });
+      });
+    } catch (e) {
+      // Не блокируем регистрацию из-за бонусов — просто логируем.
+      console.error("[referral] bonus credit failed:", e.message);
+    }
+  }
+
   await authGame.createSession(user, req, res);
-  recordEvent(req, res, "game_register", { method: "email" });
-  // Аудит: регистрация нового игрока (важно для расследования инцидентов).
+
+  // Cookie nb_game_ref одноразовая — очищаем после учёта.
+  if (req.cookies && req.cookies[gameReferral.REF_COOKIE]) {
+    res.clearCookie(gameReferral.REF_COOKIE, { path: "/" });
+  }
+
+  recordEvent(req, res, "game_register", { method: "email", referral: !!referrer });
   audit.recordAsync(req, {
     kind: "security",
     action: "game_register",
     actorType: "game_user",
     actorId: user.id,
-    details: { email: user.email, method: "email" },
+    details: {
+      email: user.email,
+      method: "email",
+      referral: referrer ? { referrerId: referrer.id, bonus: gameReferral.BONUS_REFERRER } : null,
+    },
   });
   res.json({ ok: true, user: publicUser(user) });
 }
