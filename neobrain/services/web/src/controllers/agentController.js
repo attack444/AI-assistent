@@ -390,35 +390,99 @@ async function runStream(req, res) {
       return res.end();
     }
 
+    const projectDir = await resolveOwnedRepoDir(projectId, userId);
+    let currentMessages = [...messages];
     let fullText = "";
-    for await (const event of llm.completeStream({
-      taskType: "agent",
-      messages,
-      userId,
-      projectId,
-      forceModel,
-      temperature,
-    })) {
-      if (event.type === "delta") fullText += event.delta;
-      send(event);
-      if (event.type === "done") {
-        await cache.set(cacheKey, {
-          text: fullText,
-          model: event.model,
-          promptTokens: event.promptTokens,
-          outputTokens: event.outputTokens,
-          costRub: event.costRub,
-        });
-        // Сохраняем в историю задач (для кабинета) — только после полного ответа.
-        await saveAgentTask({
-          userId,
-          projectId,
-          instruction,
-          result: fullText,
-          model: event.model,
-          costRub: event.costRub,
-        });
+    let totalCost = 0;
+    let finalDoneEvent = null;
+
+    for (let attempt = 0; attempt < 3; attempt++) {
+      let iterationText = "";
+      let buffer = "";
+      let isJson = null; // null = unknown, true = buffering, false = streaming
+      let doneEvent = null;
+
+      for await (const event of llm.completeStream({
+        taskType: "agent",
+        messages: currentMessages,
+        userId,
+        projectId,
+        forceModel,
+        temperature,
+      })) {
+        if (event.type === "delta") {
+          iterationText += event.delta;
+          if (isJson === null) {
+            buffer += event.delta;
+            const trimmed = buffer.trim();
+            if (trimmed.length > 0) {
+              if (trimmed.startsWith("{")) {
+                isJson = true; // Potential tool call, buffer it silently
+              } else {
+                isJson = false;
+                send({ type: "delta", delta: buffer });
+                buffer = "";
+              }
+            }
+          } else if (isJson === false) {
+            send({ type: "delta", delta: event.delta });
+          }
+        } else if (event.type === "done") {
+          doneEvent = event;
+          totalCost += event.costRub || 0;
+        } else if (event.type === "error") {
+          send(event);
+          return res.end();
+        }
       }
+
+      // Check for tool call if we buffered JSON
+      let toolCall = null;
+      if (isJson) {
+        try {
+          const cleaned = iterationText.trim().replace(/^```(json)?\n?/, '').replace(/\n?```$/, '');
+          const parsed = JSON.parse(cleaned);
+          if (parsed.tool && parsed.args) toolCall = parsed;
+        } catch (e) {}
+      }
+
+      if (toolCall && projectDir) {
+        send({ type: "tool_call", tool: toolCall.tool, args: toolCall.args });
+        const toolResult = await runTool(toolCall.tool, toolCall.args, projectDir);
+        currentMessages.push({ role: "assistant", content: iterationText });
+        currentMessages.push({ role: "user", content: `Результат инструмента ${toolCall.tool}:\n${JSON.stringify(toolResult, null, 2)}` });
+        continue;
+      }
+
+      // If not a tool call, it's the final answer
+      if (isJson) {
+        // It was buffered because it started with '{', but wasn't a tool call.
+        // Flush the buffer as normal text.
+        send({ type: "delta", delta: iterationText });
+      }
+      fullText = iterationText;
+      finalDoneEvent = doneEvent;
+      break;
+    }
+
+    if (finalDoneEvent) {
+      finalDoneEvent.costRub = totalCost;
+      send({ type: "done", ...finalDoneEvent });
+      await cache.set(cacheKey, {
+        text: fullText,
+        model: finalDoneEvent.model,
+        promptTokens: finalDoneEvent.promptTokens,
+        outputTokens: finalDoneEvent.outputTokens,
+        costRub: finalDoneEvent.costRub,
+      });
+      await saveAgentTask({
+        userId,
+        projectId,
+        instruction,
+        result: fullText,
+        model: finalDoneEvent.model,
+        costRub: finalDoneEvent.costRub,
+      });
     }
   } catch (err) {
     console.error("[agent] runStream error:", err);
