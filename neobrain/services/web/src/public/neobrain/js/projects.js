@@ -81,6 +81,7 @@ async function loadProjects() {
               ? `<button class="btn-ghost share-btn" data-url="${escapeHtml(url)}">🔗 Поделиться</button>`
               : ""
           }
+          <button class="btn-ghost rollback-btn" data-id="${p.id}" title="Откатить последнее изменение агента">↩️ Откатить</button>
           <button class="btn-danger delete-btn" data-id="${p.id}" data-name="${escapeHtml(p.name)}">🗑 Удалить</button>
         </div>
       </div>`;
@@ -114,6 +115,28 @@ async function loadProjects() {
   box.querySelectorAll(".share-btn").forEach((b) =>
     b.addEventListener("click", () => openShareModal(b.dataset.url))
   );
+  box.querySelectorAll(".rollback-btn").forEach((b) =>
+    b.addEventListener("click", async () => {
+      if (!confirm("Откатить последнее изменение? Текущая версия файлов будет заменена предыдущей.")) return;
+      b.disabled = true;
+      try {
+        const res = await nbFetch(`/api/projects/${b.dataset.id}/rollback`, { method: "POST" });
+        const d = await res.json();
+        if (!res.ok) {
+          alert(d.error || "не удалось откатить проект");
+          b.disabled = false;
+          return;
+        }
+        alert("✅ " + (d.message || "Откат выполнен"));
+        loadProjects();
+        startPolling(); // если запустился редеплой
+      } catch (err) {
+        alert("Ошибка отката: " + (err.message || err));
+        b.disabled = false;
+      }
+    })
+  );
+
   box.querySelectorAll(".delete-btn").forEach((b) =>
     b.addEventListener("click", async () => {
       if (!confirm(`Удалить сайт «${b.dataset.name}»? Сайт перестанет открываться.`)) return;
