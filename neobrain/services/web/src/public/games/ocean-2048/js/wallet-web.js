@@ -53,12 +53,28 @@ async function fetchAuth() {
   } catch { _isAuth = false; }
 }
 
+// Обновляет бейдж «Кредиты» в шапке игры. Показываем только если игрок
+// залогинен и баланс > 0. Иначе — скрыт (шапка не засоряется).
+function updateCreditsBadge() {
+  const statEl = document.getElementById("credits-stat");
+  const valEl = document.getElementById("credits-balance");
+  if (!statEl || !valEl) return;
+  const balance = _wallet ? Number(_wallet.balance) || 0 : 0;
+  if (_isAuth && balance > 0) {
+    valEl.textContent = balance.toLocaleString("ru-RU") + " ₡";
+    statEl.hidden = false;
+  } else {
+    statEl.hidden = true;
+  }
+}
+
 async function fetchWallet() {
   try {
     const r = await fetch("/games-api/me/wallet", { credentials: "same-origin" });
     if (!r.ok) { _wallet = null; return; }
     _wallet = await r.json();
   } catch { _wallet = null; }
+  updateCreditsBadge();
 }
 
 // --- Разметка секции «5MB2 кредиты» ---------------------------------------
@@ -197,6 +213,12 @@ function showToast(text, opts) {
 
 // --- Монтирование: следим за открытием Сокровищницы ---------------------
 function mount() {
+  // Обновляем бейдж кредитов в шапке при старте (не ждём открытия Сокровищницы).
+  fetchAuth().then(() => {
+    if (_isAuth) return fetchWallet();
+    updateCreditsBadge();
+  }).catch(() => { /* тихо */ });
+
   const chestModal = document.getElementById("chest-modal");
   if (!chestModal) return;
 
