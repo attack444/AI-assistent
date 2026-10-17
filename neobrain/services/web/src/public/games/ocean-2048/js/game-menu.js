@@ -116,6 +116,33 @@ function injectStyles() {
       color: #7fe1f4; text-decoration: none; font-size: .85rem; font-weight: 600;
     }
     .gm-wallet-topup:hover { color: #fff; }
+    .gm-stats {
+      margin-top: 16px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: rgba(255,255,255,.04);
+      border: 1px solid rgba(255,255,255,.10);
+    }
+    .gm-stats-title {
+      color: #7fe1f4; font-weight: 700; font-size: .85rem;
+      margin-bottom: 10px;
+    }
+    .gm-stats-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+    }
+    .gm-stat {
+      display: flex; flex-direction: column;
+      padding: 6px 8px; border-radius: 8px;
+      background: rgba(0,0,0,.2);
+    }
+    .gm-stat-label {
+      font-size: .72rem; opacity: .6; text-transform: uppercase;
+      letter-spacing: .04em;
+    }
+    .gm-stat-value {
+      font-size: 1.1rem; font-weight: 700; color: #ffd700;
+      font-variant-numeric: tabular-nums;
+    }
   `;
   document.head.appendChild(style);
 }
@@ -229,6 +256,31 @@ function renderContent() {
          <span class="gm-item-icon">🔑</span><span>Войти / Зарегистрироваться</span>
        </a>`;
 
+  // Читаем скрытые статы из DOM (main.js их обновляет).
+  // #games-played, #best-tile, #moves, #combo — в шапке с .hidden-stat.
+  const readStat = (id) => {
+    const el = document.getElementById(id);
+    return el ? (el.textContent || "0").trim() : "0";
+  };
+  const stats = {
+    gamesPlayed: readStat("games-played"),
+    bestTile: readStat("best-tile"),
+    moves: readStat("moves"),
+    combo: readStat("combo"),
+  };
+
+  const statsBlock = `
+    <div class="gm-stats">
+      <div class="gm-stats-title">📊 Статистика</div>
+      <div class="gm-stats-grid">
+        <div class="gm-stat"><div class="gm-stat-label">Партий</div><div class="gm-stat-value">${escapeHtml(stats.gamesPlayed)}</div></div>
+        <div class="gm-stat"><div class="gm-stat-label">Плитка</div><div class="gm-stat-value">${escapeHtml(stats.bestTile)}</div></div>
+        <div class="gm-stat"><div class="gm-stat-label">Ходы</div><div class="gm-stat-value">${escapeHtml(stats.moves)}</div></div>
+        <div class="gm-stat"><div class="gm-stat-label">Серия</div><div class="gm-stat-value">${escapeHtml(stats.combo)}</div></div>
+      </div>
+    </div>
+  `;
+
   return `
     <div class="gm-panel" role="dialog" aria-label="Меню игры">
       <div class="gm-head">
@@ -254,6 +306,7 @@ function renderContent() {
           <span class="gm-item-icon">▶️</span><span>Продолжить игру</span>
         </button>
       </div>
+      ${statsBlock}
     </div>
   `;
 }
