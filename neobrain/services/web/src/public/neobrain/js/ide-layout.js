@@ -1,35 +1,43 @@
 // =============================================================================
-//  IDE-Layout: логика для Sidebar (история) и Preview (файлы + iframe)
+//  IDE-Layout: Sidebar (История) и Preview (Файлы + iframe)
 // =============================================================================
-
-// Локальная функция экранирования (если common.js ещё не загрузился)
 function esc(str) {
   if (!str) return "";
-  return String(str)
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#039;");
+  return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
 document.addEventListener("DOMContentLoaded", () => {
   initSidebar();
   initPreviewTabs();
-  initProjectSelector(); // слушаем, когда выбран проект для превью
+  
+  // Слушаем выбор проекта из chat.js
+  window.addEventListener("projectSelected", (e) => {
+    loadProjectPreview(e.detail.id);
+  });
+
+  // Кнопка обновления истории
+  const refreshBtn = document.getElementById("ideRefreshHistoryBtn");
+  if (refreshBtn) refreshBtn.addEventListener("click", initSidebar);
 });
 
-// ============================================================
-// 1. Sidebar: История задач
-// ============================================================
 async function initSidebar() {
   const list = document.getElementById("ideSidebarList");
   if (!list) return;
 
+  list.innerHTML = '<div class="ide-history-empty">Загрузка...</div>';
+  const fetcher = window.nbFetch || fetch;
+
   try {
-    const res = await fetch("/api/agent/tasks?limit=30");
-    if (!res.ok) throw new Error("Not authorized");
-    const data = await res.json();
+    const res = await fetcher("/api/agent/tasks?limit=30", { cache: "no-store" });
+    const text = await res.text();
+    let data = {};
+    try { data = JSON.parse(text); } catch (e) { throw new Error("JSON parse error: " + text.slice(0, 50)); }
+
+    if (res.status === 401) {
+      list.innerHTML = '<div class="ide-history-empty">Войдите, чтобы видеть историю</div>';
+      return;
+    }
+    if (!res.ok) throw new Error(data.error || "HTTP " + res.status);
     
     if (!data.tasks || data.tasks.length === 0) {
       list.innerHTML = '<div class="ide-history-empty">Пока нет задач</div>';
@@ -43,28 +51,22 @@ async function initSidebar() {
       </div>
     `).join("");
 
-    // Клик по задаче — подставляем её в поле ввода
     list.querySelectorAll(".ide-history-item").forEach(el => {
       el.addEventListener("click", () => {
-        const instruction = el.dataset.instruction;
-        const result = el.dataset.result;
+        list.querySelectorAll(".ide-history-item").forEach(i => i.classList.remove("active"));
+        el.classList.add("active");
+        
         if (window.loadChatFromHistory) {
-          window.loadChatFromHistory(instruction, result);
-        } else {
-          // Fallback (если chat.js ещё не загрузился)
-          const input = document.getElementById("instruction");
-          if (input) input.value = instruction;
+          window.loadChatFromHistory(el.dataset.instruction, el.dataset.result);
         }
       });
     });
   } catch (e) {
-    list.innerHTML = '<div class="ide-history-empty">Войдите, чтобы видеть историю</div>';
+    console.error("[ide-layout] Sidebar error:", e);
+    list.innerHTML = `<div class="ide-history-empty" style="color:#ff8a80">Ошибка: ${esc(e.message)}</div>`;
   }
 }
 
-// ============================================================
-// 2. Preview: Переключение вкладок
-// ============================================================
 function initPreviewTabs() {
   const tabs = document.querySelectorAll(".ide-preview-tab");
   const frame = document.getElementById("idePreviewFrame");
@@ -77,24 +79,21 @@ function initPreviewTabs() {
       tab.classList.add("active");
       
       if (tab.dataset.tab === "preview") {
-        frame.hidden = false;
+        frame.hidden = !frame.src;
+        empty.hidden = !!frame.src;
         files.hidden = true;
-        empty.hidden = frame.src ? true : false;
       } else {
         frame.hidden = true;
-        files.hidden = false;
         empty.hidden = true;
+        files.hidden = false;
       }
     });
   });
 }
 
-// ============================================================
-// 3. Preview: Загрузка файлов проекта
-// ============================================================
 let currentPreviewProjectId = null;
 
-function loadProjectPreview(projectId) {
+async function loadProjectPreview(projectId) {
   if (currentPreviewProjectId === projectId) return;
   currentPreviewProjectId = projectId;
 
@@ -102,53 +101,31 @@ function loadProjectPreview(projectId) {
   const files = document.getElementById("ideFilesTree");
   const empty = document.getElementById("idePreviewEmpty");
 
-  if (!projectId) {
-    frame.hidden = true;
-    files.hidden = true;
-    empty.hidden = false;
-    return;
-  }
+  if (!projectId) return;
 
-  // 1. Ставим iframe (если сайт опубликован, там будет URL)
-  fetch(`/api/projects/${projectId}/status`)
-    .then(r => r.json())
-    .then(d => {
-      if (d.project && d.project.deployUrl) {
-        frame.src = d.project.deployUrl;
-        frame.hidden = false;
-        empty.hidden = true;
-      } else {
-        frame.hidden = true;
-        empty.hidden = false;
-        empty.innerHTML = "⏳ Проект ещё не опубликован";
-      }
-    })
-    .catch(() => {});
-
-  // 2. Загружаем список файлов
-  fetch(`/api/projects/${projectId}/files`)
-    .then(r => r.json())
-    .then(d => {
-      if (!d.tree || d.tree.length === 0) {
-        files.innerHTML = '<div class="ide-history-empty">Файлов пока нет</div>';
-        return;
-      }
-      files.innerHTML = d.tree.map(f => `
-        <div class="ide-file-item">📄 ${esc(f.name || f.path)}</div>
-      `).join("");
-    })
-    .catch(() => {});
-}
-
-// ============================================================
-// 4. Следим за тем, какой проект выбран в чате
-// ============================================================
-function initProjectSelector() {
-  // В chat.js есть глобальная переменная attachedProjectId.
-  // Используем MutationObserver или периодическую проверку.
-  setInterval(() => {
-    if (window.attachedProjectId && window.attachedProjectId !== currentPreviewProjectId) {
-      loadProjectPreview(window.attachedProjectId);
+  // 1. Загружаем статус (для iframe)
+  try {
+    const res = await fetch(`/api/projects/${projectId}/status`);
+    const d = await res.json();
+    if (d.project && d.project.deployUrl) {
+      frame.src = d.project.deployUrl;
+      frame.hidden = false;
+      empty.hidden = true;
+    } else {
+      frame.hidden = true;
+      empty.hidden = false;
+      empty.innerHTML = "⏳ Проект ещё не опубликован";
     }
-  }, 1000);
+  } catch (e) {}
+
+  // 2. Загружаем файлы
+  try {
+    const res = await fetch(`/api/projects/${projectId}/files`);
+    const d = await res.json();
+    if (!d.tree || d.tree.length === 0) {
+      files.innerHTML = '<div class="ide-history-empty">Файлов пока нет</div>';
+    } else {
+      files.innerHTML = d.tree.map(f => `<div class="ide-file-item">📄 ${esc(f.name || f.path)}</div>`).join("");
+    }
+  } catch (e) {}
 }

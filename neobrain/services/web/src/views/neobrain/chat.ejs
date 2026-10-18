@@ -269,7 +269,10 @@ body, html {
 <div class="ide-layout">
   <aside class="ide-sidebar">
     <div class="ide-sidebar-header">
-      <div class="ide-sidebar-title">📁 История</div>
+      <div class="ide-sidebar-title" style="display:flex;justify-content:space-between;align-items:center">
+        <span>📁 История</span>
+        <button type="button" id="ideRefreshHistoryBtn" style="background:none;border:none;color:#8892b0;cursor:pointer;font-size:1.2rem" title="Обновить историю">⟳</button>
+      </div>
       <button type="button" class="ide-new-chat-btn" id="ideNewChatBtn">+ Новый диалог</button>
     </div>
     <div class="ide-sidebar-list" id="ideSidebarList">
@@ -391,6 +394,7 @@ body, html {
     <div class="ide-preview-tabs">
       <button type="button" class="ide-preview-tab active" data-tab="preview">👁️ Превью</button>
       <button type="button" class="ide-preview-tab" data-tab="files">📁 Файлы</button>
+      <button type="button" id="ideRefreshPreviewBtn" style="margin-left:auto;background:none;border:none;color:#8892b0;cursor:pointer;padding:0 10px" title="Обновить превью">⟳</button>
     </div>
     <div class="ide-preview-content">
       <div class="ide-preview-empty" id="idePreviewEmpty">
