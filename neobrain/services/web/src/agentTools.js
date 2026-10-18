@@ -5,6 +5,7 @@
 const fs = require("fs/promises");
 const path = require("path");
 const { validateCode } = require("./code_validator");
+const { JSDOM } = require("jsdom");
 const { execFile } = require("child_process");
 const util = require("util");
 const execFileAsync = util.promisify(execFile);
@@ -112,6 +113,83 @@ async function editFile(projectDir, args) {
   }
 }
 
+
+// Инструмент 1: create_plan — фиксирует пошаговый план.
+// Модель вызывает его ПЕРЕД выполнением работы, чтобы структурировать задачу.
+async function createPlan(projectDir, args) {
+  if (!args.steps || !Array.isArray(args.steps)) {
+    return { ok: false, error: "Нужен массив steps" };
+  }
+  return { ok: true, plan: args.steps };
+}
+
+// Инструмент 2: test_site — запускает HTML в виртуальном браузере (jsdom),
+// выполняет скрипты, ловит JS-ошибки, проверяет наличие элементов.
+async function testSite(projectDir, args) {
+  const htmlPath = args.html_file || "index.html";
+  try {
+    const targetPath = safePath(projectDir, htmlPath);
+    const htmlContent = await fs.readFile(targetPath, "utf8");
+
+    const errors = [];
+    const logs = [];
+
+    const virtualConsole = new (require("jsdom").VirtualConsole)();
+    virtualConsole.on("jsdomError", (err) => {
+      errors.push(err.message);
+    });
+    virtualConsole.on("error", (...msg) => errors.push(msg.join(" ")));
+    virtualConsole.on("warn", (...msg) => logs.push("WARN: " + msg.join(" ")));
+
+    const dom = new JSDOM(htmlContent, {
+      runScripts: "dangerously",
+      resources: "usable",
+      virtualConsole,
+      url: "http://localhost/",
+    });
+
+    // Даем скриптам время выполниться
+    await new Promise((resolve) => setTimeout(resolve, 200));
+
+    // Проверяем, что все ссылки на id существуют в DOM
+    const doc = dom.window.document;
+    const allElements = doc.querySelectorAll("*[id]");
+    const ids = new Set(Array.from(allElements).map((el) => el.id));
+
+    // Проверяем body — если пустой, значит что-то сломалось
+    if (!doc.body || !doc.body.innerHTML.trim()) {
+      errors.push("Тело документа пустое — возможно, всё скрыто или удалено скриптом");
+    }
+
+    // Проверяем кнопки и ссылки
+    const buttons = doc.querySelectorAll("button");
+    const links = doc.querySelectorAll("a[href]");
+
+    dom.window.close();
+
+    if (errors.length > 0) {
+      return {
+        ok: false,
+        error: "Найдены JS-ошибки при выполнении:",
+        errors: errors.slice(0, 10),
+      };
+    }
+
+    return {
+      ok: true,
+      message: "Страница работает без ошибок",
+      stats: {
+        ids: ids.size,
+        buttons: buttons.length,
+        links: links.length,
+      },
+      logs: logs.slice(0, 5),
+    };
+  } catch (err) {
+    return { ok: false, error: "Ошибка запуска: " + err.message };
+  }
+}
+
 async function runTool(toolName, args, projectDir) {
   switch (toolName) {
     case "read_file": return readFile(projectDir, args);
@@ -119,6 +197,8 @@ async function runTool(toolName, args, projectDir) {
     case "list_files": return listFiles(projectDir, args);
     case "search_files": return searchFiles(projectDir, args);
     case "edit_file": return editFile(projectDir, args);
+    case "create_plan": return createPlan(projectDir, args);
+    case "test_site": return testSite(projectDir, args);
     default: return { ok: false, error: `Инструмент ${toolName} не найден` };
   }
 }

@@ -498,6 +498,8 @@
               else if (toolName === "list_files") actionText = "📂 Смотрю файлы проекта...";
               else if (toolName === "search_files") actionText = "🔍 Ищу \"" + (event.args?.query || "") + "\" в проекте...";
               else if (toolName === "edit_file") actionText = "✏️ Редактирую файл " + fileName + "...";
+              else if (toolName === "create_plan") actionText = "📋 Составляю план действий...";
+              else if (toolName === "test_site") actionText = "🧪 Тестирую страницу в виртуальном браузере...";
               
               metaDiv.textContent = actionText;
               metaDiv.style.color = "#7fe1f4";
