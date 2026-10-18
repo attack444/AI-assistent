@@ -82,6 +82,7 @@ async function loadProjects() {
               : ""
           }
           <button class="btn-ghost memory-btn" data-id="${p.id}" title="Посмотреть память проекта">🧠 Память</button>
+          <button class="btn-ghost errors-btn" data-id="${p.id}" title="Посмотреть ошибки сайта">🚨 Ошибки</button>
           <button class="btn-ghost rollback-btn" data-id="${p.id}" title="Откатить последнее изменение агента">↩️ Откатить</button>
           <button class="btn-danger delete-btn" data-id="${p.id}" data-name="${escapeHtml(p.name)}">🗑 Удалить</button>
         </div>
@@ -116,6 +117,38 @@ async function loadProjects() {
   box.querySelectorAll(".share-btn").forEach((b) =>
     b.addEventListener("click", () => openShareModal(b.dataset.url))
   );
+  box.querySelectorAll(".errors-btn").forEach((b) =>
+    b.addEventListener("click", async () => {
+      const id = b.dataset.id;
+      const modal = document.getElementById("errorsModal");
+      const list = document.getElementById("errorsList");
+      list.innerHTML = '<p class="hint">Загрузка...</p>';
+      modal.hidden = false;
+
+      try {
+        const res = await fetch(`/api/projects/${id}/errors`);
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Ошибка загрузки");
+
+        if (!data.errors || data.errors.length === 0) {
+          list.innerHTML = '<p class="hint">Ошибок не найдено. Сайт работает отлично!</p>';
+          return;
+        }
+
+        list.innerHTML = data.errors.map((e) => `
+          <div style="padding:12px;border-bottom:1px solid rgba(255,255,255,0.1)">
+            <div style="color:#ff8a80;font-weight:bold;margin-bottom:4px">${escapeHtml(e.message)}</div>
+            <div style="font-size:0.75rem;opacity:0.7;margin-bottom:4px">${fmtDate(e.createdAt)}</div>
+            <div style="font-size:0.75rem;opacity:0.5;word-break:break-all">${escapeHtml(e.url || "")}</div>
+          </div>
+        `).join("");
+
+      } catch (err) {
+        list.innerHTML = `<p class="msg site-error">Ошибка: ${escapeHtml(err.message)}</p>`;
+      }
+    })
+  );
+
   box.querySelectorAll(".memory-btn").forEach((b) =>
     b.addEventListener("click", async () => {
       const id = b.dataset.id;
@@ -303,4 +336,8 @@ loadProjects();
 // Закрытие модалки памяти
 document.getElementById("memoryCloseBtn")?.addEventListener("click", () => {
   document.getElementById("memoryModal").hidden = true;
+});
+
+document.getElementById("errorsCloseBtn")?.addEventListener("click", () => {
+  document.getElementById("errorsModal").hidden = true;
 });

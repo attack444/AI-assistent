@@ -162,6 +162,38 @@ function buildMessages(description) {
   ];
 }
 
+
+function injectErrorTracker(files, projectId) {
+  const trackerScript = `
+<script>
+window.addEventListener('error', function(e) {
+  fetch('https://neobrain.site/api/track-error/${projectId}', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({ 
+      message: e.message, 
+      stack: e.error ? e.error.stack : null, 
+      url: window.location.href, 
+      userAgent: navigator.userAgent 
+    })
+  }).catch(function(){});
+});
+</script>
+`;
+  const idx = files.findIndex(f => f.rel === 'index.html');
+  if (idx !== -1) {
+    let html = files[idx].content;
+    // Вставляем перед закрывающим </body> или в конец, если его нет
+    if (html.includes('</body>')) {
+      html = html.replace('</body>', trackerScript + '</body>');
+    } else {
+      html += trackerScript;
+    }
+    files[idx].content = html;
+  }
+  return files;
+}
+
 async function generate(req, res) {
   const { description, name: requestedName } = req.body;
   const userId = req.user.id;
@@ -196,6 +228,7 @@ async function generate(req, res) {
 
     try {
       files = validateAndCollectFiles(parsed.files);
+      files = injectErrorTracker(files, project.id); // Inject window.onerror tracker
     } catch (err) {
       lastError = "структура: " + err.message;
       if (attempt < MAX_ATTEMPTS) {

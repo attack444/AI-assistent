@@ -139,6 +139,8 @@ model Project {
   memories     ProjectMemory[]
   chatSessions AgentChatSession[]
 
+  errors ProjectError[]
+
   @@index([ownerId])
   @@map("projects")
 }
@@ -155,6 +157,21 @@ model ProjectMemory {
   @@index([projectId])
   @@map("project_memories")
 }
+
+model ProjectError {
+  id        String   @id @default(uuid())
+  projectId String
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  message   String   @db.Text
+  stack     String?  @db.Text
+  url       String?
+  userAgent String?
+  createdAt DateTime @default(now())
+
+  @@index([projectId])
+  @@map("project_errors")
+}
+
 
 model AgentChatSession {
   id           String   @id @default(uuid())
