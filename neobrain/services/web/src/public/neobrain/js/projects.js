@@ -81,6 +81,7 @@ async function loadProjects() {
               ? `<button class="btn-ghost share-btn" data-url="${escapeHtml(url)}">🔗 Поделиться</button>`
               : ""
           }
+          <button class="btn-ghost memory-btn" data-id="${p.id}" title="Посмотреть память проекта">🧠 Память</button>
           <button class="btn-ghost rollback-btn" data-id="${p.id}" title="Откатить последнее изменение агента">↩️ Откатить</button>
           <button class="btn-danger delete-btn" data-id="${p.id}" data-name="${escapeHtml(p.name)}">🗑 Удалить</button>
         </div>
@@ -115,6 +116,54 @@ async function loadProjects() {
   box.querySelectorAll(".share-btn").forEach((b) =>
     b.addEventListener("click", () => openShareModal(b.dataset.url))
   );
+  box.querySelectorAll(".memory-btn").forEach((b) =>
+    b.addEventListener("click", async () => {
+      const id = b.dataset.id;
+      const modal = document.getElementById("memoryModal");
+      const list = document.getElementById("memoryList");
+      list.innerHTML = '<p class="hint">Загрузка...</p>';
+      modal.hidden = false;
+
+      try {
+        const res = await fetch(`/api/projects/${id}/memory`);
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Ошибка загрузки");
+
+        if (!data.memories || data.memories.length === 0) {
+          list.innerHTML = '<p class="hint">Пока ничего не запомнено. Агент добавит факты, когда вы расскажете о дизайне или правилах проекта.</p>';
+          return;
+        }
+
+        list.innerHTML = data.memories.map((m) => `
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;padding:12px;border-bottom:1px solid rgba(255,255,255,0.1);gap:10px">
+            <div>
+              <div style="font-size:0.9rem">${escapeHtml(m.content)}</div>
+              <div style="font-size:0.7rem;opacity:0.5;margin-top:4px">${m.category} · ${fmtDate(m.createdAt)}</div>
+            </div>
+            <button class="btn-ghost del-mem-btn" data-memid="${m.id}" data-projid="${id}" style="color:#ff8a80;padding:4px 8px;flex-shrink:0">✕</button>
+          </div>
+        `).join("");
+
+        list.querySelectorAll(".del-mem-btn").forEach((delBtn) => {
+          delBtn.addEventListener("click", async () => {
+            if (!confirm("Удалить этот факт из памяти?")) return;
+            delBtn.disabled = true;
+            const delRes = await fetch(`/api/projects/${delBtn.dataset.projid}/memory/${delBtn.dataset.memid}`, { method: "DELETE" });
+            if (delRes.ok) {
+              delBtn.closest("div[style*='border-bottom']").remove();
+            } else {
+              alert("Ошибка удаления");
+              delBtn.disabled = false;
+            }
+          });
+        });
+
+      } catch (err) {
+        list.innerHTML = `<p class="msg site-error">Ошибка: ${escapeHtml(err.message)}</p>`;
+      }
+    })
+  );
+
   box.querySelectorAll(".rollback-btn").forEach((b) =>
     b.addEventListener("click", async () => {
       if (!confirm("Откатить последнее изменение? Текущая версия файлов будет заменена предыдущей.")) return;
@@ -249,3 +298,9 @@ document.getElementById("projectForm")?.addEventListener("submit", async (e) => 
 });
 
 loadProjects();
+
+
+// Закрытие модалки памяти
+document.getElementById("memoryCloseBtn")?.addEventListener("click", () => {
+  document.getElementById("memoryModal").hidden = true;
+});

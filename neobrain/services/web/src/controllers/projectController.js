@@ -214,4 +214,34 @@ async function status(req, res) {
   res.json({ project });
 }
 
-module.exports = { list, create, deploy, createSchema, deployZip, deployLocal, status, remove, rollback };
+
+// Список памяти проекта (что агент запомнил).
+async function listMemory(req, res) {
+  const project = await prisma.project.findFirst({
+    where: { id: req.params.id, ownerId: req.user.id },
+    select: { id: true }
+  });
+  if (!project) return res.status(404).json({ error: "проект не найден" });
+
+  const memories = await prisma.projectMemory.findMany({
+    where: { projectId: project.id },
+    orderBy: { createdAt: "desc" },
+  });
+  res.json({ memories });
+}
+
+// Удаление факта из памяти.
+async function deleteMemory(req, res) {
+  const project = await prisma.project.findFirst({
+    where: { id: req.params.id, ownerId: req.user.id },
+    select: { id: true }
+  });
+  if (!project) return res.status(404).json({ error: "проект не найден" });
+
+  await prisma.projectMemory.deleteMany({
+    where: { id: req.params.memId, projectId: project.id },
+  });
+  res.json({ ok: true });
+}
+
+module.exports = { list, create, deploy, createSchema, deployZip, deployLocal, status, remove, rollback, listMemory, deleteMemory };

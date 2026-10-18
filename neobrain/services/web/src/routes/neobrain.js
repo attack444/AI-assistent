@@ -377,6 +377,8 @@ api.get("/projects/:id/status", requireAuth, ah(projC.status));
 // Удаление проекта (страница «Мои сайты»): запись БД + папка SITES_ROOT/<id>,
 // а Sandbox-контейнер site-<id> снимает worker (задача action:"delete").
 api.post("/projects/:id/rollback", requireAuth, ah(projC.rollback));
+api.get("/projects/:id/memory", requireAuth, ah(projC.listMemory));
+api.delete("/projects/:id/memory/:memId", requireAuth, ah(projC.deleteMemory));
 api.delete("/projects/:id", requireAuth, ah(projC.remove));
 
 // --- Файлы проекта (IDE: дерево, чтение, сохранение) ---

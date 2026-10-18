@@ -37,5 +37,17 @@
   </div>
 </div>
 
+<!-- Модалка "Память проекта" -->
+<div id="memoryModal" class="modal-overlay" hidden>
+  <div class="modal-card" style="max-width:600px">
+    <h3>🧠 Память проекта</h3>
+    <p class="hint">Факты и предпочтения, которые агент запомнил о вашем проекте.</p>
+    <div id="memoryList" style="max-height:400px;overflow-y:auto;margin:15px 0;text-align:left;padding-right:10px">
+      <!-- Сюда будут рендериться факты -->
+    </div>
+    <button class="btn-ghost" id="memoryCloseBtn">Закрыть</button>
+  </div>
+</div>
+
 <script src="/static/neobrain/js/projects.js?v=1"></script>
 <%- include('../partials/foot') %>
