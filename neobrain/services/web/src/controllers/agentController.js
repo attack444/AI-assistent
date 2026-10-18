@@ -343,8 +343,26 @@ async function run(req, res) {
       if (toolCall && projectDir) {
         console.log(`[agent] Tool call: ${toolCall.tool}`, toolCall.args);
         const toolResult = await runTool(toolCall.tool, toolCall.args, { projectDir, projectId, userId });
+        
+        let extraFeedback = "";
+        // СТРОГИЙ ЦИКЛ: Если изменили файл — принудительно проверяем
+        if (toolCall.tool === "write_file" || toolCall.tool === "edit_file") {
+          const testRes = await runTool("test_site", { html_file: "index.html" }, projectDir);
+          if (!testRes.ok) {
+            const errs = (testRes.errors || [testRes.error]).join("; ");
+            extraFeedback = `\n\n[СИСТЕМА] ⚠️ ВНИМАНИЕ! Твой код содержит ошибки: ${errs}. Ты ОБЯЗАН исправить их вызовом write_file или edit_file.`;
+          } else {
+            extraFeedback = `\n\n[СИСТЕМА] ✅ Код прошел проверку.`;
+          }
+        }
+
         currentMessages.push({ role: "assistant", content: result.text });
-        currentMessages.push({ role: "user", content: `Результат инструмента ${toolCall.tool}:\n${JSON.stringify(toolResult, null, 2)}` });
+        currentMessages.push({ role: "user", content: `Результат инструмента ${toolCall.tool}:\n${JSON.stringify(toolResult, null, 2)}${extraFeedback}` });
+        
+        // Если тесты упали, увеличиваем лимит попыток (дадим шанс исправить)
+        if (extraFeedback.includes("⚠️")) {
+          if (i > 0) i--; // Откатываем счетчик, чтобы не прервать цикл
+        }
         continue;
       }
       break; // Если это не tool call, то это финальный ответ
@@ -484,8 +502,27 @@ async function runStream(req, res) {
       if (toolCall && projectDir) {
         send({ type: "tool_call", tool: toolCall.tool, args: toolCall.args });
         const toolResult = await runTool(toolCall.tool, toolCall.args, { projectDir, projectId, userId });
+        
+        let extraFeedback = "";
+        // СТРОГИЙ ЦИКЛ: Если изменили файл — принудительно проверяем
+        if (toolCall.tool === "write_file" || toolCall.tool === "edit_file") {
+          send({ type: "tool_call", tool: "test_site", args: { html_file: "index.html" } });
+          const testRes = await runTool("test_site", { html_file: "index.html" }, projectDir);
+          if (!testRes.ok) {
+            const errs = (testRes.errors || [testRes.error]).join("; ");
+            extraFeedback = `\n\n[СИСТЕМА] ⚠️ ВНИМАНИЕ! Твой код содержит ошибки: ${errs}. Ты ОБЯЗАН исправить их.`;
+          } else {
+            extraFeedback = `\n\n[СИСТЕМА] ✅ Код прошел проверку.`;
+          }
+        }
+
         currentMessages.push({ role: "assistant", content: iterationText });
-        currentMessages.push({ role: "user", content: `Результат инструмента ${toolCall.tool}:\n${JSON.stringify(toolResult, null, 2)}` });
+        currentMessages.push({ role: "user", content: `Результат инструмента ${toolCall.tool}:\n${JSON.stringify(toolResult, null, 2)}${extraFeedback}` });
+        
+        // Увеличиваем попытки при ошибке, чтобы дать шанс исправить
+        if (extraFeedback.includes("⚠️")) {
+          attempt--; 
+        }
         continue;
       }
 
