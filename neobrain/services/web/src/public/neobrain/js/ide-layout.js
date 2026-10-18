@@ -5,16 +5,14 @@ function esc(str) {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
+  initMobileTabs();
   initSidebar();
   initPreviewTabs();
   
   const newChatBtn = document.getElementById("ideNewChatBtn");
   if (newChatBtn) {
     newChatBtn.addEventListener("click", () => {
-      // Очищаем чат (используем существующую кнопку из chat.js)
-      const clearBtn = document.getElementById("clearChatBtn");
-      if (clearBtn) clearBtn.click();
-      // Сбрасываем активный элемент в истории
+      if (window.clearChatApp) window.clearChatApp();
       document.querySelectorAll(".ide-history-item").forEach(i => i.classList.remove("active"));
     });
   }
@@ -26,6 +24,25 @@ document.addEventListener("DOMContentLoaded", () => {
   const refreshBtn = document.getElementById("ideRefreshHistoryBtn");
   if (refreshBtn) refreshBtn.addEventListener("click", initSidebar);
 });
+
+
+function initMobileTabs() {
+  const tabs = document.querySelectorAll("#ideMobileTabs button");
+  const layout = document.querySelector(".ide-layout");
+  if (!tabs.length || !layout) return;
+
+  tabs.forEach(tab => {
+    tab.addEventListener("click", () => {
+      tabs.forEach(t => t.classList.remove("active"));
+      tab.classList.add("active");
+      
+      layout.classList.remove("show-sidebar", "show-preview");
+      const target = tab.dataset.target;
+      if (target === "sidebar") layout.classList.add("show-sidebar");
+      if (target === "preview") layout.classList.add("show-preview");
+    });
+  });
+}
 
 async function initSidebar() {
   const list = document.getElementById("ideSidebarList");
