@@ -494,15 +494,19 @@
         if (typing) typing.firstChild.textContent = "Ещё думаю, иногда занимает до 10 сек";
       }, 2000);
 
-      instructionEl.value = "";
-      instructionEl.style.height = "auto";
-      diffTextEl.value = "";
-      diffPanelEl.hidden = true;
+      if (instructionEl) {
+        instructionEl.value = "";
+        instructionEl.style.height = "auto";
+      }
+      if (diffTextEl) diffTextEl.value = "";
+      if (diffPanelEl) diffPanelEl.hidden = true;
       attachedFiles = [];
       attachedProjectId = "";
       attachedProjectName = "";
-      renderChips();
-      priceBadgeEl.textContent = "";
+      if (typeof renderChips === "function") renderChips();
+      if (priceBadgeEl) priceBadgeEl.textContent = "";
+      // Также обнуляем бейдж, если он есть
+      if (typeof window.attachedProjectId !== "undefined") window.attachedProjectId = "";
 
       let fullText = "";
       try {
@@ -624,6 +628,9 @@
           aiMsg.innerHTML = "⚠️ " + escapeHtml(err.message || String(err));
         }
         aiMsg.appendChild(metaDiv);
+      } finally {
+        // Всегда обновляем историю, даже если ответ упал или завис
+        window.dispatchEvent(new Event("refreshHistory"));
       }
       clearTimeout(slowTimer);
 
@@ -756,7 +763,7 @@
       diffPanelEl.hidden = true;
       renderChips();
       messagesEl.innerHTML = WELCOME_HTML;
-      priceBadgeEl.textContent = "";
+      if (priceBadgeEl) priceBadgeEl.textContent = "";
       instructionEl.focus();
     }
   });
