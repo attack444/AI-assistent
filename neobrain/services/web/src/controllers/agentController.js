@@ -668,4 +668,20 @@ async function compress(req, res) {
   }
 }
 
-module.exports = { quote, run, runStream, runSchema, buildMessages, listTasks, getTask, saveAgentTask, listTemplates, compress };
+
+// Удаление задачи из истории (только своей)
+async function deleteTask(req, res) {
+  if (!req.user) return res.status(401).json({ error: "нужен вход" });
+  const id = req.params.id;
+  try {
+    const task = await prisma.agentTask.findFirst({ where: { id, userId: req.user.id } });
+    if (!task) return res.status(404).json({ error: "задача не найдена" });
+    await prisma.agentTask.delete({ where: { id } });
+    res.json({ ok: true });
+  } catch (err) {
+    console.error("[agent] deleteTask error:", err);
+    res.status(500).json({ error: "ошибка удаления" });
+  }
+}
+
+module.exports = { deleteTask, quote, run, runStream, runSchema, buildMessages, listTasks, getTask, saveAgentTask, listTemplates, compress };
