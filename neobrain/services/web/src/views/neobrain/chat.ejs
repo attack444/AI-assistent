@@ -1,377 +1,102 @@
 <%- include('../partials/head', { title: title, user: user, site: 'neobrain', description: (typeof description !== 'undefined' ? description : undefined) }) %>
 
 <style id="ide-layout-styles">
-/* ВЫРЫВАЕМ IDE ИЗ КОНТЕЙНЕРА — НА ВЕСЬ ЭКРАН */
-body, html {
-  height: 100%;
-  overflow: hidden;
-}
+body, html { height: 100%; overflow: hidden; }
 .ide-layout {
-  position: fixed !important;
-  top: 60px !important;
-  left: 0 !important;
-  right: 0 !important;
-  bottom: 0 !important;
-  display: grid !important;
-  grid-template-columns: 260px minmax(0, 1fr) 400px !important;
-  gap: 12px !important;
-  padding: 12px !important;
-  box-sizing: border-box !important;
-  z-index: 100 !important;
-  background: var(--bg, #0f1423) !important;
+  position: fixed !important; top: 60px !important; left: 0 !important; right: 0 !important; bottom: 0 !important;
+  display: grid !important; grid-template-columns: 260px minmax(0, 1fr) 400px !important;
+  gap: 12px !important; padding: 12px !important; box-sizing: border-box !important;
+  z-index: 100 !important; background: var(--bg, #0f1423) !important;
 }
-.ide-sidebar {
-  background: var(--panel, #1a1f2e) !important;
-  border: 1px solid var(--line, #2a3142) !important;
-  border-radius: 12px !important;
-  display: flex !important;
-  flex-direction: column !important;
-  overflow: hidden !important;
-  height: 100% !important;
-}
-.ide-main {
-  display: flex !important;
-  flex-direction: column !important;
-  min-width: 0 !important;
-  height: 100% !important;
-}
-.ide-main .agent-chat {
-  height: 100% !important;
-  max-height: none !important;
-  min-height: 0 !important;
-  margin: 0 !important;
-  display: flex !important;
-  flex-direction: column !important;
-  overflow: hidden !important;
-  border-radius: 12px !important;
-  border: 1px solid var(--line, #2a3142) !important;
-  background: var(--panel, #1a1f2e) !important;
-}
-.agent-chat-topbar {
-  flex-shrink: 0 !important;
-  padding: 8px 12px !important;
-}
-.agent-topbar-title {
-  white-space: nowrap !important;
-  overflow: hidden !important;
-  text-overflow: ellipsis !important;
-  font-size: 0.85rem !important;
-}
-.agent-topbar-actions {
-  flex-shrink: 0 !important;
-  gap: 4px !important;
-}
-.agent-icon-btn {
-  width: 32px !important;
-  height: 32px !important;
-  flex-shrink: 0 !important;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  border-radius: 8px !important;
-}
-.agent-icon-btn-text {
-  width: auto !important;
-  padding: 0 8px !important;
-  font-size: 11px !important;
-}
-.agent-messages {
-  flex: 1 1 0 !important;
-  min-height: 0 !important;
-  overflow-y: auto !important;
-  padding: 16px !important;
-}
+.ide-sidebar { background: var(--panel, #1a1f2e) !important; border: 1px solid var(--line, #2a3142) !important; border-radius: 12px !important; display: flex !important; flex-direction: column !important; overflow: hidden !important; height: 100% !important; }
+.ide-sidebar-profile { padding: 16px; border-bottom: 1px solid var(--line, #2a3142); display: flex; align-items: center; gap: 12px; }
+.ide-profile-avatar { width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(135deg, #7fe1f4, #0088cc); display: flex; align-items: center; justify-content: center; font-weight: bold; color: #04222e; font-size: 1.1rem; }
+.ide-profile-info { flex: 1; overflow: hidden; }
+.ide-profile-name { font-size: 0.85rem; font-weight: 600; color: #e2e8f0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ide-profile-balance { font-size: 0.75rem; color: #ffd700; margin-top: 2px; }
+.ide-sidebar-header { padding: 12px 16px; border-bottom: 1px solid var(--line, #2a3142); }
+.ide-sidebar-title { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted, #8892b0); display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.ide-new-chat-btn { background: rgba(255,255,255,0.05) !important; color: #e2e8f0 !important; border: 1px solid rgba(255,255,255,0.1) !important; border-radius: 8px !important; padding: 8px 12px !important; font-weight: 600 !important; font-size: 0.85rem !important; cursor: pointer !important; transition: all 0.2s !important; width: 100% !important; text-align: left !important; display: flex !important; align-items: center !important; gap: 8px !important; }
+.ide-new-chat-btn:hover { background: rgba(127,225,244,0.1) !important; border-color: rgba(127,225,244,0.5) !important; color: #7fe1f4 !important; }
+.ide-sidebar-list { flex: 1; overflow-y: auto; padding: 8px; }
+.ide-main { display: flex !important; flex-direction: column !important; min-width: 0 !important; height: 100% !important; }
+.ide-main .agent-chat { height: 100% !important; max-height: none !important; min-height: 0 !important; margin: 0 !important; display: flex !important; flex-direction: column !important; overflow: hidden !important; border-radius: 12px !important; border: 1px solid var(--line, #2a3142) !important; background: var(--panel, #1a1f2e) !important; }
+.agent-chat-topbar { flex-shrink: 0 !important; padding: 8px 12px !important; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--line, #2a3142); }
+.agent-topbar-title { white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; font-size: 0.85rem !important; }
+.agent-topbar-actions { flex-shrink: 0 !important; gap: 4px !important; }
+.agent-icon-btn { width: 32px !important; height: 32px !important; flex-shrink: 0 !important; display: flex !important; align-items: center !important; justify-content: center !important; border-radius: 8px !important; }
+.agent-messages { flex: 1 1 0 !important; min-height: 0 !important; overflow-y: auto !important; padding: 16px !important; }
 
-/* ПОЛЕ ВВОДА — РАСТЯГИВАЕТСЯ НА ВСЮ ШИРИНУ */
-.agent-input-row {
-  display: flex !important;
-  align-items: flex-end !important;
-  gap: 8px !important;
-  padding: 12px 16px !important;
-  background: var(--panel, #1a1f2e) !important;
-  border-top: 1px solid var(--line, #2a3142) !important;
-  flex-shrink: 0 !important;
-  width: 100% !important;
-  box-sizing: border-box !important;
-}
-.agent-input-row textarea {
-  flex: 1 1 auto !important;
-  width: 100% !important;
-  min-width: 100px !important;
-  min-height: 44px !important;
-  max-height: 150px !important;
-  resize: none !important;
-  background: var(--input-bg, #0f1423) !important;
-  color: var(--ink, #e2e8f0) !important;
-  border: 1px solid var(--line, #2a3142) !important;
-  border-radius: 8px !important;
-  padding: 10px 14px !important;
-  font-size: 0.95rem !important;
-  line-height: 1.5 !important;
-  box-sizing: border-box !important;
-}
-.agent-input-row textarea:focus {
-  outline: none !important;
-  border-color: var(--brand, #7fe1f4) !important;
-}
-.agent-input-row .btn {
-  flex-shrink: 0 !important;
-  height: 44px !important;
-  padding: 0 20px !important;
-  font-size: 1rem !important;
-  background: var(--brand, #7fe1f4) !important;
-  color: #04222e !important;
-  border-radius: 8px !important;
-  font-weight: 600 !important;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-}
+.ide-status-bar { display: flex; align-items: center; gap: 12px; padding: 8px 16px; border-top: 1px solid var(--line, #2a3142); background: rgba(0,0,0,0.2); font-size: 0.75rem; color: #8892b0; flex-shrink: 0; }
+.ide-status-item { display: flex; align-items: center; gap: 4px; }
+.ide-context-progress { flex: 1; height: 4px; background: rgba(255,255,255,0.1); border-radius: 2px; overflow: hidden; max-width: 150px; margin-left: 4px; }
+.ide-context-fill { height: 100%; background: #7fe1f4; width: 0%; transition: width 0.3s; }
+
+.agent-input-row { display: flex !important; align-items: flex-end !important; gap: 8px !important; padding: 12px 16px !important; background: var(--panel, #1a1f2e) !important; border-top: 1px solid var(--line, #2a3142) !important; flex-shrink: 0 !important; width: 100% !important; box-sizing: border-box !important; }
+.agent-input-row textarea { flex: 1 1 auto !important; width: 100% !important; min-width: 100px !important; min-height: 44px !important; max-height: 150px !important; resize: none !important; background: var(--input-bg, #0f1423) !important; color: var(--ink, #e2e8f0) !important; border: 1px solid var(--line, #2a3142) !important; border-radius: 8px !important; padding: 10px 14px !important; font-size: 0.95rem !important; line-height: 1.5 !important; box-sizing: border-box !important; }
+.agent-input-row textarea:focus { outline: none !important; border-color: var(--brand, #7fe1f4) !important; }
+.agent-input-row .btn { flex-shrink: 0 !important; height: 44px !important; padding: 0 20px !important; font-size: 1rem !important; background: var(--brand, #7fe1f4) !important; color: #04222e !important; border-radius: 8px !important; font-weight: 600 !important; display: flex !important; align-items: center !important; justify-content: center !important; }
 .agent-send-full { display: none !important; }
 .agent-send-compact { display: inline !important; font-size: 1.1rem !important; }
-.agent-input-hint {
-  flex-shrink: 0 !important;
-  padding: 0 16px 12px !important;
-  margin: 0 !important;
-  display: flex !important;
-  justify-content: space-between !important;
-  align-items: center !important;
-}
 .agent-kbd-hint { display: none !important; }
 
-/* ПРАВАЯ ПАНЕЛЬ */
-.ide-preview {
-  background: var(--panel, #1a1f2e) !important;
-  border: 1px solid var(--line, #2a3142) !important;
-  border-radius: 12px !important;
-  display: flex !important;
-  flex-direction: column !important;
-  overflow: hidden !important;
-  height: 100% !important;
-}
-.ide-history-empty, .ide-preview-empty {
-  display: flex !important;
-  flex-direction: column !important;
-  align-items: center !important;
-  justify-content: center !important;
-  height: 100% !important;
-  text-align: center !important;
-  color: var(--muted, #8892b0) !important;
-  font-size: 0.9rem !important;
-  line-height: 1.5 !important;
-  padding: 20px !important;
-}
-.ide-history-empty::before {
-  content: "📁";
-  font-size: 2rem;
-  margin-bottom: 10px;
-  opacity: 0.5;
-}
-.ide-preview-empty::before {
-  content: "👁️";
-  font-size: 2rem;
-  margin-bottom: 10px;
-  opacity: 0.5;
-}
+.ide-preview { background: var(--panel, #1a1f2e) !important; border: 1px solid var(--line, #2a3142) !important; border-radius: 12px !important; display: flex !important; flex-direction: column !important; overflow: hidden !important; height: 100% !important; }
+.ide-history-empty, .ide-preview-empty { display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: center !important; height: 100% !important; text-align: center !important; color: var(--muted, #8892b0) !important; font-size: 0.9rem !important; line-height: 1.5 !important; padding: 20px !important; }
+.ide-history-empty::before { content: "📁"; font-size: 2rem; margin-bottom: 10px; opacity: 0.5; }
+.ide-preview-empty::before { content: "👁️"; font-size: 2rem; margin-bottom: 10px; opacity: 0.5; }
 
+.ide-history-group-title { font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.05em; color: #6a7a8f; font-weight: 700; margin: 12px 8px 4px; }
+.ide-history-item { position: relative !important; }
+.ide-history-del { position: absolute; top: 8px; right: 8px; background: transparent; border: none; color: #ff8a80; cursor: pointer; font-size: 0.9rem; opacity: 0; transition: opacity 0.15s; padding: 2px 6px; border-radius: 4px; }
+.ide-history-item:hover .ide-history-del { opacity: 1; }
+.ide-history-del:hover { background: rgba(255, 138, 128, 0.2); }
+.ide-file-item.active { background: rgba(127,225,244,0.15) !important; color: #7fe1f4 !important; font-weight: bold; }
 
-/* --- WELCOME SCREEN (Центральный экран) --- */
-.agent-welcome-hero {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  flex: 1;
-  margin: auto 0;
-  animation: fadeIn 0.4s ease;
-}
-.agent-welcome-title {
-  font-size: 2.2rem;
-  font-weight: 700;
-  margin-bottom: 12px;
-  color: #fff;
-  letter-spacing: -0.02em;
-}
-.agent-welcome-subtitle {
-  font-size: 1.05rem;
-  color: var(--muted, #8892b0);
-  max-width: 600px;
-  margin-bottom: 40px;
-  line-height: 1.5;
-}
-#agentStarters.agent-starters {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  gap: 12px;
-  width: 100%;
-  max-width: 800px;
-}
-#agentStarters .agent-starter {
-  display: flex;
-  align-items: center;
-  text-align: left;
-  border: 1px solid rgba(255,255,255,0.08);
-  background: rgba(255,255,255,0.03);
-  color: #e2e8f0;
-  border-radius: 12px;
-  padding: 16px;
-  font-size: 0.9rem;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-  line-height: 1.4;
-}
-#agentStarters .agent-starter:hover {
-  border-color: rgba(127,225,244,0.6);
-  background: rgba(127,225,244,0.08);
-  color: #fff;
-  transform: translateY(-2px);
-  box-shadow: 0 6px 16px rgba(0,0,0,0.2);
-}
-#agentStarters .agent-starters-group {
-  grid-column: 1 / -1;
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--muted, #8892b0);
-  margin: 24px 0 4px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid rgba(255,255,255,0.06);
-  text-align: center;
-}
-.agent-welcome-hint {
-  margin-top: 32px;
-  font-size: 0.85rem;
-  color: var(--muted, #8892b0);
-  opacity: 0.8;
-}
-@keyframes fadeIn {
-  from { opacity: 0; transform: translateY(10px); }
-  to { opacity: 1; transform: translateY(0); }
-}
+.ide-modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(4px); z-index: 2000; display: flex; align-items: center; justify-content: center; }
+.ide-modal-overlay[hidden] { display: none !important; }
+.ide-modal-card { background: var(--panel, #1a1f2e); border: 1px solid var(--line, #2a3142); border-radius: 12px; width: 100%; max-width: 500px; max-height: 90vh; display: flex; flex-direction: column; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+.ide-modal-header { padding: 16px; border-bottom: 1px solid var(--line, #2a3142); display: flex; justify-content: space-between; align-items: center; }
+.ide-modal-header h3 { margin: 0; font-size: 1.1rem; }
+.ide-modal-close { background: none; border: none; color: #8892b0; font-size: 1.2rem; cursor: pointer; }
+.ide-modal-close:hover { color: #ff8a80; }
+.ide-modal-body { padding: 20px; overflow-y: auto; }
+.ide-modal-footer { padding: 16px; border-top: 1px solid var(--line, #2a3142); display: flex; justify-content: flex-end; }
 
-.ide-history-group-title {
-  font-size: 0.65rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: #6a7a8f;
-  font-weight: 700;
-  margin: 12px 8px 4px;
-}
-#idePreviewProjectTitle button {
-  background: none;
-  border: none;
-  color: #8892b0;
-  cursor: pointer;
-  font-size: 1rem;
-}
-#idePreviewProjectTitle button:hover {
-  color: #ff8a80;
-}
-
-.ide-history-item {
-  position: relative !important;
-}
-.ide-history-del {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  background: transparent;
-  border: none;
-  color: #ff8a80;
-  cursor: pointer;
-  font-size: 0.9rem;
-  opacity: 0;
-  transition: opacity 0.15s;
-  padding: 2px 6px;
-  border-radius: 4px;
-}
-.ide-history-item:hover .ide-history-del {
-  opacity: 1;
-}
-.ide-history-del:hover {
-  background: rgba(255, 138, 128, 0.2);
-}
-.ide-file-item.active {
-  background: rgba(127,225,244,0.15) !important;
-  color: #7fe1f4 !important;
-  font-weight: bold;
-}
-.ide-files-tree pre {
-  margin: 0 !important;
-  border: none !important;
-  border-radius: 0 !important;
-  height: 100% !important;
-  box-sizing: border-box !important;
-}
-
-/* Мобильные табы */
-.ide-mobile-tabs {
-  display: none;
-  position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  background: #1a1f2e;
-  border-top: 1px solid #2a3142;
-  z-index: 1000;
-  padding-bottom: env(safe-area-inset-bottom);
-}
-.ide-mobile-tabs button {
-  flex: 1;
-  background: transparent;
-  border: none;
-  color: #8892b0;
-  padding: 12px 0;
-  font-size: 0.85rem;
-  cursor: pointer;
-  border-top: 2px solid transparent;
-}
-.ide-mobile-tabs button.active {
-  color: #7fe1f4;
-  border-top-color: #7fe1f4;
-  background: rgba(127,225,244,0.05);
-}
 @media (max-width: 1024px) {
-  .ide-mobile-tabs { display: flex; }
-  .ide-layout { padding-bottom: 60px; }
-  .ide-sidebar { display: none !important; }
-  .ide-preview { display: none !important; }
-  
-  /* Показываем только активную панель */
-  .ide-layout.show-sidebar .ide-sidebar { display: flex !important; flex: 1; height: 70vh; }
-  .ide-layout.show-sidebar .ide-main, .ide-layout.show-sidebar .ide-preview { display: none !important; }
-  
-  .ide-layout.show-preview .ide-preview { display: flex !important; flex: 1; height: 70vh; }
-  .ide-layout.show-preview .ide-main, .ide-layout.show-preview .ide-sidebar { display: none !important; }
-}
-@media (max-width: 1024px) {
-  .ide-layout {
-    position: static !important;
-    grid-template-columns: 1fr !important;
-    height: auto !important;
-    overflow-y: auto !important;
-  }
+  .ide-layout { position: static !important; grid-template-columns: 1fr !important; height: auto !important; overflow-y: auto !important; padding-bottom: 60px !important; }
   body, html { overflow: auto !important; }
   .ide-sidebar { display: none !important; }
-  .ide-main .agent-chat { height: 70vh !important; }
-  .ide-preview { height: 400px !important; }
+  .ide-preview { display: none !important; }
+  .ide-main .agent-chat { height: 75vh !important; }
+  .ide-mobile-tabs { display: flex !important; }
+  .ide-layout.show-sidebar .ide-sidebar { display: flex !important; flex: 1; height: 75vh; }
+  .ide-layout.show-sidebar .ide-main, .ide-layout.show-sidebar .ide-preview { display: none !important; }
+  .ide-layout.show-preview .ide-preview { display: flex !important; flex: 1; height: 75vh; }
+  .ide-layout.show-preview .ide-main, .ide-layout.show-preview .ide-sidebar { display: none !important; }
 }
+.ide-mobile-tabs { display: none; position: fixed; bottom: 0; left: 0; right: 0; background: #1a1f2e; border-top: 1px solid #2a3142; z-index: 1000; padding-bottom: env(safe-area-inset-bottom); }
+.ide-mobile-tabs button { flex: 1; background: transparent; border: none; color: #8892b0; padding: 12px 0; font-size: 0.85rem; cursor: pointer; border-top: 2px solid transparent; }
+.ide-mobile-tabs button.active { color: #7fe1f4; border-top-color: #7fe1f4; background: rgba(127,225,244,0.05); }
 </style>
 
 <div class="ide-layout">
   <aside class="ide-sidebar">
+    <div class="ide-sidebar-profile">
+      <div class="ide-profile-avatar" id="ideProfileAvatar">U</div>
+      <div class="ide-profile-info">
+        <div class="ide-profile-name" id="ideProfileName">Гость</div>
+        <div class="ide-profile-balance" id="ideProfileBalance">0 ₽</div>
+      </div>
+    </div>
     <div class="ide-sidebar-header">
-      <div class="ide-sidebar-title" style="display:flex;justify-content:space-between;align-items:center">
+      <div class="ide-sidebar-title">
         <span>📁 История</span>
         <button type="button" id="ideRefreshHistoryBtn" style="background:none;border:none;color:#8892b0;cursor:pointer;font-size:1.2rem" title="Обновить историю">⟳</button>
       </div>
       <button type="button" class="ide-new-chat-btn" id="ideNewChatBtn">+ Новый диалог</button>
     </div>
     <div class="ide-sidebar-list" id="ideSidebarList">
-      <div class="ide-history-empty">Пока нет задач</div>
+      <div class="ide-history-empty">Загрузка...</div>
     </div>
   </aside>
 
@@ -384,83 +109,12 @@ body, html {
         </div>
         <span class="agent-topbar-actions">
           <button type="button" class="agent-icon-btn" id="deployPanelBtn" title="Деплой сайта и GitHub">🚀</button>
-
           <button type="button" class="agent-icon-btn" id="settingsBtn" title="Настройки чата">⚙</button>
         </span>
       </div>
 
       <div class="agent-messages" id="agentMessages"></div>
       <div id="agentDropzone" class="agent-dropzone" hidden>📁 Отпустите файл</div>
-
-      <div class="agent-settings" id="agentSettings" hidden>
-        <div class="agent-settings-title">Настройки ИИ-чата</div>
-        <div class="agent-settings-grid">
-          <label class="agent-settings-field">
-            <span>Модель</span>
-            <select id="setModel"></select>
-            <small id="setModelNote" hidden>Модель задаётся сервером</small>
-          </label>
-          <label class="agent-settings-field">
-            <span>Стиль ответа</span>
-            <select id="setTone">
-              <option value="assistant">Дружелюбный</option>
-              <option value="engineer">Инженер</option>
-            </select>
-          </label>
-          <label class="agent-settings-field">
-            <span>Температура: <b id="setTempVal">0.7</b></span>
-            <input type="range" id="setTemp" min="0" max="1" step="0.05" value="0.7">
-          </label>
-          <label class="agent-settings-check">
-            <input type="checkbox" id="setDialogue" checked>
-            <span>Помнить историю</span>
-          </label>
-        </div>
-        <div class="agent-settings-actions">
-          <button type="button" class="btn" id="saveSettingsBtn">Сохранить</button>
-          <span class="agent-settings-note" id="settingsNote"></span>
-        </div>
-      </div>
-
-      <div class="agent-deploy" id="agentDeploy" hidden>
-        <div class="agent-deploy-grid">
-          <div class="agent-deploy-col">
-            <div class="agent-deploy-title">🌐 Проект и деплой</div>
-            <label class="agent-deploy-field">
-              <span>Проект</span>
-              <select id="deployProjectSelect"><option value="">Загрузка…</option></select>
-            </label>
-            <div class="agent-deploy-actions">
-              <button type="button" class="btn" id="deployRunBtn">🚀 Развернуть</button>
-              <button type="button" class="btn-ghost" id="deployRefreshBtn">⟳ Обновить</button>
-            </div>
-            <div class="agent-deploy-status" id="deployStatus"></div>
-            <div class="agent-deploy-gen">
-              <div class="agent-deploy-title">✨ Создать сайт</div>
-              <textarea id="genSiteDescription" rows="2" placeholder="Описание сайта"></textarea>
-              <button type="button" class="btn" id="genSiteBtn">✨ Сгенерировать</button>
-              <div class="agent-deploy-status" id="genSiteStatus"></div>
-            </div>
-          </div>
-          <div class="agent-deploy-col">
-            <div class="agent-deploy-title">🐙 GitHub</div>
-            <div class="agent-deploy-status" id="githubStatus">Загрузка…</div>
-            <div id="githubConnect" hidden>
-              <button type="button" class="btn" id="githubOauthBtn">🔑 Войти</button>
-              <form class="agent-deploy-form" id="githubPatForm">
-                <input id="githubPatInput" placeholder="PAT токен">
-                <button type="submit" class="btn-ghost">Сохранить</button>
-              </form>
-            </div>
-            <div id="githubBody" hidden>
-              <select id="githubRepoSel"><option value="">Загрузка…</option></select>
-              <button type="button" class="btn" id="githubPushBtn">🐙 Запушить</button>
-              <button type="button" class="btn-ghost" id="githubDisconnectBtn">Отключить</button>
-            </div>
-          </div>
-        </div>
-      </div>
-
       <div class="agent-chips" id="agentChips" hidden></div>
 
       <div class="agent-attach-menu" id="attachMenu" hidden>
@@ -469,10 +123,7 @@ body, html {
         <div id="projectPicker" hidden><select id="projectSelect"></select></div>
       </div>
       <input type="file" id="fileInput" multiple hidden accept=".js,.ts,.html,.css,.json,.md,.txt,.py">
-
-      <div class="agent-diff-panel" id="diffPanel" hidden>
-        <textarea id="diffText" rows="3" placeholder="git diff"></textarea>
-      </div>
+      <div class="agent-diff-panel" id="diffPanel" hidden><textarea id="diffText" rows="3" placeholder="git diff"></textarea></div>
 
       <form class="agent-input-row" id="agentForm">
         <button type="button" class="agent-icon-btn" id="attachBtn" title="Прикрепить">📎</button>
@@ -481,9 +132,14 @@ body, html {
         <button type="submit" class="btn" id="runBtn"><span class="agent-send-full">Отправить</span><span class="agent-send-compact">➤</span></button>
         <button type="button" class="btn-ghost" id="stopBtn" hidden>Стоп</button>
       </form>
-      <div class="row agent-input-hint">
-        <button type="button" class="btn-ghost" id="quoteBtn">Показать цену</button>
-        <span class="price-badge" id="priceBadge"></span>
+      
+      <div class="ide-status-bar" id="ideStatusBar">
+        <div class="ide-status-item" title="Модель"><span id="statusModel" style="color:#7fe1f4;font-weight:bold">deepseek-chat</span></div>
+        <div class="ide-status-item" title="Токены">
+          <span id="statusTokens">0 / 64k</span>
+          <div class="ide-context-progress"><div class="ide-context-fill" id="statusContextFill"></div></div>
+        </div>
+        <div class="ide-status-item" style="margin-left:auto" title="Стоимость"><span id="statusCost" style="color:#ffd700">0 ₽</span></div>
       </div>
     </div>
   </main>
@@ -497,24 +153,53 @@ body, html {
         <button type="button" id="ideOpenInNewTabBtn" style="background:none;border:none;color:#8892b0;cursor:pointer;font-size:1.1rem" title="Открыть в новой вкладке">↗</button>
       </div>
     </div>
-    <div id="idePreviewProjectTitle" style="display:none;padding:8px 12px;background:rgba(255,255,255,0.05);border-bottom:1px solid #2a3142;font-size:0.85rem;font-weight:bold;justify-content:space-between;align-items:center">
-      <!-- Название проекта -->
-    </div>
-    <div class="ide-preview-content">
-      <div class="ide-preview-empty" id="idePreviewEmpty">
-        Превью появится после первой задачи
-      </div>
-      <iframe class="ide-preview-frame" id="idePreviewFrame" hidden></iframe>
-      <div class="ide-files-tree" id="ideFilesTree" hidden></div>
+    <div id="idePreviewProjectTitle" style="display:none;padding:8px 12px;background:rgba(255,255,255,0.05);border-bottom:1px solid #2a3142;font-size:0.85rem;font-weight:bold;justify-content:space-between;align-items:center"></div>
+    <div class="ide-preview-content" style="flex:1; overflow:auto; position:relative; display:flex; flex-direction:column;">
+      <div class="ide-preview-empty" id="idePreviewEmpty">Превью появится после первой задачи</div>
+      <iframe class="ide-preview-frame" id="idePreviewFrame" hidden style="width:100%; height:100%; border:none; background:#fff;"></iframe>
+      <div class="ide-files-tree" id="ideFilesTree" hidden style="padding:12px; font-family:monospace; font-size:0.82rem; overflow-y:auto; height:100%;"></div>
     </div>
   </aside>
 </div>
 
-<!-- Мобильные табы (видны только на узких экранах) -->
 <div class="ide-mobile-tabs" id="ideMobileTabs">
   <button type="button" data-target="main" class="active">💬 Чат</button>
   <button type="button" data-target="sidebar">📁 История</button>
   <button type="button" data-target="preview">👁️ Превью</button>
+</div>
+
+<div id="settingsModal" class="ide-modal-overlay" hidden>
+  <div class="ide-modal-card">
+    <div class="ide-modal-header"><h3>⚙ Настройки ИИ-чата</h3><button type="button" class="ide-modal-close" onclick="document.getElementById('settingsModal').hidden = true">✕</button></div>
+    <div class="ide-modal-body">
+      <label class="agent-settings-field"><span>Модель</span><select id="setModel"></select><small id="setModelNote" hidden>Модель задаётся сервером</small></label>
+      <label class="agent-settings-field"><span>Стиль ответа</span><select id="setTone"><option value="assistant">Дружелюбный</option><option value="engineer">Инженер</option></select></label>
+      <label class="agent-settings-field"><span>Температура: <b id="setTempVal">0.7</b></span><input type="range" id="setTemp" min="0" max="1" step="0.05" value="0.7"></label>
+      <label class="agent-settings-check"><input type="checkbox" id="setDialogue" checked><span>Помнить историю</span></label>
+    </div>
+    <div class="ide-modal-footer"><button type="button" class="btn" id="saveSettingsBtn">Сохранить</button><span class="agent-settings-note" id="settingsNote"></span></div>
+  </div>
+</div>
+
+<div id="deployModal" class="ide-modal-overlay" hidden>
+  <div class="ide-modal-card" style="max-width: 700px;">
+    <div class="ide-modal-header"><h3>🚀 Деплой и GitHub</h3><button type="button" class="ide-modal-close" onclick="document.getElementById('deployModal').hidden = true">✕</button></div>
+    <div class="ide-modal-body" style="display:grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+      <div>
+        <div class="agent-deploy-title">🌐 Проект и деплой</div>
+        <label class="agent-deploy-field"><span>Проект</span><select id="deployProjectSelect"><option value="">Загрузка…</option></select></label>
+        <div class="agent-deploy-actions"><button type="button" class="btn" id="deployRunBtn">🚀 Развернуть</button><button type="button" class="btn-ghost" id="deployRefreshBtn">⟳ Обновить</button></div>
+        <div class="agent-deploy-status" id="deployStatus"></div>
+        <div class="agent-deploy-gen" style="margin-top:20px"><div class="agent-deploy-title">✨ Создать сайт</div><textarea id="genSiteDescription" rows="2" placeholder="Описание сайта"></textarea><button type="button" class="btn" id="genSiteBtn">✨ Сгенерировать</button><div class="agent-deploy-status" id="genSiteStatus"></div></div>
+      </div>
+      <div>
+        <div class="agent-deploy-title">🐙 GitHub</div>
+        <div class="agent-deploy-status" id="githubStatus">Загрузка…</div>
+        <div id="githubConnect" hidden><button type="button" class="btn" id="githubOauthBtn">🔑 Войти</button><form class="agent-deploy-form" id="githubPatForm"><input id="githubPatInput" placeholder="PAT токен"><button type="submit" class="btn-ghost">Сохранить</button></form></div>
+        <div id="githubBody" hidden><select id="githubRepoSel"><option value="">Загрузка…</option></select><button type="button" class="btn" id="githubPushBtn">🐙 Запушить</button><button type="button" class="btn-ghost" id="githubDisconnectBtn">Отключить</button></div>
+      </div>
+    </div>
+  </div>
 </div>
 
 <script>
@@ -523,18 +208,23 @@ window.CHAT_SETTINGS = {
   paid: <%- JSON.stringify(Boolean(chatPlan)) %>,
   settings: <%- JSON.stringify(chatSettings || null) %>,
   internal: <%- JSON.stringify(llmSettings.internal) %>,
-  availableModels: <%- JSON.stringify(llmSettings.availableModels) %>
+  availableModels: <%- JSON.stringify(llmSettings.availableModels) %>,
+  userName: <%- JSON.stringify(
+    user 
+      ? (user.name || (user.email ? user.email.split('@')[0] : 'Пользователь')) 
+      : 'Гость'
+  ) %>,
+  userBalance: <%- JSON.stringify(user && user.balanceRub ? Number(user.balanceRub) : 0) %>
 };
 </script>
-
-<script src="/static/neobrain/js/diff-render.js?v=1"></script>
+<script src="/static/neobrain/js/diff-render.js?v=2"></script>
 <link rel="stylesheet" href="/static/neobrain/css/prism.css">
 <script src="/static/neobrain/js/prism.js"></script>
 <script src="/static/neobrain/js/prism-langs.js"></script>
 <script src="/static/neobrain/js/prism-css.js"></script>
 <script src="/static/neobrain/js/prism-js.js"></script>
 <script src="/static/neobrain/js/prism-json.js"></script>
-<script src="/static/neobrain/js/ide-layout.js?v=10"></script>
-<script src="/static/neobrain/js/chat.js?v=5"></script>
-<script src="/static/neobrain/js/deploy-panel.js?v=2"></script>
+<script src="/static/neobrain/js/ide-layout.js?v=12"></script>
+<script src="/static/neobrain/js/chat.js?v=12"></script>
+<script src="/static/neobrain/js/deploy-panel.js?v=12"></script>
 <%- include('../partials/foot') %>
