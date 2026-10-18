@@ -394,6 +394,7 @@ api.put("/projects/:id/file", requireAuth, validate(projFilesC.writeSchema), ah(
 // quote — бесплатная смета, НЕ считается в дневной лимит (не дёргает модель).
 // L12-FIX.5: rate-limit по IP — аноним может дёргать /quote без остановки
 // (смета хоть и бесплатная, но это лишняя нагрузка на web + шум в логах).
+api.post("/agent/compress", requireAuth, ah(agentC.compress));
 api.post("/agent/quote", rateLimit({ windowSec: 60, max: 30 }), ah(agentC.quote));
 
 // --- Пользовательские настройки чата (модель/температура/тон/диалог) ---

@@ -549,4 +549,62 @@ function listTemplates(req, res) {
   }
 }
 
-module.exports = { quote, run, runStream, runSchema, buildMessages, listTasks, getTask, saveAgentTask, listTemplates };
+
+// Сжатие контекста: превращает длинную историю диалога в резюме + факты.
+async function compress(req, res) {
+  try {
+    const { history, projectId } = req.body;
+    const userId = req.user?.id;
+    if (!userId) return res.status(401).json({ error: "нужен вход" });
+    if (!history || !Array.isArray(history) || history.length === 0) {
+      return res.status(400).json({ error: "пустая история" });
+    }
+
+    const messages = [
+      { role: "system", content: "Ты — аналитик диалогов. Проанализируй историю и верни строго JSON: {\"summary\": \"краткое резюме в 3-5 предложениях\", \"facts\": [\"факт о проекте\", ...]}. В facts выделяй только долговременные предпочтения и решения (дизайн, правила, ограничения). Не включай приветствия и воду." },
+      { role: "user", content: history.map(m => `${m.role}: ${m.content}`).join("\n\n") }
+    ];
+
+    const result = await llm.complete({
+      taskType: "agent",
+      messages,
+      userId,
+      forceModel: "deepseek-chat",
+    });
+
+    let parsed;
+    try {
+      const cleaned = result.text.replace(/^```(json)?\n?/, "").replace(/\n?```$/, "").trim();
+      parsed = JSON.parse(cleaned);
+    } catch (e) {
+      return res.status(500).json({ error: "не удалось распарсить ответ модели" });
+    }
+
+    // Сохраняем резюме в сессию
+    const session = await prisma.agentChatSession.create({
+      data: {
+        userId,
+        projectId: projectId || null,
+        summary: parsed.summary || "",
+        messageCount: history.length,
+        status: "archived",
+      },
+    });
+
+    // Сохраняем факты в память проекта (если projectId есть)
+    if (projectId && Array.isArray(parsed.facts)) {
+      for (const fact of parsed.facts) {
+        await prisma.projectMemory.create({
+          data: { projectId, content: String(fact).slice(0, 500), category: "fact" },
+        });
+      }
+    }
+
+    res.json({ ok: true, sessionId: session.id, summary: parsed.summary, facts: parsed.facts || [] });
+  } catch (err) {
+    console.error("[agent] compress error:", err);
+    res.status(500).json({ error: "ошибка сжатия" });
+  }
+}
+
+module.exports = { quote, run, runStream, runSchema, buildMessages, listTasks, getTask, saveAgentTask, listTemplates, compress };
