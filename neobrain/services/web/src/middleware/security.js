@@ -73,9 +73,10 @@ function csrfCheck(req, res, next) {
     fullPath.startsWith("/api/integrations/audit") ||
     fullPath.startsWith("/api/integrations/deploy") ||
     fullPath.startsWith("/api/integrations/fix") ||
-    fullPath.startsWith("/api/integrations/status/")
+    fullPath.startsWith("/api/integrations/status/") ||
+    fullPath.startsWith("/api/track-error/") // Error Tracking (внешний вызов)
   ) {
-    return next(); // далее по цепочке — integC.requireApiKey (401 без валидного ключа)
+    return next(); 
   }
   const sent = req.headers["x-csrf-token"] || req.body?._csrf;
   if (!sent || sent !== req.cookies?.csrf) {
