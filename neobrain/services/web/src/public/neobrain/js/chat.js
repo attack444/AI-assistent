@@ -377,6 +377,7 @@
       if (!opt || !opt.value) return;
       attachedProjectId = opt.value;
       window.attachedProjectId = opt.value;
+      window.dispatchEvent(new CustomEvent("projectSelected", { detail: { id: opt.value } }));
       attachedProjectName = opt.textContent;
       attachMenuEl.hidden = true;
       projectPickerEl.hidden = true;
