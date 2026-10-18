@@ -1,6 +1,18 @@
 // =============================================================================
 //  IDE-Layout: логика для Sidebar (история) и Preview (файлы + iframe)
 // =============================================================================
+
+// Локальная функция экранирования (если common.js ещё не загрузился)
+function esc(str) {
+  if (!str) return "";
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
+}
+
 document.addEventListener("DOMContentLoaded", () => {
   initSidebar();
   initPreviewTabs();
@@ -25,8 +37,8 @@ async function initSidebar() {
     }
 
     list.innerHTML = data.tasks.map(t => `
-      <div class="ide-history-item" data-instruction="${escapeHtml(t.instruction)}" data-result="${escapeHtml(t.result)}">
-        <div class="ide-history-item-title">${escapeHtml(t.instruction)}</div>
+      <div class="ide-history-item" data-instruction="${esc(t.instruction)}" data-result="${esc(t.result)}">
+        <div class="ide-history-item-title">${esc(t.instruction)}</div>
         <div class="ide-history-item-date">${new Date(t.createdAt).toLocaleDateString("ru-RU")}</div>
       </div>
     `).join("");
@@ -122,7 +134,7 @@ function loadProjectPreview(projectId) {
         return;
       }
       files.innerHTML = d.tree.map(f => `
-        <div class="ide-file-item">📄 ${escapeHtml(f.name || f.path)}</div>
+        <div class="ide-file-item">📄 ${esc(f.name || f.path)}</div>
       `).join("");
     })
     .catch(() => {});
