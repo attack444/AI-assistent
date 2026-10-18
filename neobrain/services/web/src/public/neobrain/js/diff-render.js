@@ -81,7 +81,7 @@
             code.map((l) => '<div class="' + lineClass(l) + '">' + (escapeHtml(l) || "\u0026nbsp;") + "</div>").join("") +
             "</div>";
         } else {
-          html += '<pre class="md-code"><code>' + escapeHtml(code.join("\n")) + "</code></pre>";
+          html += '<pre class="md-code"><code class="language-' + (lang || 'plaintext') + '">' + escapeHtml(code.join("\n")) + "</code></pre>";
         }
         continue;
       }
