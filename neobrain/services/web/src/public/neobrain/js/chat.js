@@ -500,6 +500,7 @@
               else if (toolName === "edit_file") actionText = "✏️ Редактирую файл " + fileName + "...";
               else if (toolName === "create_plan") actionText = "📋 Составляю план действий...";
               else if (toolName === "test_site") actionText = "🧪 Тестирую страницу в виртуальном браузере...";
+              else if (toolName === "web_search") actionText = "🌐 Ищу в интернете: " + (event.args?.query || "") + "...";
               
               metaDiv.textContent = actionText;
               metaDiv.style.color = "#7fe1f4";
@@ -605,7 +606,34 @@
     });
 
     // --- Новый диалог: очистить историю и начать заново. ---
-    document.getElementById("clearChatBtn").addEventListener("click", () => {
+    document.getElementById("clearChatBtn").addEventListener("click", async () => {
+  // Спрашиваем, сохранять ли контекст
+  const hasHistory = dialogHistory && dialogHistory.length > 0;
+  let saveContext = false;
+  
+  if (hasHistory) {
+    saveContext = confirm("Сохранить контекст диалога в память проекта?\n\n(Агент запомнит важные факты и не будет переспрашивать)");
+  }
+
+  if (saveContext && dialogHistory.length > 0) {
+    try {
+      const res = await nbFetch("/api/agent/compress", {
+        method: "POST",
+        body: JSON.stringify({ history: dialogHistory, projectId: CS.currentProjectId || null }),
+      });
+      if (res.ok) {
+        const d = await res.json();
+        alert("✅ Контекст сохранён. Резюме: " + (d.summary || "готово"));
+      } else {
+        alert("⚠️ Не удалось сохранить контекст");
+      }
+    } catch (e) {
+      alert("Ошибка: " + e.message);
+    }
+  }
+
+  // Очищаем (старый код ниже)
+  if (dialogHistory.length) {
       dialogHistory = [];
       saveHistory();
       attachedFiles = [];
@@ -617,7 +645,8 @@
       messagesEl.innerHTML = WELCOME_HTML;
       priceBadgeEl.textContent = "";
       instructionEl.focus();
-    });
+    }
+  });
 
     // Стартовое состояние: история диалога или приветствие + подхват
     // «?task=<id>» из кабинета (повторить задачу). Раньше initChat() не вызывался
