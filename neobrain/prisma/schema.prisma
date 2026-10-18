@@ -82,6 +82,8 @@ model User {
   apiKeys            ApiKey[]
   analyticsEvents    AnalyticsEvent[]
 
+  chatSessions AgentChatSession[]
+
   @@map("users")
 }
 
@@ -134,9 +136,43 @@ model Project {
   agentTasks AgentTask[]
   seoAuditReports SeoAuditReport[]
 
+  memories     ProjectMemory[]
+  chatSessions AgentChatSession[]
+
   @@index([ownerId])
   @@map("projects")
 }
+
+model ProjectMemory {
+  id        String   @id @default(uuid())
+  projectId String
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  content   String   @db.Text
+  category  String   @default("fact") // fact, preference, decision
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([projectId])
+  @@map("project_memories")
+}
+
+model AgentChatSession {
+  id           String   @id @default(uuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  projectId    String?
+  project      Project? @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  summary      String   @db.Text
+  messageCount Int      @default(0)
+  status       String   @default("active") // active, archived
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([userId])
+  @@index([projectId])
+  @@map("agent_chat_sessions")
+}
+
 
 // -----------------------------------------------------------------------------
 //  ЛОГ РАСХОДА ТОКЕНОВ — сердце экономики.

@@ -117,6 +117,8 @@ function systemPromptFor(tone, hasCodeContext, mcpTools = []) {
       '{"tool": "create_plan", "args": {"steps": ["шаг 1", "шаг 2", "шаг 3"]}}\n' +
       '{"tool": "test_site", "args": {"html_file": "index.html"}}\n' +
       '{"tool": "web_search", "args": {"query": "текст запроса"}}\n' +
+      '{"tool": "remember", "args": {"content": "факт о проекте", "category": "fact"}}\n' +
+      "ВАЖНО: Если клиент сообщает важную информацию о проекте (дизайн, предпочтения, ограничения), сохрани это через remember.\n" +
       "ВАЖНО: Если задача сложная (больше 2 шагов), сначала вызови create_plan, чтобы показать план. После изменения HTML/JS обязательно вызови test_site, чтобы проверить, что страница работает без ошибок. Если тест упал — исправь ошибки и вызови test_site снова. Если нужна актуальная информация, документация или примеры кода — используй web_search.\n" +
       "После вызова инструмента ты получишь результат. Когда задача будет выполнена, верни обычный текстовый ответ."
     : "";
@@ -139,11 +141,22 @@ async function buildMessages({ instruction, diffText, attachments, userId, proje
   }
   userContent += attachmentsToPrompt(attachments);
 
+  // Загружаем долговременную память проекта
+  let projectMemoryPrompt = "";
+  if (projectId) {
+    try {
+      const memories = await prisma.projectMemory.findMany({ where: { projectId }, orderBy: { createdAt: 'desc' }, take: 20 });
+      if (memories.length > 0) {
+        projectMemoryPrompt = "\n\nКОНТЕКСТ ПРОЕКТА (из памяти):\n" + memories.map(m => "- " + m.content).join("\n");
+      }
+    } catch (e) { console.error("[agent] memory load error:", e.message); }
+  }
+
   const internal = llmSettings.get();
   const tone = settings?.tone || internal.systemPreset;
   const hasCodeContext = Boolean(ownedRepoDir || diffText);
   const mcpTools = await mcp.listAllTools().catch(() => []);
-  const system = internal.systemPromptOverride || systemPromptFor(tone, hasCodeContext, mcpTools);
+  const system = (internal.systemPromptOverride || systemPromptFor(tone, hasCodeContext, mcpTools)) + projectMemoryPrompt;
 
   const messages = [{ role: "system", content: system }];
 
@@ -329,7 +342,7 @@ async function run(req, res) {
 
       if (toolCall && projectDir) {
         console.log(`[agent] Tool call: ${toolCall.tool}`, toolCall.args);
-        const toolResult = await runTool(toolCall.tool, toolCall.args, projectDir);
+        const toolResult = await runTool(toolCall.tool, toolCall.args, { projectDir, projectId, userId });
         currentMessages.push({ role: "assistant", content: result.text });
         currentMessages.push({ role: "user", content: `Результат инструмента ${toolCall.tool}:\n${JSON.stringify(toolResult, null, 2)}` });
         continue;
@@ -470,7 +483,7 @@ async function runStream(req, res) {
 
       if (toolCall && projectDir) {
         send({ type: "tool_call", tool: toolCall.tool, args: toolCall.args });
-        const toolResult = await runTool(toolCall.tool, toolCall.args, projectDir);
+        const toolResult = await runTool(toolCall.tool, toolCall.args, { projectDir, projectId, userId });
         currentMessages.push({ role: "assistant", content: iterationText });
         currentMessages.push({ role: "user", content: `Результат инструмента ${toolCall.tool}:\n${JSON.stringify(toolResult, null, 2)}` });
         continue;
