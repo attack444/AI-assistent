@@ -565,19 +565,43 @@ async function compress(req, res) {
       { role: "user", content: history.map(m => `${m.role}: ${m.content}`).join("\n\n") }
     ];
 
+    // Проверяем, существует ли пользователь (чтобы не ловить FK на token_logs)
+    let validUserId = null;
+    if (userId) {
+      const u = await prisma.user.findUnique({ where: { id: userId }, select: { id: true } });
+      if (u) validUserId = userId;
+    }
+
     const result = await llm.complete({
       taskType: "agent",
       messages,
-      userId,
+      userId: validUserId, // null, если юзер не найден (сжатие без списания)
       forceModel: "deepseek-chat",
     });
 
-    let parsed;
+    let parsed = null;
     try {
+      // Попытка 1: прямой парсинг после очистки markdown
       const cleaned = result.text.replace(/^```(json)?\n?/, "").replace(/\n?```$/, "").trim();
       parsed = JSON.parse(cleaned);
-    } catch (e) {
-      return res.status(500).json({ error: "не удалось распарсить ответ модели" });
+    } catch (e1) {
+      try {
+        // Попытка 2: вырезаем от первой { до последней }
+        const firstBrace = result.text.indexOf("{");
+        const lastBrace = result.text.lastIndexOf("}");
+        if (firstBrace !== -1 && lastBrace !== -1 && lastBrace > firstBrace) {
+          const jsonStr = result.text.substring(firstBrace, lastBrace + 1);
+          parsed = JSON.parse(jsonStr);
+        }
+      } catch (e2) {
+        // Попытка 3 не удалась
+      }
+    }
+
+    // Если после всех попыток JSON так и не распарсился — делаем fallback
+    if (!parsed) {
+      console.warn("[agent] compress: LLM вернул не-JSON. Используем сырой текст.");
+      parsed = { summary: (result.text || "").slice(0, 1000), facts: [] };
     }
 
     // Сохраняем резюме в сессию
