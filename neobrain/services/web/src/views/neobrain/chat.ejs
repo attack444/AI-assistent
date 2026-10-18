@@ -252,6 +252,60 @@ body, html {
   to { opacity: 1; transform: translateY(0); }
 }
 
+.ide-history-group-title {
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #6a7a8f;
+  font-weight: 700;
+  margin: 12px 8px 4px;
+}
+#idePreviewProjectTitle button {
+  background: none;
+  border: none;
+  color: #8892b0;
+  cursor: pointer;
+  font-size: 1rem;
+}
+#idePreviewProjectTitle button:hover {
+  color: #ff8a80;
+}
+
+.ide-history-item {
+  position: relative !important;
+}
+.ide-history-del {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  background: transparent;
+  border: none;
+  color: #ff8a80;
+  cursor: pointer;
+  font-size: 0.9rem;
+  opacity: 0;
+  transition: opacity 0.15s;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+.ide-history-item:hover .ide-history-del {
+  opacity: 1;
+}
+.ide-history-del:hover {
+  background: rgba(255, 138, 128, 0.2);
+}
+.ide-file-item.active {
+  background: rgba(127,225,244,0.15) !important;
+  color: #7fe1f4 !important;
+  font-weight: bold;
+}
+.ide-files-tree pre {
+  margin: 0 !important;
+  border: none !important;
+  border-radius: 0 !important;
+  height: 100% !important;
+  box-sizing: border-box !important;
+}
 @media (max-width: 1024px) {
   .ide-layout {
     position: static !important;
@@ -391,10 +445,16 @@ body, html {
   </main>
 
   <aside class="ide-preview">
-    <div class="ide-preview-tabs">
+    <div class="ide-preview-tabs" style="display:flex;align-items:center">
       <button type="button" class="ide-preview-tab active" data-tab="preview">👁️ Превью</button>
       <button type="button" class="ide-preview-tab" data-tab="files">📁 Файлы</button>
-      <button type="button" id="ideRefreshPreviewBtn" style="margin-left:auto;background:none;border:none;color:#8892b0;cursor:pointer;padding:0 10px" title="Обновить превью">⟳</button>
+      <div style="margin-left:auto;display:flex;gap:4px;padding-right:8px">
+        <button type="button" id="ideRefreshPreviewBtn" style="background:none;border:none;color:#8892b0;cursor:pointer;font-size:1.1rem" title="Обновить iframe">⟳</button>
+        <button type="button" id="ideOpenInNewTabBtn" style="background:none;border:none;color:#8892b0;cursor:pointer;font-size:1.1rem" title="Открыть в новой вкладке">↗</button>
+      </div>
+    </div>
+    <div id="idePreviewProjectTitle" style="display:none;padding:8px 12px;background:rgba(255,255,255,0.05);border-bottom:1px solid #2a3142;font-size:0.85rem;font-weight:bold;justify-content:space-between;align-items:center">
+      <!-- Название проекта -->
     </div>
     <div class="ide-preview-content">
       <div class="ide-preview-empty" id="idePreviewEmpty">
