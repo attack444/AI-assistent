@@ -23,6 +23,7 @@ const config = require("../config");
 const prisma = require("../db");
 const { collectDiff, diffToPrompt } = require("../utils/diff");
 const { runTool } = require("../agentTools");
+const mcp = require("../mcpClient");
 const gitUtils = require("../utils/git");
 const { forceModelForTier } = require("../middleware/chatQuota");
 const { recordEvent } = require("../utils/analytics");
@@ -91,7 +92,7 @@ function attachmentsToPrompt(attachments) {
 // diff — ТОЛЬКО когда задача про правку кода, и в блоке ```diff. Раньше промпт
 // требовал отвечать патчем всегда, из-за чего даже «привет» превращался в
 // бессвязный псевдо-diff (см. замер: guest-ответ модели на приветствие).
-function systemPromptFor(tone, hasCodeContext) {
+function systemPromptFor(tone, hasCodeContext, mcpTools = []) {
   const base =
     tone === "engineer"
       ? "Ты — лаконичный senior-инженер в чате NeoBrain. Отвечай по делу, без воды, на русском языке."
@@ -100,6 +101,12 @@ function systemPromptFor(tone, hasCodeContext) {
     "Если задача связана с изменением кода, приложи готовую правку отдельным блоком в ```diff. " +
     "Простые вопросы и объяснения оформляй обычным текстом или markdown (заголовки, списки, код в ```).";
   
+  let mcpRules = "";
+  if (mcpTools && mcpTools.length > 0) {
+    mcpRules = "\n\nДоступные MCP-инструменты (внешние серверы):\n" +
+      mcpTools.map(t => `- ${'${t.name}'}: ${'${t.description}'} (вызов: {"tool": "mcp__${t.server}__${t.name}", "args": {...}})`).join("\n");
+  }
+
   const toolRules = hasCodeContext
     ? "\n\nУ тебя есть доступ к файлам проекта. Если тебе нужно найти, прочитать, посмотреть или изменить файл, верни СТРОГО JSON без markdown-оберток:\n" +
       '{"tool": "search_files", "args": {"query": "текст для поиска"}}\n' +
@@ -109,11 +116,12 @@ function systemPromptFor(tone, hasCodeContext) {
       '{"tool": "write_file", "args": {"path": "путь/к/файлу", "content": "полный новый код"}}\n' +
       '{"tool": "create_plan", "args": {"steps": ["шаг 1", "шаг 2", "шаг 3"]}}\n' +
       '{"tool": "test_site", "args": {"html_file": "index.html"}}\n' +
-      "ВАЖНО: Если задача сложная (больше 2 шагов), сначала вызови create_plan, чтобы показать план. После изменения HTML/JS обязательно вызови test_site, чтобы проверить, что страница работает без ошибок. Если тест упал — исправь ошибки и вызови test_site снова.\n" +
+      '{"tool": "web_search", "args": {"query": "текст запроса"}}\n' +
+      "ВАЖНО: Если задача сложная (больше 2 шагов), сначала вызови create_plan, чтобы показать план. После изменения HTML/JS обязательно вызови test_site, чтобы проверить, что страница работает без ошибок. Если тест упал — исправь ошибки и вызови test_site снова. Если нужна актуальная информация, документация или примеры кода — используй web_search.\n" +
       "После вызова инструмента ты получишь результат. Когда задача будет выполнена, верни обычный текстовый ответ."
     : "";
 
-  return `${base} ${codeRules}${toolRules}` + (hasCodeContext ? " Пользователь прислал изменения кода (diff) — учти их в ответе." : "");
+  return `${base} ${codeRules}${toolRules}${mcpRules}` + (hasCodeContext ? " Пользователь прислал изменения кода (diff) — учти их в ответе." : "");
 }
 
 // Построить сообщения для модели: system + история диалога + новый запрос
@@ -134,7 +142,8 @@ async function buildMessages({ instruction, diffText, attachments, userId, proje
   const internal = llmSettings.get();
   const tone = settings?.tone || internal.systemPreset;
   const hasCodeContext = Boolean(ownedRepoDir || diffText);
-  const system = internal.systemPromptOverride || systemPromptFor(tone, hasCodeContext);
+  const mcpTools = await mcp.listAllTools().catch(() => []);
+  const system = internal.systemPromptOverride || systemPromptFor(tone, hasCodeContext, mcpTools);
 
   const messages = [{ role: "system", content: system }];
 

@@ -6,6 +6,7 @@ const fs = require("fs/promises");
 const path = require("path");
 const { validateCode } = require("./code_validator");
 const { JSDOM } = require("jsdom");
+const mcp = require("./mcpClient");
 const { execFile } = require("child_process");
 const util = require("util");
 const execFileAsync = util.promisify(execFile);
@@ -254,6 +255,16 @@ async function webSearch(projectDir, args) {
 }
 
 async function runTool(toolName, args, projectDir) {
+  // Обработка MCP-инструментов (формат: mcp__serverName__toolName)
+  if (toolName.startsWith("mcp__")) {
+    const parts = toolName.split("__");
+    if (parts.length === 3) {
+      const serverName = parts[1];
+      const actualTool = parts[2];
+      return await mcp.callTool(serverName, actualTool, args);
+    }
+  }
+
   switch (toolName) {
     case "read_file": return readFile(projectDir, args);
     case "write_file": return writeFile(projectDir, args);
