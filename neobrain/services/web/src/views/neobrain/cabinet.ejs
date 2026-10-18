@@ -181,4 +181,79 @@
   }
 </script>
 <script src="/static/neobrain/js/payment.js?v=1"></script>
+
+<!-- ===== Статистика ИИ (Observability) ===== -->
+<section class="cards" id="aiStatsSection" style="margin-top:20px; display:none">
+  <div class="card" style="grid-column:1/-1">
+    <h3 style="margin-top:0; display:flex; justify-content:space-between; align-items:center">
+      <span>📊 Статистика ИИ-агента</span>
+      <span style="font-size:0.9rem; font-weight:normal; color:#aaa">за всё время</span>
+    </h3>
+    
+    <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:15px; margin-top:15px">
+      <div style="background:rgba(255,255,255,0.05); padding:15px; border-radius:8px; text-align:center">
+        <div style="font-size:1.8rem; font-weight:bold; color:#ffd700" id="statTotalCost">0 ₽</div>
+        <div style="font-size:0.85rem; opacity:0.7; margin-top:4px">Потрачено на ИИ</div>
+      </div>
+      <div style="background:rgba(255,255,255,0.05); padding:15px; border-radius:8px; text-align:center">
+        <div style="font-size:1.8rem; font-weight:bold; color:#7fe1f4" id="statTasksCount">0</div>
+        <div style="font-size:0.85rem; opacity:0.7; margin-top:4px">Задач выполнено</div>
+      </div>
+      <div style="background:rgba(255,255,255,0.05); padding:15px; border-radius:8px; text-align:center">
+        <div style="font-size:1.8rem; font-weight:bold; color:#a0e0a0" id="statTokens">0</div>
+        <div style="font-size:0.85rem; opacity:0.7; margin-top:4px">Токенов обработано</div>
+      </div>
+    </div>
+
+    <div style="margin-top:20px">
+      <h4 style="font-size:0.95rem; opacity:0.8">Расходы по моделям</h4>
+      <table style="width:100%; font-size:0.85rem; text-align:left; margin-top:10px">
+        <thead>
+          <tr style="opacity:0.6; border-bottom:1px solid rgba(255,255,255,0.1)">
+            <th style="padding:8px 0">Модель</th>
+            <th>Задач</th>
+            <th>Токены (вход/выход)</th>
+            <th>Стоимость</th>
+          </tr>
+        </thead>
+        <tbody id="statModelTable">
+          <!-- Заполняется скриптом -->
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<script>
+document.addEventListener("DOMContentLoaded", async () => {
+  try {
+    const res = await fetch("/api/agent/stats");
+    if (!res.ok) return; // Если не авторизован — просто не показываем блок
+    const data = await res.json();
+    
+    // Показываем секцию только если есть хоть какие-то данные
+    if (data.tasksCount === 0 && data.totalCost === 0) return;
+    document.getElementById("aiStatsSection").style.display = "grid";
+
+    document.getElementById("statTotalCost").textContent = data.totalCost.toFixed(2) + " ₽";
+    document.getElementById("statTasksCount").textContent = data.tasksCount.toLocaleString("ru-RU");
+    
+    const totalTokens = data.totalPromptTokens + data.totalOutputTokens;
+    document.getElementById("statTokens").textContent = totalTokens.toLocaleString("ru-RU");
+
+    const tbody = document.getElementById("statModelTable");
+    tbody.innerHTML = data.byModel.map(m => `
+      <tr style="border-bottom:1px solid rgba(255,255,255,0.05)">
+        <td style="padding:8px 0; font-weight:bold">${m.model || "unknown"}</td>
+        <td>${m.tasks}</td>
+        <td style="opacity:0.7">${m.promptTokens.toLocaleString()} / ${m.outputTokens.toLocaleString()}</td>
+        <td style="color:#ffd700">${m.cost.toFixed(2)} ₽</td>
+      </tr>
+    `).join("");
+  } catch (e) {
+    console.error("Stats error:", e);
+  }
+});
+</script>
+
 <%- include('../partials/foot') %>
