@@ -8,6 +8,7 @@ const { validateCode } = require("./code_validator");
 const { JSDOM } = require("jsdom");
 const mcp = require("./mcpClient");
 const { execFile } = require("child_process");
+const prisma = require("./db");
 const util = require("util");
 const execFileAsync = util.promisify(execFile);
 
@@ -254,8 +255,29 @@ async function webSearch(projectDir, args) {
   }
 }
 
-async function runTool(toolName, args, projectDir) {
+
+// Инструмент: remember — сохранение долговременного факта о проекте.
+async function rememberMemory(context, args) {
+  if (!context.projectId) return { ok: false, error: "Нет активного проекта для сохранения памяти" };
+  if (!args.content) return { ok: false, error: "Не указан content" };
+  
+  try {
+    const mem = await prisma.projectMemory.create({
+      data: {
+        projectId: context.projectId,
+        content: args.content,
+        category: args.category || "fact"
+      }
+    });
+    return { ok: true, message: "Запомнено: " + mem.content };
+  } catch (err) {
+    return { ok: false, error: "Ошибка сохранения: " + err.message };
+  }
+}
+
+async function runTool(toolName, args, context) {
   // Обработка MCP-инструментов (формат: mcp__serverName__toolName)
+  const projectDir = context.projectDir || context;
   if (toolName.startsWith("mcp__")) {
     const parts = toolName.split("__");
     if (parts.length === 3) {
@@ -274,6 +296,7 @@ async function runTool(toolName, args, projectDir) {
     case "create_plan": return createPlan(projectDir, args);
     case "test_site": return testSite(projectDir, args);
     case "web_search": return webSearch(projectDir, args);
+    case "remember": return rememberMemory(context, args);
     default: return { ok: false, error: `Инструмент ${toolName} не найден` };
   }
 }
