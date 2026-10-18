@@ -240,6 +240,33 @@
       if (profileBalance) profileBalance.textContent = (CS.userBalance || 0).toFixed(2) + " ₽";
     }
 
+
+    // Глобальная функция для очистки чата (внутри boot, чтобы видеть WELCOME_HTML)
+    window.clearChatApp = function() {
+      dialogHistory = [];
+      saveHistory();
+      attachedFiles = [];
+      attachedProjectId = "";
+      attachedProjectName = "";
+      
+      const msgsEl = document.getElementById("agentMessages");
+      if (msgsEl) { msgsEl.innerHTML = WELCOME_HTML; msgsEl.scrollTop = 0; }
+      
+      renderTemplates();
+      renderChips();
+      if (instructionEl) instructionEl.focus();
+      
+      // Безопасный сброс статус-бара
+      const sModel = document.getElementById("statusModel");
+      const sTokens = document.getElementById("statusTokens");
+      const sCost = document.getElementById("statusCost");
+      const sFill = document.getElementById("statusContextFill");
+      if (sModel) sModel.textContent = "deepseek-chat";
+      if (sTokens) sTokens.textContent = "0 / 64k";
+      if (sCost) sCost.textContent = "0 ₽";
+      if (sFill) sFill.style.width = "0%";
+    };
+
     function initChat() {
       if (dialogHistory.length) renderHistory();
       else {
@@ -405,12 +432,7 @@
     }
 
     // --- Цена до запуска. ---
-    document.getElementById("quoteBtn").addEventListener("click", async () => {
-      if (!instructionEl.value.trim()) { instructionEl.focus(); return; }
-      const res = await nbFetch("/api/agent/quote", { method: "POST", body: JSON.stringify(currentPayload()) });
-      const q = await res.json();
-      priceBadgeEl.textContent = "≈ " + q.costRub + " ₽ · модель " + q.model + " · ~" + q.promptTokens + " вход. токенов";
-    });
+    // quoteBtn удален (кнопка убрана из HTML)
 
     // --- Стоп. ---
     let activeAbort = null;
@@ -539,12 +561,18 @@
         const isAtBottom = messagesEl.scrollHeight - messagesEl.scrollTop - messagesEl.clientHeight < 100;
         if (isAtBottom) messagesEl.scrollTop = messagesEl.scrollHeight;
             } else if (event.type === "done") {
-              if (document.getElementById("statusModel")) document.getElementById("statusModel").textContent = event.model || "unknown";
+              // Безопасное обновление статус-бара
+              const elModel = document.getElementById("statusModel");
+              const elTokens = document.getElementById("statusTokens");
+              const elCost = document.getElementById("statusCost");
+              const elFill = document.getElementById("statusContextFill");
+              
+              if (elModel) elModel.textContent = event.model || "unknown";
               const totalT = (event.promptTokens || 0) + (event.outputTokens || 0);
               const pct = Math.min(100, Math.round((totalT / 64000) * 100));
-              if (document.getElementById("statusTokens")) document.getElementById("statusTokens").textContent = (totalT > 1000 ? (totalT/1000).toFixed(1)+'k' : totalT) + " / 64k";
-              if (document.getElementById("statusContextFill")) document.getElementById("statusContextFill").style.width = pct + "%";
-              if (document.getElementById("statusCost")) document.getElementById("statusCost").textContent = (event.costRub || 0).toFixed(2) + " ₽";
+              if (elTokens) elTokens.textContent = (totalT > 1000 ? (totalT/1000).toFixed(1)+'k' : totalT) + " / 64k";
+              if (elFill) elFill.style.width = pct + "%";
+              if (elCost) elCost.textContent = (event.costRub || 0).toFixed(2) + " ₽";
               window.dispatchEvent(new Event("refreshHistory"));
               metaDiv.textContent =
                 event.model + " · " + event.promptTokens + "/" + event.outputTokens + " токенов · " +
@@ -614,11 +642,17 @@
     });
 
     // --- Настройки чата (шестерёнка). ---
-    const settingsPanel = document.getElementById("agentSettings");
-    document.getElementById("settingsBtn").addEventListener("click", () => {
-      settingsPanel.hidden = !settingsPanel.hidden;
-      if (!settingsPanel.hidden) populateSettings();
-    });
+    const settingsPanel = document.getElementById("settingsModal");
+    const settingsBtn = document.getElementById("settingsBtn");
+    if (settingsBtn) {
+      settingsBtn.addEventListener("click", () => {
+        const modal = document.getElementById("settingsModal");
+        if (modal) {
+          modal.hidden = !modal.hidden;
+          if (!modal.hidden) populateSettings();
+        }
+      });
+    }
 
     function populateSettings() {
       const modelSel = document.getElementById("setModel");
@@ -684,7 +718,8 @@
     });
 
     // --- Новый диалог: очистить историю и начать заново. ---
-    document.getElementById("clearChatBtn").addEventListener("click", async () => {
+    const _clearChatBtn = document.getElementById("clearChatBtn");
+    if (_clearChatBtn) _clearChatBtn.addEventListener("click", async () => {
   // Спрашиваем, сохранять ли контекст
   const hasHistory = dialogHistory && dialogHistory.length > 0;
   let saveContext = false;
@@ -732,8 +767,6 @@
     initChat();
   }
 
-  // common.js грузится в foot.ejs после chat.js — ждём DOMContentLoaded,
-  // чтобы nbFetch/escapeHtml были доступны, а DOM был готов.
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", boot);
   } else {

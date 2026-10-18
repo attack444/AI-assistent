@@ -357,12 +357,12 @@
   // ===========================================================================
   function initDeployPanel() {
     const btn = $("deployPanelBtn");
-    const panel = $("agentDeploy");
-    if (!btn || !panel) return;
+    const modal = $("deployModal");
+    if (!btn || !modal) return;
 
     btn.addEventListener("click", () => {
-      panel.hidden = !panel.hidden;
-      if (!panel.hidden) renderDeployPanel();
+      modal.hidden = !modal.hidden;
+      if (!modal.hidden) renderDeployPanel();
     });
 
     if (!LOGGED_IN) {
