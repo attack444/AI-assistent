@@ -229,14 +229,9 @@
   }
 
   function attachSaveBar(msg, fullText) {
-    // Гостю — подсказка: деплой доступен после регистрации.
+    // Гостю — просто не показываем savebar, чтобы не ломать верстку.
+    // Кнопка "Войти" и так есть в шапке.
     if (!LOGGED_IN) {
-      const hint = document.createElement("div");
-      hint.className = "agent-savebar agent-savebar-guest";
-      hint.innerHTML =
-        '💾 <b>Сохранить в проект и развернуть</b> — доступно после ' +
-        '<a href="/neobrain/login">регистрации</a> (бесплатно): соберите сайт в чате и выложите его одной кнопкой.';
-      messagesEl.insertBefore(hint, msg.nextSibling);
       return;
     }
 
