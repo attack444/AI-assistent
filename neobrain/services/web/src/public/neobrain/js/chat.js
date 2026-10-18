@@ -80,14 +80,12 @@
     // Кнопки НЕ хардкодим: их отдаёт сервер (GET /api/agent/templates →
     // taskTemplates.json). Здесь только пустой контейнер, который заполнит
     // renderTemplates() при загрузке (с fallback-кнопками, если API недоступен).
-    const WELCOME_HTML =
-      '<div class="agent-msg agent-msg-ai" id="agentWelcome">' +
-      '<div class="agent-answer">Привет! 👋 Я — ИИ-ассистент NeoBrain на DeepSeek. ' +
-      "Могу починить код, объяснить, написать текст или спроектировать фичу — " +
-      "просто опишите задачу своими словами. Диалог сохраняется, можно уточнять " +
-      "и продолжать с того же места. Если есть незакоммиченные правки — вставьте " +
-      '<code>git diff</code> кнопкой «diff» или прикрепите файл/проект скрепкой «📎».</div>' +
-      '<div class="agent-starters" id="agentStarters"></div>' +
+        const WELCOME_HTML =
+      '<div class="agent-welcome-hero" id="agentWelcome">' +
+        '<h1 class="agent-welcome-title">Чем я могу помочь?</h1>' +
+        '<p class="agent-welcome-subtitle">Опишите задачу своими словами, и я напишу код, исправлю ошибку или сверстаю сайт с нуля.</p>' +
+        '<div class="agent-starters" id="agentStarters"></div>' +
+        '<p class="agent-welcome-hint">💡 Для правок кода вставьте <code>git diff</code> кнопкой «diff» или прикрепите файл скрепкой «📎».</p>' +
       "</div>";
 
     // Запасные кнопки на случай, если API с шаблонами вдруг недоступен:
@@ -208,6 +206,10 @@
 
     // --- Вспомогательные элементы сообщений. ---
     function addMsg(role, html) {
+      // Удаляем Welcome Screen, если он есть, перед добавлением первого сообщения
+      const welcome = document.getElementById("agentWelcome");
+      if (welcome) welcome.remove();
+
       const div = document.createElement("div");
       div.className = "agent-msg agent-msg-" + role;
       if (html) div.innerHTML = html;
@@ -467,7 +469,10 @@
               metaDiv.textContent = ""; // Очищаем статус инструмента
               fullText += event.delta;
               answerEl.innerHTML = window.renderAgentAnswer(fullText);
-              messagesEl.scrollTop = messagesEl.scrollHeight;
+              if (window.Prism) Prism.highlightAllUnder(answerEl);
+              // Умный автоскролл: скроллим только если пользователь внизу
+        const isAtBottom = messagesEl.scrollHeight - messagesEl.scrollTop - messagesEl.clientHeight < 100;
+        if (isAtBottom) messagesEl.scrollTop = messagesEl.scrollHeight;
             } else if (event.type === "done") {
               metaDiv.textContent =
                 event.model + " · " + event.promptTokens + "/" + event.outputTokens + " токенов · " +
