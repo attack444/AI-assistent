@@ -136,6 +136,20 @@
       }
     }
 
+
+    // Загрузка истории из Sidebar (вызывается из ide-layout.js)
+    window.loadChatFromHistory = function(instruction, result) {
+      if (!instruction || !result) return;
+      dialogHistory = [
+        { role: "user", content: instruction },
+        { role: "assistant", content: result }
+      ];
+      saveHistory();
+      renderHistory();
+      const msgs = document.getElementById("agentMessages");
+      if (msgs) msgs.scrollTop = msgs.scrollHeight;
+    };
+
     function renderHistory() {
       messagesEl.innerHTML = "";
       dialogHistory.forEach((m) => {
@@ -174,11 +188,45 @@
         instructionEl.style.height = Math.min(instructionEl.scrollHeight, 200) + "px";
         if (d.task.projectId) {
           attachedProjectId = d.task.projectId;
+          window.attachedProjectId = d.task.projectId;
           attachedProjectName = "из истории задач";
         }
         renderChips();
         instructionEl.focus();
       } catch (e) { /* не критично: пользователь просто введёт текст сам */ }
+    }
+
+
+    // Добавляет кнопки 'Копировать' к блокам кода
+    function enhanceCodeBlocks(container) {
+      if (!container) return;
+      container.querySelectorAll('pre.md-code > code').forEach((codeBlock) => {
+        const pre = codeBlock.parentElement;
+        if (pre.parentElement && pre.parentElement.classList.contains('code-wrapper')) return;
+
+        const wrapper = document.createElement('div');
+        wrapper.className = 'code-wrapper';
+        pre.parentNode.insertBefore(wrapper, pre);
+        wrapper.appendChild(pre);
+
+        const btn = document.createElement('button');
+        btn.className = 'code-copy-btn';
+        btn.innerHTML = '📋 Копировать';
+        btn.addEventListener('click', async () => {
+          try {
+            await navigator.clipboard.writeText(codeBlock.textContent);
+            btn.innerHTML = '✅ Скопировано';
+            btn.classList.add('copied');
+            setTimeout(() => {
+              btn.innerHTML = '📋 Копировать';
+              btn.classList.remove('copied');
+            }, 2000);
+          } catch (e) {
+            btn.innerHTML = '❌ Ошибка';
+          }
+        });
+        wrapper.appendChild(btn);
+      });
     }
 
     function initChat() {
@@ -214,7 +262,9 @@
       div.className = "agent-msg agent-msg-" + role;
       if (html) div.innerHTML = html;
       messagesEl.appendChild(div);
-      messagesEl.scrollTop = messagesEl.scrollHeight;
+      // Умный автоскролл
+      const _isAtBottom = messagesEl.scrollHeight - messagesEl.scrollTop - messagesEl.clientHeight < 100;
+      if (_isAtBottom) messagesEl.scrollTop = messagesEl.scrollHeight;
       return div;
     }
 
@@ -256,6 +306,7 @@
 
     let attachedFiles = []; // [{ name, content }]
     let attachedProjectId = "";
+    window.attachedProjectId = "";
     let attachedProjectName = "";
     let projectsLoaded = false;
 
@@ -325,6 +376,7 @@
       const opt = projectSelectEl.selectedOptions[0];
       if (!opt || !opt.value) return;
       attachedProjectId = opt.value;
+      window.attachedProjectId = opt.value;
       attachedProjectName = opt.textContent;
       attachMenuEl.hidden = true;
       projectPickerEl.hidden = true;
@@ -470,6 +522,7 @@
               fullText += event.delta;
               answerEl.innerHTML = window.renderAgentAnswer(fullText);
               if (window.Prism) Prism.highlightAllUnder(answerEl);
+              enhanceCodeBlocks(answerEl);
               // Умный автоскролл: скроллим только если пользователь внизу
         const isAtBottom = messagesEl.scrollHeight - messagesEl.scrollTop - messagesEl.clientHeight < 100;
         if (isAtBottom) messagesEl.scrollTop = messagesEl.scrollHeight;
@@ -509,7 +562,8 @@
               
               metaDiv.textContent = actionText;
               metaDiv.style.color = "#7fe1f4";
-              messagesEl.scrollTop = messagesEl.scrollHeight;
+              const _isAtBottomTool = messagesEl.scrollHeight - messagesEl.scrollTop - messagesEl.clientHeight < 100;
+              if (_isAtBottomTool) messagesEl.scrollTop = messagesEl.scrollHeight;
             } else if (event.type === "error") {
               throw new Error(event.error);
             }
@@ -667,3 +721,45 @@
     boot();
   }
 })();
+
+    // Drag & Drop для файлов
+    const chatContainer = document.querySelector('.agent-chat');
+    const dropzone = document.getElementById('agentDropzone');
+    
+    if (chatContainer && dropzone) {
+      let dragCounter = 0;
+      
+      chatContainer.addEventListener('dragenter', (e) => {
+        e.preventDefault();
+        dragCounter++;
+        dropzone.hidden = false;
+      });
+      
+      chatContainer.addEventListener('dragleave', (e) => {
+        e.preventDefault();
+        dragCounter--;
+        if (dragCounter === 0) dropzone.hidden = true;
+      });
+      
+      chatContainer.addEventListener('dragover', (e) => e.preventDefault());
+      
+      chatContainer.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dragCounter = 0;
+        dropzone.hidden = true;
+        
+        const file = e.dataTransfer.files[0];
+        if (!file) return;
+        
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          // Существующая функция добавления вложения (см. attachFile)
+          if (typeof attachedFiles !== 'undefined' && typeof renderChips === 'function') {
+            attachedFiles.push({ name: file.name, content: ev.target.result });
+            renderChips();
+          }
+        };
+        reader.readAsText(file);
+      });
+    }
+
