@@ -42,8 +42,7 @@ body, html { height: 100%; overflow: hidden; }
 
 .ide-preview { background: var(--panel, #1a1f2e) !important; border: 1px solid var(--line, #2a3142) !important; border-radius: 12px !important; display: flex !important; flex-direction: column !important; overflow: hidden !important; height: 100% !important; }
 .ide-history-empty, .ide-preview-empty { display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: center !important; height: 100% !important; text-align: center !important; color: var(--muted, #8892b0) !important; font-size: 0.9rem !important; line-height: 1.5 !important; padding: 20px !important; }
-.ide-history-empty::before { content: "📁"; font-size: 2rem; margin-bottom: 10px; opacity: 0.5; }
-.ide-preview-empty::before { content: "👁️"; font-size: 2rem; margin-bottom: 10px; opacity: 0.5; }
+/* Иконки добавляем только когда явно пусто, а не при загрузке */
 
 .ide-history-group-title { font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.05em; color: #6a7a8f; font-weight: 700; margin: 12px 8px 4px; }
 .ide-history-item { position: relative !important; }
