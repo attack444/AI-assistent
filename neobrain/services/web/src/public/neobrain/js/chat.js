@@ -377,6 +377,14 @@
       if (!opt || !opt.value) return;
       attachedProjectId = opt.value;
       window.attachedProjectId = opt.value;
+      
+      // Обновляем бейдж в шапке
+      const badge = document.getElementById("ideCurrentProjectBadge");
+      if (badge) {
+        badge.style.display = "inline-block";
+        badge.textContent = attachedProjectName;
+      }
+      
       window.dispatchEvent(new CustomEvent("projectSelected", { detail: { id: opt.value } }));
       attachedProjectName = opt.textContent;
       attachMenuEl.hidden = true;
@@ -666,7 +674,7 @@
     });
 
     // --- Новый диалог: очистить историю и начать заново. ---
-    document.getElementById("clearChatBtn").addEventListener("click", async () => {
+    window.clearChatApp = async () => {
   // Спрашиваем, сохранять ли контекст
   const hasHistory = dialogHistory && dialogHistory.length > 0;
   let saveContext = false;
@@ -706,7 +714,7 @@
       priceBadgeEl.textContent = "";
       instructionEl.focus();
     }
-  });
+};
 
     // Стартовое состояние: история диалога или приветствие + подхват
     // «?task=<id>» из кабинета (повторить задачу). Раньше initChat() не вызывался
@@ -764,3 +772,8 @@
       });
     }
 
+
+document.addEventListener("DOMContentLoaded", () => {
+  const btn = document.getElementById("clearChatBtn");
+  if (btn) btn.addEventListener("click", window.clearChatApp);
+});

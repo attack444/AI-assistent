@@ -306,6 +306,47 @@ body, html {
   height: 100% !important;
   box-sizing: border-box !important;
 }
+
+/* Мобильные табы */
+.ide-mobile-tabs {
+  display: none;
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: #1a1f2e;
+  border-top: 1px solid #2a3142;
+  z-index: 1000;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.ide-mobile-tabs button {
+  flex: 1;
+  background: transparent;
+  border: none;
+  color: #8892b0;
+  padding: 12px 0;
+  font-size: 0.85rem;
+  cursor: pointer;
+  border-top: 2px solid transparent;
+}
+.ide-mobile-tabs button.active {
+  color: #7fe1f4;
+  border-top-color: #7fe1f4;
+  background: rgba(127,225,244,0.05);
+}
+@media (max-width: 1024px) {
+  .ide-mobile-tabs { display: flex; }
+  .ide-layout { padding-bottom: 60px; }
+  .ide-sidebar { display: none !important; }
+  .ide-preview { display: none !important; }
+  
+  /* Показываем только активную панель */
+  .ide-layout.show-sidebar .ide-sidebar { display: flex !important; flex: 1; height: 70vh; }
+  .ide-layout.show-sidebar .ide-main, .ide-layout.show-sidebar .ide-preview { display: none !important; }
+  
+  .ide-layout.show-preview .ide-preview { display: flex !important; flex: 1; height: 70vh; }
+  .ide-layout.show-preview .ide-main, .ide-layout.show-preview .ide-sidebar { display: none !important; }
+}
 @media (max-width: 1024px) {
   .ide-layout {
     position: static !important;
@@ -337,10 +378,13 @@ body, html {
   <main class="ide-main">
     <div class="agent-chat">
       <div class="agent-chat-topbar">
-        <span class="agent-topbar-title">💬 ИИ-агент</span>
+        <div style="display:flex;align-items:center;gap:8px;overflow:hidden">
+          <span class="agent-topbar-title">💬 ИИ-агент</span>
+          <span id="ideCurrentProjectBadge" style="display:none;font-size:0.75rem;background:rgba(127,225,244,0.15);color:#7fe1f4;padding:2px 8px;border-radius:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:200px"></span>
+        </div>
         <span class="agent-topbar-actions">
           <button type="button" class="agent-icon-btn" id="deployPanelBtn" title="Деплой сайта и GitHub">🚀</button>
-          <button type="button" class="agent-icon-btn agent-icon-btn-text" id="clearChatBtn" title="Начать новый диалог">🧹 Новый</button>
+
           <button type="button" class="agent-icon-btn" id="settingsBtn" title="Настройки чата">⚙</button>
         </span>
       </div>
@@ -464,6 +508,13 @@ body, html {
       <div class="ide-files-tree" id="ideFilesTree" hidden></div>
     </div>
   </aside>
+</div>
+
+<!-- Мобильные табы (видны только на узких экранах) -->
+<div class="ide-mobile-tabs" id="ideMobileTabs">
+  <button type="button" data-target="main" class="active">💬 Чат</button>
+  <button type="button" data-target="sidebar">📁 История</button>
+  <button type="button" data-target="preview">👁️ Превью</button>
 </div>
 
 <script>
