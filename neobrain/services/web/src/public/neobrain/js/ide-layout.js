@@ -1,6 +1,4 @@
-// =============================================================================
-//  IDE-Layout: Sidebar (История) и Preview (Файлы + iframe)
-// =============================================================================
+// IDE-Layout: Sidebar (История) и Preview
 function esc(str) {
   if (!str) return "";
   return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -10,12 +8,10 @@ document.addEventListener("DOMContentLoaded", () => {
   initSidebar();
   initPreviewTabs();
   
-  // Слушаем выбор проекта из chat.js
   window.addEventListener("projectSelected", (e) => {
     loadProjectPreview(e.detail.id);
   });
 
-  // Кнопка обновления истории
   const refreshBtn = document.getElementById("ideRefreshHistoryBtn");
   if (refreshBtn) refreshBtn.addEventListener("click", initSidebar);
 });
@@ -25,10 +21,12 @@ async function initSidebar() {
   if (!list) return;
 
   list.innerHTML = '<div class="ide-history-empty">Загрузка...</div>';
-  const fetcher = window.nbFetch || fetch;
+  console.log("[ide-layout] Запрос истории...");
 
   try {
-    const res = await fetcher("/api/agent/tasks?limit=30", { cache: "no-store" });
+    const res = await fetch("/api/agent/tasks?limit=30", { cache: "no-store", headers: { "Accept": "application/json" } });
+    console.log("[ide-layout] Статус ответа:", res.status);
+    
     const text = await res.text();
     let data = {};
     try { data = JSON.parse(text); } catch (e) { throw new Error("JSON parse error: " + text.slice(0, 50)); }
@@ -39,6 +37,8 @@ async function initSidebar() {
     }
     if (!res.ok) throw new Error(data.error || "HTTP " + res.status);
     
+    console.log("[ide-layout] Задач получено:", data.tasks ? data.tasks.length : 0);
+
     if (!data.tasks || data.tasks.length === 0) {
       list.innerHTML = '<div class="ide-history-empty">Пока нет задач</div>';
       return;
@@ -55,7 +55,6 @@ async function initSidebar() {
       el.addEventListener("click", () => {
         list.querySelectorAll(".ide-history-item").forEach(i => i.classList.remove("active"));
         el.classList.add("active");
-        
         if (window.loadChatFromHistory) {
           window.loadChatFromHistory(el.dataset.instruction, el.dataset.result);
         }
@@ -103,7 +102,6 @@ async function loadProjectPreview(projectId) {
 
   if (!projectId) return;
 
-  // 1. Загружаем статус (для iframe)
   try {
     const res = await fetch(`/api/projects/${projectId}/status`);
     const d = await res.json();
@@ -118,7 +116,6 @@ async function loadProjectPreview(projectId) {
     }
   } catch (e) {}
 
-  // 2. Загружаем файлы
   try {
     const res = await fetch(`/api/projects/${projectId}/files`);
     const d = await res.json();
