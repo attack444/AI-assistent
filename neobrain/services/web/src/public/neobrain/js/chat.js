@@ -229,6 +229,17 @@
       });
     }
 
+
+    // Заполняем профиль
+    const profileName = document.getElementById("ideProfileName");
+    const profileAvatar = document.getElementById("ideProfileAvatar");
+    const profileBalance = document.getElementById("ideProfileBalance");
+    if (CS.loggedIn) {
+      if (profileName) profileName.textContent = CS.userName || "Пользователь";
+      if (profileAvatar) profileAvatar.textContent = (CS.userName || "U").charAt(0).toUpperCase();
+      if (profileBalance) profileBalance.textContent = (CS.userBalance || 0).toFixed(2) + " ₽";
+    }
+
     function initChat() {
       if (dialogHistory.length) renderHistory();
       else {
@@ -377,14 +388,6 @@
       if (!opt || !opt.value) return;
       attachedProjectId = opt.value;
       window.attachedProjectId = opt.value;
-      
-      // Обновляем бейдж в шапке
-      const badge = document.getElementById("ideCurrentProjectBadge");
-      if (badge) {
-        badge.style.display = "inline-block";
-        badge.textContent = attachedProjectName;
-      }
-      
       window.dispatchEvent(new CustomEvent("projectSelected", { detail: { id: opt.value } }));
       attachedProjectName = opt.textContent;
       attachMenuEl.hidden = true;
@@ -536,6 +539,13 @@
         const isAtBottom = messagesEl.scrollHeight - messagesEl.scrollTop - messagesEl.clientHeight < 100;
         if (isAtBottom) messagesEl.scrollTop = messagesEl.scrollHeight;
             } else if (event.type === "done") {
+              if (document.getElementById("statusModel")) document.getElementById("statusModel").textContent = event.model || "unknown";
+              const totalT = (event.promptTokens || 0) + (event.outputTokens || 0);
+              const pct = Math.min(100, Math.round((totalT / 64000) * 100));
+              if (document.getElementById("statusTokens")) document.getElementById("statusTokens").textContent = (totalT > 1000 ? (totalT/1000).toFixed(1)+'k' : totalT) + " / 64k";
+              if (document.getElementById("statusContextFill")) document.getElementById("statusContextFill").style.width = pct + "%";
+              if (document.getElementById("statusCost")) document.getElementById("statusCost").textContent = (event.costRub || 0).toFixed(2) + " ₽";
+              window.dispatchEvent(new Event("refreshHistory"));
               metaDiv.textContent =
                 event.model + " · " + event.promptTokens + "/" + event.outputTokens + " токенов · " +
                 event.costRub + " ₽ " + (event.cached ? "(из кэша, 0 ₽)" : "");
@@ -674,7 +684,7 @@
     });
 
     // --- Новый диалог: очистить историю и начать заново. ---
-    window.clearChatApp = async () => {
+    document.getElementById("clearChatBtn").addEventListener("click", async () => {
   // Спрашиваем, сохранять ли контекст
   const hasHistory = dialogHistory && dialogHistory.length > 0;
   let saveContext = false;
@@ -714,7 +724,7 @@
       priceBadgeEl.textContent = "";
       instructionEl.focus();
     }
-};
+  });
 
     // Стартовое состояние: история диалога или приветствие + подхват
     // «?task=<id>» из кабинета (повторить задачу). Раньше initChat() не вызывался
@@ -772,8 +782,3 @@
       });
     }
 
-
-document.addEventListener("DOMContentLoaded", () => {
-  const btn = document.getElementById("clearChatBtn");
-  if (btn) btn.addEventListener("click", window.clearChatApp);
-});

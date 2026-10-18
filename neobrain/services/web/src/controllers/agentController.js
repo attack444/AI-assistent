@@ -295,16 +295,8 @@ async function run(req, res) {
     const forceModel = await resolveModel(req);
     const temperature = await resolveTemperature(req);
 
-    // 0) Проверка доступности модели (если выбрана явно).
-    const modelCheck = await checkModelAvailable(forceModel);
-    if (!modelCheck.ok) {
-      return res.status(400).json({
-        error: "Выбранная модель сейчас недоступна. Выберите другую в настройках ⚙️.",
-        code: "MODEL_UNAVAILABLE",
-        reason: modelCheck.reason,
-        available: modelCheck.available,
-      });
-    }
+    // 0) Проверка доступности отключена: позволяем gateway самому сделать fallback на mock
+    // const modelCheck = await checkModelAvailable(forceModel);
 
     // 1) Кэш: одинаковый запрос не оплачиваем повторно.
     const cacheKey = cache.key("agent", messages);
@@ -410,15 +402,7 @@ async function runStream(req, res) {
   try {
     forceModel = await resolveModel(req);
     temperature = await resolveTemperature(req);
-    const modelCheck = await checkModelAvailable(forceModel);
-    if (!modelCheck.ok) {
-      return res.status(400).json({
-        error: "Выбранная модель сейчас недоступна. Выберите другую в настройках ⚙️.",
-        code: "MODEL_UNAVAILABLE",
-        reason: modelCheck.reason,
-        available: modelCheck.available,
-      });
-    }
+    // Проверка отключена для runStream
   } catch (err) {
     console.error("[agent] runStream pre-check error:", err);
     return res.status(500).json({ error: "внутренняя ошибка сервера" });

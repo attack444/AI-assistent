@@ -25,8 +25,9 @@ const SETTINGS_FILE = path.join(DATA_DIR, "llm-settings.json");
 
 // Доступные модели для выбора в админке/у пользователя (алиасы gateway).
 const AVAILABLE_MODELS = {
-  "deepseek-chat": "DeepSeek Chat (рекомендуется)",
-  "claude-3-5-sonnet": "Claude 3.5 Sonnet (нужен ключ Anthropic)",
+  "deepseek-chat": "DeepSeek Chat",
+  "claude-3-5-sonnet": "Claude 3.5 Sonnet",
+  "mock": "Mock (тестовая заглушка)",
 };
 
 const DEFAULT_SETTINGS = {
