@@ -190,6 +190,69 @@ async function testSite(projectDir, args) {
   }
 }
 
+
+// Инструмент: web_search — поиск в интернете (DuckDuckGo).
+async function webSearch(projectDir, args) {
+  const query = args.query;
+  if (!query) return { ok: false, error: "Не указан query для поиска" };
+
+  try {
+    const url = "https://html.duckduckgo.com/html/?q=" + encodeURIComponent(query);
+    const resp = await fetch(url, {
+      headers: {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+        "Accept-Language": "ru-RU,ru;q=0.9,en-US;q=0.8,en;q=0.7"
+      },
+      signal: AbortSignal.timeout(10000),
+    });
+
+    if (!resp.ok) return { ok: false, error: "DDG вернул " + resp.status };
+
+    const html = await resp.text();
+    const results = [];
+
+    // Регулярка для поиска блоков с результатами
+    const blocks = html.split('<div class="result results_links');
+    
+    for (let i = 1; i < blocks.length && results.length < 5; i++) {
+      const block = blocks[i];
+      
+      // Ищем ссылку и заголовок
+      const titleMatch = block.match(/<a[^>]+class="result__a"[^>]+href="([^"]+)"[^>]*>(.*?)<\/a>/s);
+      // Ищем сниппет
+      const snippetMatch = block.match(/<a[^>]+class="result__snippet"[^>]*>(.*?)<\/a>/s);
+
+      if (titleMatch) {
+        let link = titleMatch[1];
+        
+        // DDG прячет ссылки в редиректы (//duckduckgo.com/l/?uddg=...), распаковываем
+        if (link.includes("uddg=")) {
+          try {
+            const urlParams = new URLSearchParams(link.split("?")[1]);
+            const decoded = urlParams.get("uddg");
+            if (decoded) link = decodeURIComponent(decoded);
+          } catch (e) {}
+        }
+
+        const title = titleMatch[2].replace(/<[^>]+>/g, "").trim();
+        const snippet = snippetMatch ? snippetMatch[1].replace(/<[^>]+>/g, "").trim() : "";
+
+        if (link.startsWith("http")) {
+          results.push({ title, url: link, snippet });
+        }
+      }
+    }
+
+    if (results.length === 0) {
+      return { ok: true, results: "Ничего не найдено (возможно, DDG изменил верстку)" };
+    }
+
+    return { ok: true, results };
+  } catch (err) {
+    return { ok: false, error: "Ошибка поиска: " + err.message };
+  }
+}
+
 async function runTool(toolName, args, projectDir) {
   switch (toolName) {
     case "read_file": return readFile(projectDir, args);
@@ -199,6 +262,7 @@ async function runTool(toolName, args, projectDir) {
     case "edit_file": return editFile(projectDir, args);
     case "create_plan": return createPlan(projectDir, args);
     case "test_site": return testSite(projectDir, args);
+    case "web_search": return webSearch(projectDir, args);
     default: return { ok: false, error: `Инструмент ${toolName} не найден` };
   }
 }
