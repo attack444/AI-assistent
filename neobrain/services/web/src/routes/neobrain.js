@@ -27,6 +27,7 @@ router.use((req, res, next) => {
 const authC = require("../controllers/authController");
 const agentC = require("../controllers/agentController");
 const agentStatsC = require("../controllers/agentStatsController");
+const errorC = require("../controllers/errorController");
 const seoC = require("../controllers/seoController");
 const projC = require("../controllers/projectController");
 const learnC = require("../controllers/learnController");
@@ -380,6 +381,7 @@ api.get("/projects/:id/status", requireAuth, ah(projC.status));
 api.post("/projects/:id/rollback", requireAuth, ah(projC.rollback));
 api.get("/projects/:id/memory", requireAuth, ah(projC.listMemory));
 api.delete("/projects/:id/memory/:memId", requireAuth, ah(projC.deleteMemory));
+api.get("/projects/:id/errors", requireAuth, ah(errorC.listErrors));
 api.delete("/projects/:id", requireAuth, ah(projC.remove));
 
 // --- Файлы проекта (IDE: дерево, чтение, сохранение) ---
@@ -426,6 +428,7 @@ api.post(
 
 // --- История задач ИИ-агента (личный кабинет: «что я уже сделал» + повтор) ---
 // Список своих задач и задача по id — только свои (requireAuth + userId в where).
+api.post("/track-error/:projectId", ah(errorC.reportError));
 api.get("/agent/stats", requireAuth, ah(agentStatsC.getStats));
 api.get("/agent/tasks", requireAuth, ah(agentC.listTasks));
 api.get("/agent/tasks/:id", requireAuth, ah(agentC.getTask));

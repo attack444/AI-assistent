@@ -38,6 +38,18 @@
 </div>
 
 <!-- Модалка "Память проекта" -->
+<!-- Модалка "Ошибки проекта" -->
+<div id="errorsModal" class="modal-overlay" hidden>
+  <div class="modal-card" style="max-width:600px">
+    <h3>🚨 Ошибки на сайте</h3>
+    <p class="hint">Ошибки, которые возникли у посетителей вашего сайта.</p>
+    <div id="errorsList" style="max-height:400px;overflow-y:auto;margin:15px 0;text-align:left;padding-right:10px">
+      <!-- Сюда будут рендериться ошибки -->
+    </div>
+    <button class="btn-ghost" id="errorsCloseBtn">Закрыть</button>
+  </div>
+</div>
+
 <div id="memoryModal" class="modal-overlay" hidden>
   <div class="modal-card" style="max-width:600px">
     <h3>🧠 Память проекта</h3>
