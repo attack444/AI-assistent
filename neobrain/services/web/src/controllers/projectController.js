@@ -59,7 +59,7 @@ async function deploy(req, res) {
     where: { id: project.id },
     data: { status: "deploying", lastError: null },
   });
-  const taskId = await addJob("deploy", { projectId: project.id, repoUrl: project.repoUrl });
+  const taskId = await addJob("deploy", { projectId: project.id, repoUrl: project.repoUrl, type: project.type });
   res.status(202).json({ ok: true, task_id: taskId, queue: "deploy" });
   recordEvent(req, res, "deploy_started", { projectId: project.id });
 }
@@ -121,7 +121,7 @@ async function deployZip(req, res) {
       where: { id: project.id },
       data: { status: "deploying", lastError: null },
     });
-    const taskId = await addJob("deploy", { projectId: project.id, zipStagingDir: stagingDir });
+    const taskId = await addJob("deploy", { projectId: project.id, zipStagingDir: stagingDir, type: project.type });
     res.status(202).json({ ok: true, task_id: taskId, queue: "deploy" });
   });
 }
@@ -142,7 +142,7 @@ async function deployLocal(req, res) {
     where: { id: project.id },
     data: { status: "deploying", lastError: null },
   });
-  const taskId = await addJob("deploy", { projectId: project.id, source: "local" });
+  const taskId = await addJob("deploy", { projectId: project.id, source: "local", type: project.type });
   res.status(202).json({ ok: true, task_id: taskId, queue: "deploy", source: "local" });
 }
 
@@ -190,7 +190,7 @@ async function rollback(req, res) {
   // Если проект опубликован — передеплоим, чтобы изменения вступили в силу
   let taskId = null;
   if (project.status === "live") {
-    taskId = await addJob("deploy", { projectId: project.id, source: "local" }).catch(() => null);
+    taskId = await addJob("deploy", { projectId: project.id, source: "local", type: project.type }).catch(() => null);
     await prisma.project.update({
       where: { id: project.id },
       data: { status: "deploying", lastError: null },

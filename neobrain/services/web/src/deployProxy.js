@@ -36,13 +36,16 @@ p{color:#8892b0;line-height:1.6;font-size:0.95rem;margin:0}
 </div>
 </body></html>`;
 
-function proxyToContainer(req, res, projectId) {
+function proxyToContainer(req, res, projectId, type) {
+  const isDynamic = type === "dynamic";
+  const upstreamHost = isDynamic ? `app-${projectId}` : `site-${projectId}`;
+  const upstreamPort = isDynamic ? 3000 : 80;
   const options = {
-    hostname: `site-${projectId}`,
-    port: 80,
+    hostname: upstreamHost,
+    port: upstreamPort,
     path: req.url || "/",
     method: req.method,
-    headers: { ...req.headers, host: `site-${projectId}` },
+    headers: { ...req.headers, host: upstreamHost },
     timeout: 10_000,
   };
   const proxyReq = http.request(options, (proxyRes) => {
@@ -90,7 +93,7 @@ router.use("/:projectId", async (req, res) => {
   const type = await getProjectType(projectId);
 
   if (type === "dynamic" && MODE === "container") {
-    return proxyToContainer(req, res, projectId);
+    return proxyToContainer(req, res, projectId, type);
   }
 
   // static (или dynamic без container-режима) → отдаём файлы с диска.
