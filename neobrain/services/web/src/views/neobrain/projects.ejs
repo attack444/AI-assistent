@@ -7,11 +7,108 @@
   уберёт проект (сайт перестанет открываться).
 </p>
 
-<form class="card inline" id="projectForm">
-  <input name="name" placeholder="название проекта" required>
-  <input name="repoUrl" placeholder="git-репозиторий (https://...) — необязательно">
-  <input name="domain" placeholder="домен (пока не привязывается автоматически)">
-  <button class="btn" type="submit">Создать проект</button>
+<style>
+.project-create-card {
+  background: var(--panel, #18181b);
+  border: 1px solid var(--line, #27272a);
+  border-radius: 14px;
+  padding: 28px;
+  margin-bottom: 24px;
+}
+.project-create-card h3 {
+  margin: 0 0 6px;
+  font-size: 1.2rem;
+  color: var(--ink, #fafafa);
+}
+.project-create-card .subtitle {
+  margin: 0 0 20px;
+  font-size: 0.85rem;
+  color: var(--muted, #a1a1aa);
+}
+.project-type-selector {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 22px;
+}
+.project-type-option {
+  padding: 18px 16px;
+  border: 2px solid var(--line, #27272a);
+  border-radius: 12px;
+  cursor: pointer;
+  transition: all 0.2s;
+  text-align: center;
+  background: var(--input-bg, #111113);
+}
+.project-type-option:hover {
+  border-color: var(--brand, #818cf8);
+  background: var(--badge-bg, rgba(129,140,248,.16));
+}
+.project-type-option.active {
+  border-color: var(--brand, #818cf8);
+  background: var(--badge-bg, rgba(129,140,248,.16));
+  box-shadow: 0 0 0 3px rgba(129, 140, 248, 0.15);
+}
+.project-type-icon { font-size: 2.2rem; margin-bottom: 10px; }
+.project-type-title { font-weight: 700; font-size: 1.05rem; margin-bottom: 6px; color: var(--ink, #fafafa); }
+.project-type-desc { font-size: 0.78rem; color: var(--muted, #a1a1aa); line-height: 1.4; }
+.project-fields { display: flex; flex-direction: column; gap: 10px; margin-bottom: 18px; }
+.project-fields input {
+  padding: 11px 14px;
+  background: var(--input-bg, #111113);
+  border: 1px solid var(--line, #27272a);
+  border-radius: 8px;
+  color: var(--ink, #fafafa);
+  font-size: 0.92rem;
+  font-family: inherit;
+}
+.project-fields input:focus {
+  outline: none;
+  border-color: var(--brand, #818cf8);
+}
+.project-create-card .btn {
+  padding: 11px 22px;
+  font-weight: 600;
+  font-size: 0.95rem;
+  background: linear-gradient(135deg, var(--brand, #818cf8), var(--brand2, #6366f1));
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+.project-create-card .btn:hover { opacity: 0.9; }
+@media (max-width: 640px) {
+  .project-type-selector { grid-template-columns: 1fr; }
+}
+</style>
+
+<form class="project-create-card" id="projectForm">
+  <h3>➕ Создать новый проект</h3>
+  <p class="subtitle">Выберите тип проекта — от этого зависит, как он будет опубликован.</p>
+
+  <div class="project-type-selector">
+    <label class="project-type-option active" data-type="static">
+      <input type="radio" name="type" value="static" checked style="display:none">
+      <div class="project-type-icon">🌐</div>
+      <div class="project-type-title">Website</div>
+      <div class="project-type-desc">Лендинг, визитка, портфолио. Мгновенная публикация, глобальный CDN.</div>
+    </label>
+    <label class="project-type-option" data-type="dynamic">
+      <input type="radio" name="type" value="dynamic" style="display:none">
+      <div class="project-type-icon">⚙️</div>
+      <div class="project-type-title">Web Application</div>
+      <div class="project-type-desc">Магазин, CRM, API. С базой данных и серверной логикой.</div>
+    </label>
+  </div>
+
+  <div class="project-fields">
+    <input name="name" placeholder="Название проекта (например, «Кофейня Утро»)" required>
+    <input name="repoUrl" placeholder="GitHub-репозиторий (необязательно)">
+    <input name="domain" placeholder="Свой домен (необязательно, например kofe.ru)">
+  </div>
+
+  <button class="btn" type="submit">Создать проект →</button>
 </form>
 <p class="hint">
   Сайт из чата сохраняется автоматически — он сразу появится в списке ниже.
