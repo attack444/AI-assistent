@@ -316,18 +316,40 @@ document.getElementById("zipInput")?.addEventListener("change", async (e) => {
 document.getElementById("projectForm")?.addEventListener("submit", async (e) => {
   e.preventDefault();
   const f = e.target;
+  const typeInput = f.querySelector('input[name="type"]:checked');
+  const type = typeInput ? typeInput.value : "static";
+  
   const res = await nbFetch("/api/projects", {
     method: "POST",
     body: JSON.stringify({
       name: f.name.value,
       repoUrl: f.repoUrl.value || undefined,
       domain: f.domain.value || undefined,
+      type: type,
     }),
   });
   if (res.ok) {
     f.reset();
+    // Сбрасываем визуальный выбор на "static"
+    document.querySelectorAll(".project-type-option").forEach((o, i) => {
+      o.classList.toggle("active", i === 0);
+    });
     loadProjects();
+  } else {
+    const err = await res.json().catch(() => ({}));
+    alert("Ошибка: " + (err.error || res.status));
   }
+});
+
+// Выбор типа: клик по карточке = выбор radio
+document.addEventListener("click", (e) => {
+  const opt = e.target.closest(".project-type-option");
+  if (!opt) return;
+  e.preventDefault();
+  document.querySelectorAll(".project-type-option").forEach(o => o.classList.remove("active"));
+  opt.classList.add("active");
+  const radio = opt.querySelector('input[type="radio"]');
+  if (radio) radio.checked = true;
 });
 
 loadProjects();

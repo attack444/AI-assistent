@@ -14,8 +14,9 @@ const gitUtils = require("../utils/git");
 
 const createSchema = z.object({
   name: z.string().min(1).max(120),
-  repoUrl: z.string().url().optional(),
-  domain: z.string().max(200).optional(),
+  repoUrl: z.string().url().optional().or(z.literal("")),
+  domain: z.string().max(200).optional().or(z.literal("")),
+  type: z.enum(["static", "dynamic"]).default("static"),
 });
 
 async function list(req, res) {
@@ -27,12 +28,19 @@ async function list(req, res) {
 }
 
 async function create(req, res) {
-  const { name, repoUrl, domain } = req.body;
+  const { name, repoUrl, domain, type } = req.body;
+  const projectType = type === "dynamic" ? "dynamic" : "static";
   const project = await prisma.project.create({
-    data: { ownerId: req.user.id, name, repoUrl, domain },
+    data: {
+      ownerId: req.user.id,
+      name,
+      repoUrl: repoUrl || null,
+      domain: domain || null,
+      type: projectType,
+    },
   });
   res.json({ ok: true, project });
-  recordEvent(req, res, "project_created", { name });
+  recordEvent(req, res, "project_created", { name, type: projectType });
 }
 
 // Автодеплой: клонируем https:// репозиторий и публикуем статику (см. worker).
