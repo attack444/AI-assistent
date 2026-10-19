@@ -27,6 +27,7 @@ const mcp = require("../mcpClient");
 const gitUtils = require("../utils/git");
 const { AgentBudget } = require("../agentBudget");
 const { AgentTrace } = require("../agentTrace");
+const { pickModel: pickModelByTask } = require("../agentModelRouter");
 const { forceModelForTier } = require("../middleware/chatQuota");
 const { recordEvent } = require("../utils/analytics");
 const llmSettings = require("../llmSettings");
@@ -294,13 +295,23 @@ async function run(req, res) {
     const { projectId, instruction, diffText, attachments, history, settings } = req.body;
     const userId = req.user?.id || null;
     const messages = await buildMessages({ instruction, diffText, attachments, userId, projectId, history, settings });
-    const forceModel = await resolveModel(req);
+    // Model Router: выбираем модель по типу задачи, тарифу, доступности
+    const forceModelRaw = await resolveModel(req);
     const temperature = await resolveTemperature(req);
+    const userTier = req.chatTier || (req.user ? "free" : "guest");
+    const availableModels = await llm.getModelsStatus().catch(() => null);
+    const modelPick = pickModelByTask({
+      taskType: "agent",
+      userTier,
+      forceModel: forceModelRaw,
+      availableModels,
+    });
+    const forceModel = modelPick.model;
 
     // Бюджет и трейс задачи (Этап 3, agent-оркестрация)
     const budget = new AgentBudget();
     const trace = new AgentTrace({ userId, projectId, instruction, model: forceModel || "default" });
-    trace.event("start", { instruction: instruction?.slice(0, 100) });
+    trace.event("start", { instruction: instruction?.slice(0, 100), model: forceModel, reason: modelPick.reason });
 
     // 0) Проверка доступности отключена: позволяем gateway самому сделать fallback на mock
     // const modelCheck = await checkModelAvailable(forceModel);
@@ -432,12 +443,21 @@ async function runStream(req, res) {
   let temperature;
   // Бюджет и трейс (Этап 3)
   const budget = new AgentBudget();
-  const trace = new AgentTrace({ userId, projectId, instruction, model: forceModel || "default" });
-  trace.event("start", { instruction: instruction?.slice(0, 100) });
+  const trace = new AgentTrace({ userId, projectId, instruction, model: "pending" });
   try {
-    forceModel = await resolveModel(req);
+    const forceModelRaw = await resolveModel(req);
     temperature = await resolveTemperature(req);
-    trace.meta.model = forceModel || "default";
+    const userTier = req.chatTier || (req.user ? "free" : "guest");
+    const availableModels = await llm.getModelsStatus().catch(() => null);
+    const modelPick = pickModelByTask({
+      taskType: "agent",
+      userTier,
+      forceModel: forceModelRaw,
+      availableModels,
+    });
+    forceModel = modelPick.model;
+    trace.meta.model = forceModel;
+    trace.event("start", { instruction: instruction?.slice(0, 100), model: forceModel, reason: modelPick.reason });
     // Проверка отключена для runStream
   } catch (err) {
     console.error("[agent] runStream pre-check error:", err);
