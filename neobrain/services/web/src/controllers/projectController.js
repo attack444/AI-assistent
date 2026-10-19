@@ -11,6 +11,7 @@ const { addJob } = require("../queue");
 const config = require("../config");
 const { recordEvent } = require("../utils/analytics");
 const gitUtils = require("../utils/git");
+const domainService = require("../domainService");
 
 const createSchema = z.object({
   name: z.string().min(1).max(120),
@@ -200,6 +201,81 @@ async function rollback(req, res) {
   res.json({ ok: true, message: result.message, task_id: taskId });
 }
 
+
+// --- Домены (поддомен + свой домен) ---
+
+// GET /api/projects/:id/domain — статус домена проекта.
+async function getDomain(req, res) {
+  const project = await prisma.project.findFirst({
+    where: { id: req.params.id, ownerId: req.user.id },
+    select: { id: true, name: true, slug: true, domain: true, type: true, status: true },
+  });
+  if (!project) return res.status(404).json({ error: "проект не найден" });
+  
+  let subdomain = null;
+  if (project.slug) {
+    const job = await domainService.getJobStatus(project.slug);
+    subdomain = {
+      slug: project.slug,
+      host: `${project.slug}.${domainService.DOMAIN_ROOT}`,
+      url: `https://${project.slug}.${domainService.DOMAIN_ROOT}`,
+      status: job?.status || "pending",
+      error: job?.error || null,
+    };
+  }
+  
+  let custom = null;
+  if (project.domain) {
+    // slug для custom job: custom-<slug>-<domain>
+    const jobSlug = project.slug
+      ? `custom-${project.slug}-${project.domain.replace(/\./g, "-")}`.slice(0, 64)
+      : null;
+    const job = jobSlug ? await domainService.getJobStatus(jobSlug) : null;
+    custom = {
+      domain: project.domain,
+      url: `https://${project.domain}`,
+      status: job?.status || "pending",
+      error: job?.error || null,
+    };
+  }
+  
+  res.json({
+    ok: true,
+    projectId: project.id,
+    projectType: project.type,
+    projectStatus: project.status,
+    subdomain,
+    custom,
+  });
+}
+
+// POST /api/projects/:id/domain — создать домен (поддомен или свой).
+// body: { type: "subdomain" } | { type: "custom", domain: "kofe.ru" }
+async function setDomain(req, res) {
+  const project = await prisma.project.findFirst({
+    where: { id: req.params.id, ownerId: req.user.id },
+    select: { id: true },
+  });
+  if (!project) return res.status(404).json({ error: "проект не найден" });
+  
+  const { type, domain } = req.body || {};
+  
+  if (type === "subdomain") {
+    const r = await domainService.provisionSubdomain(project.id);
+    if (!r.ok) return res.status(400).json({ error: r.error });
+    return res.json({ ok: true, type: "subdomain", slug: r.slug, host: r.host, status: r.status });
+  }
+  
+  if (type === "custom") {
+    if (!domain) return res.status(400).json({ error: "нужен domain (например, kofe.ru)" });
+    const r = await domainService.provisionCustomDomain(project.id, domain);
+    if (!r.ok) return res.status(400).json({ error: r.error });
+    return res.json({ ok: true, type: "custom", slug: r.slug, host: r.host, status: r.status });
+  }
+  
+  res.status(400).json({ error: "type должен быть subdomain или custom" });
+}
+
 // Текущее состояние проекта для UI: статус деплоя, публичный URL, ошибки.
 async function status(req, res) {
   // ВАЖНО: в модели Project нет поля updatedAt (см. prisma/schema.prisma) —
@@ -211,6 +287,8 @@ async function status(req, res) {
       name: true,
       repoUrl: true,
       domain: true,
+      slug: true,
+      type: true,
       status: true,
       deployUrl: true,
       lastError: true,
@@ -252,4 +330,4 @@ async function deleteMemory(req, res) {
   res.json({ ok: true });
 }
 
-module.exports = { list, create, deploy, createSchema, deployZip, deployLocal, status, remove, rollback, listMemory, deleteMemory };
+module.exports = { list, create, deploy, createSchema, deployZip, deployLocal, status, remove, rollback, listMemory, deleteMemory, getDomain, setDomain };
