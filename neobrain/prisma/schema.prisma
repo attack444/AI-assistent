@@ -125,6 +125,7 @@ model Project {
   repoUrl   String? // git-репозиторий для автодеплоя и diff-режима
   domain    String? // домен, куда деплоим
   type      String   @default("static") // static | dynamic
+  slug      String?  @unique // <slug>.neobrain.site, генерируется из name
   createdAt DateTime @default(now())
 
   // Реальный статус автодеплоя (см. neobrain/services/worker — очередь "deploy").
