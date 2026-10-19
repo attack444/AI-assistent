@@ -49,7 +49,10 @@ AI-native платформа: клиент общается с ИИ-агенто
 | 1.1 | БД: поле `Project.type` (static/dynamic) | ✅ Готово (2026-10-19) |
 | 1.2 | UI выбора типа при создании проекта | 🔄 Сейчас |
 | 2 | Nginx-раздача статики (убрать контейнеры `site-*`) | ⏳ |
-| 3 | Agent-оркестрация: Orchestrator + Router + Budget | ⏳ |
+| 3.1 | AgentBudget + AgentTrace (бюджет/трейс задачи) | ✅ Готово (2026-10-19) |
+| 3.2 | Orchestrator (вынос цикла в модуль) | ⏳ Следующий |
+| 3.3 | Model Router (fast/smart/code) | ⏳ |
+| 3.4 | Verification (eslint+tsc+npm test) | ⏳ |
 | 4 | Runtime-оркестрация: динамика MVP (Node.js + Python) | ⏳ |
 | 5 | Домены (свой домен + SSL), аналитика, тарифы | ⏳ |
 
