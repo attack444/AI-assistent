@@ -1,7 +1,6 @@
 #!/bin/bash
-# Проверяет HTTP всех live-сайтов через Nginx (localhost:8080/p/<id>/).
-# Не триггерит передеплой (это делало хуже — AI без баланса возвращает заглушки).
-# Только логирует проблемы.
+# Проверяет HTTP всех live-сайтов через Nginx (пользовательский URL).
+# Не триггерит передеплой. Только логирует проблемы.
 set -e
 LOG=/var/log/ai-helper/sites-http.log
 mkdir -p "$(dirname "$LOG")"
@@ -14,8 +13,9 @@ LIVE=$(docker exec ai-helper-db psql -U aihelper -d neobrain -t -c "SELECT id FR
 OK=0
 BAD=0
 for pid in $LIVE; do
-  # Localhost через deployProxy (MODE=static) — видит файлы с диска.
-  code=$(curl -s -o /dev/null -w "%{http_code}" -m 5 -H "Host: neobrain.site" "http://127.0.0.1:8080/p/$pid/" 2>/dev/null || echo "000")
+  # Проверяем через Nginx на хосте (localhost, Host-заголовок). Не идём в Cloudflare.
+  code=$(curl -sk -o /dev/null -w "%{http_code}" -m 10 --resolve neobrain.site:443:127.0.0.1 "https://neobrain.site/p/$pid/" 2>/dev/null)
+  [ -z "$code" ] && code="000"
   if [ "$code" = "200" ]; then
     OK=$((OK+1))
   else
