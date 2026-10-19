@@ -1,165 +1,107 @@
-# NeoBrain Platform — Архитектура
+# NeoBrain Platform — Architecture
 
-**Дата:** 2026-10-19
-**Статус:** Утверждено, в разработке
+**Date:** 2026-10-19 (updated)
+**Status:** Approved, in development
 
-## 🎯 Что мы строим
+## 🎯 What we build
 
-AI-native платформа: клиент общается с ИИ-агентом, агент пишет код,
-платформа публикует результат. Один цикл: **идея → код → деплой → рост**.
+AI-native platform: client talks to AI agent, agent writes code, platform
+publishes the result. One cycle: **idea → code → deploy → growth**.
 
-## 🏗️ Два типа проектов
+**Reference products (ориентиры):**
+- **Cursor** — agent workspace, terminal for agent, sub-agents, verification
+- **Vercel** — deploy UX, two project types, subdomains + custom domain
+- **Railway** — runtime orchestration, resource pool, fair-share
 
-| Тип | Название | Что внутри | Для кого |
-|-----|----------|-----------|----------|
-| `static` | 🌐 Website | Nginx раздаёт файлы из `/opt/neobrain/deployed-sites/<id>/`. Без контейнеров. | Лендинги, визитки (90%) |
-| `dynamic` | ⚙️ Web Application | Docker-контейнер `app-<id>` + опционально `db-<id>` и `redis-<id>`. Изоляция в `neobrain_sandbox`. | Магазины, CRM, API (10%) |
+## 🏗️ Two project types
 
-## 📥 Источники кода (3 варианта)
+| Type | Name | Inside | For |
+|------|------|--------|-----|
+| `static` | 🌐 Website | Nginx serves files from `/opt/neobrain/deployed-sites/<id>/`. No containers. | Landings, business cards (90%) |
+| `dynamic` | ⚙️ Web Application | Docker container `app-<id>` + optional `db-<id>` and `redis-<id>`. Isolated in `neobrain_sandbox`. | Shops, CRM, API (10%) |
 
-1. **GitHub** — клонировать репозиторий (самый популярный).
-2. **ZIP** — загрузить архив (универсальный).
-3. **ИИ** — сгенерировать с нуля агентом (наш козырь).
+## 📥 Code sources (3 options)
 
-## 🎛️ Два контура оркестрации
+1. **GitHub** — clone repository (most popular).
+2. **ZIP** — upload archive (universal).
+3. **AI** — generate from scratch with our agent (our edge).
 
-### Контур A: Runtime (клиентские приложения)
-- **Resource pool** — общий пул сервера.
-- **Fair-share scheduler** — один клиент не съест больше лимита.
-- **Tariff → limits** — Free 256MB/0.25CPU, Starter 512MB/0.5CPU, Pro 2GB/2CPU.
-- **Circuit breaker** — 3 падения за 5 мин → стоп + алерт.
-- **Metrics** — CPU%, RAM%, RPS на контейнер.
-- **Quotas** — макс. N проектов на тариф.
+## 🖥️ Agent Workspace (Cursor-like)
 
-### Контур B: Agent (ИИ-агент)
-**Есть:** Function Calling, MCP, Memory, Chat summary, test_site, search_files, retry loop, circuit breaker.
+**Current:** `ide-layout.js` — sidebar (task history) + preview (site preview).
+**Tools (10):** `read_file`, `write_file`, `list_files`, `search_files`,
+`edit_file`, `create_plan`, `test_site`, `web_search`, `remember_memory`,
+`verify_code`.
 
-**Нужно для уровня Cursor:**
-1. **Orchestrator** — разбивает задачу на подзадачи.
-2. **Model Router** — fast/smart/code по типу задачи.
-3. **Sub-agents** — параллельно (code + review).
-4. **Verification** — eslint + tsc + npm test.
-5. **Observability** — трейсы: токены, инструменты, время.
-6. **Budget** — max токенов/шагов на задачу.
+**Target (Cursor-level):**
+1. **File tree** — project file tree (left panel)
+2. **Code editor** — Monaco or CodeMirror (center panel)
+3. **Terminal panel** — xterm.js (bottom panel), backed by tool `run_command`
+4. **Preview** — site preview (already exists)
+5. **Agent chat** — right panel (already exists)
 
-## 🚀 Этапы (порядок работ)
+## ⌨️ Agent Terminal
 
-| # | Этап | Статус |
-|---|------|--------|
-| 1.1 | БД: поле `Project.type` (static/dynamic) | ✅ Готово (2026-10-19) |
-| 1.2 | UI выбора типа при создании проекта | 🔄 Сейчас |
-| 2 | Nginx-раздача статики (убрать контейнеры `site-*`) | ⏳ |
-| 3.1 | AgentBudget + AgentTrace (бюджет/трейс задачи) | ✅ Готово (2026-10-19) |
-| 3.2 | Orchestrator (вынос цикла в модуль) | ✅ Готово (2026-10-19) |
-| 3.3 | Model Router (fast/smart/code) | ✅ Готово (2026-10-19) |
-| 3.4 | Verification (eslint+tsc+npm test) | ⏳ |
-| 4 | Runtime-оркестрация: динамика MVP (Node.js + Python) | ⏳ |
-| 5 | Домены (свой домен + SSL), аналитика, тарифы | ⏳ |
+**New tool `run_command`** — execute shell commands in project workspace.
 
-## 🔒 Безопасность и защита
+- **Working dir:** `/data/sites/<projectId>/` — never `/` on host
+- **Limits:** timeout 30s, max output 10KB, path validation
+- **Security:** no access to `/var/run/docker.sock`, DB, host env
+- **Transport:** native tool (child_process.spawn) or MCP server — TBD in Phase 4.4
 
-- **Self-heal**: каждые 15 мин проверяет контейнеры/файлы, восстанавливает.
-- **Auto-fix-statuses**: каждые 10 мин чинит статусы в БД.
-- **Check-sites-http**: каждые 5 мин пингует live-сайты, триггерит передеплой.
-- **Cleanup-docker**: воскресенье 4:00, чистит build cache и dangling volumes.
-- **Backups**: локально каждые 30 мин + 3:00 ночи; offsite — в планах.
+## 🎛️ Two orchestration loops
 
-## 📚 Связанные документы
+### Loop A: Runtime (client apps)
+- **Resource pool** — shared server pool
+- **Fair-share scheduler** — one client can't exceed quota
+- **Tariff → limits** — Free 256MB/0.25CPU, Starter 512MB/0.5CPU, Pro 2GB/2CPU
+- **Circuit breaker** — 3 failures in 5min → stop + alert
+- **Metrics** — CPU%, RAM%, RPS per container
+- **Quotas** — max N projects per tier
 
-- `PROJECT_RULES.md` — правила разработки, критичные ограничения.
-- `STATUS.md` — актуальный статус задач.
+### Loop B: Agent (AI agent)
+**Done:** Function Calling, MCP, Memory, Chat summary, test_site,
+search_files, retry loop, circuit breaker, Orchestrator (3.2),
+Model Router (3.3), Verification pipeline (3.4), AgentBudget (3.1),
+AgentTrace (3.1).
 
----
+**Next:**
+1. **Sub-agents** — parallel (code + review)
+2. **Terminal tool** — `run_command`
+3. **Context budget** — max tokens/step
+4. **Tool budget** — max tool calls per task
+5. **Observability** — step traces: tokens, tools, timing
 
-## Workspace для Web Application (Этап 4+)
+## 🚀 Phases
 
-Для dynamic-проектов клиент получает полноценную среду разработки
-(как Replit / Codespaces / Glitch), где ИИ — соавтор.
+| # | Phase | Status |
+|---|-------|--------|
+| 1.1 | DB: `Project.type` (static/dynamic) | ✅ Done |
+| 1.2 | UI: type selection at project creation | ✅ Done |
+| 2 | Nginx static serving (no site-* containers) | ✅ Done |
+| 3.1 | AgentBudget + AgentTrace | ✅ Done |
+| 3.2 | Orchestrator (unified loop) | ✅ Done |
+| 3.3 | Model Router (fast/smart/code) | ✅ Done |
+| 3.4 | Verification pipeline (eslint + tsc + test) | ✅ Done |
+| **4.1** | **Worker: static/dynamic fork before static pipeline** | 🔄 **Current** |
+| 4.2 | `deployDynamic` (Node.js MVP) | ⏳ |
+| 4.3 | `deployDynamic` (Python) | ⏳ |
+| 4.4 | Sub-agents + Terminal tool (`run_command`) | ⏳ |
+| 5.1 | Auto-subdomains + SSL | ✅ Done |
+| 5.2 | Domain UI in cabinet | ✅ Done |
+| 5.3 | Custom client domain (DNS + SSL) | ⏳ |
+| 6 | Tariffs, billing, resource pool, fair-share | ⏳ |
 
-### Что видит клиент
+## 🔒 Security
 
-- Слева: файловый менеджер (дерево файлов проекта).
-- Центр: редактор кода (Monaco Editor, как в VS Code).
-- Справа: превью (iframe с запущенным приложением) и логи.
-- Внизу: чат с ИИ-агентом и терминал (xterm.js).
-- Отдельная вкладка: БД-вьюер (таблицы, данные, SQL-запросы).
+- **Self-heal:** every 15min checks containers/files, restores
+- **Auto-fix-statuses:** every 10min fixes statuses in DB
+- **Check-sites-http:** every 5min pings live sites, logs issues
+- **Cleanup-docker:** Sunday 4:00, clears build cache and dangling volumes
+- **Backups:** local every 30min + 3:00 nightly; offsite TBD
 
-### Что умеет клиент
+## 📚 Related docs
 
-- Редактировать файлы (Monaco-редактор с подсветкой).
-- Говорить с ИИ: "добавь валидацию email" — агент правит код.
-- Видеть БД, выполнять SQL-запросы.
-- Запускать команды в терминале (npm install, git status).
-- Смотреть логи в реальном времени.
-
-### Что умеет ИИ (расширенные инструменты)
-
-- `run_command` — shell в контейнере клиента (с allowlist).
-- `query_db` — SELECT/INSERT/UPDATE к его БД (с правами).
-- `install_package` — npm/pip пакеты.
-
-Уже есть: read_file, write_file, edit_file, search_files, test_site, remember.
-
-### Технические компоненты (MVP)
-
-| Компонент | Технология | Сложность |
-|-----------|-----------|-----------|
-| Terminal | xterm.js + WebSocket -> docker exec | Средняя |
-| Редактор | Monaco Editor | Низкая |
-| Файлы | GET /api/projects/:id/files (готово) | Готово |
-| БД-вьюер | Prisma Studio или свой UI | Средняя |
-| Логи | docker logs -> SSE | Низкая |
-| Превью | iframe (готово) | Готово |
-| Инструменты ИИ | run_command, query_db | Низкая |
-
-### Ограничения
-
-- RAM/CPU: 512 МБ / 0.5 CPU на контейнер — примерно 8-10 одновременных на сервере 5.8 ГБ.
-- Безопасность: изоляция в neobrain_sandbox, resource limits, allowlist команд.
-- БД: общая Postgres, отдельная схема project_<id> (не отдельный контейнер).
-- Биллинг: динамика = платные тарифы с лимитами.
-
----
-
-## Детальные этапы динамики
-
-| Этап | Что | Срок |
-|------|-----|------|
-| 4.1 | Dockerfile Node.js + deploy-local для dynamic + Nginx proxy /app/<id>/ + превью | 1-2 недели |
-| 4.2 | Файловый менеджер + Monaco + инструмент run_command для ИИ | 3-4 недели |
-| 4.3 | БД-вьюер + Terminal (xterm.js) + Git-интеграция | 1-2 месяца |
-
----
-
-## Принцип: Automatic Adaptation
-
-Система должна **автоматически адаптироваться** к изменениям окружения
-(баланс API, доступность сервиса, тип проекта), но **без тихих сбоев**.
-
-### Правила
-
-1. **Fallback только если он безопасен** (не скрывает критическую ошибку).
-2. **Fail-fast** для: биллинга, безопасности (CSRF/auth/path traversal), миграций БД.
-3. **Адаптация видна** — всегда в логах / trace / метриках (никогда «молча»).
-4. **Явная причина** — при выборе модели/пути пишем `reason` (например, `preferred_mock`, `no_balance`).
-
-### Где адаптация есть
-
-- Gateway: DeepSeek → Claude → mock.
-- Model Router: smart → cheap → mock по типу задачи и тарифу.
-- Worker: static → Nginx, dynamic → контейнер.
-- deployProxy: static → файлы, dynamic → контейнер.
-- Self-heal: static → файлы, dynamic → контейнер.
-- Cron: только логирует проблемы, не триггерит передеплой.
-
-### Где планируется добавить
-
-- LLM stream → fallback на complete (если стрим упал в середине).
-- Search tools → второй провайдер (если первый недоступен).
-- File storage → локальный диск (если S3 упал), с алертом.
-
-### Где НЕ делаем
-
-- Биллинг (деньги) — только fail-fast.
-- Безопасность (CSRF/auth) — только fail-closed.
-- Миграции БД — только stop и алерт.
+- `PROJECT_RULES.md` — dev rules, critical constraints
+- `STATUS.md` — current task status
+- `MCP_SETUP.md` — MCP integration (Cursor → our tools)
