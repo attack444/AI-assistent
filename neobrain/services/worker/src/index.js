@@ -480,7 +480,7 @@ async function launchSandboxContainer(projectId) {
     "--security-opt",
     "no-new-privileges",
     "--restart",
-    "unless-stopped",
+    "always",
     "--label",
     "neobrain.sandbox=1",
     "--label",
@@ -694,7 +694,16 @@ new Worker(
       }
 
       let containerName = null;
-      if (SANDBOX_MODE === "container") {
+      // Static-проекты обслуживает Nginx напрямую (без контейнеров).
+      // Dynamic-проекты запускаются в изолированном контейнере app-<id>.
+      const projectRow = await prisma.project.findUnique({
+        where: { id: projectId },
+        select: { type: true },
+      });
+      const projectType = projectRow?.type || "static";
+      const isDynamic = projectType === "dynamic";
+
+      if (SANDBOX_MODE === "container" && isDynamic) {
         containerName = await launchSandboxContainer(projectId);
       }
       await job.updateProgress(90);
