@@ -855,8 +855,9 @@ new Worker(
         await job.updateProgress(90);
         const dynUrl = `/p/${projectId}/`;
         await setProjectStatus(projectId, { status: "live", deployUrl: dynUrl, lastDeployedAt: new Date(), lastError: null });
-        // TODO (Phase 3): autoProvisionSubdomain для dynamic — нужен nginx
-        // proxy_pass на app-<id>:3000. Сейчас метод early-return для dynamic.
+        // Phase 3: поддомен для dynamic тоже создаём. process-pending-domains.sh
+        // сделает proxy_pass на web /p/<id>/ (web в sandbox-сети видит app-<id>).
+        await autoProvisionSubdomain(projectId);
         notifyTaskDone({
           task: "deploy", projectId, status: "ok",
           title: "Web Application запущено",

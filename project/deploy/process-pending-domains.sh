@@ -26,6 +26,7 @@ for meta in "$JOBS_DIR"/*.meta.json; do
   host=$(python3 -c "import json;print(json.load(open('$meta'))['host'])")
   pid=$(python3 -c "import json;print(json.load(open('$meta'))['projectId'])")
   type=$(python3 -c "import json;print(json.load(open('$meta')).get('type','subdomain'))")
+  project_type=$(python3 -c "import json;print(json.load(open('$meta')).get('projectType','static'))")
   email=$(python3 -c "import json;print(json.load(open('$meta')).get('email','admin@neobrain.site'))")
   
   log "→ $slug ($host, type=$type, project=$pid)"
@@ -108,16 +109,41 @@ server {
     ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem;
     client_max_body_size 16M;
     location / {
-        alias /opt/neobrain/deployed-sites/$pid/;
-        index index.html;
-        try_files \$uri \$uri/ =404;
-        expires 1h;
-        add_header Cache-Control "public, max-age=3600";
-        add_header Strict-Transport-Security "max-age=31536000" always;
+# --- NEOBRAIN_STATIC_OR_DYNAMIC ---
     }
 }
 EOF
 )
+  # Развилка: static → alias на папку, dynamic → proxy_pass на web /p/<pid>/
+  # (web в neobrain_sandbox-сети, видит app-<pid>:3000; nginx на хосте — нет).
+  if [ "$project_type" = "dynamic" ]; then
+    location_block="        proxy_pass http://127.0.0.1:8080/p/$pid/;
+        proxy_http_version 1.1;
+        proxy_set_header Host \$host;
+        proxy_set_header X-Real-IP \$remote_addr;
+        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto \$scheme;
+        proxy_set_header Connection \"\";
+        proxy_read_timeout 300s;
+        add_header Strict-Transport-Security \"max-age=31536000\" always;"
+    log "  dynamic → proxy_pass http://127.0.0.1:8080/p/$pid/"
+  else
+    location_block="        alias /opt/neobrain/deployed-sites/$pid/;
+        index index.html;
+        try_files \$uri \$uri/ =404;
+        expires 1h;
+        add_header Cache-Control \"public, max-age=3600\";
+        add_header Strict-Transport-Security \"max-age=31536000\" always;"
+    log "  static → alias /opt/neobrain/deployed-sites/$pid/"
+  fi
+  # python-замена маркера на block (без sed-эскейпинга)
+  ssl_conf=$(python3 -c "
+import sys
+s = sys.stdin.read()
+block = sys.argv[1]
+s = s.replace('# --- NEOBRAIN_STATIC_OR_DYNAMIC ---', block)
+sys.stdout.write(s)
+" "$location_block" <<< "$ssl_conf")
   echo "$ssl_conf" > "$NGINX_AVAILABLE/$slug.conf"
   log "  ✅ SSL conf записан"
   
