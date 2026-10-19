@@ -734,12 +734,22 @@ async function deployDynamicContainer({ projectId, sourceDir }) {
   }
 
   // 3. docker build (лимиты, таймаут)
+  // docker build (legacy builder) НЕ знает --cpus (это флаг buildx/run).
+  // Hard-лимит CPU для сборки не критичен (build — временная операция),
+  // а fairness между параллельными сборками даёт --cpu-shares (relative weight).
+  // ВАЖНО про пути (Docker-out-of-Docker):
+  //  - docker build CONTEXT и -f DOCKERFILE читает CLI ВНУТРИ контейнера worker
+  //    → нужны container-пути (/data/sites/...), НЕ toHostPath.
+  //  - docker run -v HOST:CONTAINER интерпретирует ДЕМОН хоста
+  //    → нужен toHostPath (см. launchSandboxContainer/buildInSandbox).
+  // Здесь мы в build — значит container-пути.
   await run("docker", [
     "build", "-t", imageName,
-    "-f", toHostPath(buildDockerfile),
+    "-f", buildDockerfile,
     "--memory", BUILD_MEMORY_LIMIT,
-    "--cpus", BUILD_CPU_LIMIT,
-    toHostPath(sourceDir),
+    "--memory-swap", BUILD_MEMORY_LIMIT,
+    "--cpu-shares", String(Math.max(2, Math.round(Number(BUILD_CPU_LIMIT) * 1024))),
+    sourceDir,
   ], { timeout: BUILD_TIMEOUT_MS, maxBuffer: 20 * 1024 * 1024 });
 
   // 4. Снести прежний app-<id> (редеплой)
@@ -770,9 +780,11 @@ async function deployDynamicContainer({ projectId, sourceDir }) {
   let lastErr = "";
   while (Date.now() < deadline) {
     try {
+      // localhost в контейнере может резолвиться в IPv6 (::1), а Node/Express
+      // по умолчанию слушает 0.0.0.0 (только IPv4). Явный 127.0.0.1 надёжнее.
       await run("docker", [
         "exec", containerName,
-        "wget", "-qO-", "--timeout=2", "http://localhost:3000/",
+        "wget", "-qO-", "--timeout=2", "http://127.0.0.1:3000/",
       ], { timeout: 5_000 });
       healthy = true;
       break;
