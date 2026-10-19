@@ -7,6 +7,31 @@
 //      тестировать локально без двух доменов.
 // =============================================================================
 const path = require("path");
+
+// --- Healthcheck инструментов верификации (fail-fast) ---
+// В проде ESLint + html-validate + tsc ОБЯЗАТЕЛЬНЫ. Если их нет — падаем.
+(async () => {
+  const fs = require("fs/promises");
+  const tools = [
+    { name: "eslint", path: "/app/node_modules/.bin/eslint" },
+    { name: "html-validate", path: "/app/node_modules/.bin/html-validate" },
+    { name: "tsc", path: "/app/node_modules/.bin/tsc" },
+  ];
+  const missing = [];
+  for (const t of tools) {
+    try {
+      await fs.access(t.path);
+    } catch {
+      missing.push(t.name);
+    }
+  }
+  if (missing.length) {
+    console.error(`[verify-tools] ❌ ОТСУТСТВУЮТ: ${missing.join(", ")}. Проверка кода не будет работать.`);
+    process.exit(1);
+  }
+  console.log("[verify-tools] ✅ ESLint + html-validate + tsc доступны.");
+})();
+
 const express = require("express");
 const cookieParser = require("cookie-parser");
 

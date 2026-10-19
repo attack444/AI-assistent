@@ -5,6 +5,7 @@
 const fs = require("fs/promises");
 const path = require("path");
 const { validateCode } = require("./code_validator");
+const { verifyProject } = require("./agentVerification");
 const { JSDOM } = require("jsdom");
 const mcp = require("./mcpClient");
 const { execFile } = require("child_process");
@@ -275,6 +276,30 @@ async function rememberMemory(context, args) {
   }
 }
 
+
+// Инструмент: verify_code — полная проверка проекта (ESLint + html-validate + code_validator).
+async function verifyCode(projectDir, args) {
+  try {
+    const result = await verifyProject(projectDir);
+    if (result.ok) {
+      return {
+        ok: true,
+        message: "Код прошёл все проверки (ESLint + html-validate + code_validator).",
+        tools: result.tools,
+      };
+    }
+    return {
+      ok: false,
+      error: `Найдено ${result.totalErrors} ошибок в коде.`,
+      errors: result.errors,
+      tools: result.tools,
+      hint: "Исправь ошибки вызовом edit_file или write_file, затем снова вызови verify_code.",
+    };
+  } catch (err) {
+    return { ok: false, error: "Ошибка верификации: " + err.message };
+  }
+}
+
 async function runTool(toolName, args, context) {
   // Обработка MCP-инструментов (формат: mcp__serverName__toolName)
   const projectDir = context.projectDir || context;
@@ -297,6 +322,7 @@ async function runTool(toolName, args, context) {
     case "test_site": return testSite(projectDir, args);
     case "web_search": return webSearch(projectDir, args);
     case "remember": return rememberMemory(context, args);
+    case "verify_code": return verifyCode(projectDir, args);
     default: return { ok: false, error: `Инструмент ${toolName} не найден` };
   }
 }
