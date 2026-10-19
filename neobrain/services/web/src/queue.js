@@ -24,10 +24,14 @@ const queues = {
 async function addJob(queueName, data) {
   const queue = queues[queueName];
   if (!queue) throw new Error(`Неизвестная очередь: ${queueName}`);
+  // Dynamic-деплой не ретраим: если сборка/запуск упали — нужна правка кода,
+  // а не повтор (иначе петля ×N). Static — до 3 попыток (транзиентные сбои).
+  const isDynamicDeploy = queueName === "deploy" && data?.type === "dynamic";
+  const attempts = isDynamicDeploy ? 1 : 3;
   const job = await queue.add(queueName, data, {
-    attempts: 3, // до 3 попыток при падении
+    attempts,
     backoff: { type: "exponential", delay: 2000 },
-    removeOnComplete: 1000, // храним историю последних задач
+    removeOnComplete: 1000,
     removeOnFail: 1000,
   });
   return job.id;

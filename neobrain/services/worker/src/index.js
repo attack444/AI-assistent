@@ -425,6 +425,93 @@ async function buildInSandbox(sourceDir) {
   await run("docker", opts, { timeout: BUILD_TIMEOUT_MS, maxBuffer: 20 * 1024 * 1024 });
 }
 
+
+// --- Авто-создание поддомена при успешном деплое ---------------------------
+// После того как проект стал live, создаём job для <slug>.neobrain.site.
+// Host-cron (process-pending-domains.sh) применит Nginx + SSL.
+const TRANSLIT_WORKER = { "а":"a","б":"b","в":"v","г":"g","д":"d","е":"e","ё":"e","ж":"zh","з":"z","и":"i","й":"i","к":"k","л":"l","м":"m","н":"n","о":"o","п":"p","р":"r","с":"s","т":"t","у":"u","ф":"f","х":"kh","ц":"ts","ч":"ch","ш":"sh","щ":"sch","ъ":"","ы":"y","ь":"","э":"e","ю":"iu","я":"ia" };
+function slugifyWorker(input) {
+  const s = String(input || "").trim().toLowerCase();
+  let out = "", lastDash = false;
+  for (const ch of s) {
+    let c = TRANSLIT_WORKER[ch] !== undefined ? TRANSLIT_WORKER[ch] : ch;
+    if (/[a-z0-9]/.test(c)) { out += c; lastDash = false; }
+    else if (!lastDash && out.length) { out += "-"; lastDash = true; }
+  }
+  out = out.replace(/^-+|-+$/g, "");
+  return (out || "site").slice(0, 40);
+}
+
+async function autoProvisionSubdomain(projectId) {
+  try {
+    const project = await prisma.project.findUnique({
+      where: { id: projectId },
+      select: { id: true, name: true, slug: true, type: true, status: true },
+    });
+    if (!project) return;
+    if (project.type !== "static") return;
+    if (project.status !== "live") return;
+    
+    // Уже есть slug и job? Ничего не делаем.
+    const jobsDir = "/data/sites/.nginx-configs";
+    const existingMeta = project.slug
+      ? path.join(jobsDir, `${project.slug}.meta.json`)
+      : null;
+    if (existingMeta) {
+      try { await fs.access(existingMeta); return; } catch {}
+    }
+    
+    // Генерируем slug (уникальный).
+    let slug = project.slug;
+    if (!slug) {
+      const base = slugifyWorker(project.name || "site");
+      const reserved = new Set(["www","api","admin","mail","smtp","ftp","ns1","ns2","static","cdn","assets","app","console","neobrain"]);
+      let candidate = reserved.has(base) ? base + "-site" : base;
+      let attempt = 0;
+      while (attempt < 50) {
+        const dup = await prisma.project.findUnique({ where: { slug: candidate }, select: { id: true } });
+        if (!dup || dup.id === project.id) { slug = candidate; break; }
+        attempt++;
+        candidate = `${base}-${attempt + 1}`.slice(0, 48);
+      }
+      if (!slug) return;
+      await prisma.project.update({ where: { id: project.id }, data: { slug } });
+    }
+    
+    const host = `${slug}.neobrain.site`;
+    await fs.mkdir(jobsDir, { recursive: true });
+    
+    // HTTP-конфиг (для certbot).
+    const conf = `# Auto-generated for project ${project.id} (${host}).
+server {
+    listen 80;
+    listen [::]:80;
+    server_name ${host};
+    location /.well-known/acme-challenge/ { root /var/www/letsencrypt; }
+    location / { return 301 https://$host$request_uri; }
+}
+`;
+    await fs.writeFile(path.join(jobsDir, `${slug}.conf`), conf, "utf8");
+    
+    // Meta: pending (cron применит и выпустит SSL).
+    await fs.writeFile(path.join(jobsDir, `${slug}.meta.json`), JSON.stringify({
+      slug,
+      host,
+      projectId: project.id,
+      type: "subdomain",
+      status: "pending",
+      email: process.env.ADMIN_EMAIL || "admin@neobrain.site",
+      serverIp: "77.91.94.29",
+      createdAt: new Date().toISOString(),
+      error: null,
+    }, null, 2) + "\n", "utf8");
+    
+    console.log(`[deploy] auto-subdomain: ${host} (project ${project.id})`);
+  } catch (err) {
+    console.error("[deploy] auto-subdomain error:", err.message);
+  }
+}
+
 async function setProjectStatus(projectId, data) {
   await prisma.project.update({ where: { id: projectId }, data }).catch((err) => {
     console.error("[deploy] не удалось обновить статус проекта", projectId, err.message);
@@ -595,6 +682,115 @@ async function validateSiteFiles(destDir) {
   return { ok: failedFiles.length === 0, fixedFiles, failedFiles };
 }
 
+
+// =============================================================================
+//  DYNAMIC DEPLOY (Phase 4.1 MVP, Cursor-level: изоляция + лимиты + healthcheck)
+//  - sourceDir: папка с package.json (Node.js) — local или ZIP-staging.
+//  - Свой Dockerfile — используется; иначе .neobrain.Dockerfile (не трогает user).
+//  - Build: изолированно, --memory/--cpus из BUILD_*.
+//  - Run: app-<id> в neobrain_sandbox, --restart always, --cap-drop ALL.
+//  - Healthcheck: docker exec app-<id> wget localhost:3000, retry до 60с.
+//  - Worker НЕ в sandbox-сети (намеренно): docker exec работает через сокет,
+//    web (он в sandbox) проксирует трафик через deployProxy.js → app-<id>:3000.
+// =============================================================================
+async function deployDynamicContainer({ projectId, sourceDir }) {
+  assertSafeProjectId(projectId);
+  const containerName = `app-${projectId}`;
+  const imageName = `neobrain-app-${projectId}:latest`;
+
+  // 1. package.json + scripts.start обязательны
+  let pkg;
+  try {
+    pkg = JSON.parse(await fs.readFile(path.join(sourceDir, "package.json"), "utf8"));
+  } catch {
+    throw new Error(
+      "Web Application требует package.json в корне проекта. " +
+      "Сгенерируйте серверный код (Node.js) в чате или загрузите проект с сервером."
+    );
+  }
+  if (!pkg.scripts || !pkg.scripts.start) {
+    throw new Error("package.json не содержит scripts.start — нужна команда запуска сервера (npm start).");
+  }
+
+  // 2. Dockerfile: свой или сгенерированный (не перезаписываем user)
+  let buildDockerfile;
+  try {
+    await fs.access(path.join(sourceDir, "Dockerfile"));
+    buildDockerfile = path.join(sourceDir, "Dockerfile");
+  } catch {
+    buildDockerfile = path.join(sourceDir, ".neobrain.Dockerfile");
+    const df = [
+      "# autogenerated by neobrain (dynamic deploy)",
+      "FROM node:22-alpine",
+      "WORKDIR /app",
+      "COPY package*.json ./",
+      "RUN npm ci --omit=dev --no-audit --no-fund 2>/dev/null || npm install --omit=dev --no-audit --no-fund",
+      "COPY . .",
+      "ENV PORT=3000 NODE_ENV=production",
+      "EXPOSE 3000",
+      'CMD ["npm", "start"]',
+    ].join("\n") + "\n";
+    await fs.writeFile(buildDockerfile, df, "utf8");
+  }
+
+  // 3. docker build (лимиты, таймаут)
+  await run("docker", [
+    "build", "-t", imageName,
+    "-f", toHostPath(buildDockerfile),
+    "--memory", BUILD_MEMORY_LIMIT,
+    "--cpus", BUILD_CPU_LIMIT,
+    toHostPath(sourceDir),
+  ], { timeout: BUILD_TIMEOUT_MS, maxBuffer: 20 * 1024 * 1024 });
+
+  // 4. Снести прежний app-<id> (редеплой)
+  await run("docker", ["rm", "-f", containerName]).catch(() => {});
+
+  // 5. docker run: изоляция + лимиты + restart always
+  await run("docker", [
+    "run", "-d",
+    "--name", containerName,
+    "--network", SANDBOX_NETWORK,
+    "--memory", "512m",
+    "--memory-swap", "512m",
+    "--cpus", "0.5",
+    "--pids-limit", "256",
+    "--cap-drop", "ALL",
+    "--security-opt", "no-new-privileges",
+    "--restart", "always",
+    "--label", "neobrain.app=1",
+    "--label", `neobrain.projectId=${projectId}`,
+    "-e", "PORT=3000",
+    "-e", "NODE_ENV=production",
+    imageName,
+  ], { timeout: 60_000 });
+
+  // 6. Healthcheck с retry до 60с
+  const deadline = Date.now() + 60_000;
+  let healthy = false;
+  let lastErr = "";
+  while (Date.now() < deadline) {
+    try {
+      await run("docker", [
+        "exec", containerName,
+        "wget", "-qO-", "--timeout=2", "http://localhost:3000/",
+      ], { timeout: 5_000 });
+      healthy = true;
+      break;
+    } catch (e) {
+      lastErr = String(e.message || e).slice(0, 200);
+      await new Promise((r) => setTimeout(r, 2000));
+    }
+  }
+  if (!healthy) {
+    const logs = await run("docker", ["logs", "--tail", "50", containerName]).catch(() => "(логи недоступны)");
+    console.error(`[deploy-dynamic] ${projectId}: healthcheck failed (${lastErr}). Logs:\n${logs}`);
+    throw new Error(`Приложение не отвечает на :3000 после запуска. ${lastErr}`);
+  }
+
+  console.log(`[deploy-dynamic] ${projectId}: ${containerName} healthy`);
+  return { containerName, imageName };
+}
+
 new Worker(
   "deploy",
   async (job) => {
@@ -616,8 +812,57 @@ new Worker(
     // docker.sock, поэтому снятие контейнера делегировано воркеру.
     if (action === "delete") {
       await run("docker", ["rm", "-f", `site-${projectId}`]).catch(() => {});
+      await run("docker", ["rm", "-f", `app-${projectId}`]).catch(() => {});
       return { deleted: true, projectId };
     }
+
+    // NEW (4.1): развилка static/dynamic ДО static-пайплайна.
+    // Type передаёт projectController в job.data; fallback — из БД.
+    let projectType = job.data.type;
+    if (!projectType) {
+      const row = await prisma.project.findUnique({ where: { id: projectId }, select: { type: true } }).catch(() => null);
+      projectType = row?.type || "static";
+    }
+    if (projectType === "dynamic") {
+      // Dynamic: собираем и запускаем app-контейнер. Static-пайплайн
+      // (findSiteRoot/injectWatermark/code_validator) для dynamic НЕ применяется —
+      // там нет index.html, а плейсхолдер-валидатор бессмысленен.
+      // try/catch здесь обязателен: развилка находится ВЫШЕ старого try/catch
+      // static-пайплайна, поэтому без него status/lastError в БД не обновятся.
+      try {
+        let dynSourceDir = null;
+        if (isLocal) dynSourceDir = path.join(SITES_ROOT, projectId);
+        else if (zipStagingDir) dynSourceDir = zipStagingDir;
+        else throw new Error("dynamic: поддерживаются source=local и ZIP. Git-клонирование — в следующей фазе.");
+
+        await job.updateProgress(10);
+        const dynResult = await deployDynamicContainer({ projectId, sourceDir: dynSourceDir });
+        await job.updateProgress(90);
+        const dynUrl = `/p/${projectId}/`;
+        await setProjectStatus(projectId, { status: "live", deployUrl: dynUrl, lastDeployedAt: new Date(), lastError: null });
+        // TODO (Phase 3): autoProvisionSubdomain для dynamic — нужен nginx
+        // proxy_pass на app-<id>:3000. Сейчас метод early-return для dynamic.
+        notifyTaskDone({
+          task: "deploy", projectId, status: "ok",
+          title: "Web Application запущено",
+          detail: `Контейнер ${dynResult.containerName} слушает :3000`,
+          url: dynUrl,
+        });
+        return { deployed: true, projectId, type: "dynamic", deployUrl: dynUrl, ...dynResult };
+      } catch (err) {
+        await setProjectStatus(projectId, {
+          status: "error",
+          lastError: String(err.message || err).slice(0, 500),
+        });
+        notifyTaskDone({
+          task: "deploy", projectId, status: "error",
+          title: "Web Application не удалось запустить",
+          detail: String(err.message || err).slice(0, 300),
+        });
+        throw err;
+      }
+    }
+    // иначе — static-пайплайн ниже (без изменений)
 
     if (!isLocal && !zipStagingDir && (!repoUrl || !isSafeRepoUrl(repoUrl))) {
       const lastError = !repoUrl
@@ -715,6 +960,8 @@ new Worker(
         lastDeployedAt: new Date(),
         lastError: null,
       });
+      // Авто-создание поддомена: клиенту не нужно нажимать «Подключить».
+      await autoProvisionSubdomain(projectId);
       await job.updateProgress(100);
       // Webhook-уведомление владельцу проекта (ТЗ П.5).
       notifyTaskDone({
