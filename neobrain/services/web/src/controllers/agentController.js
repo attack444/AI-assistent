@@ -25,6 +25,8 @@ const { collectDiff, diffToPrompt } = require("../utils/diff");
 const { runTool } = require("../agentTools");
 const mcp = require("../mcpClient");
 const gitUtils = require("../utils/git");
+const { AgentBudget } = require("../agentBudget");
+const { AgentTrace } = require("../agentTrace");
 const { forceModelForTier } = require("../middleware/chatQuota");
 const { recordEvent } = require("../utils/analytics");
 const llmSettings = require("../llmSettings");
@@ -295,6 +297,11 @@ async function run(req, res) {
     const forceModel = await resolveModel(req);
     const temperature = await resolveTemperature(req);
 
+    // Бюджет и трейс задачи (Этап 3, agent-оркестрация)
+    const budget = new AgentBudget();
+    const trace = new AgentTrace({ userId, projectId, instruction, model: forceModel || "default" });
+    trace.event("start", { instruction: instruction?.slice(0, 100) });
+
     // 0) Проверка доступности отключена: позволяем gateway самому сделать fallback на mock
     // const modelCheck = await checkModelAvailable(forceModel);
 
@@ -324,6 +331,24 @@ async function run(req, res) {
         temperature,
       });
       totalCost += result.costRub || 0;
+
+      // Бюджет: считаем шаг, проверяем лимиты
+      const stepCheck = budget.addStep({
+        promptTokens: result.promptTokens || 0,
+        outputTokens: result.outputTokens || 0,
+        costRub: result.costRub || 0,
+      });
+      trace.llmCall({
+        model: result.model,
+        promptTokens: result.promptTokens,
+        outputTokens: result.outputTokens,
+        costRub: result.costRub,
+      });
+      if (!stepCheck.ok) {
+        trace.error("budget_exceeded: " + stepCheck.reason);
+        console.warn(`[agent] Budget exceeded: ${stepCheck.reason}`, stepCheck);
+        break;
+      }
 
       let toolCall = null;
       try {
@@ -381,7 +406,13 @@ async function run(req, res) {
       costRub: result.costRub,
     });
     recordEvent(req, res, "agent_task", { cached: false });
-    res.json({ ...result, cached: false });
+    trace.event("done", { steps: budget.steps, costRub: budget.costRub });
+    res.json({
+      ...result,
+      cached: false,
+      budget: budget.report(),
+      trace: trace.toJSON(),
+    });
   } catch (err) {
     res.status(502).json({ error: err.message });
   }
@@ -399,9 +430,14 @@ async function runStream(req, res) {
   // получил обычный JSON 400, а не обрывок стрима.
   let forceModel;
   let temperature;
+  // Бюджет и трейс (Этап 3)
+  const budget = new AgentBudget();
+  const trace = new AgentTrace({ userId, projectId, instruction, model: forceModel || "default" });
+  trace.event("start", { instruction: instruction?.slice(0, 100) });
   try {
     forceModel = await resolveModel(req);
     temperature = await resolveTemperature(req);
+    trace.meta.model = forceModel || "default";
     // Проверка отключена для runStream
   } catch (err) {
     console.error("[agent] runStream pre-check error:", err);
@@ -467,6 +503,23 @@ async function runStream(req, res) {
         } else if (event.type === "done") {
           doneEvent = event;
           totalCost += event.costRub || 0;
+          // Бюджет на этот шаг модели
+          const stepCheck = budget.addStep({
+            promptTokens: event.promptTokens || 0,
+            outputTokens: event.outputTokens || 0,
+            costRub: event.costRub || 0,
+          });
+          trace.llmCall({
+            model: event.model,
+            promptTokens: event.promptTokens,
+            outputTokens: event.outputTokens,
+            costRub: event.costRub,
+          });
+          if (!stepCheck.ok) {
+            trace.error("budget_exceeded: " + stepCheck.reason);
+            send({ type: "error", error: "Превышен бюджет задачи: " + stepCheck.reason });
+            return res.end();
+          }
         } else if (event.type === "error") {
           send(event);
           return res.end();
@@ -485,7 +538,9 @@ async function runStream(req, res) {
 
       if (toolCall && projectDir) {
         send({ type: "tool_call", tool: toolCall.tool, args: toolCall.args });
+        const toolStart = Date.now();
         const toolResult = await runTool(toolCall.tool, toolCall.args, { projectDir, projectId, userId });
+        trace.toolCall(toolCall.tool, toolCall.args, toolResult, Date.now() - toolStart);
         
         let extraFeedback = "";
         // СТРОГИЙ ЦИКЛ: Если изменили файл — принудительно проверяем
@@ -529,7 +584,13 @@ async function runStream(req, res) {
         await gitUtils.commitChanges(projectDir, "Agent: " + instruction.slice(0, 50)).catch(console.error);
       }
       
-      send({ type: "done", ...finalDoneEvent });
+      trace.event("done", { steps: budget.steps, costRub: budget.costRub });
+      send({
+        type: "done",
+        ...finalDoneEvent,
+        budget: budget.report(),
+        trace: trace.toJSON(),
+      });
       await cache.set(cacheKey, {
         text: fullText,
         model: finalDoneEvent.model,
