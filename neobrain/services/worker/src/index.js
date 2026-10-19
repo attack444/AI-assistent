@@ -449,8 +449,10 @@ async function autoProvisionSubdomain(projectId) {
       select: { id: true, name: true, slug: true, type: true, status: true },
     });
     if (!project) return;
-    if (project.type !== "static") return;
     if (project.status !== "live") return;
+    // Dynamic тоже получает поддомен: process-pending-domains.sh сделает
+    // для него proxy_pass на web /p/<id>/ (web в sandbox-сети, видит app-<id>).
+    // Для static — alias на папку (как раньше).
     
     // Уже есть slug и job? Ничего не делаем.
     const jobsDir = "/data/sites/.nginx-configs";
@@ -499,6 +501,7 @@ server {
       host,
       projectId: project.id,
       type: "subdomain",
+      projectType: project.type, // static | dynamic
       status: "pending",
       email: process.env.ADMIN_EMAIL || "admin@neobrain.site",
       serverIp: "77.91.94.29",

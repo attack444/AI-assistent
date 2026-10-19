@@ -155,9 +155,6 @@ async function provisionSubdomain(projectId) {
     select: { id: true, name: true, slug: true, type: true, status: true },
   });
   if (!project) return { ok: false, error: "проект не найден" };
-  if (project.type !== "static") {
-    return { ok: false, error: "поддомены пока только для static-проектов" };
-  }
   if (project.status !== "live") {
     return { ok: false, error: "сначала опубликуйте сайт" };
   }
@@ -181,6 +178,7 @@ async function provisionSubdomain(projectId) {
     host,
     projectId,
     type: "subdomain",
+    projectType: project.type, // static | dynamic
     status: "pending", // pending → ssl_pending → live → error
     email: ADMIN_EMAIL,
     serverIp: SERVER_IP,
@@ -202,9 +200,6 @@ async function provisionCustomDomain(projectId, domain) {
     select: { id: true, name: true, slug: true, type: true, status: true },
   });
   if (!project) return { ok: false, error: "проект не найден" };
-  if (project.type !== "static") {
-    return { ok: false, error: "свои домены пока только для static-проектов" };
-  }
   
   const clean = String(domain || "").trim().toLowerCase().replace(/^https?:\/\//, "").replace(/\/.*$/, "");
   if (!/^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$/.test(clean)) {
@@ -229,6 +224,7 @@ async function provisionCustomDomain(projectId, domain) {
     host: clean,
     projectId,
     type: "custom",
+    projectType: project.type, // static | dynamic
     status: "pending",
     email: ADMIN_EMAIL,
     serverIp: SERVER_IP,
