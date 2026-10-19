@@ -162,7 +162,10 @@ body, html { height: 100%; overflow: hidden; background: var(--bg); }
       <input type="file" id="fileInput" multiple hidden accept=".js,.ts,.html,.css,.json,.md,.txt,.py">
       <div class="agent-diff-panel" id="diffPanel" hidden><textarea id="diffText" rows="3" placeholder="git diff"></textarea></div>
 
-      <form class="agent-input-row" id="agentForm">
+      <div id="aiOfflineBanner" style="background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.3); color: #fca5a5; padding: 12px 16px; border-radius: 8px; margin: 0 16px 12px; font-size: 0.85rem; display: none;">
+  ⚠️ <b>ИИ-агент временно недоступен.</b> Ведутся технические работы (пополнение баланса модели). Пожалуйста, зайдите позже.
+</div>
+<form class="agent-input-row" id="agentForm">
         <button type="button" class="agent-icon-btn" id="attachBtn" title="Прикрепить">📎</button>
         <textarea id="instruction" rows="1" placeholder="Опишите задачу..." required></textarea>
         <button type="button" class="agent-icon-btn" id="diffToggleBtn" title="git diff" style="font-size:12px;font-weight:bold;font-family:monospace">diff</button>
@@ -256,25 +259,22 @@ body, html { height: 100%; overflow: hidden; background: var(--bg); }
       <label>Выберите проект
         <select id="deployProjectSelect"><option value="">Загрузка…</option></select>
       </label>
+      <div id="deployNewProjectBlock" style="margin-top:10px;display:none">
+        <label>Или создайте новый
+          <input id="deployNewProjectName" placeholder="Название проекта">
+        </label>
+        <button type="button" class="btn" id="deployCreateProjectBtn" style="margin-top:8px">+ Создать проект</button>
+      </div>
+      <button type="button" class="btn-ghost" id="deployToggleNewProjectBtn" style="margin-top:8px;font-size:0.8rem">+ Новый проект</button>
       <div style="display:flex;gap:10px;margin-bottom:15px">
         <button type="button" class="btn" id="deployRunBtn" class="btn">🚀 Развернуть</button>
         <button type="button" class="btn-ghost" id="deployRefreshBtn" class="btn-ghost">⟳ Обновить</button>
       </div>
       <div class="agent-deploy-status" id="deployStatus" style="margin-bottom:20px;font-size:0.85rem;color:#7fe1f4"></div>
 
-      <hr style="border-color:#2a3142;margin:20px 0">
+      
 
-      <div class="agent-deploy-title" style="margin-bottom:10px">✨ Создать сайт</div>
-      <label>Название проекта
-        <input id="deployNewProjectName" placeholder="Например: Мой сайт">
-      </label>
-      <label>Описание сайта
-        <textarea id="genSiteDescription" rows="2" placeholder="Опишите сайт..."></textarea>
-      </label>
-      <button type="button" class="btn" id="genSiteBtn" style="margin-top:10px">✨ Сгенерировать</button>
-      <div class="agent-deploy-status" id="genSiteStatus" style="margin-top:10px;font-size:0.85rem;color:#7fe1f4"></div>
-
-      <hr style="border-color:#2a3142;margin:20px 0">
+      
 
       <div class="agent-deploy-title" style="margin-bottom:10px">🐙 GitHub</div>
       <div class="agent-deploy-status" id="githubStatus" style="margin-bottom:15px;font-size:0.85rem">Загрузка…</div>
