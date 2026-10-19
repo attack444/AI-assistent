@@ -81,6 +81,7 @@ async function loadProjects() {
               ? `<button class="btn-ghost share-btn" data-url="${escapeHtml(url)}">🔗 Поделиться</button>`
               : ""
           }
+          <button class="btn-ghost domain-btn" data-id="${p.id}" data-name="${escapeHtml(p.name)}" title="Настроить домен">🌐 Домен</button>
           <button class="btn-ghost memory-btn" data-id="${p.id}" title="Посмотреть память проекта">🧠 Память</button>
           <button class="btn-ghost errors-btn" data-id="${p.id}" title="Посмотреть ошибки сайта">🚨 Ошибки</button>
           <button class="btn-ghost rollback-btn" data-id="${p.id}" title="Откатить последнее изменение агента">↩️ Откатить</button>
@@ -117,6 +118,163 @@ async function loadProjects() {
   box.querySelectorAll(".share-btn").forEach((b) =>
     b.addEventListener("click", () => openShareModal(b.dataset.url))
   );
+
+  // --- Домен: поддомен + свой домен ---
+  box.querySelectorAll(".domain-btn").forEach((b) =>
+    b.addEventListener("click", async () => {
+      const id = b.dataset.id;
+      const name = b.dataset.name || "проект";
+      const modal = document.getElementById("domainModal");
+      const body = document.getElementById("domainBody");
+      if (!modal || !body) return;
+
+      body.innerHTML = '<p class="hint">Загрузка...</p>';
+      modal.hidden = false;
+
+      try {
+        const res = await nbFetch(`/api/projects/${id}/domain`);
+        const d = await res.json();
+        if (!res.ok) throw new Error(d.error || "Ошибка загрузки");
+        renderDomainModal(id, name, d);
+      } catch (err) {
+        body.innerHTML = `<p class="msg site-error">Ошибка: ${escapeHtml(err.message)}</p>`;
+      }
+    })
+  );
+
+  function renderDomainModal(projectId, projectName, data) {
+    const body = document.getElementById("domainBody");
+    const sub = data.subdomain;
+    const cust = data.custom;
+
+    let subBlock = "";
+    if (sub) {
+      const statusColor = sub.status === "live" ? "#4ade80" : sub.status === "pending" ? "#ffd700" : "#ff8a80";
+      const statusText = sub.status === "live" ? "✅ Активен" : sub.status === "pending" ? "⏳ Ожидает SSL" : "❌ Ошибка";
+      subBlock = `
+        <div style="padding:14px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:10px;margin-bottom:12px">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+            <b>${escapeHtml(sub.host)}</b>
+            <span style="font-size:0.8rem;color:${statusColor}">${statusText}</span>
+          </div>
+          ${sub.status === "live" ? `<a href="${escapeHtml(sub.url)}" target="_blank" rel="noopener" style="color:#7fe1f4;font-size:0.85rem">Открыть →</a>` : ""}
+          ${sub.error ? `<p class="hint" style="color:#ff8a80;margin-top:6px;font-size:0.75rem">${escapeHtml(sub.error)}</p>` : ""}
+        </div>
+      `;
+    } else {
+      subBlock = `
+        <div style="padding:14px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:10px;margin-bottom:12px">
+          <p class="hint" style="margin:0 0 10px">Бесплатный поддомен на neobrain.site</p>
+          <button class="btn domain-sub-btn" data-id="${escapeHtml(projectId)}">Подключить поддомен</button>
+        </div>
+      `;
+    }
+
+    let custBlock = "";
+    if (cust) {
+      const statusColor = cust.status === "live" ? "#4ade80" : cust.status === "pending" ? "#ffd700" : "#ff8a80";
+      const statusText = cust.status === "live" ? "✅ Активен" : cust.status === "pending" ? "⏳ Проверяем DNS / SSL" : "❌ Ошибка";
+      custBlock = `
+        <div style="padding:14px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:10px">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+            <b>${escapeHtml(cust.domain)}</b>
+            <span style="font-size:0.8rem;color:${statusColor}">${statusText}</span>
+          </div>
+          ${cust.status === "live" ? `<a href="${escapeHtml(cust.url)}" target="_blank" rel="noopener" style="color:#7fe1f4;font-size:0.85rem">Открыть →</a>` : ""}
+          ${cust.error ? `<p class="hint" style="color:#ff8a80;margin-top:6px;font-size:0.75rem">${escapeHtml(cust.error)}</p>` : ""}
+        </div>
+      `;
+    } else {
+      custBlock = `
+        <div style="padding:14px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:10px">
+          <p class="hint" style="margin:0 0 6px">Свой домен (например, kofe.ru)</p>
+          <p class="hint" style="margin:0 0 10px;font-size:0.78rem;opacity:0.7">
+            Добавьте A-запись у регистратора: <code>@ → 77.91.94.29</code>
+          </p>
+          <div style="display:flex;gap:8px">
+            <input id="customDomainInput" placeholder="kofe.ru" style="flex:1;padding:10px;background:var(--input-bg,#111);border:1px solid var(--line,#333);border-radius:6px;color:var(--ink,#fff);font-size:0.9rem">
+            <button class="btn domain-custom-btn" data-id="${escapeHtml(projectId)}">Подключить</button>
+          </div>
+          <p id="domainError" class="hint" style="color:#ff8a80;margin-top:6px;font-size:0.8rem"></p>
+        </div>
+      `;
+    }
+
+    body.innerHTML = `
+      <p class="hint" style="margin:0 0 12px">Проект: <b>${escapeHtml(projectName)}</b></p>
+      <h4 style="margin:16px 0 8px;font-size:0.95rem">Поддомен</h4>
+      ${subBlock}
+      <h4 style="margin:16px 0 8px;font-size:0.95rem">Свой домен</h4>
+      ${custBlock}
+    `;
+
+    // Кнопка "Подключить поддомен"
+    const subBtn = body.querySelector(".domain-sub-btn");
+    if (subBtn) {
+      subBtn.addEventListener("click", async () => {
+        subBtn.disabled = true;
+        subBtn.textContent = "Подключаю...";
+        try {
+          const r = await nbFetch(`/api/projects/${projectId}/domain`, {
+            method: "POST",
+            body: JSON.stringify({ type: "subdomain" }),
+          });
+          const rd = await r.json();
+          if (!r.ok) {
+            subBtn.disabled = false;
+            subBtn.textContent = "Подключить поддомен";
+            alert(rd.error || "Ошибка подключения");
+            return;
+          }
+          // Обновляем модалку — ждём, пока cron применит (до 1 минуты)
+          setTimeout(() => {
+            nbFetch(`/api/projects/${projectId}/domain`).then((rr) => rr.json()).then((dd) => renderDomainModal(projectId, projectName, dd));
+          }, 3000);
+        } catch (err) {
+          subBtn.disabled = false;
+          subBtn.textContent = "Подключить поддомен";
+          alert("Ошибка: " + err.message);
+        }
+      });
+    }
+
+    // Кнопка "Подключить свой домен"
+    const custBtn = body.querySelector(".domain-custom-btn");
+    if (custBtn) {
+      custBtn.addEventListener("click", async () => {
+        const input = document.getElementById("customDomainInput");
+        const errEl = document.getElementById("domainError");
+        const domain = (input?.value || "").trim().toLowerCase();
+        if (!domain) {
+          if (errEl) errEl.textContent = "Введите домен";
+          return;
+        }
+        custBtn.disabled = true;
+        custBtn.textContent = "Подключаю...";
+        try {
+          const r = await nbFetch(`/api/projects/${projectId}/domain`, {
+            method: "POST",
+            body: JSON.stringify({ type: "custom", domain }),
+          });
+          const rd = await r.json();
+          if (!r.ok) {
+            custBtn.disabled = false;
+            custBtn.textContent = "Подключить";
+            if (errEl) errEl.textContent = rd.error || "Ошибка";
+            return;
+          }
+          setTimeout(() => {
+            nbFetch(`/api/projects/${projectId}/domain`).then((rr) => rr.json()).then((dd) => renderDomainModal(projectId, projectName, dd));
+          }, 3000);
+        } catch (err) {
+          custBtn.disabled = false;
+          custBtn.textContent = "Подключить";
+          if (errEl) errEl.textContent = "Ошибка: " + err.message;
+        }
+      });
+    }
+  }
+
   box.querySelectorAll(".errors-btn").forEach((b) =>
     b.addEventListener("click", async () => {
       const id = b.dataset.id;
@@ -362,4 +520,8 @@ document.getElementById("memoryCloseBtn")?.addEventListener("click", () => {
 
 document.getElementById("errorsCloseBtn")?.addEventListener("click", () => {
   document.getElementById("errorsModal").hidden = true;
+});
+
+document.getElementById("domainCloseBtn")?.addEventListener("click", () => {
+  document.getElementById("domainModal").hidden = true;
 });
