@@ -28,6 +28,7 @@ const gitUtils = require("../utils/git");
 const { AgentBudget } = require("../agentBudget");
 const { AgentTrace } = require("../agentTrace");
 const { pickModel: pickModelByTask } = require("../agentModelRouter");
+const { runAgentLoop } = require("../agentOrchestrator");
 const { forceModelForTier } = require("../middleware/chatQuota");
 const { recordEvent } = require("../utils/analytics");
 const llmSettings = require("../llmSettings");
@@ -325,87 +326,42 @@ async function run(req, res) {
       return res.json({ ...cached, cached: true });
     }
 
-    // 2) Живой вызов модели с поддержкой Function Calling (Tools)
+    // 2) Живой вызов через Orchestrator (единый цикл для run и runStream)
     const projectDir = await resolveOwnedRepoDir(projectId, userId);
     if (projectDir) await gitUtils.ensureGitRepo(projectDir).catch(console.error);
-    let currentMessages = [...messages];
-    let result = null;
-    let totalCost = 0;
 
-    for (let i = 0; i < 3; i++) {
-      result = await llm.complete({
-        taskType: "agent",
-        messages: currentMessages,
-        userId,
-        projectId,
-        forceModel,
-        temperature,
+    const loopResult = await runAgentLoop({
+      llm,
+      messages,
+      projectDir,
+      userId,
+      projectId,
+      forceModel,
+      temperature,
+      budget,
+      trace,
+      useStream: false,
+      maxAttempts: 3,
+      strictValidation: true,
+    });
+
+    if (loopResult.error) {
+      return res.status(502).json({
+        error: loopResult.error,
+        budget: loopResult.budget,
+        trace: loopResult.trace,
       });
-      totalCost += result.costRub || 0;
-
-      // Бюджет: считаем шаг, проверяем лимиты
-      const stepCheck = budget.addStep({
-        promptTokens: result.promptTokens || 0,
-        outputTokens: result.outputTokens || 0,
-        costRub: result.costRub || 0,
-      });
-      trace.llmCall({
-        model: result.model,
-        promptTokens: result.promptTokens,
-        outputTokens: result.outputTokens,
-        costRub: result.costRub,
-      });
-      if (!stepCheck.ok) {
-        trace.error("budget_exceeded: " + stepCheck.reason);
-        console.warn(`[agent] Budget exceeded: ${stepCheck.reason}`, stepCheck);
-        break;
-      }
-
-      let toolCall = null;
-      try {
-        const cleaned = result.text.trim().replace(/^```(json)?\n?/, '').replace(/\n?```$/, '');
-        const parsed = JSON.parse(cleaned);
-        if (parsed.tool && parsed.args) toolCall = parsed;
-      } catch (e) {}
-
-      if (toolCall && projectDir) {
-        console.log(`[agent] Tool call: ${toolCall.tool}`, toolCall.args);
-        const toolResult = await runTool(toolCall.tool, toolCall.args, { projectDir, projectId, userId });
-        
-        let extraFeedback = "";
-        // СТРОГИЙ ЦИКЛ: Если изменили файл — принудительно проверяем
-        if (toolCall.tool === "write_file" || toolCall.tool === "edit_file") {
-          // Двойная проверка: test_site (JS-синтаксис) + verify_code (ESLint+html-validate)
-          const testRes = await runTool("test_site", { html_file: "index.html" }, projectDir);
-          const verifyRes = await runTool("verify_code", {}, projectDir);
-          
-          if (!testRes.ok || !verifyRes.ok) {
-            const errs = [
-              ...(testRes.errors || (testRes.error ? [testRes.error] : [])),
-              ...(verifyRes.errors || []).map(e => `${e.file}:${e.line} [${e.rule}] ${e.message}`),
-            ].filter(Boolean).slice(0, 5);
-            extraFeedback = `\n\n[СИСТЕМА] ⚠️ ВНИМАНИЕ! Найдены ошибки (test_site + verify_code):\n- ${errs.join("\n- ")}\nТы ОБЯЗАН исправить их.`;
-          } else {
-            extraFeedback = `\n\n[СИСТЕМА] ✅ Код прошёл проверки (test_site + ESLint + html-validate).`;
-          }
-        }
-
-        currentMessages.push({ role: "assistant", content: result.text });
-        currentMessages.push({ role: "user", content: `Результат инструмента ${toolCall.tool}:\n${JSON.stringify(toolResult, null, 2)}${extraFeedback}` });
-        
-        // Если тесты упали, увеличиваем лимит попыток (дадим шанс исправить)
-        if (extraFeedback.includes("⚠️")) {
-          if (i > 0) i--; // Откатываем счетчик, чтобы не прервать цикл
-        }
-        continue;
-      }
-      break; // Если это не tool call, то это финальный ответ
     }
 
-    if (!result) {
-      return res.status(500).json({ error: "Агент не смог завершить задачу." });
-    }
-    result.costRub = totalCost;
+    const result = {
+      text: loopResult.fullText,
+      model: loopResult.result?.model || forceModel || "unknown",
+      promptTokens: loopResult.result?.promptTokens || 0,
+      outputTokens: loopResult.result?.outputTokens || 0,
+      costRub: loopResult.budget.costRub,
+      tier: loopResult.result?.tier,
+      usedFallback: loopResult.result?.usedFallback,
+    };
 
     // Автокоммит: если агент правил файлы, сохраняем изменения в Git
     if (projectDir && result.text) {
@@ -431,6 +387,7 @@ async function run(req, res) {
       trace: trace.toJSON(),
     });
   } catch (err) {
+    console.error("[agent] run() error:", err.message);
     res.status(502).json({ error: err.message });
   }
 }
@@ -490,154 +447,65 @@ async function runStream(req, res) {
 
     const projectDir = await resolveOwnedRepoDir(projectId, userId);
     if (projectDir) await gitUtils.ensureGitRepo(projectDir).catch(console.error);
-    let currentMessages = [...messages];
-    let fullText = "";
-    let totalCost = 0;
-    let finalDoneEvent = null;
 
-    for (let attempt = 0; attempt < 3; attempt++) {
-      let iterationText = "";
-      let buffer = "";
-      let isJson = null; // null = unknown, true = buffering, false = streaming
-      let doneEvent = null;
+    // Единый Orchestrator (useStream: true) — отправляем delta/tool_call через send
+    const loopResult = await runAgentLoop({
+      llm,
+      messages,
+      projectDir,
+      userId,
+      projectId,
+      forceModel,
+      temperature,
+      budget,
+      trace,
+      onEvent: send,
+      useStream: true,
+      maxAttempts: 3,
+      strictValidation: true,
+    });
 
-      for await (const event of llm.completeStream({
-        taskType: "agent",
-        messages: currentMessages,
-        userId,
-        projectId,
-        forceModel,
-        temperature,
-      })) {
-        if (event.type === "delta") {
-          iterationText += event.delta;
-          if (isJson === null) {
-            buffer += event.delta;
-            const trimmed = buffer.trim();
-            if (trimmed.length > 0) {
-              if (trimmed.startsWith("{")) {
-                isJson = true; // Potential tool call, buffer it silently
-              } else {
-                isJson = false;
-                send({ type: "delta", delta: buffer });
-                buffer = "";
-              }
-            }
-          } else if (isJson === false) {
-            send({ type: "delta", delta: event.delta });
-          }
-        } else if (event.type === "done") {
-          doneEvent = event;
-          totalCost += event.costRub || 0;
-          // Бюджет на этот шаг модели
-          const stepCheck = budget.addStep({
-            promptTokens: event.promptTokens || 0,
-            outputTokens: event.outputTokens || 0,
-            costRub: event.costRub || 0,
-          });
-          trace.llmCall({
-            model: event.model,
-            promptTokens: event.promptTokens,
-            outputTokens: event.outputTokens,
-            costRub: event.costRub,
-          });
-          if (!stepCheck.ok) {
-            trace.error("budget_exceeded: " + stepCheck.reason);
-            send({ type: "error", error: "Превышен бюджет задачи: " + stepCheck.reason });
-            return res.end();
-          }
-        } else if (event.type === "error") {
-          send(event);
-          return res.end();
-        }
-      }
-
-      // Check for tool call if we buffered JSON
-      let toolCall = null;
-      if (isJson) {
-        try {
-          const cleaned = iterationText.trim().replace(/^```(json)?\n?/, '').replace(/\n?```$/, '');
-          const parsed = JSON.parse(cleaned);
-          if (parsed.tool && parsed.args) toolCall = parsed;
-        } catch (e) {}
-      }
-
-      if (toolCall && projectDir) {
-        send({ type: "tool_call", tool: toolCall.tool, args: toolCall.args });
-        const toolStart = Date.now();
-        const toolResult = await runTool(toolCall.tool, toolCall.args, { projectDir, projectId, userId });
-        trace.toolCall(toolCall.tool, toolCall.args, toolResult, Date.now() - toolStart);
-        
-        let extraFeedback = "";
-        // СТРОГИЙ ЦИКЛ: Если изменили файл — принудительно проверяем
-        if (toolCall.tool === "write_file" || toolCall.tool === "edit_file") {
-          send({ type: "tool_call", tool: "verify_code", args: {} });
-          const testRes = await runTool("test_site", { html_file: "index.html" }, projectDir);
-          const verifyRes = await runTool("verify_code", {}, projectDir);
-          
-          if (!testRes.ok || !verifyRes.ok) {
-            const errs = [
-              ...(testRes.errors || (testRes.error ? [testRes.error] : [])),
-              ...(verifyRes.errors || []).map(e => `${e.file}:${e.line} [${e.rule}] ${e.message}`),
-            ].filter(Boolean).slice(0, 5);
-            extraFeedback = `\n\n[СИСТЕМА] ⚠️ Найдены ошибки (test_site + verify_code):\n- ${errs.join("\n- ")}\nТы ОБЯЗАН исправить их.`;
-          } else {
-            extraFeedback = `\n\n[СИСТЕМА] ✅ Код прошёл проверки (test_site + ESLint + html-validate).`;
-          }
-        }
-
-        currentMessages.push({ role: "assistant", content: iterationText });
-        currentMessages.push({ role: "user", content: `Результат инструмента ${toolCall.tool}:\n${JSON.stringify(toolResult, null, 2)}${extraFeedback}` });
-        
-        // Увеличиваем попытки при ошибке, чтобы дать шанс исправить
-        if (extraFeedback.includes("⚠️")) {
-          attempt--; 
-        }
-        continue;
-      }
-
-      // If not a tool call, it's the final answer
-      if (isJson) {
-        // It was buffered because it started with '{', but wasn't a tool call.
-        // Flush the buffer as normal text.
-        send({ type: "delta", delta: iterationText });
-      }
-      fullText = iterationText;
-      finalDoneEvent = doneEvent;
-      break;
+    if (loopResult.error) {
+      send({ type: "error", error: loopResult.error });
+      return res.end();
     }
 
-    if (finalDoneEvent) {
-      finalDoneEvent.costRub = totalCost;
-      
-      // Автокоммит после успешного завершения стрима
-      if (projectDir && fullText) {
-        await gitUtils.commitChanges(projectDir, "Agent: " + instruction.slice(0, 50)).catch(console.error);
-      }
-      
-      trace.event("done", { steps: budget.steps, costRub: budget.costRub });
-      send({
-        type: "done",
-        ...finalDoneEvent,
-        budget: budget.report(),
-        trace: trace.toJSON(),
-      });
-      await cache.set(cacheKey, {
-        text: fullText,
-        model: finalDoneEvent.model,
-        promptTokens: finalDoneEvent.promptTokens,
-        outputTokens: finalDoneEvent.outputTokens,
-        costRub: finalDoneEvent.costRub,
-      });
-      await saveAgentTask({
-        userId,
-        projectId,
-        instruction,
-        result: fullText,
-        model: finalDoneEvent.model,
-        costRub: finalDoneEvent.costRub,
-      });
+    const finalDoneEvent = {
+      model: loopResult.result?.model || forceModel || "unknown",
+      promptTokens: loopResult.result?.promptTokens || 0,
+      outputTokens: loopResult.result?.outputTokens || 0,
+      costRub: loopResult.budget.costRub,
+      tier: loopResult.result?.tier,
+      usedFallback: loopResult.result?.usedFallback,
+    };
+
+    // Автокоммит после успешного завершения стрима
+    if (projectDir && loopResult.fullText) {
+      await gitUtils.commitChanges(projectDir, "Agent: " + instruction.slice(0, 50)).catch(console.error);
     }
+
+    trace.event("done", { steps: budget.steps, costRub: budget.costRub });
+    send({
+      type: "done",
+      ...finalDoneEvent,
+      budget: loopResult.budget,
+      trace: loopResult.trace,
+    });
+    await cache.set(cacheKey, {
+      text: loopResult.fullText,
+      model: finalDoneEvent.model,
+      promptTokens: finalDoneEvent.promptTokens,
+      outputTokens: finalDoneEvent.outputTokens,
+      costRub: finalDoneEvent.costRub,
+    });
+    await saveAgentTask({
+      userId,
+      projectId,
+      instruction,
+      result: loopResult.fullText,
+      model: finalDoneEvent.model,
+      costRub: finalDoneEvent.costRub,
+    });
   } catch (err) {
     console.error("[agent] runStream error:", err);
     const msg = (err.name === 'TimeoutError' || (err.message && err.message.includes('timeout')))
