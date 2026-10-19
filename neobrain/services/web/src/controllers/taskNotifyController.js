@@ -89,29 +89,31 @@ async function taskDone(req, res) {
         <p style="color:#777;font-size:12px;">NeoBrain — уведомление о фоновой задаче.</p>
       </div>`;
 
-    // Отправляем письмо (если SMTP настроен и у пользователя есть email).
-    let mailResult = { sent: false, reason: "no_recipient" };
-    if (to) {
-      mailResult = await mailer.sendMail({
-        to,
-        subject,
-        html: bodyHtml,
-        text: bodyHtml.replace(/<[^>]+>/g, " "),
-      });
-    }
+    // Fire-and-forget: webhook отвечает СРАЗУ, отправка письма и VK-алерта —
+    // в фоне. Уведомление — побочный эффект, оно не должно блокировать воркер
+    // (иначе мёртвый SMTP → timeout 8с в notify-webhook.js → ложные алерты).
+    res.json({ ok: true, queued: true });
 
-    // При СБОЕ ещё и уведомляем админа в VK (двусторонний канал, как просили).
-    let adminAlert = null;
-    if (status === "error") {
-      adminAlert = await sendAdminAlert(
-        `⚠️ Задача «${title}» упала: ${String(detail || "").slice(0, 300)}`
-      );
-    }
-
-    return res.json({
-      ok: true,
-      mail: mailResult,
-      adminAlert,
+    setImmediate(async () => {
+      try {
+        if (to) {
+          const mailResult = await mailer.sendMail({
+            to,
+            subject,
+            html: bodyHtml,
+            text: bodyHtml.replace(/<[^>]+>/g, " "),
+          });
+          console.log(`[task-notify] mail → ${to}: sent=${mailResult.sent}${mailResult.reason ? " (" + mailResult.reason + ")" : ""}`);
+        }
+        if (status === "error") {
+          const adminAlert = await sendAdminAlert(
+            `⚠️ Задача «${title}» упала: ${String(detail || "").slice(0, 300)}`
+          );
+          console.log(`[task-notify] adminAlert: telegram=${adminAlert.telegram?.ok} vk=${adminAlert.vk?.ok}`);
+        }
+      } catch (err) {
+        console.error("[task-notify] background error:", err.message);
+      }
     });
   } catch (err) {
     console.error("[task-notify] ошибка:", err.message);

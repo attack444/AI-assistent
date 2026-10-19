@@ -25,6 +25,13 @@ function getTransporter() {
     port: Number(SMTP_PORT || 587),
     secure: Number(SMTP_PORT) === 465,
     auth: { user: SMTP_USER, pass: SMTP_PASS },
+    // Жёсткие таймауты: по умолчанию nodemailer ждёт connectionTimeout=2мин,
+    // socketTimeout=10мин. Мёртвый SMTP (напр. Яндекс после отказа) подвешивал
+    // webhook task-notify и воркер получал timeout. 5с достаточно для healthy
+    // SMTP и мгновенно отсекает мёртвый.
+    connectionTimeout: 5000,
+    greetingTimeout: 5000,
+    socketTimeout: 10000,
   });
   return transporter;
 }
