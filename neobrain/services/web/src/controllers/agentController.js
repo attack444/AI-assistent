@@ -375,12 +375,18 @@ async function run(req, res) {
         let extraFeedback = "";
         // СТРОГИЙ ЦИКЛ: Если изменили файл — принудительно проверяем
         if (toolCall.tool === "write_file" || toolCall.tool === "edit_file") {
+          // Двойная проверка: test_site (JS-синтаксис) + verify_code (ESLint+html-validate)
           const testRes = await runTool("test_site", { html_file: "index.html" }, projectDir);
-          if (!testRes.ok) {
-            const errs = (testRes.errors || [testRes.error]).join("; ");
-            extraFeedback = `\n\n[СИСТЕМА] ⚠️ ВНИМАНИЕ! Твой код содержит ошибки: ${errs}. Ты ОБЯЗАН исправить их вызовом write_file или edit_file.`;
+          const verifyRes = await runTool("verify_code", {}, projectDir);
+          
+          if (!testRes.ok || !verifyRes.ok) {
+            const errs = [
+              ...(testRes.errors || (testRes.error ? [testRes.error] : [])),
+              ...(verifyRes.errors || []).map(e => `${e.file}:${e.line} [${e.rule}] ${e.message}`),
+            ].filter(Boolean).slice(0, 5);
+            extraFeedback = `\n\n[СИСТЕМА] ⚠️ ВНИМАНИЕ! Найдены ошибки (test_site + verify_code):\n- ${errs.join("\n- ")}\nТы ОБЯЗАН исправить их.`;
           } else {
-            extraFeedback = `\n\n[СИСТЕМА] ✅ Код прошел проверку.`;
+            extraFeedback = `\n\n[СИСТЕМА] ✅ Код прошёл проверки (test_site + ESLint + html-validate).`;
           }
         }
 
@@ -565,13 +571,18 @@ async function runStream(req, res) {
         let extraFeedback = "";
         // СТРОГИЙ ЦИКЛ: Если изменили файл — принудительно проверяем
         if (toolCall.tool === "write_file" || toolCall.tool === "edit_file") {
-          send({ type: "tool_call", tool: "test_site", args: { html_file: "index.html" } });
+          send({ type: "tool_call", tool: "verify_code", args: {} });
           const testRes = await runTool("test_site", { html_file: "index.html" }, projectDir);
-          if (!testRes.ok) {
-            const errs = (testRes.errors || [testRes.error]).join("; ");
-            extraFeedback = `\n\n[СИСТЕМА] ⚠️ ВНИМАНИЕ! Твой код содержит ошибки: ${errs}. Ты ОБЯЗАН исправить их.`;
+          const verifyRes = await runTool("verify_code", {}, projectDir);
+          
+          if (!testRes.ok || !verifyRes.ok) {
+            const errs = [
+              ...(testRes.errors || (testRes.error ? [testRes.error] : [])),
+              ...(verifyRes.errors || []).map(e => `${e.file}:${e.line} [${e.rule}] ${e.message}`),
+            ].filter(Boolean).slice(0, 5);
+            extraFeedback = `\n\n[СИСТЕМА] ⚠️ Найдены ошибки (test_site + verify_code):\n- ${errs.join("\n- ")}\nТы ОБЯЗАН исправить их.`;
           } else {
-            extraFeedback = `\n\n[СИСТЕМА] ✅ Код прошел проверку.`;
+            extraFeedback = `\n\n[СИСТЕМА] ✅ Код прошёл проверки (test_site + ESLint + html-validate).`;
           }
         }
 
