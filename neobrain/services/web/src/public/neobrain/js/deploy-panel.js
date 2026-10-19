@@ -126,6 +126,11 @@
           )
           .join("");
       if (newProj) newProj.hidden = sel.value !== "";
+      
+      // Показываем кнопку "+ Новый проект", если проектов нет
+      const toggleBtn = $("deployToggleNewProjectBtn");
+      if (toggleBtn) toggleBtn.style.display = projects.length === 0 ? "inline-block" : "none";
+      
     } catch (e) {
       sel.innerHTML = '<option value="">Нет доступа — войдите в аккаунт</option>';
       if (newProj) newProj.hidden = false;
@@ -304,52 +309,10 @@
     loadProjectsInto(sel, newProj);
     sel.addEventListener("change", () => { newProj.hidden = sel.value !== ""; });
 
-    async function saveAll(projectId) {
-      const rows = Array.from(filesBox.querySelectorAll(".agent-savefile"));
-      const seen = new Set();
-      let saved = 0;
-      for (const row of rows) {
-        const pathVal = row.querySelector(".agent-savefile-path").value.trim();
-        if (!pathVal || seen.has(pathVal)) continue;
-        seen.add(pathVal);
-        const idx = Number(row.dataset.idx);
-        await api("/api/projects/" + projectId + "/file", {
-          method: "PUT",
-          body: JSON.stringify({ path: pathVal, content: files[idx].content }),
-        });
-        saved += 1;
-      }
-      return saved;
-    }
-
-    async function runFlow(flow) {
-      runBtn.disabled = true;
-      ghBtn.disabled = true;
-      try {
-        const projectId = await ensureProject(sel, newProj);
-        setStatus(status, "Сохраняю файлы в проект…");
-        const saved = await saveAll(projectId);
-        if (!saved) throw new Error("Нечего сохранять — заполните пути файлов.");
-        if (flow === "github") {
-          setStatus(status, "✓ Сохранено (" + saved + "). Пушу в GitHub и разворачиваю…");
-          await api("/api/github/push", { method: "POST", body: JSON.stringify({ projectId }) });
-        } else {
-          setStatus(status, "✓ Файлов: " + saved + ". Ставлю деплой…");
-          await api("/api/projects/" + projectId + "/deploy-local", { method: "POST" });
-        }
-        pollStatus(projectId, status, () => {
-          runBtn.disabled = false;
-          ghBtn.disabled = false;
-        });
-      } catch (e) {
-        if (e.message !== "no-name") setStatus(status, "⚠️ " + escapeHtml(e.message), "err");
-        runBtn.disabled = false;
-        ghBtn.disabled = false;
-      }
-    }
-
-    runBtn.addEventListener("click", () => runFlow("local"));
-    ghBtn.addEventListener("click", () => runFlow("github"));
+    
+    
+    
+    
   }
 
   // ===========================================================================
@@ -365,29 +328,80 @@
       if (!modal.hidden) renderDeployPanel();
     });
 
-    if (!LOGGED_IN) {
-      panel.innerHTML =
-        '<div class="agent-deploy-note">🚀 Деплой сайтов и GitHub доступны после ' +
-        '<a href="/neobrain/login">регистрации</a> — бесплатно. Соберите сайт в чате ' +
-        "(файлы появятся в ответе), затем выложите его одной кнопкой.</div>";
-      return;
+    // Новые обработчики для кнопок в модалке
+    const _deployBtn = $("deployRunBtn");
+    const _refreshBtn = $("deployRefreshBtn");
+    const _projSel = $("deployProjectSelect");
+    const _deployStatus = $("deployStatus");
+
+    if (_refreshBtn) {
+      _refreshBtn.addEventListener("click", () => renderDeployPanel());
     }
 
-    const refreshBtn = $("deployRefreshBtn");
-    const runBtn = $("deployRunBtn");
-    const disconnectBtn = $("githubDisconnectBtn");
-    if (refreshBtn) refreshBtn.addEventListener("click", () => renderDeployPanel());
-    if (runBtn) runBtn.addEventListener("click", onDeployRun);
-    const genBtn = $("genSiteBtn");
-    if (genBtn) genBtn.addEventListener("click", onGenSite);
-    if (disconnectBtn) {
-      disconnectBtn.addEventListener("click", async () => {
-        try {
-          await api("/api/github/disconnect", { method: "POST" });
-          renderGithub();
-        } catch (e) { /* ignore */ }
+    // Кнопка "+ Новый проект" (показывает поле для ввода)
+    const toggleBtn = $("deployToggleNewProjectBtn");
+    const newProjBlock = $("deployNewProjectBlock");
+    if (toggleBtn && newProjBlock) {
+      toggleBtn.addEventListener("click", () => {
+        newProjBlock.style.display = newProjBlock.style.display === "none" ? "block" : "none";
+        if (newProjBlock.style.display === "block") {
+          const inp = $("deployNewProjectName");
+          if (inp) inp.focus();
+        }
       });
     }
+
+    // Кнопка "Создать проект" (создает через API и обновляет селект)
+    const createBtn = $("deployCreateProjectBtn");
+    if (createBtn) {
+      createBtn.addEventListener("click", async () => {
+        const inp = $("deployNewProjectName");
+        const name = (inp && inp.value.trim()) || "";
+        if (!name) { alert("Введите название проекта"); return; }
+        
+        createBtn.disabled = true;
+        try {
+          const d = await api("/api/projects", { method: "POST", body: JSON.stringify({ name }) });
+          if (d.project && d.project.id) {
+            alert("✅ Проект создан: " + name);
+            if (inp) inp.value = "";
+            if (newProjBlock) newProjBlock.style.display = "none";
+            await renderDeployPanel();
+            // Выбираем созданный проект
+            const sel = $("deployProjectSelect");
+            if (sel) sel.value = d.project.id;
+          }
+        } catch (e) {
+          alert("⚠️ Ошибка: " + e.message);
+        } finally {
+          createBtn.disabled = false;
+        }
+      });
+    }
+
+    if (_deployBtn) {
+      _deployBtn.addEventListener("click", async () => {
+        if (!_projSel || !_projSel.value) {
+          if (_deployStatus) { _deployStatus.textContent = "Выберите проект"; _deployStatus.style.color = "#ff8a80"; }
+          return;
+        }
+        _deployBtn.disabled = true;
+        if (_deployStatus) { _deployStatus.textContent = "Ставлю деплой..."; _deployStatus.style.color = "#7fe1f4"; }
+        try {
+          const res = await api("/api/projects/" + _projSel.value + "/deploy-local", { method: "POST" });
+          if (_deployStatus) {
+            _deployStatus.textContent = "✓ Деплой запущен (task: " + (res.task_id || "—") + ")";
+            _deployStatus.style.color = "#7fe1f4";
+          }
+          pollStatus(_projSel.value, _deployStatus);
+        } catch (e) {
+          if (_deployStatus) { _deployStatus.textContent = "⚠️ " + e.message; _deployStatus.style.color = "#ff8a80"; }
+        } finally {
+          _deployBtn.disabled = false;
+        }
+      });
+    }
+
   }
 
   async function renderDeployPanel() {
@@ -398,72 +412,9 @@
     renderGithub();
   }
 
-  async function onDeployRun() {
-    const sel = $("deployProjectSelect");
-    const newProj = $("deployNewProjectName");
-    const status = $("deployStatus");
-    const runBtn = $("deployRunBtn");
-    if (!sel || !status || !runBtn) return;
-    runBtn.disabled = true;
-    try {
-      const projectId = await ensureProject(sel, newProj);
-      setStatus(status, "⏳ Ставлю деплой…", "", "agent-deploy-status");
-      await api("/api/projects/" + projectId + "/deploy-local", { method: "POST" });
-      pollStatus(projectId, status, () => { runBtn.disabled = false; }, "agent-deploy-status");
-    } catch (e) {
-      setStatus(
-        status,
-        e.message === "no-name"
-          ? "Выберите проект или введите имя нового."
-          : "⚠️ " + escapeHtml(e.message),
-        "err", "agent-deploy-status"
-      );
-      runBtn.disabled = false;
-    }
-  }
-
+  
   // --- «✨ Создать сайт по описанию»: LLM → файлы в проект → деплой -----------
-  async function onGenSite() {
-    const sel = $("deployProjectSelect");
-    const newProj = $("deployNewProjectName");
-    const descEl = $("genSiteDescription");
-    const status = $("genSiteStatus");
-    const genBtn = $("genSiteBtn");
-    if (!sel || !status || !genBtn || !descEl) return;
-    const description = descEl.value.trim();
-    if (description.length < 3) {
-      setStatus(status, "Опишите сайт хотя бы в пару слов.", "err", "agent-deploy-status");
-      return;
-    }
-    genBtn.disabled = true;
-    try {
-      const projectId = await ensureProject(sel, newProj);
-      setStatus(status, "⏳ ИИ собирает сайт… обычно 30–60 сек", "", "agent-deploy-status");
-      const d = await api("/api/projects/" + projectId + "/generate", {
-        method: "POST",
-        body: JSON.stringify({ description }),
-      });
-      // Ссылка на живой результат появляется СРАЗУ после генерации: файлы уже
-      // записаны в SITES_ROOT/<id> и доступны по /p/<id>/ (deployProxy),
-      // worker добавляет watermark и завершает публикацию в фоне.
-      const siteUrl = "/p/" + encodeURIComponent(projectId) + "/";
-      setStatus(
-        status,
-        "✓ Сгенерировано: <b>" + escapeHtml(d.name || projectId) + "</b> — файлов: " +
-          (d.files || []).length + " · модель: " + escapeHtml(d.model || "—") +
-          (d.costRub != null ? " · стоимость: " + d.costRub.toFixed(3) + " ₽" : "") +
-          '.<br><a class="agent-savebar-link" href="' + siteUrl +
-          '" target="_blank" rel="noopener">🌐 Открыть живой сайт →</a>' +
-          "<br><small>neobrain.site" + siteUrl + "</small><br>Разворачиваю…",
-        "ok", "agent-deploy-status"
-      );
-      pollStatus(projectId, status, () => { genBtn.disabled = false; }, "agent-deploy-status");
-    } catch (e) {
-      setStatus(status, "⚠️ " + escapeHtml(e.message), "err", "agent-deploy-status");
-      genBtn.disabled = false;
-    }
-  }
-
+  
   // --- GitHub: статус, OAuth/PAT, репозитории, пуш ---------------------------
   async function renderGithub() {
     const ghStatus = $("githubStatus");
@@ -548,12 +499,14 @@
     if (pushBtn) {
       pushBtn.onclick = async () => {
         if (!projSel || !projSel.value) {
-          if (repoStatus) repoStatus.textContent = "Сначала выберите проект в левой колонке.";
+          alert("Сначала выберите существующий проект в выпадающем списке (или создайте новый в чате).");
+          if (repoStatus) repoStatus.textContent = "⚠️ Проект не выбран";
           return;
         }
         const payload = { projectId: projSel.value };
         if (repoSel.value) payload.repo = repoSel.value;
         pushBtn.disabled = true;
+        if (repoStatus) { repoStatus.textContent = "Пушим в GitHub..."; repoStatus.style.color = "#7fe1f4"; }
         try {
           const r = await api("/api/github/push", { method: "POST", body: JSON.stringify(payload) });
           if (repoStatus) {

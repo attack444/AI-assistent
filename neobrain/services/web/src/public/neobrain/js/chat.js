@@ -267,6 +267,22 @@
       if (sFill) sFill.style.width = "0%";
     };
 
+
+    // ВРЕМЕННАЯ БЛОКИРОВКА ИИ (нет баланса)
+    const aiBanner = document.getElementById("aiOfflineBanner");
+    const runBtnOffline = document.getElementById("runBtn");
+    const instrOffline = document.getElementById("instruction");
+    if (aiBanner) aiBanner.style.display = "block";
+    if (runBtnOffline) {
+      runBtnOffline.disabled = true;
+      runBtnOffline.style.opacity = "0.5";
+      runBtnOffline.title = "ИИ временно недоступен";
+    }
+    if (instrOffline) {
+      instrOffline.disabled = true;
+      instrOffline.placeholder = "ИИ временно недоступен (техработы)...";
+    }
+
     function initChat() {
       if (dialogHistory.length) renderHistory();
       else {
