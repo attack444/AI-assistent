@@ -1,6 +1,7 @@
 const http = require("http");
 const path = require("path");
 const express = require("express");
+const prisma = require("./db");
 
 const MODE = process.env.DEPLOY_SANDBOX_MODE || "static";
 const SITES_ROOT = process.env.SITES_ROOT || "/data/sites";
@@ -60,13 +61,39 @@ function proxyToContainer(req, res, projectId) {
 
 const router = express.Router();
 
-router.use("/:projectId", (req, res) => {
+// Кэш типов проектов (60 сек), чтобы не дёргать БД на каждый запрос.
+const typeCache = new Map();
+const TYPE_TTL_MS = 60_000;
+
+async function getProjectType(projectId) {
+  const cached = typeCache.get(projectId);
+  if (cached && Date.now() - cached.at < TYPE_TTL_MS) return cached.type;
+  try {
+    const row = await prisma.project.findUnique({
+      where: { id: projectId },
+      select: { type: true },
+    });
+    const type = row?.type || "static";
+    typeCache.set(projectId, { type, at: Date.now() });
+    return type;
+  } catch (err) {
+    // При сбое БД — безопасный дефолт: static (файлы с диска)
+    return "static";
+  }
+}
+
+router.use("/:projectId", async (req, res) => {
   const { projectId } = req.params;
   if (!SAFE_PROJECT_ID.test(projectId)) return res.status(404).send("Not found");
 
-  if (MODE === "container") {
+  // Per-project routing: static → файлы с диска, dynamic → контейнер.
+  const type = await getProjectType(projectId);
+
+  if (type === "dynamic" && MODE === "container") {
     return proxyToContainer(req, res, projectId);
   }
+
+  // static (или dynamic без container-режима) → отдаём файлы с диска.
   return express.static(path.join(SITES_ROOT, projectId), { redirect: true })(req, res, () =>
     res.status(404).send("Not found")
   );
