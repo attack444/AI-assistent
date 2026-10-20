@@ -112,6 +112,13 @@ body, html { height: 100%; overflow: hidden; background: var(--bg); }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: var(--line); border-radius: 3px; }
 ::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+
+/* CodeMirror 5: тема monokai, моноширинный шрифт, полная высота */
+.CodeMirror { height: 100% !important; font-family: 'Menlo', 'Monaco', 'Consolas', 'Courier New', monospace !important; font-size: 0.85rem !important; background: #0f1423 !important; }
+.CodeMirror-gutters { background: #0f1423 !important; border-right: 1px solid #2a3142 !important; }
+.CodeMirror-linenumber { color: #4a5568 !important; }
+.CodeMirror-scroll { min-height: 100% !important; }
+.ide-files-tree { position: relative !important; }
 </style>
 
 <div class="ide-layout">
@@ -251,7 +258,7 @@ body, html { height: 100%; overflow: hidden; background: var(--bg); }
 <div id="deployModal" class="ide-modal-overlay" hidden>
   <div class="ide-modal-card" style="max-width: 600px;">
     <div class="ide-modal-header">
-      <h3>🚀 Деплой и GitHub</h3>
+      <h3>🚀 Деплой проекта</h3>
       <button type="button" class="ide-modal-close" onclick="document.getElementById('deployModal').hidden = true">✕</button>
     </div>
     <div class="ide-modal-body">
@@ -272,9 +279,11 @@ body, html { height: 100%; overflow: hidden; background: var(--bg); }
       </div>
       <div class="agent-deploy-status" id="deployStatus" style="margin-bottom:20px;font-size:0.85rem;color:#7fe1f4"></div>
 
-      
-
-      
+      <div class="agent-deploy-title" style="margin-bottom:10px">📦 ZIP-архив (готовый сайт)</div>
+      <div style="font-size:0.8rem;color:#8892b0;margin-bottom:8px">Если у вас уже есть готовый сайт — загрузите ZIP, мы распакуем и опубликуем</div>
+      <input type="file" id="deployZipInput" accept=".zip,application/zip" style="margin-bottom:8px;font-size:0.85rem;padding:8px;background:#0f1423;border:1px solid #2a3142;border-radius:6px;color:#fff;width:100%;box-sizing:border-box">
+      <button type="button" class="btn-ghost" id="deployZipBtn" style="margin-bottom:20px">📦 Загрузить и опубликовать</button>
+      <div class="agent-deploy-status" id="deployZipStatus" style="margin-bottom:20px;font-size:0.85rem;color:#7fe1f4"></div>
 
       <div class="agent-deploy-title" style="margin-bottom:10px">🐙 GitHub</div>
       <div class="agent-deploy-status" id="githubStatus" style="margin-bottom:15px;font-size:0.85rem">Загрузка…</div>
@@ -313,7 +322,16 @@ window.CHAT_SETTINGS = {
 <script src="/static/neobrain/js/prism-css.js"></script>
 <script src="/static/neobrain/js/prism-js.js"></script>
 <script src="/static/neobrain/js/prism-json.js"></script>
-<script src="/static/neobrain/js/ide-layout.js?v=21"></script>
-<script src="/static/neobrain/js/chat.js?v=21"></script>
-<script src="/static/neobrain/js/deploy-panel.js?v=21"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/theme/monokai.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/javascript/javascript.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/xml/xml.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/css/css.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/markdown/markdown.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/htmlmixed/htmlmixed.min.js"></script>
+<script src="/static/neobrain/js/ide-layout.js?v=23"></script>
+<script src="/static/neobrain/js/chat.js?v=22"></script>
+<script src="/static/neobrain/js/deploy-panel.js?v=23"></script>
 <%- include('../partials/foot') %>
