@@ -379,6 +379,59 @@
       });
     }
 
+    // ZIP-загрузка: multipart POST /api/projects/:id/deploy-zip → pollStatus
+    const zipBtn = $("deployZipBtn");
+    const zipInput = $("deployZipInput");
+    const zipStatus = $("deployZipStatus");
+    if (zipBtn && zipInput && zipStatus) {
+      zipBtn.addEventListener("click", async () => {
+        if (!_projSel || !_projSel.value) {
+          zipStatus.textContent = "Сначала выберите проект";
+          zipStatus.style.color = "#ff8a80";
+          return;
+        }
+        const file = zipInput.files && zipInput.files[0];
+        if (!file) {
+          zipStatus.textContent = "Выберите ZIP-файл";
+          zipStatus.style.color = "#ff8a80";
+          return;
+        }
+        if (!/\.zip$/i.test(file.name)) {
+          zipStatus.textContent = "Нужен файл .zip";
+          zipStatus.style.color = "#ff8a80";
+          return;
+        }
+        if (file.size > 50 * 1024 * 1024) {
+          zipStatus.textContent = "Файл слишком большой (макс. 50 МБ)";
+          zipStatus.style.color = "#ff8a80";
+          return;
+        }
+        zipBtn.disabled = true;
+        zipStatus.textContent = "Загрузка и распаковка...";
+        zipStatus.style.color = "#7fe1f4";
+        try {
+          const fd = new FormData();
+          fd.append("file", file);
+          const r = await fetch("/api/projects/" + _projSel.value + "/deploy-zip", {
+            method: "POST",
+            body: fd,
+            credentials: "include",
+          });
+          const d = await r.json();
+          if (!r.ok) throw new Error(d.error || "ошибка загрузки");
+          zipStatus.textContent = "✓ Загружено. Запускаю деплой (task: " + (d.task_id || "—") + ")";
+          zipStatus.style.color = "#7fe1f4";
+          zipInput.value = "";
+          pollStatus(_projSel.value, zipStatus);
+        } catch (e) {
+          zipStatus.textContent = "⚠️ " + e.message;
+          zipStatus.style.color = "#ff8a80";
+        } finally {
+          zipBtn.disabled = false;
+        }
+      });
+    }
+
     if (_deployBtn) {
       _deployBtn.addEventListener("click", async () => {
         if (!_projSel || !_projSel.value) {

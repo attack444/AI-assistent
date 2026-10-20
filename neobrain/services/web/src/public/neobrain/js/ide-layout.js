@@ -139,7 +139,16 @@ async function loadProjectPreview(projectId, forceReload = false) {
   try {
     const res = await fetch(`/api/projects/${projectId}/files`);
     const d = await res.json();
-    if (!d.tree || d.tree.length === 0) { files.innerHTML = '<div class="ide-history-empty">Файлов пока нет</div>'; }
+    if (!d.tree || d.tree.length === 0) {
+      files.innerHTML = `
+        <div style="padding:32px 20px;text-align:center;color:#8892b0">
+          <div style="font-size:2.5rem;margin-bottom:12px;opacity:0.6">📁</div>
+          <div style="font-size:0.95rem;font-weight:600;color:#e2e8f0;margin-bottom:8px">Проект пуст</div>
+          <div style="font-size:0.8rem;line-height:1.6;max-width:240px;margin:0 auto">
+            Загрузите <b>ZIP</b> через 🚀 или попросите агента написать код в чате
+          </div>
+        </div>`;
+    }
     else {
       files.innerHTML = d.tree.map(f => `<div class="ide-file-item" data-path="${esc(f.path)}">📄 ${esc(f.name || f.path)}</div>`).join("");
       files.querySelectorAll(".ide-file-item").forEach(el => {
@@ -151,14 +160,93 @@ async function loadProjectPreview(projectId, forceReload = false) {
             const fd = await r.json();
             if (!r.ok) throw new Error(fd.error);
             const lang = el.dataset.path.split('.').pop().toLowerCase();
+            const modeMap = {
+              js: "javascript", jsx: "javascript", ts: "javascript", tsx: "javascript",
+              html: "htmlmixed", htm: "htmlmixed",
+              css: "css", scss: "css",
+              py: "python",
+              json: { name: "javascript", json: true },
+              md: "markdown", markdown: "markdown",
+            };
+            const cmMode = modeMap[lang] || null;
+
             files.innerHTML = `
-              <div style="padding:10px; border-bottom:1px solid #2a3142; display:flex; justify-content:space-between; align-items:center; background:#1a1f2e">
-                <span style="font-weight:bold; color:#7fe1f4">${esc(el.dataset.path)}</span>
-                <button id="ideBackToFilesBtn" class="btn-ghost" style="padding:2px 8px; font-size:0.8rem">← Назад</button>
+              <div style="padding:8px 10px; border-bottom:1px solid #2a3142; display:flex; justify-content:space-between; align-items:center; background:#1a1f2e; gap:8px">
+                <span style="font-weight:bold; color:#7fe1f4; font-size:0.85rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap">${esc(el.dataset.path)}</span>
+                <div style="display:flex; gap:6px; flex-shrink:0">
+                  <button id="ideEditBtn" class="btn-ghost" style="padding:4px 10px; font-size:0.8rem" title="Редактировать">✏️</button>
+                  <button id="ideSaveBtn" class="btn-ghost" style="padding:4px 10px; font-size:0.8rem; display:none" title="Сохранить">💾</button>
+                  <button id="ideBackToFilesBtn" class="btn-ghost" style="padding:4px 10px; font-size:0.8rem" title="Назад к файлам">←</button>
+                </div>
               </div>
-              <pre style="margin:0; padding:12px; overflow:auto; height:calc(100% - 41px); background:#0f1423"><code class="language-${lang}">${esc(fd.content)}</code></pre>`;
-            if (window.Prism) Prism.highlightAllUnder(files);
-            document.getElementById("ideBackToFilesBtn").addEventListener("click", () => loadProjectPreview(projectId, true));
+              <div id="ideEditorHost" style="height:calc(100% - 37px); overflow:hidden"></div>
+              <div id="ideEditorStatus" style="position:absolute; bottom:6px; right:14px; font-size:0.75rem; color:#7fe1f4; padding:4px 10px; background:rgba(15,20,35,0.9); border-radius:6px; display:none"></div>
+            `;
+
+            const cm = CodeMirror(document.getElementById("ideEditorHost"), {
+              value: fd.content,
+              mode: cmMode,
+              theme: "monokai",
+              lineNumbers: true,
+              readOnly: true,
+              lineWrapping: false,
+              indentUnit: 2,
+              tabSize: 2,
+            });
+            setTimeout(() => cm.refresh(), 50);
+
+            const editBtn = document.getElementById("ideEditBtn");
+            const saveBtn = document.getElementById("ideSaveBtn");
+            const statusEl = document.getElementById("ideEditorStatus");
+            let isEditing = false;
+            let originalContent = fd.content;
+
+            editBtn.addEventListener("click", () => {
+              isEditing = true;
+              cm.setOption("readOnly", false);
+              editBtn.style.display = "none";
+              saveBtn.style.display = "inline-block";
+              cm.focus();
+            });
+
+            saveBtn.addEventListener("click", async () => {
+              saveBtn.disabled = true;
+              saveBtn.textContent = "⏳";
+              try {
+                const content = cm.getValue();
+                const r = await fetch(`/api/projects/${projectId}/file`, {
+                  method: "PUT",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ path: el.dataset.path, content }),
+                });
+                const rd = await r.json();
+                if (!r.ok) throw new Error(rd.error || "ошибка сохранения");
+                originalContent = content;
+                statusEl.textContent = "✓ Сохранено (" + rd.bytes + " б)";
+                statusEl.style.color = "#7fe1f4";
+                statusEl.style.display = "block";
+                setTimeout(() => { statusEl.style.display = "none"; }, 2000);
+                isEditing = false;
+                cm.setOption("readOnly", true);
+                saveBtn.style.display = "none";
+                editBtn.style.display = "inline-block";
+              } catch (err) {
+                statusEl.textContent = "✗ " + err.message;
+                statusEl.style.color = "#ff8a80";
+                statusEl.style.display = "block";
+                setTimeout(() => { statusEl.style.display = "none"; statusEl.style.color = "#7fe1f4"; }, 4000);
+              } finally {
+                saveBtn.disabled = false;
+                saveBtn.textContent = "💾";
+              }
+            });
+
+            document.getElementById("ideBackToFilesBtn").addEventListener("click", () => {
+              if (isEditing && cm.getValue() !== originalContent) {
+                if (!confirm("Есть несохранённые изменения. Выйти?")) return;
+              }
+              loadProjectPreview(projectId, true);
+            });
           } catch (err) { alert("Ошибка загрузки: " + err.message); }
         });
       });
