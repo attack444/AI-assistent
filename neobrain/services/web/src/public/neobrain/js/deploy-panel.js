@@ -549,6 +549,23 @@
       if (repoStatus) repoStatus.textContent = "⚠️ " + e.message;
     }
 
+    // Кнопка «Отключить GitHub» — POST /api/github/disconnect
+    const disconnectBtn = $("githubDisconnectBtn");
+    if (disconnectBtn) {
+      disconnectBtn.onclick = async () => {
+        if (!confirm("Отключить GitHub? Push в репозитории работать не будет.")) return;
+        disconnectBtn.disabled = true;
+        try {
+          await api("/api/github/disconnect", { method: "POST" });
+          const st = { connected: false };
+          renderGithub();
+        } catch (e) {
+          if (repoStatus) repoStatus.textContent = "⚠️ " + e.message;
+          disconnectBtn.disabled = false;
+        }
+      };
+    }
+
     if (pushBtn) {
       pushBtn.onclick = async () => {
         if (!projSel || !projSel.value) {
