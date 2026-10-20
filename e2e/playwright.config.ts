@@ -7,6 +7,7 @@ export default defineConfig({
   testDir: "./tests",
   timeout: 120_000,
   fullyParallel: false, // тесты создают реальные аккаунты — не гоняем параллельно
+  workers: 1, // одновременно только 1 тест: логин под одним аккаунтом инвалидирует сессию
   retries: 0,
   reporter: [["list"]],
   use: {
