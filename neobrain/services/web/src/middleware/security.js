@@ -31,9 +31,9 @@ function securityHeaders(req, res, next) {
     // Яндекс.Метрика: mc.yandex.ru — tag.js (script), хиты (connect) и websocket
     //   wss://mc.yandex.ru/solid.ws (отправка в реальном времени) — в connect-src.
     // VK ID SDK (виджет входа) грузится с unpkg.com — он в script-src.
-    "script-src 'self' https://cdn.jsdelivr.net https://top-fwz1.mail.ru https://privacy-cs.mail.ru https://unpkg.com https://mc.yandex.ru https://static.cloudflareinsights.com 'unsafe-inline'",
+    "script-src 'self' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://top-fwz1.mail.ru https://privacy-cs.mail.ru https://unpkg.com https://mc.yandex.ru https://static.cloudflareinsights.com 'unsafe-inline'",
     "connect-src 'self' https://top-fwz1.mail.ru https://privacy-cs.mail.ru https://id.vk.com https://id.vk.ru https://mc.yandex.ru wss://mc.yandex.ru https://unpkg.com https://stats.vk-portal.net https://vk.com https://ad.mail.ru https://cloudflareinsights.com https://static.cloudflareinsights.com",
-    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com",
     "font-src 'self' https://fonts.gstatic.com",
   ];
   if (isGame) {

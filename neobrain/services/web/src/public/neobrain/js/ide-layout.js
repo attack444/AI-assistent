@@ -95,6 +95,31 @@ function initPreviewTabs() {
   const files = document.getElementById("ideFilesTree");
   const empty = document.getElementById("idePreviewEmpty");
 
+  // Кнопка ⟳ — обновить iframe (перезагрузить src)
+  const refreshBtn = document.getElementById("ideRefreshPreviewBtn");
+  if (refreshBtn) {
+    refreshBtn.addEventListener("click", () => {
+      if (!frame || !frame.src || frame.src === "about:blank") return;
+      // Перезагружаем: добавляем cache-busting параметр
+      try {
+        const u = new URL(frame.src);
+        u.searchParams.set("_t", Date.now());
+        frame.src = u.toString();
+      } catch {
+        frame.src = frame.src;
+      }
+    });
+  }
+
+  // Кнопка ↗ — открыть preview в новой вкладке
+  const openBtn = document.getElementById("ideOpenInNewTabBtn");
+  if (openBtn) {
+    openBtn.addEventListener("click", () => {
+      if (!frame || !frame.src || frame.src === "about:blank") return;
+      window.open(frame.src, "_blank", "noopener");
+    });
+  }
+
   tabs.forEach(tab => {
     tab.addEventListener("click", () => {
       tabs.forEach(t => t.classList.remove("active"));
