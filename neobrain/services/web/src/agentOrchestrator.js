@@ -16,6 +16,18 @@
 
 // Ленивый импорт runTool: чтобы тесты Orchestrator могли работать
 // без jsdom (он нужен только для test_site/verify_code внутри runTool).
+// Ленивый импорт reviewer: требует llm (который в тестах — stub).
+let _reviewCode = null;
+function getReviewer() {
+  if (_reviewCode) return _reviewCode;
+  try {
+    _reviewCode = require("./agentReviewer").reviewCode;
+  } catch (err) {
+    _reviewCode = async () => ({ ok: true, issues: [], reason: "stubbed" });
+  }
+  return _reviewCode;
+}
+
 let _runTool = null;
 function getRunTool() {
   if (_runTool) return _runTool;
@@ -200,6 +212,52 @@ async function runAgentLoop({
           extraFeedback = `\n\n[СИСТЕМА] ⚠️ Найдены ошибки (test_site + verify_code):\n- ${errs.join("\n- ")}\nТы ОБЯЗАН исправить их.`;
         } else {
           extraFeedback = `\n\n[СИСТЕМА] ✅ Код прошёл проверки (test_site + ESLint + html-validate).`;
+        }
+
+        // Sub-agent Reviewer (Phase 4.4): после успешной записи — второй
+        // агент читает файл и ищет логические/безопасностные проблемы.
+        // Не блокирует: issues идут в SSE (subagent_review) и в extraFeedback.
+        if (verifyOk) {
+          const writtenPath = (toolCall.args && toolCall.args.path) || "file";
+          let reviewContent = "";
+          try {
+            const fsProm = require("fs/promises");
+            const pathMod = require("path");
+            reviewContent = await fsProm.readFile(pathMod.join(projectDir, writtenPath), "utf8");
+          } catch (e) {
+            /* файл не прочитать — пропускаем reviewer */
+          }
+          if (reviewContent) {
+            onEvent({ type: "tool_call", tool: "reviewer", args: { path: writtenPath } });
+            const reviewStart = Date.now();
+            const reviewRes = await getReviewer()({
+              llm,
+              content: reviewContent,
+              filename: writtenPath,
+              userId,
+              projectId,
+            });
+            trace.event("subagent_review", {
+              ok: reviewRes.ok,
+              issuesCount: (reviewRes.issues || []).length,
+              model: reviewRes.model,
+              costRub: reviewRes.costRub,
+              durationMs: Date.now() - reviewStart,
+            });
+            if (reviewRes.ok && Array.isArray(reviewRes.issues) && reviewRes.issues.length > 0) {
+              onEvent({
+                type: "subagent_review",
+                issues: reviewRes.issues,
+                model: reviewRes.model,
+                path: writtenPath,
+              });
+              const formatted = reviewRes.issues
+                .map((i) => `- [${i.severity}] строка ${i.line}: ${i.message}${i.suggestion ? " → " + i.suggestion : ""}`)
+                .join("\n");
+              extraFeedback += `\n\n[REVIEWER] Замечания к ${writtenPath}:\n${formatted}\n
+Исправь те, что считаешь критичными, или объясни, почему они не относятся к делу.`;
+            }
+          }
         }
       }
 
