@@ -28,11 +28,11 @@ while IFS='|' read -r pid ptype; do
       log "⚠️ static $pid: НЕТ index.html на диске"
     fi
   elif [ "$ptype" = "dynamic" ]; then
-    if docker ps --format '{{.Names}}' | grep -q "^site-$pid$"; then
+    if docker ps --format '{{.Names}}' | grep -q "^app-$pid$"; then
       DYNAMIC_OK=$((DYNAMIC_OK+1))
     else
       DYNAMIC_BAD=$((DYNAMIC_BAD+1))
-      log "⚠️ dynamic $pid: контейнер site-$pid не запущен"
+      log "⚠️ dynamic $pid: контейнер app-$pid не запущен"
     fi
   fi
 done <<< "$LIVE"

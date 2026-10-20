@@ -84,13 +84,16 @@ AgentTrace (3.1).
 | 3.3 | Model Router (fast/smart/code) | ✅ Done |
 | 3.4 | Verification pipeline (eslint + tsc + test) | ✅ Done |
 | **4.1** | **Worker: static/dynamic fork before static pipeline** | 🔄 **Current** |
-| 4.2 | `deployDynamic` (Node.js MVP) | ⏳ |
-| 4.3 | `deployDynamic` (Python) | ⏳ |
-| 4.4 | Sub-agents + Terminal tool (`run_command`) | ⏳ |
+| 4.2 | `deployDynamic` (Node.js MVP) | ✅ Done |
+| 4.3 | `deployDynamic` (Python) | ✅ Done |
+| 4.4 | Sub-agents (Reviewer) + Terminal tool (`run_command`) | ✅ Done |
 | 5.1 | Auto-subdomains + SSL | ✅ Done |
 | 5.2 | Domain UI in cabinet | ✅ Done |
 | 5.3 | Custom client domain (DNS + SSL) | ⏳ |
-| 6 | Tariffs, billing, resource pool, fair-share | ⏳ |
+| 6.1 | Resource limits по тарифу | ✅ Done |
+| 6.2 | Quota проектов (Free/Starter/Pro) | ✅ Done |
+| 6.3 | Circuit breaker | ✅ Done |
+| 6.4 | Metrics (CPU/RAM) | ✅ Done |
 
 ## 🎛️ Runtime Orchestration (Phase 6)
 
