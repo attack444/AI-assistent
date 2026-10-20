@@ -100,13 +100,18 @@ function initPreviewTabs() {
   if (refreshBtn) {
     refreshBtn.addEventListener("click", () => {
       if (!frame || !frame.src || frame.src === "about:blank") return;
-      // Перезагружаем: добавляем cache-busting параметр
+      // frame.src может быть ОТНОСИТЕЛЬНЫМ (/p/<id>/) — new URL без базы
+      // выбрасывает TypeError, и iframe не перезагружается. Всегда передаём
+      // window.location.origin как базу — получаем абсолютный URL.
       try {
-        const u = new URL(frame.src);
+        const u = new URL(frame.src, window.location.origin);
         u.searchParams.set("_t", Date.now());
         frame.src = u.toString();
       } catch {
-        frame.src = frame.src;
+        // fallback: принудительно перезагрузить через about:blank
+        const cur = frame.src;
+        frame.src = "about:blank";
+        setTimeout(() => { frame.src = cur; }, 50);
       }
     });
   }
@@ -116,7 +121,14 @@ function initPreviewTabs() {
   if (openBtn) {
     openBtn.addEventListener("click", () => {
       if (!frame || !frame.src || frame.src === "about:blank") return;
-      window.open(frame.src, "_blank", "noopener");
+      // window.open с относительным URL иногда блокируется браузером (popup).
+      // Явно строим абсолютный URL — надёжнее.
+      try {
+        const abs = new URL(frame.src, window.location.origin).toString();
+        window.open(abs, "_blank", "noopener");
+      } catch {
+        window.open(frame.src, "_blank", "noopener");
+      }
     });
   }
 
@@ -157,7 +169,17 @@ async function loadProjectPreview(projectId, forceReload = false) {
         empty.hidden = false; empty.innerHTML = "Превью появится после выбора проекта"; currentPreviewProjectId = null;
       });
     }
-    if (d.project && d.project.deployUrl) { frame.src = d.project.deployUrl; frame.hidden = false; empty.hidden = true; }
+    // Для dynamic /p/<id>/ → 403 (nginx alias не видит index.html).
+    // Правильный URL — поддомен (nginx proxy_pass → web → app-<id>:3000).
+    let previewSrc = "";
+    if (d.project) {
+      if (d.project.type === "dynamic" && d.project.slug) {
+        previewSrc = `https://${d.project.slug}.neobrain.site/`;
+      } else if (d.project.deployUrl) {
+        previewSrc = d.project.deployUrl;
+      }
+    }
+    if (previewSrc) { frame.src = previewSrc; frame.hidden = false; empty.hidden = true; }
     else { frame.hidden = true; empty.hidden = false; empty.innerHTML = "⏳ Проект ещё не опубликован"; }
   } catch (e) {}
 
