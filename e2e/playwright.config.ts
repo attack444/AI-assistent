@@ -13,5 +13,6 @@ export default defineConfig({
     baseURL: process.env.E2E_BASE_URL || "https://neobrain.site",
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
+    launchOptions: { args: ["--no-sandbox", "--disable-setuid-sandbox"] },
   },
 });
