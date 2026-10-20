@@ -228,6 +228,7 @@ async function runAgentLoop({
             /* файл не прочитать — пропускаем reviewer */
           }
           if (reviewContent) {
+            console.log("[reviewer] start: " + writtenPath + " (" + reviewContent.length + " chars)");
             onEvent({ type: "tool_call", tool: "reviewer", args: { path: writtenPath } });
             const reviewStart = Date.now();
             const reviewRes = await getReviewer()({
@@ -237,6 +238,7 @@ async function runAgentLoop({
               userId,
               projectId,
             });
+            console.log("[reviewer] result: ok=" + reviewRes.ok + " issues=" + ((reviewRes.issues || []).length) + " model=" + (reviewRes.model || "?") + " cost=" + (reviewRes.costRub || 0));
             trace.event("subagent_review", {
               ok: reviewRes.ok,
               issuesCount: (reviewRes.issues || []).length,
