@@ -300,6 +300,94 @@ async function verifyCode(projectDir, args) {
   }
 }
 
+// =============================================================================
+//  run_command — запуск одной команды в папке проекта (Phase 4.4).
+//  Безопасность:
+//    - execFile (без shell) — нет инъекций через ; | & $()
+//    - whitelist первой команды (npm/pip/git/ls/... )
+//    - аргументы: запрещены абсолютные пути и ".." (выход за проект)
+//    - cwd: только внутри projectDir (safePath)
+//    - timeout 30с, maxBuffer 1MB, вывод обрезается до 10KB для LLM
+//    - env фильтрован: PATH, HOME, NODE_ENV, LANG. Нет секретов (.env, DATABASE_URL)
+//  Один вызов = одна команда. Агент, которому нужно "npm install && npm run build",
+//  вызывает run_command дважды — так видны оба результата и нет shell-инъекций.
+// =============================================================================
+const RUN_CMD_WHITELIST = new Set([
+  "npm", "npx", "node", "yarn", "pnpm",
+  "python", "python3", "pip", "pip3",
+  "git", "ls", "cat", "grep", "find", "head", "tail", "wc",
+  "mkdir", "touch", "rm", "cp", "mv", "echo", "pwd", "date", "which",
+]);
+const RUN_CMD_TIMEOUT_MS = 30_000;
+const RUN_CMD_MAX_BUFFER = 1024 * 1024;
+const RUN_CMD_MAX_OUTPUT = 10_000;
+
+async function runCommand(projectDir, args) {
+  try {
+    const cmd = String(args.command || "").trim();
+    const cmdArgs = Array.isArray(args.args) ? args.args.map(String) : [];
+    const cwdRel = String(args.cwd || ".").trim() || ".";
+
+    if (!cmd) return { ok: false, error: "Не указан command" };
+    if (!RUN_CMD_WHITELIST.has(cmd)) {
+      return {
+        ok: false,
+        error: `Команда "${cmd}" не разрешена. Разрешены: ${[...RUN_CMD_WHITELIST].join(", ")}`,
+      };
+    }
+    for (const a of cmdArgs) {
+      if (a.startsWith("/") || a.includes("..")) {
+        return { ok: false, error: `Аргумент "${a}" содержит абсолютный путь или ".." — запрещено` };
+      }
+    }
+    let cwd;
+    try {
+      cwd = safePath(projectDir, cwdRel);
+    } catch (e) {
+      return { ok: false, error: "cwd вне проекта: " + e.message };
+    }
+    const { stdout, stderr } = await execFileAsync(cmd, cmdArgs, {
+      cwd,
+      timeout: RUN_CMD_TIMEOUT_MS,
+      maxBuffer: RUN_CMD_MAX_BUFFER,
+      env: {
+        PATH: process.env.PATH,
+        HOME: process.env.HOME || "/tmp",
+        NODE_ENV: process.env.NODE_ENV || "development",
+        LANG: "C.UTF-8",
+        LC_ALL: "C.UTF-8",
+        TERM: "dumb",
+        npm_config_cache: "/tmp/.npm",
+      },
+    });
+    const out = String(stdout || "").slice(0, RUN_CMD_MAX_OUTPUT);
+    const errOut = String(stderr || "").slice(0, RUN_CMD_MAX_OUTPUT);
+    return {
+      ok: true,
+      command: [cmd, ...cmdArgs].join(" "),
+      cwd: cwdRel,
+      stdout: out,
+      stderr: errOut,
+      truncated: (stdout || "").length > RUN_CMD_MAX_OUTPUT || (stderr || "").length > RUN_CMD_MAX_OUTPUT,
+    };
+  } catch (err) {
+    const code = err.code || err.status || null;
+    const stdout = String(err.stdout || "").slice(0, RUN_CMD_MAX_OUTPUT);
+    const stderr = String(err.stderr || "").slice(0, RUN_CMD_MAX_OUTPUT);
+    const message = String(err.message || "").slice(0, 500);
+    if (code === "ETIMEDOUT" || (err.killed && err.signal === "SIGTERM")) {
+      return { ok: false, error: `Команда прервана по таймауту (${RUN_CMD_TIMEOUT_MS / 1000}с)`, stdout, stderr };
+    }
+    return {
+      ok: false,
+      error: message,
+      exitCode: code,
+      stdout,
+      stderr,
+    };
+  }
+}
+
 async function runTool(toolName, args, context) {
   // Обработка MCP-инструментов (формат: mcp__serverName__toolName)
   const projectDir = context.projectDir || context;
@@ -323,6 +411,7 @@ async function runTool(toolName, args, context) {
     case "web_search": return webSearch(projectDir, args);
     case "remember": return rememberMemory(context, args);
     case "verify_code": return verifyCode(projectDir, args);
+    case "run_command": return runCommand(projectDir, args);
     default: return { ok: false, error: `Инструмент ${toolName} не найден` };
   }
 }
