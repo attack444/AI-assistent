@@ -31,6 +31,26 @@ async function list(req, res) {
 async function create(req, res) {
   const { name, repoUrl, domain, type } = req.body;
   const projectType = type === "dynamic" ? "dynamic" : "static";
+
+  // Phase 6.5: quota проектов по тарифу (Free 3, Starter 10, Pro 50).
+  // Лимит считается по всем проектам пользователя, независимо от типа.
+  const QUOTAS = { free: 3, starter: 10, pro: 50 };
+  let plan = "free";
+  try {
+    const sub = await prisma.subscription.findUnique({ where: { userId: req.user.id } });
+    if (sub && sub.status === "active" && sub.plan !== "free") {
+      if (!sub.expiresAt || sub.expiresAt.getTime() > Date.now()) plan = sub.plan;
+    }
+  } catch { /* fallback free */ }
+  const limit = QUOTAS[plan] || QUOTAS.free;
+  const count = await prisma.project.count({ where: { ownerId: req.user.id } });
+  if (count >= limit) {
+    return res.status(403).json({
+      error: `Лимит проектов на тарифе ${plan}: ${limit}. Оформите тариф выше, чтобы добавить ещё.`,
+      plan, limit, count,
+    });
+  }
+
   const project = await prisma.project.create({
     data: {
       ownerId: req.user.id,
