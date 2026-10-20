@@ -376,6 +376,7 @@ api.post(
 );
 // Текущее состояние проекта (статус деплоя, публичный URL, ошибки) — для UI.
 api.get("/projects/:id/status", requireAuth, ah(projC.status));
+api.get("/projects/:id/metrics", requireAuth, ah(projC.getMetrics));
 // Удаление проекта (страница «Мои сайты»): запись БД + папка SITES_ROOT/<id>,
 // а Sandbox-контейнер site-<id> снимает worker (задача action:"delete").
 api.post("/projects/:id/rollback", requireAuth, ah(projC.rollback));

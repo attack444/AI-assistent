@@ -64,6 +64,7 @@ async function loadProjects() {
             ? `<p class="msg site-error">Ошибка деплоя: ${escapeHtml(p.lastError)}</p>`
             : ""
         }
+        ${p.type === "dynamic" && p.status === "live" ? `<p class="msg metrics-row" data-id="${p.id}" style="font-size:0.8rem;color:#7fe1f4">⏳ Метрики…</p>` : ""}
         <div class="stack" style="flex-direction:row;gap:8px;flex-wrap:wrap">
           ${
             p.status === "live" && url
@@ -90,6 +91,9 @@ async function loadProjects() {
       </div>`;
     })
     .join("");
+
+  // Phase 6.4: асинхронно подгружаем метрики для dynamic-live проектов
+  loadMetrics();
 
   box.querySelectorAll(".deploy-btn").forEach((b) =>
     b.addEventListener("click", async () => {
@@ -525,3 +529,19 @@ document.getElementById("errorsCloseBtn")?.addEventListener("click", () => {
 document.getElementById("domainCloseBtn")?.addEventListener("click", () => {
   document.getElementById("domainModal").hidden = true;
 });
+
+// Phase 6.4: метрики dynamic-контейнеров (CPU/RAM) из GET /api/projects/:id/metrics.
+async function loadMetrics() {
+  const rows = document.querySelectorAll(".metrics-row");
+  if (!rows.length) return;
+  await Promise.all(Array.from(rows).map(async (el) => {
+    const id = el.dataset.id;
+    try {
+      const res = await nbFetch("/api/projects/" + id + "/metrics");
+      const d = await res.json();
+      if (!d.ok || !d.metrics) { el.textContent = "⚙️ метрики недоступны"; return; }
+      const m = d.metrics;
+      el.textContent = "⚙️ CPU " + m.cpu.toFixed(1) + "% · RAM " + m.memPct.toFixed(1) + "% (" + m.memUsedMb + "/" + m.memLimitMb + " MB)";
+    } catch { el.textContent = "⚙️ метрики: ошибка"; }
+  }));
+}
