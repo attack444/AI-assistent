@@ -113,6 +113,49 @@ body, html { height: 100%; overflow: hidden; background: var(--bg); }
 ::-webkit-scrollbar-thumb { background: var(--line); border-radius: 3px; }
 ::-webkit-scrollbar-thumb:hover { background: var(--muted); }
 
+/* Phase 4.4: блок замечаний от sub-agent Reviewer */
+.subagent-review {
+  margin: 12px 0;
+  padding: 12px 14px;
+  background: rgba(127, 225, 244, 0.05);
+  border: 1px solid rgba(127, 225, 244, 0.2);
+  border-left: 3px solid #7fe1f4;
+  border-radius: 8px;
+  font-size: 0.85rem;
+}
+.subagent-review-header {
+  color: #7fe1f4;
+  font-weight: 600;
+  margin-bottom: 8px;
+  font-size: 0.9rem;
+}
+.subagent-review-header .sr-model {
+  color: #8892b0;
+  font-weight: 400;
+  font-size: 0.8rem;
+}
+.subagent-review-issue {
+  padding: 8px 0;
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+  line-height: 1.5;
+  color: var(--ink, #e2e8f0);
+}
+.subagent-review-issue:last-child { border-bottom: none; padding-bottom: 0; }
+.sr-sev {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-size: 0.65rem;
+  font-weight: 700;
+  margin-right: 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+.sr-sev-high { background: rgba(239,68,68,0.2); color: #ef4444; }
+.sr-sev-medium { background: rgba(245,158,11,0.2); color: #f59e0b; }
+.sr-sev-low { background: rgba(156,163,175,0.2); color: #9ca3af; }
+.sr-suggest { color: #8892b0; font-style: italic; }
+
 /* CodeMirror 5: тема monokai, моноширинный шрифт, полная высота */
 .CodeMirror { height: 100% !important; font-family: 'Menlo', 'Monaco', 'Consolas', 'Courier New', monospace !important; font-size: 0.85rem !important; background: #0f1423 !important; }
 .CodeMirror-gutters { background: #0f1423 !important; border-right: 1px solid #2a3142 !important; }
@@ -333,6 +376,6 @@ window.CHAT_SETTINGS = {
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/markdown/markdown.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/htmlmixed/htmlmixed.min.js"></script>
 <script src="/static/neobrain/js/ide-layout.js?v=23"></script>
-<script src="/static/neobrain/js/chat.js?v=22"></script>
+<script src="/static/neobrain/js/chat.js?v=23"></script>
 <script src="/static/neobrain/js/deploy-panel.js?v=23"></script>
 <%- include('../partials/foot') %>
