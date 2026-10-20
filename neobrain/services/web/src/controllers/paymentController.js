@@ -161,7 +161,10 @@ async function createCheckout(req, res) {
     }),
   ];
 
-  const base = `${req.protocol}://${req.get("host")}`;
+  // За nginx req.protocol=http, req.get("host")=neobrain.site → SuccessURL
+  // был бы "http://neobrain.site/..." (301→https, лишний хоп + ломает
+  // подпись на некоторых редиректах). Фиксируем через PUBLIC_URL из env.
+  const base = process.env.PUBLIC_URL || `${req.protocol}://${req.get("host")}`;
   const siteParam =
     req.body.site === "games" || (req.get("host") || "").includes("5mb2") ? "games" : "neobrain";
   const successUrl = `${base}/neobrain/payment/success?site=${siteParam}`;
