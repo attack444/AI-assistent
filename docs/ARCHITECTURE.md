@@ -111,6 +111,8 @@ AgentTrace (3.1).
 - `pickModel({taskType: "code-review"})` → smart (Claude) → cheap (DeepSeek) fallback
 - Finds: logic errors, error handling gaps, security issues, code quality (not style/syntax)
 - Issues → SSE `subagent_review` → block in chat with severity badges (`high`/`medium`/`low`)
+- **Runs for code regardless of verify_code**: .js/.jsx/.mjs/.cjs/.ts/.tsx/.py/.go/.rb/.php
+  (HTML/CSS/MD — skipped). Critical: ESLint checks syntax, reviewer checks logic/security
 - **Non-blocking**: even if reviewer finds issues, the main agent decides whether to fix or explain
 
 ## 🔒 Security
