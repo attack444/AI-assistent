@@ -12,6 +12,7 @@ test("смена пароля: неверный текущий отклоняе�
 
   // Регистрация
   await page.goto("/neobrain/login");
+  await page.locator('[data-auth-tab="register"]').click();
   await page.locator('#registerForm input[name="displayName"]').fill("E2E Pw");
   await page.locator('#registerForm input[name="email"]').fill(email);
   await page.locator('#registerForm input[name="password"]').fill(p1);

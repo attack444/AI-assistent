@@ -29,6 +29,7 @@ function runMobileTests(deviceLabel: string) {
 
     test("регистрация проходит на телефоне и ведёт в кабинет", async ({ page }) => {
       await page.goto("/neobrain/login");
+      await page.locator('[data-auth-tab="register"]').click();
       await expect(page.locator("#registerForm")).toBeVisible();
       await expectNoHorizontalScroll(page);
 
