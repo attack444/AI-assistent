@@ -322,6 +322,29 @@
       return div;
     }
 
+    // Phase 4.4: блок с замечаниями от sub-agent Reviewer.
+    function renderSubagentReview(container, evt) {
+      if (!container || !Array.isArray(evt.issues) || evt.issues.length === 0) return;
+      const wrap = document.createElement("div");
+      wrap.className = "subagent-review";
+      const modelLabel = evt.model ? " <span class=\"sr-model\">(" + escapeHtml(evt.model) + ")</span>" : "";
+      const pathLabel = evt.path ? " · " + escapeHtml(evt.path) : "";
+      const n = evt.issues.length;
+      const nLabel = n === 1 ? "1 замечание" : n < 5 ? n + " замечания" : n + " замечаний";
+      let html = '<div class="subagent-review-header">🔍 Reviewer' + modelLabel + ': ' + nLabel + pathLabel + '</div>';
+      html += evt.issues.map(function(i){
+        const sev = (i.severity === "high" || i.severity === "medium" || i.severity === "low") ? i.severity : "medium";
+        const sevClass = "sr-sev-" + sev;
+        const line = i.line ? " <b>строка " + Number(i.line) + ":</b>" : "";
+        const sugg = i.suggestion ? ' <span class="sr-suggest">→ ' + escapeHtml(i.suggestion) + '</span>' : "";
+        return '<div class="subagent-review-issue"><span class="sr-sev ' + sevClass + '">' + sev + '</span>' + line + ' ' + escapeHtml(i.message) + sugg + '</div>';
+      }).join("");
+      wrap.innerHTML = html;
+      container.appendChild(wrap);
+      const atBottom = messagesEl.scrollHeight - messagesEl.scrollTop - messagesEl.clientHeight < 100;
+      if (atBottom) messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
+
     function makeCopyBtn() {
       const b = document.createElement("button");
       b.type = "button";
@@ -626,11 +649,16 @@
               else if (toolName === "create_plan") actionText = "📋 Составляю план действий...";
               else if (toolName === "test_site") actionText = "🧪 Тестирую страницу в виртуальном браузере...";
               else if (toolName === "web_search") actionText = "🌐 Ищу в интернете: " + (event.args?.query || "") + "...";
+              else if (toolName === "reviewer") actionText = "🔍 Ревьюер проверяет код" + (fileName ? " " + fileName : "") + "...";
               
               metaDiv.textContent = actionText;
               metaDiv.style.color = "#7fe1f4";
               const _isAtBottomTool = messagesEl.scrollHeight - messagesEl.scrollTop - messagesEl.clientHeight < 100;
               if (_isAtBottomTool) messagesEl.scrollTop = messagesEl.scrollHeight;
+            } else if (event.type === "subagent_review") {
+              // Phase 4.4: второй агент (Reviewer) нашёл замечания — показываем
+              // блоком под ответом ассистента. Не блокирует основной поток.
+              renderSubagentReview(aiMsg, event);
             } else if (event.type === "error") {
               throw new Error(event.error);
             }
