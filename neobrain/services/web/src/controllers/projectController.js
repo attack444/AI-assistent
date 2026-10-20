@@ -7,6 +7,7 @@ const { z } = require("zod");
 const multer = require("multer");
 const AdmZip = require("adm-zip");
 const prisma = require("../db");
+const redis = require("../redis");
 const { addJob } = require("../queue");
 const config = require("../config");
 const { recordEvent } = require("../utils/analytics");
@@ -297,6 +298,38 @@ async function setDomain(req, res) {
 }
 
 // Текущее состояние проекта для UI: статус деплоя, публичный URL, ошибки.
+async function getMetrics(req, res) {
+  // Phase 6.4: метрики контейнера app-<id> из Redis (пишет cron metrics.py).
+  const project = await prisma.project.findFirst({
+    where: { id: req.params.id, ownerId: req.user.id },
+    select: { id: true, type: true, status: true },
+  });
+  if (!project) return res.status(404).json({ error: "проект не найден" });
+  if (project.type !== "dynamic") {
+    return res.json({ ok: true, type: "static", message: "метрики только для dynamic" });
+  }
+  try {
+    const key = "metrics:app-" + project.id;
+    const data = await redis.hgetall(key);
+    if (!data || !data.ts) {
+      return res.json({ ok: true, type: "dynamic", metrics: null, message: "нет данных (cron ещё не собрал)" });
+    }
+    return res.json({
+      ok: true,
+      type: "dynamic",
+      metrics: {
+        cpu: Number(data.cpu) || 0,
+        memUsedMb: Number(data.memUsed) || 0,
+        memLimitMb: Number(data.memLimit) || 0,
+        memPct: Number(data.memPct) || 0,
+        ts: data.ts,
+      },
+    });
+  } catch (err) {
+    return res.status(500).json({ error: "redis: " + err.message });
+  }
+}
+
 async function status(req, res) {
   // ВАЖНО: в модели Project нет поля updatedAt (см. prisma/schema.prisma) —
   // перечисляем только реально существующие поля, иначе Prisma валит запрос.
@@ -350,4 +383,5 @@ async function deleteMemory(req, res) {
   res.json({ ok: true });
 }
 
-module.exports = { list, create, deploy, createSchema, deployZip, deployLocal, status, remove, rollback, listMemory, deleteMemory, getDomain, setDomain };
+module.exports = {
+  getMetrics, list, create, deploy, createSchema, deployZip, deployLocal, status, remove, rollback, listMemory, deleteMemory, getDomain, setDomain };
