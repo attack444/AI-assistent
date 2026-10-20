@@ -92,6 +92,27 @@ AgentTrace (3.1).
 | 5.3 | Custom client domain (DNS + SSL) | ⏳ |
 | 6 | Tariffs, billing, resource pool, fair-share | ⏳ |
 
+## 🎛️ Runtime Orchestration (Phase 6)
+
+**All done.** Resource limits by tariff, quotas, circuit breaker, metrics.
+
+| Component | Implementation |
+|-----------|----------------|
+| **Resource limits** | `worker/index.js` → `PLAN_LIMITS` (free 256MB/0.25CPU/128pids, starter 512MB/0.5CPU/256pids, pro 2GB/2CPU/512pids) + `getResourceLimits(ownerId)` reads `subscription.plan` |
+| **Quotas** | `web/projectController.create` — Free 3, Starter 10, Pro 50 projects → 403 when exceeded |
+| **Circuit breaker** | `cron */5` — `circuit-breaker.sh` monitors `RestartCount` of `app-*`. `delta >= 3` in 5 min → `docker update --restart=no` + stop + `status=error` + alert |
+| **Metrics** | `cron */2` — `metrics.py` reads `docker stats` → Redis `metrics:app-<id>` (TTL 300s) → `GET /api/projects/:id/metrics` → UI in `/neobrain/projects` (`⚙️ CPU X% · RAM Y%`) |
+
+## 🤖 Sub-agents (Phase 4.4)
+
+**Reviewer** — second LLM agent runs after `write_file`/`edit_file` + `verify_code`:
+
+- `agentReviewer.js::reviewCode()` — separate `AgentBudget` (0.5₽ / 1 step / 30s)
+- `pickModel({taskType: "code-review"})` → smart (Claude) → cheap (DeepSeek) fallback
+- Finds: logic errors, error handling gaps, security issues, code quality (not style/syntax)
+- Issues → SSE `subagent_review` → block in chat with severity badges (`high`/`medium`/`low`)
+- **Non-blocking**: even if reviewer finds issues, the main agent decides whether to fix or explain
+
 ## 🔒 Security
 
 - **Self-heal:** every 15min checks containers/files, restores
