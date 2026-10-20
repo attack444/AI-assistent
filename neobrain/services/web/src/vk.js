@@ -39,7 +39,7 @@ const dispatcher = PROXY_URL ? new ProxyAgent(PROXY_URL) : undefined;
 
 async function sendAdminAlert(message) {
   // Защита от «undefined» в VK-сообщениях: если текст не пришёл (например,
-  // process.env.MSG не был передан в docker exec), НЕ отправляем мусор в VK.
+  // текст не был передан в docker exec), НЕ отправляем мусор в VK.
   if (typeof message !== "string" || !String(message).trim()) {
     console.error("[vk] sendAdminAlert вызван без текста (message=" + JSON.stringify(message) + ") — пропускаем");
     return { ok: false, error: "пустое сообщение (undefined)" };

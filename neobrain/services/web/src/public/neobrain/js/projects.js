@@ -17,7 +17,12 @@ function statusBadge(p) {
 }
 
 function siteUrl(p) {
-  // deployUrl — относительный /p/<id>/. Полный абсолютный адрес строим от origin.
+  // deployUrl — относительный /p/<id>/. НО для dynamic-проектов /p/<id>/
+  // отдаёт 403 (nginx alias на папку, index.html там нет). Правильный URL —
+  // поддомен (nginx proxy_pass → web deployProxy → app-<id>:3000).
+  if (p.type === "dynamic" && p.slug) {
+    return `https://${p.slug}.neobrain.site/`;
+  }
   if (!p.deployUrl) return "";
   try {
     return new URL(p.deployUrl, window.location.origin).toString();
