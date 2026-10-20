@@ -261,12 +261,166 @@ def check_env():
     return critical, warning
 
 
+# ============== 6. require ==============
+REQUIRE_RE = re.compile(r'require\(\s*["\x27](\.{1,2}/[^"\x27]+)["\x27]\s*\)')
+
+
+def check_require():
+    critical, warning = [], []
+    for js in WEB.rglob("*.js"):
+        if js.name.endswith(".bak") or "node_modules" in str(js): continue
+        content = js.read_text(encoding="utf-8", errors="ignore")
+        rel = str(js.relative_to(ROOT))
+        for m in REQUIRE_RE.finditer(content):
+            target = m.group(1)
+            base = (js.parent / target).resolve()
+            candidates = [base, pathlib.Path(str(base) + ".js"), pathlib.Path(str(base) + ".json"),
+                          base / "index.js"]
+            if not any(c.exists() for c in candidates):
+                line = content[: m.start()].count("\n") + 1
+                critical.append({"check": "require", "severity": "critical",
+                                 "file": rel, "line": line, "target": target})
+    return critical, warning
+
+
+# ============== 7. db_field ==============
+# Парсим schema.prisma → модели → поля
+PRISMA_MODEL = re.compile(r'^model\s+(\w+)\s*\{([^}]+)\}', re.MULTILINE)
+PRISMA_FIELD = re.compile(r'^\s*(\w+)\s+[A-Za-z]', re.MULTILINE)
+
+
+def _load_prisma_schema():
+    schema = ROOT / "neobrain" / "prisma" / "schema.prisma"
+    if not schema.exists(): return {}
+    content = schema.read_text(encoding="utf-8", errors="ignore")
+    models = {}
+    for m in PRISMA_MODEL.finditer(content):
+        name = m.group(1)
+        body = m.group(2)
+        fields = set(PRISMA_FIELD.findall(body))
+        # + служебные, которых нет в теле, но есть у всех моделей
+        models[name.lower()] = fields
+    return models
+
+
+# prisma.<model>.<method> — для findUnique/findFirst/update/... с select/where
+PRISMA_USE = re.compile(r'prisma\.(\w+)\.(?:findUnique|findFirst|findMany|update|updateMany|create|delete|deleteMany|upsert|count|aggregate|groupBy)')
+# select: { field: true, ... } или select: { field1: true, field2: true }
+SELECT_BLOCK = re.compile(r'select:\s*\{([^}]+)\}')
+FIELD_TRUE = re.compile(r'(\w+)\s*:\s*true')
+
+
+def _extract_call_body(content, start_idx):
+    """Возвращает содержимое скобок prisma.model.method(...), начиная с start_idx.
+    Балансирует '(' и ')'. Нужно чтобы ограничить поиск select/include
+    ТОЛЬКО внутри конкретного вызова — иначе парсер цепляет select от
+    следующего prisma.model.method(...) в той же функции."""
+    open_idx = content.find("(", start_idx)
+    if open_idx == -1: return None
+    depth = 1
+    i = open_idx + 1
+    while i < len(content) and depth > 0:
+        ch = content[i]
+        if ch == "(": depth += 1
+        elif ch == ")": depth -= 1
+        i += 1
+    if depth != 0: return None
+    return content[open_idx + 1: i - 1]
+
+
+def _top_level_positions(body, key):
+    """Позиция первого вхождения 'key:' НА ВЕРХНЕМ УРОВНЕ (вне вложенных {}).
+    Возвращает -1 если нет. Используется чтобы отличить include: { } на верхнем
+    уровне от select, вложенного в include."""
+    depth = 0
+    i = 0
+    while i < len(body):
+        ch = body[i]
+        if ch == "{": depth += 1
+        elif ch == "}": depth -= 1
+        elif depth == 0 and body[i:i+len(key)+1] == key + ":":
+            # убедиться что перед key пробел/запятая/начало
+            prev = body[i-1] if i > 0 else " "
+            if prev in " ,\n\t{":
+                return i
+        i += 1
+    return -1
+
+
+def _extract_select_body_top(body):
+    """Находит select: { ... } ТОЛЬКО на верхнем уровне body. Возвращает тело."""
+    idx = _top_level_positions(body, "select")
+    if idx == -1: return None
+    open_idx = body.find("{", idx)
+    if open_idx == -1: return None
+    depth = 1
+    i = open_idx + 1
+    while i < len(body) and depth > 0:
+        if body[i] == "{": depth += 1
+        elif body[i] == "}": depth -= 1
+        i += 1
+    if depth != 0: return None
+    return body[open_idx + 1: i - 1]
+
+
+def check_db_field():
+    """Проверяет ЧИСТЫЙ select: { X: true, Y: true } БЕЗ вложенных { }.
+
+    ВАЖНО: select должен быть ВНУТРИ того же вызова prisma.model.method(...),
+    иначе легко поймать select от следующего вызова в той же функции.
+
+    include: { relation: { select: { ... } } } — пропускается: поля принадлежат relation.
+    """
+    critical, warning = [], []
+    models = _load_prisma_schema()
+    if not models: return critical, warning
+
+    for js in WEB.rglob("*.js"):
+        if js.name.endswith(".bak") or "node_modules" in str(js): continue
+        content = js.read_text(encoding="utf-8", errors="ignore")
+        rel = str(js.relative_to(ROOT))
+
+        for m in PRISMA_USE.finditer(content):
+            model = m.group(1).lower()
+            if model not in models: continue
+            model_fields = models[model]
+
+            # 1) Ограничиваем поиск телом ТЕКУЩЕГО вызова prisma.model.method(...)
+            call_body = _extract_call_body(content, m.end())
+            if call_body is None: continue
+
+            # 2) На верхнем уровне body: если include: раньше select: — пропуск
+            inc_top = _top_level_positions(call_body, "include")
+            sel_top = _top_level_positions(call_body, "select")
+            if inc_top != -1 and (sel_top == -1 or inc_top < sel_top):
+                continue  # relation/include — пропускаем
+            if sel_top == -1:
+                continue  # нет select — нечего проверять
+
+            # 3) Тело select на верхнем уровне
+            body = _extract_select_body_top(call_body)
+            if body is None: continue
+            # 4) Вложенный { внутри тела → сложный select, пропуск
+            if "{" in body: continue
+
+            # 5) Чистый select — проверяем поля
+            fields = FIELD_TRUE.findall(body)
+            line = content[: m.start()].count("\n") + 1
+            for f in fields:
+                if f not in model_fields:
+                    critical.append({"check": "db_field", "severity": "critical",
+                                     "file": rel, "line": line, "model": m.group(1), "field": f})
+    return critical, warning
+
+
 CHECKS = {
     "buttons": check_buttons,
     "routes": check_routes,
     "static": check_static,
     "duplicate": check_duplicate_ids,
     "env": check_env,
+    "require": check_require,
+    "db_field": check_db_field,
 }
 
 
