@@ -39,6 +39,7 @@ test.describe("auth-forms", () => {
 
   test("валидация регистрации: пустые обязательные поля не отправляют форму", async ({ page }) => {
     await page.goto("/neobrain/login");
+    await page.locator('[data-auth-tab="register"]').click();
     await expect(page.locator("#registerForm")).toBeVisible();
 
     // Кликаем по пустой форме — HTML5 required не даёт уйти.
@@ -54,6 +55,7 @@ test.describe("auth-forms", () => {
     const password = "LoginPass123!";
 
     await page.goto("/neobrain/login");
+    await page.locator('[data-auth-tab="register"]').click();
     await page.locator('#registerForm input[name="displayName"]').fill("E2E Login");
     await page.locator('#registerForm input[name="email"]').fill(email);
     await page.locator('#registerForm input[name="password"]').fill(password);
