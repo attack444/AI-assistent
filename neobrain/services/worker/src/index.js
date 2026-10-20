@@ -696,6 +696,33 @@ async function validateSiteFiles(destDir) {
 //  - Worker НЕ в sandbox-сети (намеренно): docker exec работает через сокет,
 //    web (он в sandbox) проксирует трафик через deployProxy.js → app-<id>:3000.
 // =============================================================================
+// =============================================================================
+//  RESOURCE LIMITS ПО ТАРИФУ (Phase 6.1)
+//  Free / нет подписки → 256MB / 0.25 CPU / 128 pids
+//  Starter             → 512MB / 0.5  CPU / 256 pids
+//  Pro                 → 2GB   / 2    CPU / 512 pids
+//  Дублирует subscriptionController.getActivePlan — worker не зависит от web.
+// =============================================================================
+const PLAN_LIMITS = {
+  free:    { memory: "256m", cpus: "0.25", pids: "128" },
+  starter: { memory: "512m", cpus: "0.5",  pids: "256" },
+  pro:     { memory: "2g",   cpus: "2",    pids: "512" },
+};
+async function getResourceLimits(ownerId) {
+  let plan = "free";
+  if (ownerId) {
+    try {
+      const sub = await prisma.subscription.findUnique({ where: { userId: ownerId } });
+      if (sub && sub.status === "active" && sub.plan !== "free") {
+        if (!sub.expiresAt || sub.expiresAt.getTime() > Date.now()) plan = sub.plan;
+      }
+    } catch (e) {
+      console.warn("[deploy-dynamic] не смог получить тариф, использую free:", e.message);
+    }
+  }
+  return { plan, ...PLAN_LIMITS[plan] };
+}
+
 async function deployDynamicContainer({ projectId, sourceDir }) {
   assertSafeProjectId(projectId);
   const containerName = `app-${projectId}`;
@@ -820,15 +847,24 @@ async function deployDynamicContainer({ projectId, sourceDir }) {
   // 4. Снести прежний app-<id> (редеплой)
   await run("docker", ["rm", "-f", containerName]).catch(() => {});
 
-  // 5. docker run: изоляция + лимиты + restart always
+  // 5. docker run: лимиты из тарифа (Free/Starter/Pro → 256MB/512MB/2GB).
+  //    Owner проекта нужен, чтобы найти Subscription. Если что-то пошло не так —
+  //    getResourceLimits вернёт free (безопасный дефолт).
+  const projectOwner = await prisma.project.findUnique({
+    where: { id: projectId },
+    select: { ownerId: true },
+  });
+  const limits = await getResourceLimits(projectOwner?.ownerId);
+  console.log(`[deploy-dynamic] ${projectId}: тариф=${limits.plan} (${limits.memory} RAM / ${limits.cpus} CPU / ${limits.pids} pids)`);
+
   await run("docker", [
     "run", "-d",
     "--name", containerName,
     "--network", SANDBOX_NETWORK,
-    "--memory", "512m",
-    "--memory-swap", "512m",
-    "--cpus", "0.5",
-    "--pids-limit", "256",
+    "--memory", limits.memory,
+    "--memory-swap", limits.memory,
+    "--cpus", limits.cpus,
+    "--pids-limit", limits.pids,
     "--cap-drop", "ALL",
     "--security-opt", "no-new-privileges",
     "--restart", "always",
