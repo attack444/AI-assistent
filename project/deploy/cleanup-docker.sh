@@ -11,7 +11,7 @@ log "=== Старт очистки Docker ==="
 # 1. Build cache (освобождает больше всего)
 CACHE=$(docker system df --format '{{.BuildCache}}' | tail -1 || echo "0B")
 log "Build cache до: $CACHE"
-docker builder prune -f --filter "until=168h" 2>&1 | tail -1 | tee -a "$LOG"
+docker builder prune -f --filter "until=72h" 2>&1 | tail -1 | tee -a "$LOG"
 
 # 2. Остановленные контейнеры
 log "Остановленные контейнеры:"
@@ -21,7 +21,11 @@ docker container prune -f 2>&1 | tail -1 | tee -a "$LOG"
 log "Неиспользуемые volumes:"
 docker volume prune -f 2>&1 | tail -1 | tee -a "$LOG"
 
-# 4. Dangling images (untagged)
+# 4a. Старые образы (старше 7 дней) — освобождает больше
+log "Старые образы (>7 дней):"
+docker image prune -a -f --filter "until=168h" 2>&1 | tail -1 | tee -a "$LOG"
+
+# 4b. Dangling images (untagged)
 log "Dangling images:"
 docker image prune -f 2>&1 | tail -1 | tee -a "$LOG"
 
