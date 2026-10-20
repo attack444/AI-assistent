@@ -122,6 +122,8 @@ function systemPromptFor(tone, hasCodeContext, mcpTools = []) {
       '{"tool": "test_site", "args": {"html_file": "index.html"}}\n' +
       '{"tool": "web_search", "args": {"query": "текст запроса"}}\n' +
       '{"tool": "remember", "args": {"content": "факт о проекте", "category": "fact"}}\n' +
+      '{"tool": "run_command", "args": {"command": "npm", "args": ["install", "express"], "cwd": "."}}\n' +
+      'run_command: одна команда за вызов (без &&, ;, |, $()). Разрешены: npm, npx, node, yarn, pnpm, python, python3, pip, pip3, git, ls, cat, grep, find, head, tail, wc, mkdir, touch, rm, cp, mv, echo, pwd, date, which. Аргументы не могут быть абсолютными путями или содержать .. . Если нужно две команды — вызови run_command дважды.\n' +
       "ВАЖНО: Если клиент сообщает важную информацию о проекте (дизайн, предпочтения, ограничения), сохрани это через remember.\n" +
       "ВАЖНО: Если задача сложная (больше 2 шагов), сначала вызови create_plan, чтобы показать план. После изменения HTML/JS обязательно вызови test_site, чтобы проверить, что страница работает без ошибок. Если тест упал — исправь ошибки и вызови test_site снова. Если нужна актуальная информация, документация или примеры кода — используй web_search.\n" +
       "После вызова инструмента ты получишь результат. Когда задача будет выполнена, верни обычный текстовый ответ."
