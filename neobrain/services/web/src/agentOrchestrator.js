@@ -214,11 +214,17 @@ async function runAgentLoop({
           extraFeedback = `\n\n[СИСТЕМА] ✅ Код прошёл проверки (test_site + ESLint + html-validate).`;
         }
 
-        // Sub-agent Reviewer (Phase 4.4): после успешной записи — второй
-        // агент читает файл и ищет логические/безопасностные проблемы.
-        // Не блокирует: issues идут в SSE (subagent_review) и в extraFeedback.
-        if (verifyOk) {
-          const writtenPath = (toolCall.args && toolCall.args.path) || "file";
+        // Sub-agent Reviewer (Phase 4.4): запускаем для КОДА независимо от
+        // verify_code. Причина:
+        //  - verify_code (ESLint+html-validate) проверяет синтаксис/структуру
+        //  - reviewer ищет ЛОГИЧЕСКИЕ и БЕЗОПАСНОСТНЫЕ проблемы, которые
+        //    ESLint не видит (null checks, race conditions, injection)
+        //  - особенно нужен, когда verify_code УПАЛ: агент мог написать код,
+        //    который парсится, но содержит баг
+        // Для HTML/CSS/MD reviewer бессмысленен — пропускаем.
+        const writtenPath = (toolCall.args && toolCall.args.path) || "file";
+        const isReviewableCode = /\.(js|jsx|mjs|cjs|ts|tsx|py|go|rb|php)$/i.test(writtenPath);
+        if (isReviewableCode) {
           let reviewContent = "";
           try {
             const fsProm = require("fs/promises");
