@@ -11,16 +11,18 @@ const path = require("path");
 // --- Healthcheck инструментов верификации (fail-fast) ---
 // В проде ESLint + html-validate + tsc ОБЯЗАТЕЛЬНЫ. Если их нет — падаем.
 (async () => {
-  const fs = require("fs/promises");
+  // require.resolve ищет пакет по NODE_PATH — работает и в Docker (/app/node_modules),
+  // и в CI (neobrain/services/web/node_modules), и локально. Абсолютный путь /app/...
+  // ломал CI, т.к. там нет /app.
   const tools = [
-    { name: "eslint", path: "/app/node_modules/.bin/eslint" },
-    { name: "html-validate", path: "/app/node_modules/.bin/html-validate" },
-    { name: "tsc", path: "/app/node_modules/.bin/tsc" },
+    { name: "eslint", mod: "eslint" },
+    { name: "html-validate", mod: "html-validate" },
+    { name: "tsc", mod: "typescript" },
   ];
   const missing = [];
   for (const t of tools) {
     try {
-      await fs.access(t.path);
+      require.resolve(t.mod);
     } catch {
       missing.push(t.name);
     }

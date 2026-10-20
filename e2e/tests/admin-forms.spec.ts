@@ -9,7 +9,7 @@ test("админка: все разделы открываются, формы �
 
   // Вход под админом
   await page.goto("/neobrain/login");
-  await page.locator('#loginForm input[name="email"]').fill("admin@neobrain.local");
+  await page.locator('#loginForm input[name="email"]').fill("slavasundukov887@yandex.ru");
   await page.locator('#loginForm input[name="password"]').fill("password123");
   await page.locator('#loginForm button[type="submit"]').click();
   await page.waitForURL(/\/neobrain\/cabinet/, { timeout: 15_000 });
