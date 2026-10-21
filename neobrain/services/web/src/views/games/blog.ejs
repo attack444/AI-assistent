@@ -1,9 +1,13 @@
 <%- include('../partials/head', { title: title, user: user, site: 'games', description: (typeof description !== 'undefined' ? description : undefined) }) %>
 <%- include('../partials/breadcrumbs', { breadcrumbs: [{ label: 'Главная', href: '/games' }, { label: 'Блог / Новости' }] }) %>
 <h1>Блог / Новости</h1>
+<p class="lead">Девлоги, анонсы и разборы от студии 5MB2: как мы делаем игры, что нового в проектах и почему принимаем те или иные решения. Релизы и патчи — в <a href="/games/releases">релизах</a>, полная лента — в <a href="/games/updates">обновлениях</a>.</p>
 <%- include('../partials/share', { shareTitle: 'Блог 5MB2 GAMES — новости студии' }) %>
 <div class="feed">
-  <% news.forEach(function(it){ %>
+  <% if (!news || !news.length) { %>
+    <p class="hint">Новостей пока нет — загляни чуть позже.</p>
+  <% } %>
+  <% (news||[]).forEach(function(it){ %>
     <article class="feed-card reveal">
       <span class="tag tag-news">news</span>
       <% if (it.publishedAt) { %><span class="ver" style="margin-left:6px"><%= it.publishedAt.toLocaleDateString('ru-RU') %></span><% } %>
