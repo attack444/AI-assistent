@@ -217,6 +217,10 @@ setInterval(() => {
 (function initNotifBadge() {
   const badge = document.getElementById("notifBadge");
   if (!badge) return;
+  // Бейдж-счётчик — только для авторизованных. Гость не «просматривал»
+  // обновления, и счётчик «10» для него ложный. Признак авторизации:
+  // кнопка #logoutBtn рендерится в head.ejs только при user (см. шаблон).
+  if (!document.getElementById("logoutBtn")) return;
   const SEEN_KEY = "nb_updates_seen_at";
 
   fetch("/games/api/updates")
