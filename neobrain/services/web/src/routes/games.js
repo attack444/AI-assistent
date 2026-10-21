@@ -45,7 +45,7 @@ router.get(
     // B2: топ игроков «Океана 2048» — соцдоказательство на главной.
     // leaderboardFor вернёт null, если игроков ещё нет — шаблон скроет блок.
     const [featured, items, stats, oceanLeaderboard] = await Promise.all([
-      games.featured(3),
+      games.featured(10),
       games.feed(8),
       games.stats(),
       games.leaderboardFor("ocean-2048", 5),

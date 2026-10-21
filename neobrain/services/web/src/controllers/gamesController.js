@@ -12,7 +12,8 @@ async function catalog() {
 }
 
 // Только избранные игры (для блока на главной).
-async function featured(limit = 3) {
+// limit=10 по умолчанию: если появится 5-я игра — не надо менять код.
+async function featured(limit = 10) {
   return prisma.game.findMany({ where: { featured: true }, orderBy: { createdAt: "desc" }, take: limit });
 }
 
