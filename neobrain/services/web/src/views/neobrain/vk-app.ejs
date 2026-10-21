@@ -44,6 +44,7 @@
 <body class="vkapp"
       data-vk-authed="<%= vkUser ? 'true' : 'false' %>"
       data-vk-needs-login="<%= miniApp.configured && !vkUser && !miniApp.error ? 'true' : 'false' %>">
+  <h1 style="font-size:1.5rem;margin:16px;color:var(--ink)">NeoBrain — мини-приложение</h1>
   <main class="vkapp-wrap">
     <% if (!miniApp.configured) { %>
       <section class="card">
