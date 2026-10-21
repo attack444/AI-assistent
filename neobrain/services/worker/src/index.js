@@ -723,6 +723,26 @@ async function getResourceLimits(ownerId) {
   return { plan, ...PLAN_LIMITS[plan] };
 }
 
+// =============================================================================
+//  ЖУРНАЛ ДЕПЛОЕВ (Phase 8). Пишет запись в deploy_logs при каждом деплое.
+//  Не роняет деплой, если запись не удалась (побочный эффект, не критично).
+// =============================================================================
+async function logDeploy(projectId, status, error, durationMs, trigger = "manual") {
+  try {
+    await prisma.deployLog.create({
+      data: {
+        projectId,
+        status,
+        error: error ? String(error).slice(0, 2000) : null,
+        durationMs,
+        trigger,
+      },
+    });
+  } catch (e) {
+    console.error(`[deploy-log] не удалось записать DeployLog для ${projectId}:`, e.message);
+  }
+}
+
 async function deployDynamicContainer({ projectId, sourceDir }) {
   assertSafeProjectId(projectId);
   const containerName = `app-${projectId}`;
@@ -921,6 +941,7 @@ new Worker(
     // (docker run -v, docker rm -f, SITES_ROOT join) не выполняется с
     // невалидированным значением из Redis-очереди.
     assertSafeProjectId(projectId);
+    const jobStart = Date.now(); // для durationMs в DeployLog
 
     // Удаление проекта (кнопка «Удалить» на странице «Мои сайты»): web уже
     // удалил запись в БД и папку SITES_ROOT/<id>, здесь только снимаем
@@ -956,6 +977,7 @@ new Worker(
         await job.updateProgress(90);
         const dynUrl = `/p/${projectId}/`;
         await setProjectStatus(projectId, { status: "live", deployUrl: dynUrl, lastDeployedAt: new Date(), lastError: null });
+        await logDeploy(projectId, "success", null, Date.now() - jobStart, "manual");
         // Phase 3: поддомен для dynamic тоже создаём. process-pending-domains.sh
         // сделает proxy_pass на web /p/<id>/ (web в sandbox-сети видит app-<id>).
         await autoProvisionSubdomain(projectId);
@@ -971,6 +993,7 @@ new Worker(
           status: "error",
           lastError: String(err.message || err).slice(0, 500),
         });
+        await logDeploy(projectId, "error", String(err.message || err), Date.now() - jobStart, "manual");
         notifyTaskDone({
           task: "deploy", projectId, status: "error",
           title: "Web Application не удалось запустить",
@@ -1077,6 +1100,7 @@ new Worker(
         lastDeployedAt: new Date(),
         lastError: null,
       });
+      await logDeploy(projectId, "success", null, Date.now() - jobStart, "manual");
       // Авто-создание поддомена: клиенту не нужно нажимать «Подключить».
       await autoProvisionSubdomain(projectId);
       await job.updateProgress(100);
@@ -1095,6 +1119,7 @@ new Worker(
       };
     } catch (err) {
       await setProjectStatus(projectId, { status: "error", lastError: String(err.message || err).slice(0, 500) });
+      await logDeploy(projectId, "error", String(err.message || err), Date.now() - jobStart, "manual");
       // Webhook-уведомление об ошибке (ТЗ П.5): письмо владельцу + алерт админу в VK.
       notifyTaskDone({
         task: "deploy",

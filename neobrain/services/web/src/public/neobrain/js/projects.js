@@ -71,6 +71,7 @@ async function loadProjects() {
         }
         ${p.type === "dynamic" && p.status === "live" ? `<p class="msg metrics-row" data-id="${p.id}" style="font-size:0.8rem;color:#7fe1f4">⏳ Метрики…</p>` : ""}
         ${p.type === "static" && p.status === "live" ? `<p class="msg visits-row" data-id="${p.id}" style="font-size:0.8rem;color:#a1a1aa">⏳ Посещения…</p>` : ""}
+        ${p.status === "live" ? `<p class="msg deploys-row" data-id="${p.id}" data-name="${escapeHtml(p.name)}" style="font-size:0.8rem;color:#a1a1aa">🚀 История деплоев…</p>` : ""}
         <div class="stack" style="flex-direction:row;gap:8px;flex-wrap:wrap">
           ${
             p.status === "live" && url
@@ -101,6 +102,7 @@ async function loadProjects() {
   // Phase 6.4: асинхронно подгружаем метрики для dynamic-live проектов
   loadMetrics();
   loadVisits();
+  loadDeploys();
 
   box.querySelectorAll(".deploy-btn").forEach((b) =>
     b.addEventListener("click", async () => {
@@ -573,4 +575,77 @@ async function loadVisits() {
       }
     } catch { el.textContent = "📊 посещения: ошибка"; }
   }));
+}
+
+// Phase 8: история деплоев проекта.
+async function loadDeploys() {
+  const rows = document.querySelectorAll(".deploys-row");
+  if (!rows.length) return;
+  await Promise.all(Array.from(rows).map(async (el) => {
+    const id = el.dataset.id;
+    const name = el.dataset.name || "";
+    try {
+      const res = await nbFetch("/api/projects/" + id + "/deploys");
+      const d = await res.json();
+      if (!d.ok) { el.textContent = "🚀 история деплоев: ошибка"; return; }
+      if (!d.total) {
+        el.textContent = "🚀 ещё не деплоился";
+        el.style.color = "#8892b0";
+      } else {
+        const last = d.lastSuccessAt ? timeAgo(d.lastSuccessAt) : "—";
+        el.innerHTML = `🚀 <b>${d.total}</b> депл. · последний ${last} · <a href="#" style="color:#7fe1f4;text-decoration:none">история</a>`;
+        el.style.color = "#a1a1aa";
+        el.style.cursor = "pointer";
+        el.addEventListener("click", (e) => {
+          e.preventDefault();
+          openDeploysModal(id, name, d.deploys);
+        });
+      }
+    } catch { el.textContent = "🚀 история деплоев: ошибка"; }
+  }));
+}
+
+function timeAgo(iso) {
+  const diff = Date.now() - new Date(iso).getTime();
+  const m = Math.floor(diff / 60000);
+  if (m < 1) return "только что";
+  if (m < 60) return m + " мин назад";
+  const h = Math.floor(m / 60);
+  if (h < 24) return h + " ч назад";
+  const d = Math.floor(h / 24);
+  return d + " дн назад";
+}
+
+function openDeploysModal(projectId, projectName, deploys) {
+  // Простая модалка поверх страницы
+  const overlay = document.createElement("div");
+  overlay.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px";
+  const card = document.createElement("div");
+  card.style.cssText = "background:#18181b;border:1px solid #27272a;border-radius:12px;max-width:640px;width:100%;max-height:80vh;overflow-y:auto;padding:24px;color:#fafafa";
+  const statusIcon = (s) => s === "success" ? "✅" : "❌";
+  const fmtDur = (ms) => ms == null ? "—" : (ms < 1000 ? ms + " мс" : (ms/1000).toFixed(1) + " с");
+  const fmtDate = (iso) => new Date(iso).toLocaleString("ru-RU", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+
+  card.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+      <h3 style="margin:0;font-size:1.1rem">🚀 История деплоев · ${escapeHtml(projectName)}</h3>
+      <button type="button" id="deploysCloseBtn" style="background:none;border:none;color:#8892b0;font-size:1.2rem;cursor:pointer">✕</button>
+    </div>
+    <div style="font-size:0.85rem">
+      ${deploys.length === 0 ? '<p style="color:#8892b0">Пока нет деплоев.</p>' : deploys.map(d => `
+        <div style="display:flex;gap:8px;align-items:start;padding:8px 0;border-bottom:1px solid #27272a">
+          <span>${statusIcon(d.status)}</span>
+          <div style="flex:1">
+            <div><b>${fmtDate(d.createdAt)}</b> · ${fmtDur(d.durationMs)} · <span style="color:#8892b0">${d.trigger}</span></div>
+            ${d.error ? `<div style="color:#fca5a5;font-size:0.8rem;margin-top:4px">${escapeHtml(d.error.slice(0, 200))}</div>` : ''}
+          </div>
+        </div>
+      `).join("")}
+    </div>
+  `;
+  overlay.appendChild(card);
+  document.body.appendChild(overlay);
+  const close = () => overlay.remove();
+  card.querySelector("#deploysCloseBtn").addEventListener("click", close);
+  overlay.addEventListener("click", (e) => { if (e.target === overlay) close(); });
 }

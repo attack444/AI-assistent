@@ -298,6 +298,45 @@ async function setDomain(req, res) {
 }
 
 // Текущее состояние проекта для UI: статус деплоя, публичный URL, ошибки.
+async function getDeploys(req, res) {
+  // Phase 8: история деплоев проекта (DeployLog, последние 20).
+  const project = await prisma.project.findFirst({
+    where: { id: req.params.id, ownerId: req.user.id },
+    select: { id: true },
+  });
+  if (!project) return res.status(404).json({ error: "проект не найден" });
+  try {
+    const deploys = await prisma.deployLog.findMany({
+      where: { projectId: project.id },
+      orderBy: { createdAt: "desc" },
+      take: 20,
+      select: {
+        id: true,
+        status: true,
+        error: true,
+        durationMs: true,
+        trigger: true,
+        createdAt: true,
+      },
+    });
+    // Общее количество + последний успешный
+    const total = await prisma.deployLog.count({ where: { projectId: project.id } });
+    const lastSuccess = await prisma.deployLog.findFirst({
+      where: { projectId: project.id, status: "success" },
+      orderBy: { createdAt: "desc" },
+      select: { createdAt: true },
+    });
+    return res.json({
+      ok: true,
+      total,
+      lastSuccessAt: lastSuccess?.createdAt || null,
+      deploys,
+    });
+  } catch (err) {
+    return res.status(500).json({ error: err.message });
+  }
+}
+
 async function getVisits(req, res) {
   // Phase 8: посещения сайта из Redis (пишет cron visits.py).
   const project = await prisma.project.findFirst({
@@ -415,4 +454,5 @@ async function deleteMemory(req, res) {
 
 module.exports = {
   getMetrics,
-  getVisits, list, create, deploy, createSchema, deployZip, deployLocal, status, remove, rollback, listMemory, deleteMemory, getDomain, setDomain };
+  getVisits,
+  getDeploys, list, create, deploy, createSchema, deployZip, deployLocal, status, remove, rollback, listMemory, deleteMemory, getDomain, setDomain };
