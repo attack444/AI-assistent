@@ -50,6 +50,9 @@ module.exports = {
     bankBik: process.env.LEGAL_BANK_BIK || "",
     bankCorr: process.env.LEGAL_BANK_CORR || "",
     bankAccount: process.env.LEGAL_BANK_ACCOUNT || "",
+    // Фиксированная дата публикации юр. документов (оферта, политика, соглашение,
+    // правила кредитов, реквизиты). Должна совпадать с датой актуальной редакции.
+    publishedAt: process.env.LEGAL_PUBLISHED_AT || "21.10.2026",
   },
 
   // Robokassa — см. src/robokassa.js и paymentController.js
