@@ -142,9 +142,29 @@ model Project {
   chatSessions AgentChatSession[]
 
   errors ProjectError[]
+  deployLogs DeployLog[]
 
   @@index([ownerId])
   @@map("projects")
+}
+
+// -----------------------------------------------------------------------------
+//  ЖУРНАЛ ДЕПЛОЕВ ПРОЕКТА. Пишется worker'ом при каждом деплое (успех/ошибка).
+//  Используется для UI: «N деплоев · последний 2 часа назад» + модалка с историей.
+//  Retention: последние 100 записей на проект (старые удаляются cron'ом или вручную).
+// -----------------------------------------------------------------------------
+model DeployLog {
+  id         String   @id @default(uuid())
+  projectId  String
+  project    Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  status     String   // "success" | "error"
+  error      String?  @db.Text // текст ошибки (если status="error")
+  durationMs Int?     // сколько занял деплой (мс)
+  trigger    String   @default("manual") // manual | auto | rollback
+  createdAt  DateTime @default(now())
+
+  @@index([projectId, createdAt])
+  @@map("deploy_logs")
 }
 
 model ProjectMemory {
