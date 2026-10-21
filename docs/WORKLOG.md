@@ -7,7 +7,7 @@
 
 ## 🎯 Сейчас в работе
 
-*Ничего активного. NeoBrain публичные страницы закрыты. Следующий шаг — `/neobrain/agent`, `/neobrain/deploy`, `/neobrain/examples`, `/neobrain/faq`, `/neobrain/about`.*
+*Ничего активного. **ВСЕ публичные страницы 5mb2 + NeoBrain закрыты.** Следующие шаги: (1) `proxy_next_upstream` в nginx — momentary 502 при rebuild; (2) защищённые страницы под логином (e2e с реальным аккаунтом); (3) `/neobrain/chat` — глубокий e2e.*
 
 ---
 
@@ -121,6 +121,12 @@
 | NeoBrain-интеграции | ⏳ | — | — | — |
 | NeoBrain-услуги | ✅ | lead начинался с пустой строки | whitespace убран; 3/3 e2e (FAQ-аккордеон `.faq-item` + форма `#leadForm` + mobile) | — |
 | NeoBrain-seo-tools | ✅ | — | 4 инструмента (quick-check, meta, OG, UTM); 3/3 e2e (проверка URL, UTM, mobile). quick-check публичный, но с CSRF | — |
+| NeoBrain-agent | ✅ | — | 200, h1+lead, ссылки 200/302 | — |
+| NeoBrain-deploy | ✅ | — | 200, h1+lead, ссылки 200/302 | — |
+| NeoBrain-examples | ✅ | — | 200, h1+lead, ссылки 200/302 | — |
+| NeoBrain-faq | ✅ | — | 200, h1+lead, ссылки 200/302 | — |
+| NeoBrain-about | ✅ | — | 200, h1+lead, ссылки 200/302 | — |
+| NeoBrain-guides/first-apk | ✅ | — | 200, h1+lead, ссылки 200/302 | — |
 | NeoBrain-юр | ✅ | дата = today (тот же баг, что в 5mb2) | `legal.publishedAt` в 4 шаблонах; 5/5 e2e (4 страницы + mobile); `undefined` — только `typeof ym` | — |
 | NeoBrain-блог | ✅ | — | 10 постов, JSON-LD ItemList×10 + BlogPosting; 2/2 e2e (переход в пост, mobile) | — |
 | NeoBrain-learn | ✅ | — | 20 курсов + 75 уроков с content; 4 JSON-LD; 3/3 e2e (урок+prev/next, 20 курсов, mobile) | — |
@@ -128,6 +134,13 @@
 ---
 
 ## 📅 История сессий
+
+### 2026-10-21 — NeoBrain прочие публичные + регрессия
+- **6 доп. публичных NeoBrain:** `/agent`, `/deploy`, `/examples`, `/faq`, `/about`, `/guides/first-apk` — 200, title+h1+lead, ссылки 200/302
+- **Полная регрессия:** 5mb2 (19 страниц) + NeoBrain (28) — все 200/301/302, битых нет
+- **e2e полный прогон:** **63 passed / 11 skipped** (5.8 мин). Было 31/4 до сессии → +32 теста, +9 скипов (защищённые: chat/panel/payment/register)
+- **Итог сессии:** 5mb2 каталог, CTA dev/soon, releases (excerpt-баг), blog, about, 5 юр. (дата), NeoBrain главная, тарифы (+next), услуги, seo-tools, learn, blog, 4 юр., 6 доп.
+- **Открытые задачи:** `proxy_next_upstream` (502 при rebuild), защищённые e2e с реальным аккаунтом, `/neobrain/chat` deep e2e
 
 ### 2026-10-21 — NeoBrain юр. страницы
 - **4 юр. страницы** (`/neobrain/{oferta,privacy,refund,requisites}`): 200, 62–404 слова, реквизиты подставлены (ФИО, НПД, ИНН, банк)
