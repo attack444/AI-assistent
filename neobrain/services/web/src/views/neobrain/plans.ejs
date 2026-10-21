@@ -42,7 +42,7 @@
     <% if (user) { %>
       <button type="button" class="btn primary" data-pay-product="subscription_starter" data-pay-period="month" data-ym-goal="pay_start">Оплатить 490 ₽</button>
     <% } else { %>
-      <a class="btn" href="/neobrain/login" data-ym-goal="pay_start">Войти и оплатить</a>
+      <a class="btn" href="/neobrain/login?next=/neobrain/plans" data-ym-goal="pay_start">Войти и оплатить</a>
     <% } %>
   </div>
   <div class="card" id="pro-card">
@@ -57,7 +57,7 @@
     <% if (user) { %>
       <button type="button" class="btn primary" data-pay-product="subscription_pro" data-pay-period="month" data-ym-goal="pay_start">Оплатить 1490 ₽</button>
     <% } else { %>
-      <a class="btn" href="/neobrain/login" data-ym-goal="pay_start">Войти и оплатить</a>
+      <a class="btn" href="/neobrain/login?next=/neobrain/plans" data-ym-goal="pay_start">Войти и оплатить</a>
     <% } %>
   </div>
 </section>
