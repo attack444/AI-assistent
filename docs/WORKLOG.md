@@ -7,7 +7,7 @@
 
 ## 🎯 Сейчас в работе
 
-*Ничего активного. 5mb2-страницы закрыты. Следующий шаг — NeoBrain-страницы (`/neobrain`, `/neobrain/tariffs`, `/neobrain/cabinet`, `/neobrain/projects`, `/neobrain/integrations`, `/neobrain/uslugi`, `/neobrain/seo-tools`, `/neobrain/learn`).*
+*Ничего активного. NeoBrain-главная закрыта. Следующий шаг — `/neobrain/plans` (тарифы; не `/tariffs` — его нет).*
 
 ---
 
@@ -114,7 +114,7 @@
 | 5mb2-privacy | ✅ | дата = today | фиксированная | — |
 | 5mb2-credits | ✅ | дата = today | фиксированная | — |
 | 5mb2-requisites | ✅ | дата = today | фиксированная; реквизиты подставлены (ИНН 522402377462, банк) | — |
-| NeoBrain-главная | ⏳ | — | — | — |
+| NeoBrain-главная | ✅ | `/neobrain/tariffs` → 404 (правильно `/plans`) | e2e: якорь `#how-it-works`, FAQ, мобильный 375px; 3 JSON-LD; 10 CTA | — |
 | NeoBrain-тарифы | ⏳ | — | — | — |
 | NeoBrain-кабинет | ⏳ | — | — | — |
 | NeoBrain-проекты | ⏳ | — | — | — |
@@ -126,6 +126,12 @@
 ---
 
 ## 📅 История сессий
+
+### 2026-10-21 — NeoBrain главная
+- **`/neobrain`:** 8 h2, 3 JSON-LD (Organization + FAQPage + SoftwareApplication), 10 CTA, canonical/OG/desc, 86 КБ
+- **e2e** (`e2e/tests/neobrain-home.spec.ts`): 2 passed — якорь `#how-it-works` + FAQ-аккордеон + мобильный 375px (нет overflow)
+- **Исправление в WORKLOG:** `/neobrain/tariffs` → 404, правильно — `/neobrain/plans`. Также `/neobrain/seo` защищённая (302), не публичная
+- **Карта NeoBrain:** публичные — `/neobrain`, `/plans`, `/agent`, `/about`, `/blog`, `/blog/*`, `/deploy`, `/examples`, `/faq`, `/seo-tools`, `/uslugi`, `/learn`, `/guides/first-apk`, `/login`, юр (`/oferta`/`/privacy`/`/refund`/`/requisites`); защищённые (302) — `/cabinet`, `/projects`, `/integrations`, `/seo`; `/chat` — публичный
 
 ### 2026-10-21 — 5mb2 юр. страницы
 - **5 юр. страниц** (`/games/{oferta,terms,privacy,credits,requisites}`): все 200, объём 183–642 слова, h3-разделы, перелинковка 5/5
