@@ -1,6 +1,7 @@
 <%- include('../partials/head', { title: title, user: user, site: 'games', description: (typeof description !== 'undefined' ? description : undefined) }) %>
 <%- include('../partials/breadcrumbs', { breadcrumbs: [{ label: 'Главная', href: '/games' }, { label: 'Релизы и патчи' }] }) %>
 <h1>Релизы и патчи</h1>
+<p class="lead">Что вышло и что обновили в играх 5MB2: релизы и патчи. Новости и девлоги — в <a href="/games/blog">блоге</a>, полная лента — в <a href="/games/updates">обновлениях</a>.</p>
 <h2>Релизы</h2>
 <div class="feed">
   <% if (!releases || !releases.length) { %>
@@ -10,7 +11,7 @@
     <article class="feed-card reveal">
       <span class="tag tag-release">release</span>
       <h3><a href="/games/game/<%= it.gameSlug %>"><%= it.title %></a></h3>
-      <p><%- it.body.slice(0,140) %>…</p>
+      <p><%- String(it.body||'').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim().slice(0,160) %>…</p>
     </article>
   <% }) %>
 </div>
@@ -23,7 +24,7 @@
     <article class="feed-card reveal">
       <span class="tag tag-patch">patch</span> <span class="ver">v<%= it.version %></span>
       <h3><%= it.title %></h3>
-      <p><%- it.body.slice(0,140) %>…</p>
+      <p><%- String(it.body||'').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim().slice(0,160) %>…</p>
     </article>
   <% }) %>
 </div>
