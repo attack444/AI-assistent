@@ -23,7 +23,21 @@
     <h1 style="margin:0"><%= game.title %></h1>
   </div>
   <% if (game.tagline) { %><p class="lead"><%= game.tagline %></p><% } %>
-  <% if (game.playUrl) { %><a class="btn" href="<%= game.playUrl %>" target="_blank" rel="noopener" data-ym-goal="play">Играть / Скачать</a><% } %>
+  <% if (game.playUrl) { %>
+    <a class="btn" href="<%= game.playUrl %>" target="_blank" rel="noopener" data-ym-goal="play">Играть / Скачать</a>
+  <% } else if (game.status === 'dev') { %>
+    <div class="row" style="margin:14px 0">
+      <a class="btn" href="#releases" data-ym-goal="catalog">Следить за разработкой →</a>
+      <a class="btn-ghost" href="/games/releases">Все релизы</a>
+    </div>
+  <% } else if (game.status === 'soon') { %>
+    <div class="row" style="margin:14px 0">
+      <a class="btn" href="#releases" data-ym-goal="catalog">Узнать первым →</a>
+      <a class="btn-ghost" href="/games/releases">Все релизы</a>
+    </div>
+  <% } else if (game.status === 'released') { %>
+    <p class="hint" style="margin:12px 0">Скоро появится на сайте — следите за релизами.</p>
+  <% } %>
   <% if (game.slug === 'ocean-2048') { %>
   <div class="play-places" style="margin:14px 0;display:flex;flex-wrap:wrap;gap:10px">
     <a class="btn btn-alt" href="https://vk.com/app54731343" target="_blank" rel="noopener">▶ ВКонтакте</a>
@@ -132,7 +146,7 @@
     А пока — играйте, делитесь с друзьями и оставляйте отзывы. Это тоже поддержка.
   </p>
 
-  <h2>Релизы и патчи</h2>
+  <h2 id="releases" style="scroll-margin-top:80px">Релизы и патчи</h2>
   <% if (!releases || releases.length === 0) { %>
     <p class="hint">Пока нет опубликованных записей по этой игре.</p>
   <% } %>
