@@ -7,7 +7,7 @@
 
 ## 🎯 Сейчас в работе
 
-*Ничего активного. NeoBrain: главная, тарифы, услуги, seo-tools, learn, blog закрыты. Следующий шаг — юр. страницы NeoBrain (`/oferta`, `/privacy`, `/refund`, `/requisites`).*
+*Ничего активного. NeoBrain публичные страницы закрыты. Следующий шаг — `/neobrain/agent`, `/neobrain/deploy`, `/neobrain/examples`, `/neobrain/faq`, `/neobrain/about`.*
 
 ---
 
@@ -121,12 +121,19 @@
 | NeoBrain-интеграции | ⏳ | — | — | — |
 | NeoBrain-услуги | ✅ | lead начинался с пустой строки | whitespace убран; 3/3 e2e (FAQ-аккордеон `.faq-item` + форма `#leadForm` + mobile) | — |
 | NeoBrain-seo-tools | ✅ | — | 4 инструмента (quick-check, meta, OG, UTM); 3/3 e2e (проверка URL, UTM, mobile). quick-check публичный, но с CSRF | — |
+| NeoBrain-юр | ✅ | дата = today (тот же баг, что в 5mb2) | `legal.publishedAt` в 4 шаблонах; 5/5 e2e (4 страницы + mobile); `undefined` — только `typeof ym` | — |
 | NeoBrain-блог | ✅ | — | 10 постов, JSON-LD ItemList×10 + BlogPosting; 2/2 e2e (переход в пост, mobile) | — |
 | NeoBrain-learn | ✅ | — | 20 курсов + 75 уроков с content; 4 JSON-LD; 3/3 e2e (урок+prev/next, 20 курсов, mobile) | — |
 
 ---
 
 ## 📅 История сессий
+
+### 2026-10-21 — NeoBrain юр. страницы
+- **4 юр. страницы** (`/neobrain/{oferta,privacy,refund,requisites}`): 200, 62–404 слова, реквизиты подставлены (ФИО, НПД, ИНН, банк)
+- **Тот же баг, что в 5mb2:** `<%= new Date().toLocaleDateString('ru-RU') %>` — дата публикации менялась ежедневно. Заменено на `legal.publishedAt` (уже был в `config.js` после 5mb2-фикса)
+- **e2e** (`e2e/tests/neobrain-legal.spec.ts`): 5 passed — 4 страницы (h1 + >200 симв. + дата `21.10.2026` + нет `undefined`) + mobile 375px
+- **`undefined` в тексте:** 0. Единственное вхождение — `typeof ym !== "undefined"` (защита Яндекс.Метрики)
 
 ### 2026-10-21 — NeoBrain блог
 - **`/neobrain/blog`:** 10 постов, все 200, JSON-LD ItemList на 10, lead, h1

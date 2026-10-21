@@ -1,7 +1,7 @@
 <%- include('../partials/head', { title: title, user: user, site: 'neobrain', description: description }) %>
 <h1>Условия возврата средств</h1>
 <div class="legal-doc">
-  <p><strong>Дата публикации:</strong> <%= new Date().toLocaleDateString('ru-RU') %></p>
+  <p><strong>Дата публикации:</strong> <%= legal.publishedAt %></p>
 
   <h3>1. Баланс ИИ-агента и деплоя (pay-per-action)</h3>
   <p>Средства списываются с баланса только за фактически выполненные задачи (запрос к ИИ-агенту, SEO-аудит,
