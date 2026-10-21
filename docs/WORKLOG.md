@@ -7,7 +7,7 @@
 
 ## 🎯 Сейчас в работе
 
-*Ничего активного. NeoBrain-главная, тарифы и услуги закрыты. Следующий шаг — `/neobrain/seo-tools` (бесплатный аудит).*
+*Ничего активного. NeoBrain: главная, тарифы, услуги, seo-tools закрыты. Следующий шаг — `/neobrain/learn`.*
 
 ---
 
@@ -120,12 +120,21 @@
 | NeoBrain-проекты | ⏳ | — | — | — |
 | NeoBrain-интеграции | ⏳ | — | — | — |
 | NeoBrain-услуги | ✅ | lead начинался с пустой строки | whitespace убран; 3/3 e2e (FAQ-аккордеон `.faq-item` + форма `#leadForm` + mobile) | — |
-| NeoBrain-seo-tools | ⏳ | — | — | — |
+| NeoBrain-seo-tools | ✅ | — | 4 инструмента (quick-check, meta, OG, UTM); 3/3 e2e (проверка URL, UTM, mobile). quick-check публичный, но с CSRF | — |
 | NeoBrain-learn | ⏳ | — | — | — |
 
 ---
 
 ## 📅 История сессий
+
+### 2026-10-21 — NeoBrain seo-tools
+- **`/neobrain/seo-tools`:** 93 КБ, 9 h2, 8 h3, 3 JSON-LD, 4 инструмента:
+  - 🔍 быстрая проверка URL → `/api/seo/quick-check` (публичный, CSRF)
+  - 📋 пакетный аудит → `/api/seo/audit` (requireAuth)
+  - 📈 мета-теги + OG + ИИ → `/api/seo/meta` (requireAuth + balance)
+  - 🔗 UTM-генератор (клиентский)
+- **e2e** (`e2e/tests/neobrain-seotools.spec.ts`): 3 passed — быстрая проверка URL выдаёт результат, UTM собирается (`utm_source=vk`), mobile 375px без overflow
+- **Проверка:** прямой curl → 403 CSRF (корректно, форма шлёт токен через `nbFetch`)
 
 ### 2026-10-21 — NeoBrain услуги
 - **`/neobrain/uslugi`:** 92 КБ, 6 h2, 10 h3 (5 услуг + 4 шага + заявка), 3 JSON-LD (Organization + BreadcrumbList + FAQPage), FAQ на 5 вопросов
