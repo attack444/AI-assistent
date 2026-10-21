@@ -108,6 +108,7 @@ server {
     include /etc/letsencrypt/options-ssl-nginx.conf;
     ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem;
     client_max_body_size 16M;
+    access_log /var/log/nginx/clients.log client_visits;
     location / {
 # --- NEOBRAIN_STATIC_OR_DYNAMIC ---
     }

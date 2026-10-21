@@ -298,6 +298,36 @@ async function setDomain(req, res) {
 }
 
 // Текущее состояние проекта для UI: статус деплоя, публичный URL, ошибки.
+async function getVisits(req, res) {
+  // Phase 8: посещения сайта из Redis (пишет cron visits.py).
+  const project = await prisma.project.findFirst({
+    where: { id: req.params.id, ownerId: req.user.id },
+    select: { id: true, type: true, status: true, slug: true },
+  });
+  if (!project) return res.status(404).json({ error: "проект не найден" });
+  if (project.type === "dynamic") {
+    // Для dynamic метрики посещений — TODO (нужен другой источник)
+    return res.json({ ok: true, type: "dynamic", visits: null, message: "посещения пока только для static" });
+  }
+  try {
+    const data = await redis.hgetall("visits:" + project.id);
+    if (!data || !data.updated) {
+      return res.json({ ok: true, type: "static", visits: { today: 0, week: 0, updated: null } });
+    }
+    return res.json({
+      ok: true,
+      type: "static",
+      visits: {
+        today: Number(data.today) || 0,
+        week: Number(data.week) || 0,
+        updated: data.updated,
+      },
+    });
+  } catch (err) {
+    return res.status(500).json({ error: "redis: " + err.message });
+  }
+}
+
 async function getMetrics(req, res) {
   // Phase 6.4: метрики контейнера app-<id> из Redis (пишет cron metrics.py).
   const project = await prisma.project.findFirst({
@@ -384,4 +414,5 @@ async function deleteMemory(req, res) {
 }
 
 module.exports = {
-  getMetrics, list, create, deploy, createSchema, deployZip, deployLocal, status, remove, rollback, listMemory, deleteMemory, getDomain, setDomain };
+  getMetrics,
+  getVisits, list, create, deploy, createSchema, deployZip, deployLocal, status, remove, rollback, listMemory, deleteMemory, getDomain, setDomain };
