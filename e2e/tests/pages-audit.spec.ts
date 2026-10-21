@@ -31,6 +31,11 @@ const PUBLIC_PAGES: PageDef[] = [
   { path: "/games/releases", name: "5mb2: релизы" },
   { path: "/games/blog", name: "5mb2: блог" },
   { path: "/games/about", name: "5mb2: о проекте" },
+  { path: "/games/oferta", name: "5mb2: оферта" },
+  { path: "/games/terms", name: "5mb2: соглашение" },
+  { path: "/games/privacy", name: "5mb2: конфиденциальность" },
+  { path: "/games/credits", name: "5mb2: кредиты" },
+  { path: "/games/requisites", name: "5mb2: реквизиты" },
 ];
 
 const AUTH_PAGES: PageDef[] = [
