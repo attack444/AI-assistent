@@ -113,6 +113,21 @@ body, html { height: 100%; overflow: hidden; background: var(--bg); }
 ::-webkit-scrollbar-thumb { background: var(--line); border-radius: 3px; }
 ::-webkit-scrollbar-thumb:hover { background: var(--muted); }
 
+/* Phase 9: онбординг в чате — 3 шага + контекстная подсказка */
+.agent-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 20px 0; max-width: 720px; }
+.agent-step { display: flex; gap: 10px; padding: 12px; background: rgba(127,225,244,0.06); border: 1px solid rgba(127,225,244,0.15); border-radius: 10px; }
+.agent-step-num { display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; flex-shrink: 0; background: var(--brand, #818cf8); color: #fff; border-radius: 50%; font-weight: 700; font-size: 0.85rem; }
+.agent-step-text { font-size: 0.8rem; line-height: 1.4; color: var(--muted, #a1a1aa); }
+.agent-step-text b { color: var(--ink, #fafafa); }
+.agent-onboarding-hint { margin: 16px 0; }
+.agent-onboarding-cta { padding: 16px; background: rgba(129,140,248,0.08); border: 1px solid rgba(129,140,248,0.25); border-radius: 12px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.agent-onboarding-cta p { margin: 0; color: var(--ink, #fafafa); font-size: 0.9rem; }
+.agent-onboarding-cta .btn { flex-shrink: 0; }
+@media (max-width: 640px) {
+  .agent-steps { grid-template-columns: 1fr; }
+  .agent-onboarding-cta { flex-direction: column; align-items: stretch; }
+}
+
 /* Phase 4.4: блок замечаний от sub-agent Reviewer */
 .subagent-review {
   margin: 12px 0;
@@ -376,6 +391,6 @@ window.CHAT_SETTINGS = {
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/markdown/markdown.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/htmlmixed/htmlmixed.min.js"></script>
 <script src="/static/neobrain/js/ide-layout.js?v=25"></script>
-<script src="/static/neobrain/js/chat.js?v=23"></script>
+<script src="/static/neobrain/js/chat.js?v=24"></script>
 <script src="/static/neobrain/js/deploy-panel.js?v=24"></script>
 <%- include('../partials/foot') %>
