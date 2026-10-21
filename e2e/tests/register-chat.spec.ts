@@ -14,10 +14,16 @@ import { test, expect } from "@playwright/test";
 // email на каждый прогон (иначе будет "пользователь уже существует").
 
 test("клиент регистрируется и получает реальный ответ AI-агента в чате", async ({ page }) => {
+  // Тест требует РЕАЛЬНОГО ответа AI → нужен пополненный баланс DeepSeek.
+  // Пока баланс пуст, на /neobrain/chat висит баннер "ИИ временно недоступен",
+  // поле #instruction заблокировано (disabled) → Playwright не может его заполнить.
+  // Запуск: AI_BALANCE_OK=1 npx playwright test tests/register-chat.spec.ts
+  test.skip(!process.env.AI_BALANCE_OK, "Требует пополненного баланса DeepSeek (AI_BALANCE_OK=1)");
   const email = `e2e-${Date.now()}@example.com`;
   const password = "TestPass123!";
 
   await page.goto("/neobrain/login");
+  await page.locator('[data-auth-tab="register"]').click();
   await expect(page.locator("#registerForm")).toBeVisible();
 
   await page.locator('#registerForm input[name="displayName"]').fill("E2E Test");
@@ -31,7 +37,9 @@ test("клиент регистрируется и получает реальн
 
   // Реальный баланс на пробу — подтверждает, что аккаунт реально создан в БД,
   // а не просто "успешный" ответ формы.
-  await expect(page.locator(".card:has-text('Баланс') .price")).toBeVisible();
+  // Strict mode: «Баланс» встречается в нескольких карточках (баланс + тариф).
+  // Берём первую — она про баланс, остальные — про тарифы.
+  await expect(page.locator(".card:has-text('Баланс') .price").first()).toBeVisible();
 
   await page.goto("/neobrain/chat");
   await page.locator("#instruction").fill("Ответь одним словом: сколько будет 2+2?");
