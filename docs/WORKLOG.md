@@ -7,7 +7,7 @@
 
 ## 🎯 Сейчас в работе
 
-*Ничего активного. NeoBrain: главная, тарифы, услуги, seo-tools закрыты. Следующий шаг — `/neobrain/learn`.*
+*Ничего активного. NeoBrain: главная, тарифы, услуги, seo-tools, learn закрыты. Следующий шаг — `/neobrain/blog`.*
 
 ---
 
@@ -121,11 +121,18 @@
 | NeoBrain-интеграции | ⏳ | — | — | — |
 | NeoBrain-услуги | ✅ | lead начинался с пустой строки | whitespace убран; 3/3 e2e (FAQ-аккордеон `.faq-item` + форма `#leadForm` + mobile) | — |
 | NeoBrain-seo-tools | ✅ | — | 4 инструмента (quick-check, meta, OG, UTM); 3/3 e2e (проверка URL, UTM, mobile). quick-check публичный, но с CSRF | — |
-| NeoBrain-learn | ⏳ | — | — | — |
+| NeoBrain-learn | ✅ | — | 20 курсов + 75 уроков с content; 4 JSON-LD; 3/3 e2e (урок+prev/next, 20 курсов, mobile) | — |
 
 ---
 
 ## 📅 История сессий
+
+### 2026-10-21 — NeoBrain learn
+- **`/neobrain/learn`:** 135 КБ, 9 h2, 4 JSON-LD (Organization + ItemList + BreadcrumbList + FAQPage), 20 курсов
+- **`/neobrain/learn/:course`:** описание курса + список уроков (245–357 симв. — норма для course-страницы)
+- **`/neobrain/learn/:course/:lesson`:** 75 уроков в БД, **все 75 с `content`** (проверено). Пример: `python-start/hello-print` — 1048 симв. markdown → HTML, prev/next работают
+- **e2e** (`e2e/tests/neobrain-learn.spec.ts`): 3 passed — урок + контент + prev/next, 3 случайных курса из 20 → 200, mobile 375px
+- **Данные:** `neobrain/scripts/data/learn-curriculum.json` (20 курсов × ~4 урока) → seed `seed-learn-curriculum.js` → таблицы `courses`/`lessons`
 
 ### 2026-10-21 — NeoBrain seo-tools
 - **`/neobrain/seo-tools`:** 93 КБ, 9 h2, 8 h3, 3 JSON-LD, 4 инструмента:
