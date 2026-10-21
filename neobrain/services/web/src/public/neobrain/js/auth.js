@@ -26,8 +26,13 @@ document.getElementById("loginForm")?.addEventListener("submit", async (e) => {
     }
     setMsg(msg, "Готово!", "ok");
     tmrGoal("login");
+    // Возврат туда, откуда пришли (?next=), но только на внутренние
+    // /neobrain/* — защита от open redirect. Иначе — в кабинет.
+    const nextRaw = new URLSearchParams(location.search).get("next") || "";
+    const next = /^\/neobrain\/[a-z0-9/_.-]*$/i.test(nextRaw) && !nextRaw.startsWith("//")
+      ? nextRaw : "/neobrain/cabinet";
     // Небольшая пауза, чтобы пиксель успел отправить beacon перед редиректом.
-    setTimeout(() => { location.href = "/neobrain/cabinet"; }, 400);
+    setTimeout(() => { location.href = next; }, 400);
   } catch (err) {
     // Сетевая ошибка / сервер недоступен: раньше тут падало в консоль без
     // сообщения пользователю — форма просто «молчала».

@@ -7,7 +7,7 @@
 
 ## 🎯 Сейчас в работе
 
-*Ничего активного. NeoBrain-главная закрыта. Следующий шаг — `/neobrain/plans` (тарифы; не `/tariffs` — его нет).*
+*Ничего активного. NeoBrain-главная и тарифы закрыты. Следующий шаг — `/neobrain/uslugi` (SEO-продвижение).*
 
 ---
 
@@ -115,7 +115,7 @@
 | 5mb2-credits | ✅ | дата = today | фиксированная | — |
 | 5mb2-requisites | ✅ | дата = today | фиксированная; реквизиты подставлены (ИНН 522402377462, банк) | — |
 | NeoBrain-главная | ✅ | `/neobrain/tariffs` → 404 (правильно `/plans`) | e2e: якорь `#how-it-works`, FAQ, мобильный 375px; 3 JSON-LD; 10 CTA | — |
-| NeoBrain-тарифы | ⏳ | — | — | — |
+| NeoBrain-тарифы | ✅ | «Войти и оплатить» на `/login` без возврата; `auth.js` жёстко на `/cabinet` | `?next=` в 2 CTA + поддержка `next` в `auth.js` (с защитой от open redirect); калькулятор и Product-JSON-LD проверены | — |
 | NeoBrain-кабинет | ⏳ | — | — | — |
 | NeoBrain-проекты | ⏳ | — | — | — |
 | NeoBrain-интеграции | ⏳ | — | — | — |
@@ -126,6 +126,14 @@
 ---
 
 ## 📅 История сессий
+
+### 2026-10-21 — NeoBrain тарифы
+- **`/neobrain/plans`:** 3 тарифа (Free/Starter/Pro), калькулятор с range-слайдером, 26 plan-элементов, 2/2 e2e (desktop+mobile, overflow 0)
+- **Product JSON-LD:** AggregateOffer (0–1490₽, 3 оффера, availability) — валиден
+- **Найден и исправлен UX-баг:** «Войти и оплатить» вёл на `/neobrain/login` без return-url, `auth.js` жёстко редиректил на `/cabinet` → после логина пользователь терял контекст оплаты
+- **Патч:** `plans.ejs` — 2 CTA получили `?next=/neobrain/plans`; `auth.js` — поддержка `?next=` с проверкой `/^\/neobrain\/[a-z0-9/_.-]*$/` (open redirect `//evil.com` → `/cabinet`)
+- **e2e:** `e2e/tests/neobrain-plans.spec.ts` — 2 passed (next-редирект + защита от open redirect через мок API)
+- **Калькулятор:** 60 → Starter (≈120₽ токены), 500 → Pro (≈1000₽) — расчёт корректный
 
 ### 2026-10-21 — NeoBrain главная
 - **`/neobrain`:** 8 h2, 3 JSON-LD (Organization + FAQPage + SoftwareApplication), 10 CTA, canonical/OG/desc, 86 КБ
