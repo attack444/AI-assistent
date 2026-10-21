@@ -7,7 +7,7 @@
 
 ## 🎯 Сейчас в работе
 
-*Ничего активного. **ВСЕ публичные страницы 5mb2 + NeoBrain закрыты.** Следующие шаги: (1) `proxy_next_upstream` в nginx — momentary 502 при rebuild; (2) `/neobrain/chat` — глубокий e2e.*
+*Ничего активного. **ВСЕ публичные страницы 5mb2 + NeoBrain закрыты.** Стратегический план улучшений — в [`docs/ROADMAP.md`](ROADMAP.md). Ближайшие P0: (1) `proxy_next_upstream` в nginx — momentary 502 при rebuild; (2) blue-green deploy (zero-downtime).*
 
 ---
 
