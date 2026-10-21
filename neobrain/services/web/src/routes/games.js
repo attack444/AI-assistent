@@ -185,7 +185,11 @@ router.get(
     title: "Публичная оферта",
     description: "Договор купли-продажи 5MB2 кредитов",
     user: req.user, legal: config.legal, site: "games",
-  }),
+  })
+);
+
+// Политика конфиденциальности 5mb2
+router.get(
   "/privacy",
   (req, res) => res.render("games/legal-privacy", {
     title: "Политика конфиденциальности — 5MB2 GAMES",
