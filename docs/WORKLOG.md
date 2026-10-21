@@ -7,7 +7,7 @@
 
 ## 🎯 Сейчас в работе
 
-*Ничего активного. Следующий шаг — 5mb2 юр. страницы (`/games/{terms,privacy,credits,requisites,oferta}`).*
+*Ничего активного. 5mb2-страницы закрыты. Следующий шаг — NeoBrain-страницы (`/neobrain`, `/neobrain/tariffs`, `/neobrain/cabinet`, `/neobrain/projects`, `/neobrain/integrations`, `/neobrain/uslugi`, `/neobrain/seo-tools`, `/neobrain/learn`).*
 
 ---
 
@@ -109,11 +109,11 @@
 | 5mb2-релизы | ✅ | нет lead-описания; сырой `<%- it.body.slice %>` ломал разметку (3 записи + home.ejs) | lead добавлен; excerpt через strip-HTML + trim (как в blog.ejs) | — |
 | 5mb2-блог | ✅ | нет lead; нет пустого состояния при 0 новостей | lead + пустое состояние; 5 статей 200, blog-post ок | — |
 | 5mb2-о студии | ✅ | дубль «Контакты» (в БД + в шаблоне), нет lead | «Контакты» убраны из html в БД; форма отзыва e2e-тест 2 passed | — |
-| 5mb2-оферта | ⏳ | — | — | — |
-| 5mb2-terms | ⏳ | — | — | — |
-| 5mb2-privacy | ⏳ | — | — | — |
-| 5mb2-credits | ⏳ | — | — | — |
-| 5mb2-requisites | ⏳ | — | — | — |
+| 5mb2-оферта | ✅ | дата публикации = today (менялась ежедневно) | `legal.publishedAt` из config/env (фиксированная) | — |
+| 5mb2-terms | ✅ | дата = today | фиксированная | — |
+| 5mb2-privacy | ✅ | дата = today | фиксированная | — |
+| 5mb2-credits | ✅ | дата = today | фиксированная | — |
+| 5mb2-requisites | ✅ | дата = today | фиксированная; реквизиты подставлены (ИНН 522402377462, банк) | — |
 | NeoBrain-главная | ⏳ | — | — | — |
 | NeoBrain-тарифы | ⏳ | — | — | — |
 | NeoBrain-кабинет | ⏳ | — | — | — |
@@ -126,6 +126,12 @@
 ---
 
 ## 📅 История сессий
+
+### 2026-10-21 — 5mb2 юр. страницы
+- **5 юр. страниц** (`/games/{oferta,terms,privacy,credits,requisites}`): все 200, объём 183–642 слова, h3-разделы, перелинковка 5/5
+- **Найден и исправлен баг:** `<%= new Date().toLocaleDateString('ru-RU') %>` — дата публикации менялась каждый день. Заменено на `legal.publishedAt` из config/env (`LEGAL_PUBLISHED_AT=21.10.2026`)
+- **Подстановки проверены:** `LEGAL_FULL_NAME/STATUS/INN/BANK_*` подставляются, «undefined» в контенте нет (только `typeof ym !== "undefined"` — защита Яндекс.Метрики, ложное срабатывание)
+- **Перелинковка:** все 5 страниц ссылаются друг на друга (footer), `/games/cabinet → 302` (требует логина — норма)
 
 ### 2026-10-21 — 5mb2-о студии + e2e формы отзыва
 - **`/games/about`:** дубль «Контакты» — в БД `pages_static.html` уже был `<h2>Контакты</h2>`, шаблон добавлял свой (правильный, со ссылками). Убрали из html в БД, шаблон = обёртка
