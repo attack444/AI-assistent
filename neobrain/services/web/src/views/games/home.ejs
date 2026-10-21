@@ -86,7 +86,7 @@
       <span class="tag tag-<%= it.kind %>"><%= it.kind %></span>
       <% if (it.version) { %><span class="ver">v<%= it.version %></span><% } %>
       <h3 style="margin:8px 0 6px"><a href="/games/game/<%= it.gameSlug %>"><%= it.title %></a></h3>
-      <p><%- it.body.slice(0, 150) %>…</p>
+      <p><%- String(it.body||'').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim().slice(0,160) %>…</p>
     </article>
   <% }) %>
 </div>
