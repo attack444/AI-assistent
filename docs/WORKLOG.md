@@ -7,7 +7,7 @@
 
 ## 🎯 Сейчас в работе
 
-*Ничего активного. NeoBrain: главная, тарифы, услуги, seo-tools, learn закрыты. Следующий шаг — `/neobrain/blog`.*
+*Ничего активного. NeoBrain: главная, тарифы, услуги, seo-tools, learn, blog закрыты. Следующий шаг — юр. страницы NeoBrain (`/oferta`, `/privacy`, `/refund`, `/requisites`).*
 
 ---
 
@@ -121,11 +121,18 @@
 | NeoBrain-интеграции | ⏳ | — | — | — |
 | NeoBrain-услуги | ✅ | lead начинался с пустой строки | whitespace убран; 3/3 e2e (FAQ-аккордеон `.faq-item` + форма `#leadForm` + mobile) | — |
 | NeoBrain-seo-tools | ✅ | — | 4 инструмента (quick-check, meta, OG, UTM); 3/3 e2e (проверка URL, UTM, mobile). quick-check публичный, но с CSRF | — |
+| NeoBrain-блог | ✅ | — | 10 постов, JSON-LD ItemList×10 + BlogPosting; 2/2 e2e (переход в пост, mobile) | — |
 | NeoBrain-learn | ✅ | — | 20 курсов + 75 уроков с content; 4 JSON-LD; 3/3 e2e (урок+prev/next, 20 курсов, mobile) | — |
 
 ---
 
 ## 📅 История сессий
+
+### 2026-10-21 — NeoBrain блог
+- **`/neobrain/blog`:** 10 постов, все 200, JSON-LD ItemList на 10, lead, h1
+- **Пост** (`kak-ya-delal-i-deployal-okean-2048`): h1 + 4 h2, 231 слово, JSON-LD **BlogPosting** + BreadcrumbList + Organization
+- **e2e** (`e2e/tests/neobrain-blog.spec.ts`): 2 passed — переход в пост (>500 симв.), mobile 375px
+- **Уборка:** удалены 3 временных теста `_tmp_plans*.spec.ts` (не коммитились)
 
 ### 2026-10-21 — NeoBrain learn
 - **`/neobrain/learn`:** 135 КБ, 9 h2, 4 JSON-LD (Organization + ItemList + BreadcrumbList + FAQPage), 20 курсов
