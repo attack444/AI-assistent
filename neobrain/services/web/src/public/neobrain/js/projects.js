@@ -70,6 +70,7 @@ async function loadProjects() {
             : ""
         }
         ${p.type === "dynamic" && p.status === "live" ? `<p class="msg metrics-row" data-id="${p.id}" style="font-size:0.8rem;color:#7fe1f4">⏳ Метрики…</p>` : ""}
+        ${p.type === "static" && p.status === "live" ? `<p class="msg visits-row" data-id="${p.id}" style="font-size:0.8rem;color:#a1a1aa">⏳ Посещения…</p>` : ""}
         <div class="stack" style="flex-direction:row;gap:8px;flex-wrap:wrap">
           ${
             p.status === "live" && url
@@ -99,6 +100,7 @@ async function loadProjects() {
 
   // Phase 6.4: асинхронно подгружаем метрики для dynamic-live проектов
   loadMetrics();
+  loadVisits();
 
   box.querySelectorAll(".deploy-btn").forEach((b) =>
     b.addEventListener("click", async () => {
@@ -548,5 +550,27 @@ async function loadMetrics() {
       const m = d.metrics;
       el.textContent = "⚙️ CPU " + m.cpu.toFixed(1) + "% · RAM " + m.memPct.toFixed(1) + "% (" + m.memUsedMb + "/" + m.memLimitMb + " MB)";
     } catch { el.textContent = "⚙️ метрики: ошибка"; }
+  }));
+}
+
+// Phase 8: посещения static-сайтов из GET /api/projects/:id/visits.
+async function loadVisits() {
+  const rows = document.querySelectorAll(".visits-row");
+  if (!rows.length) return;
+  await Promise.all(Array.from(rows).map(async (el) => {
+    const id = el.dataset.id;
+    try {
+      const res = await nbFetch("/api/projects/" + id + "/visits");
+      const d = await res.json();
+      if (!d.ok) { el.textContent = "📊 посещения недоступны"; return; }
+      const v = d.visits;
+      if (v.today === 0 && v.week === 0) {
+        el.textContent = "📊 0 посещений сегодня";
+        el.style.color = "#8892b0";
+      } else {
+        el.innerHTML = `📊 <b>${v.today}</b> сегодня · <b>${v.week}</b> за 7 дней`;
+        el.style.color = "#a1a1aa";
+      }
+    } catch { el.textContent = "📊 посещения: ошибка"; }
   }));
 }
