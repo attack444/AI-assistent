@@ -1,15 +1,18 @@
 <%- include('../partials/head', { title: title, user: user, site: 'neobrain', description: (typeof description !== 'undefined' ? description : undefined) }) %>
 <%- include('../partials/breadcrumbs', { breadcrumbs: [{ label: 'Главная', href: '/neobrain' }, { label: 'SEO-аудит' }] }) %>
 
-<section class="hero">
-  <h1>SEO-аудит сайта бесплатно — проверка по 8 параметрам</h1>
-  <p class="lead">Вставьте адрес страницы и за секунду увидите, что мешает ей попасть в выдачу:
-    title, description, H1, Open Graph, robots и sitemap. Без регистрации и установки.</p>
-  <div class="cta">
-    <a class="btn" href="#tool-quick">Проверить свой сайт</a>
-    <a class="btn-ghost" href="/neobrain/uslugi">Заказать продвижение</a>
+<section class="hero" style="text-align:center; padding: 40px 0 20px;">
+  <h1 style="font-size: 2.4rem; margin-bottom: 12px; background: linear-gradient(90deg, var(--ink), var(--brand)); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">Бесплатный SEO-аудит сайта</h1>
+  <p class="lead" style="max-width: 700px; margin: 0 auto 24px;">Введите адрес сайта и получите полный отчёт по 20+ параметрам: мета-теги, заголовки, соцсети, контент и техническая часть. С оценкой и конкретными рекомендациями.</p>
+  
+  <div id="quick-audit-form" class="card" style="max-width: 760px; margin: 0 auto 32px; padding: 32px 24px; border: 1px solid var(--brand); box-shadow: 0 12px 40px rgba(0,0,0,0.15); background: radial-gradient(120% 120% at 50% 0%, var(--bg2) 0%, var(--bg) 100%);">
+    <div style="display: flex; gap: 12px; flex-wrap: wrap; justify-content: center;">
+      <input type="url" id="quickUrl" placeholder="https://ваш-сайт.ру" class="seo-tool-input" style="flex: 1; min-width: 280px; padding: 16px 20px; font-size: 1.1rem; border-radius: 12px; background: var(--input-bg); border: 1px solid var(--line); color: var(--ink);">
+      <button type="button" class="btn" id="quickCheckBtn" style="padding: 0 32px; font-size: 1.1rem; border-radius: 12px;">Проверить сайт</button>
+    </div>
+    <p class="hint" style="margin-top: 12px; font-size: 0.9rem;">Бесплатно · без регистрации · результат сразу на экране</p>
+    <div id="quickResult" class="seo-tool-result" hidden style="margin-top: 24px; text-align: left;"></div>
   </div>
-  <p class="hint">Бесплатно · без регистрации · результат сразу на экране</p>
 </section>
 
 <!-- Что проверяем: 8 параметров — это же и есть SEO-семантика страницы. -->
@@ -30,18 +33,13 @@
   </div>
 </section>
 
-<!-- Инструменты: интерактив, работающий без бэкенда (см. seo-tools.js). -->
-<section class="seo-tools-hub">
-  <h2>Аудит и анализ</h2>
-  <div class="seo-tool-grid">
-    <article class="card seo-tool-card featured" id="tool-quick">
-      <h3>🔍 Быстрая проверка страницы</h3>
-      <p>Title, description, H1, viewport, canonical — за секунду. Без регистрации.</p>
-      <label class="stack-label">URL страницы</label>
-      <input type="url" id="quickUrl" placeholder="https://example.com" class="seo-tool-input">
-      <button type="button" class="btn" id="quickCheckBtn">Проверить</button>
-      <div id="quickResult" class="seo-tool-result" hidden></div>
-    </article>
+<!-- Ручные инструменты (спрятаны в аккордеон, чтобы не отвлекать от главного аудита) -->
+<section class="seo-tools-hub" style="margin-top: 40px;">
+  <details style="background: var(--bg2); border: 1px solid var(--line); border-radius: 12px; padding: 20px;">
+    <summary style="font-size: 1.2rem; font-weight: 700; cursor: pointer; user-select: none; color: var(--ink);">
+      🛠️ Дополнительные инструменты (UTM, ИИ, ручные мета-теги)
+    </summary>
+    <div class="seo-tool-grid" style="margin-top: 24px;">
     <a class="card seo-tool-card seo-tool-link" href="/neobrain/seo">
       <h3>📋 Пакетный SEO-аудит</h3>
       <p>Списком URL — фоновая проверка, отчёт по всем страницам. Нужен вход в аккаунт.</p>
@@ -116,6 +114,8 @@
       <span class="seo-tool-go">Играть →</span>
     </a>
   </div>
+    </div>
+  </details>
 </section>
 
 <!-- Как читать отчёт: снимает главный вопрос «и что мне с этим делать». -->
@@ -192,6 +192,30 @@
     </details>
   </section>
 </section>
+
+<style>
+/* ===== Стили для дашборда аудита ===== */
+.seo-dashboard { animation: fadeIn 0.4s ease-out; }
+.seo-score-wrap { display: flex; align-items: center; gap: 24px; margin-bottom: 32px; padding: 24px; background: var(--bg2); border: 1px solid var(--line); border-radius: 16px; }
+.seo-score-circle { width: 90px; height: 90px; border-radius: 50%; border: 6px solid #34d399; display: flex; flex-direction: column; align-items: center; justify-content: center; flex-shrink: 0; background: rgba(0,0,0,0.2); }
+.seo-score-num { font-size: 2rem; font-weight: 800; line-height: 1; }
+.seo-score-max { font-size: 0.8rem; opacity: 0.6; }
+.seo-score-text h3 { margin: 0 0 4px; font-size: 1.4rem; }
+.seo-score-text p { margin: 0; color: var(--muted); font-size: 1.05rem; }
+.seo-categories { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 32px; }
+.seo-cat { background: var(--bg2); padding: 16px; border-radius: 12px; border: 1px solid var(--line); }
+.seo-cat-head { display: flex; justify-content: space-between; font-weight: 700; margin-bottom: 10px; }
+.seo-bar { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; margin-bottom: 12px; }
+.seo-bar-fill { height: 100%; border-radius: 3px; transition: width 0.8s ease-out; }
+.seo-cat-stats { display: flex; gap: 8px; font-size: 0.8rem; flex-wrap: wrap; }
+.seo-issues-list { display: flex; flex-direction: column; gap: 10px; }
+.seo-issue { padding: 16px; border-radius: 10px; background: var(--bg2); border-left: 4px solid var(--line); }
+.seo-issue-error { border-left-color: #ef4444; background: linear-gradient(90deg, rgba(239,68,68,0.08), transparent); }
+.seo-issue-warn { border-left-color: #f59e0b; background: linear-gradient(90deg, rgba(245,158,11,0.08), transparent); }
+.seo-issue-title { font-size: 1rem; margin-bottom: 4px; }
+.seo-issue-hint { font-size: 0.9rem; color: var(--muted); margin-top: 6px; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+</style>
 
 <script type="application/ld+json"><%- JSON.stringify({
   "@context": "https://schema.org",
