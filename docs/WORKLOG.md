@@ -7,7 +7,7 @@
 
 ## 🎯 Сейчас в работе
 
-*Ничего активного. NeoBrain-главная и тарифы закрыты. Следующий шаг — `/neobrain/uslugi` (SEO-продвижение).*
+*Ничего активного. NeoBrain-главная, тарифы и услуги закрыты. Следующий шаг — `/neobrain/seo-tools` (бесплатный аудит).*
 
 ---
 
@@ -119,13 +119,20 @@
 | NeoBrain-кабинет | ⏳ | — | — | — |
 | NeoBrain-проекты | ⏳ | — | — | — |
 | NeoBrain-интеграции | ⏳ | — | — | — |
-| NeoBrain-услуги | ⏳ | — | — | — |
+| NeoBrain-услуги | ✅ | lead начинался с пустой строки | whitespace убран; 3/3 e2e (FAQ-аккордеон `.faq-item` + форма `#leadForm` + mobile) | — |
 | NeoBrain-seo-tools | ⏳ | — | — | — |
 | NeoBrain-learn | ⏳ | — | — | — |
 
 ---
 
 ## 📅 История сессий
+
+### 2026-10-21 — NeoBrain услуги
+- **`/neobrain/uslugi`:** 92 КБ, 6 h2, 10 h3 (5 услуг + 4 шага + заявка), 3 JSON-LD (Organization + BreadcrumbList + FAQPage), FAQ на 5 вопросов
+- **3 формы:** `#reviewForm` (отзыв), `#leadForm` (заявка: name/contact/service/message), `#supportForm` (виджет)
+- **Фикс:** lead начинался с пустой строки — убран whitespace в шаблоне
+- **e2e** (`e2e/tests/neobrain-uslugi.spec.ts`): 3 passed — FAQ-аккордеон на `.faq-item` (не на селекторе из шапки), поля формы заявки, mobile 375px без overflow
+- **Заметка:** `.faq-item` был уже на /neobrain/plans, здесь та же разметка — тест закрывает оба
 
 ### 2026-10-21 — NeoBrain тарифы
 - **`/neobrain/plans`:** 3 тарифа (Free/Starter/Pro), калькулятор с range-слайдером, 26 plan-элементов, 2/2 e2e (desktop+mobile, overflow 0)
