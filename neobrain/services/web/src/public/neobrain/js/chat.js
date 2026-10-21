@@ -82,10 +82,18 @@
     // renderTemplates() при загрузке (с fallback-кнопками, если API недоступен).
         const WELCOME_HTML =
       '<div class="agent-welcome-hero" id="agentWelcome">' +
-        '<h1 class="agent-welcome-title">Чем я могу помочь?</h1>' +
-        '<p class="agent-welcome-subtitle">Опишите задачу своими словами, и я напишу код, исправлю ошибку или сверстаю сайт с нуля.</p>' +
+        '<h1 class="agent-welcome-title">Создайте сайт за 5 минут</h1>' +
+        '<p class="agent-welcome-subtitle">Опишите, какой сайт вам нужен — я напишу код и опубликую его на поддомене.</p>' +
+        // Контекстная подсказка: зависит от того, есть ли у пользователя проекты
+        '<div id="agentOnboardingHint" class="agent-onboarding-hint"></div>' +
+        // 3 шага: понятный путь
+        '<div class="agent-steps">' +
+          '<div class="agent-step"><span class="agent-step-num">1</span><div class="agent-step-text"><b>Создайте проект</b><br>Нажмите 🚀 в шапке или кнопку ниже</div></div>' +
+          '<div class="agent-step"><span class="agent-step-num">2</span><div class="agent-step-text"><b>Опишите сайт</b><br>«Лендинг для кофейни» — я сгенерирую код</div></div>' +
+          '<div class="agent-step"><span class="agent-step-num">3</span><div class="agent-step-text"><b>Опубликуйте</b><br>Одна кнопка — сайт на поддомене с SSL</div></div>' +
+        '</div>' +
         '<div class="agent-starters" id="agentStarters"></div>' +
-        '<p class="agent-welcome-hint">💡 Для правок кода вставьте <code>git diff</code> кнопкой «diff» или прикрепите файл скрепкой «📎».</p>' +
+        '<p class="agent-welcome-hint">💡 Уже есть проект? Выберите его через скрепку «📎» — правки кода пойдут в его папку.</p>' +
       "</div>";
 
     // Запасные кнопки на случай, если API с шаблонами вдруг недоступен:
@@ -106,6 +114,39 @@
     // Загружаем шаблоны с сервера и рендерим кнопки по группам. Клик по кнопке
     // (обработчик ниже) заполняет поле и отправляет — для генеративных шаблонов
     // («лендинг для онлайн-школы») модель сама начнёт с уточняющих вопросов.
+    // Контекстная подсказка: если 0 проектов — кнопка «Создать первый»,
+    // если есть — «Выберите проект через 📎».
+    async function loadOnboardingHint() {
+      const box = document.getElementById("agentOnboardingHint");
+      if (!box) return;
+      try {
+        const res = await nbFetch("/api/projects", { cache: "no-store" });
+        if (!res.ok) return;
+        const d = await res.json();
+        const count = (d.projects || []).length;
+        if (count === 0) {
+          box.innerHTML =
+            '<div class="agent-onboarding-cta">' +
+              '<p>👋 У вас пока нет проектов. Создайте первый — это займёт 10 секунд.</p>' +
+              '<button type="button" class="btn" id="agentCreateProjectBtn">+ Создать проект</button>' +
+            '</div>';
+          const btn = document.getElementById("agentCreateProjectBtn");
+          if (btn) btn.addEventListener("click", () => {
+            // Открываем модалку деплоя (🚀) — она уже содержит создание проекта
+            const deployBtn = document.getElementById("deployPanelBtn");
+            if (deployBtn) deployBtn.click();
+          });
+        } else {
+          box.innerHTML =
+            '<div class="agent-onboarding-cta">' +
+              '<p>У вас <b>' + count + '</b> проект(ов). Выберите нужный через 📎 или создайте новый кнопкой 🚀.</p>' +
+            '</div>';
+        }
+      } catch (e) {
+        // Не блокируем чат, если API недоступен
+      }
+    }
+
     async function renderTemplates() {
       const box = document.getElementById("agentStarters");
       if (!box) return;
@@ -250,7 +291,7 @@
       attachedProjectName = "";
       
       const msgsEl = document.getElementById("agentMessages");
-      if (msgsEl) { msgsEl.innerHTML = WELCOME_HTML; msgsEl.scrollTop = 0; }
+      if (msgsEl) { msgsEl.innerHTML = WELCOME_HTML; msgsEl.scrollTop = 0; loadOnboardingHint(); }
       
       renderTemplates();
       renderChips();
