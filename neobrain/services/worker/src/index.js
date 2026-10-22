@@ -6,6 +6,7 @@
 //  Очереди: seo-audit, game-release, deploy.
 // =============================================================================
 const { Worker } = require("bullmq");
+const { readSecret } = require("./secrets");
 const IORedis = require("ioredis");
 const { PrismaClient } = require("@prisma/client");
 const { execFile } = require("child_process");
@@ -23,7 +24,7 @@ const connection = new IORedis(process.env.REDIS_URL || "redis://127.0.0.1:6379"
 });
 const GATEWAY = process.env.LLM_GATEWAY_URL || "http://127.0.0.1:8090";
 // L11-FIX.2: межсервисный bearer-токен к llm-gateway (тот же GATEWAY_AUTH_TOKEN).
-const GATEWAY_TOKEN = process.env.GATEWAY_AUTH_TOKEN || "";
+const GATEWAY_TOKEN = readSecret("GATEWAY_AUTH_TOKEN") || process.env.GATEWAY_AUTH_TOKEN || "";
 const SITES_ROOT = process.env.SITES_ROOT || "/data/sites";
 
 // --- Автопостинг релизов в VK (фаза C2, 5MB2_ENHANCEMENT_PLAN.md) ------------

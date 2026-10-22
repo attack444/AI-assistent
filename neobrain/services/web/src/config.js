@@ -3,6 +3,7 @@
 //  чтобы секреты не попадали в код (требование безопасности).
 // =============================================================================
 const path = require("path");
+const { readSecret } = require("./secrets");
 
 module.exports = {
   port: Number(process.env.WEB_PORT || 8080),
@@ -12,7 +13,7 @@ module.exports = {
   redisUrl: process.env.REDIS_URL || "redis://127.0.0.1:6379",
   llmGatewayUrl: process.env.LLM_GATEWAY_URL || "http://127.0.0.1:8090",
   // L11-FIX.2: межсервисный bearer-токен к llm-gateway (тот же GATEWAY_AUTH_TOKEN).
-  llmGatewayToken: process.env.GATEWAY_AUTH_TOKEN || "",
+  llmGatewayToken: readSecret("GATEWAY_AUTH_TOKEN") || "",
 
   // Корень файлов проектов — та же папка, куда worker клонирует repoUrl при
   // деплое (SITES_ROOT/<projectId>, см. services/worker/src/index.js). IDE
@@ -21,7 +22,7 @@ module.exports = {
 
   // SSO: куки ставим на общий родительский домен, чтобы её видели оба сайта.
   cookieDomain: process.env.COOKIE_DOMAIN || undefined,
-  sessionSecret: process.env.SESSION_SECRET || "dev-insecure-secret",
+  sessionSecret: readSecret("SESSION_SECRET") || "dev-insecure-secret",
   sessionTtlSec: 60 * 60 * 24 * 7, // 7 дней
 
   // Какой хост — какой сайт. Помогает одному web-контейнеру обслуживать 2 домена.
