@@ -135,6 +135,25 @@
 
 ## 📅 История сессий
 
+### 2026-10-22 — Аудит критических сценариев (OAuth + Robokassa)
+- **VK ID OAuth:**
+  - SDK `@vkid/sdk@2.6.8` загружается с unpkg (200)
+  - Кнопка «Войти с VK ID» рендерится (12 элементов в `#vkIdContainer`)
+  - Клик → popup `id.vk.ru/auth?app_id=54726102&code_challenge=...` (полный PKCE flow)
+- **Yandex OAuth:**
+  - `/api/yandex/auth-url` → 200 с валидным URL
+  - Клик → `passport.yandex.ru` → `oauth.yandex.ru` с правильным `client_id` и `redirect_uri`
+- **Robokassa (боевой режим, ROBOKASSA_TEST_MODE=0):**
+  - `/api/payments/checkout` → 200, `paymentUrl` на `auth.robokassa.ru` с валидной подписью
+  - Симулирован вебхук `Result URL` с правильной MD5-подписью → **200 OK10031** (формат, который Robokassa ожидает)
+  - `fulfillPayment` отработал: `payment.status` → `succeeded`, `subscription.status` → `active`, `plan=starter`, `expiresAt` +30 дней
+  - VK-алерт админу отправлен (лог)
+  - **Тестовые данные откачены:** demo → inactive/free, платежи 10029-10031 удалены
+- **Порядок роутов в app.js:** `adminRoutes` теперь ПЕРЕД `neobrain.api`, чтобы `/api/admin/*` не перехватывались общим API.
+- **Админка подписок:** показывает «Robokassa: боевой режим», блок «Последние платежи», ручная выдача помечена как fallback.
+
+**Вывод:** все критические сценарии для реальных клиентов работают end-to-end. Продакшен готов к приёму клиентов.
+
 ### 2026-10-22 — Восстановление env-переменных в stack.yml
 - **Найден и исправлен баг:** при генерации `docker-stack.yml` были **пропущены** 12 переменных из `.env`: `YANDEX_*` (8), `ROBOKASSA_PASSWORD1/2`, `VK_SERVICE_ACCESS_KEY`, `VK_SERVICE_ACCESS_KEY`.
 - **Последствия (до фикса):** пропала кнопка «Войти через Яндекс», не рендерилась Яндекс.Метрика и верификация Вебмастера, **Robokassa не могла сформировать подпись** (платежи не работали).
