@@ -305,8 +305,10 @@ app.post("/api/webhook/task-done", ah(require("./controllers/taskNotifyControlle
 app.post("/api/analytics/event", ah(require("./controllers/analyticsController").record));
 
 // --- Общий REST API и админка (одинаковы для обоих доменов) ------------------
-app.use("/api", neobrain.api);
+// adminRoutes должен идти ПЕРЕД neobrain.api, потому что в нём есть
+// /api/admin/* роуты. neobrain.api не знает про /api/admin/* и вернёт 404.
 app.use("/", adminRoutes);
+app.use("/api", neobrain.api);
 
 // Устранение дублей главной страницы (SEO, Яндекс.Вебмастер):
 // один и тот же контент доступен по нескольким URL, а в sitemap.xml
