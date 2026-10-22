@@ -5,6 +5,8 @@
 //     всё добавляется без правки кода.
 // =============================================================================
 const express = require("express");
+const config = require("../config");
+const prisma = require("../db");
 const router = express.Router();
 
 // res.locals.site — доступен во всех инклюдах (напр. foot.ejs).
@@ -42,7 +44,12 @@ router.get("/neobrain/admin/reviews", ...onlyAdmin, (req, res) =>
   res.render("admin/reviews", { title: "Отзывы", user: req.user })
 );
 router.get("/neobrain/admin/subscriptions", ...onlyAdmin, (req, res) =>
-  res.render("admin/subscriptions", { title: "Подписки", user: req.user })
+  res.render("admin/subscriptions", {
+    title: "Подписки",
+    user: req.user,
+    robokassaConfigured: config.isRobokassaConfigured(),
+    robokassaTestMode: config.robokassa?.testMode || false,
+  })
 );
 router.get("/neobrain/admin/vps", ...onlyAdmin, (req, res) =>
   res.render("admin/vps", { title: "Мониторинг VPS", user: req.user })
@@ -97,6 +104,36 @@ router.post("/api/admin/reviews/:id/status", ...onlyAdmin, csrfCheck, ah(reviewC
 
 // --- API подписок: выдать/продлить вручную (платёжный шлюз не подключён) ---
 router.get("/api/admin/subscriptions", ...onlyAdmin, ah(subC.list));
+
+// Последние платежи (для блока в админке подписок).
+router.get("/api/admin/payments", ...onlyAdmin, ah(async (req, res) => {
+  const limit = Math.min(Number(req.query.limit) || 20, 100);
+  const payments = await prisma.payment.findMany({
+    orderBy: { createdAt: "desc" },
+    take: limit,
+    include: {
+      subscription: {
+        include: { user: { select: { email: true, displayName: true } } },
+      },
+    },
+  });
+  res.json({
+    ok: true,
+    payments: payments.map((p) => ({
+      id: p.id,
+      invId: p.invId,
+      productType: p.productType,
+      productMeta: p.productMeta,
+      amountRub: String(p.amountRub),
+      status: p.status,
+      provider: p.provider,
+      createdAt: p.createdAt,
+      confirmedAt: p.confirmedAt,
+      userEmail: p.subscription?.user?.email || null,
+      userDisplayName: p.subscription?.user?.displayName || null,
+    })),
+  });
+}));
 router.post("/api/admin/subscriptions/grant", ...onlyAdmin, csrfCheck, validate(subC.grantSchema), ah(subC.grant));
 
 // --- API техподдержки: тикеты + FAQ ---

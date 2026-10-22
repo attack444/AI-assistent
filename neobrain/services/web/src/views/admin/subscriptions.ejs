@@ -1,9 +1,31 @@
 <%- include('../partials/head', { title: title, user: user, site: 'neobrain', description: (typeof description !== 'undefined' ? description : undefined) }) %>
 <h1>Подписки</h1>
-<p class="lead">
-  Платёжный шлюз пока не подключён — выдавай и продлевай подписку клиенту здесь вручную
-  (после того как он оплатил вне сайта). Когда появится платёжка, это же место будет
-  дополнено вебхуком.
+
+<% if (typeof robokassaConfigured !== 'undefined' && robokassaConfigured) { %>
+<div class="eco-banner" style="margin:16px 0;padding:14px 18px">
+  <strong>
+    <%= robokassaTestMode ? '🧪 Robokassa: тестовый режим' : '✅ Robokassa: боевой режим' %>
+  </strong>
+  <p style="margin:6px 0 0;font-size:14px">
+    Оплата на сайте работает автоматически. После оплаты подписка активируется
+    через вебхук Robokassa, клиенту сразу приходит подтверждение.
+    <%= robokassaTestMode ? 'Платежи в тестовом режиме НЕ списывают реальные деньги — для проверки используйте тестовую карту.' : '' %>
+  </p>
+</div>
+<% } else { %>
+<div class="eco-banner" style="margin:16px 0;padding:14px 18px;border-color:#f59e0b;background:#fef3c7">
+  <strong>⚠️ Robokassa не настроена</strong>
+  <p style="margin:6px 0 0;font-size:14px">
+    Чтобы включить онлайн-оплату, задайте <code>ROBOKASSA_MERCHANT_LOGIN</code>,
+    <code>ROBOKASSA_PASSWORD1</code>, <code>ROBOKASSA_PASSWORD2</code> в <code>.env</code>.
+    Пока оплата работает только вручную.
+  </p>
+</div>
+<% } %>
+
+<p class="lead" style="margin-top:20px">
+  <strong>Ручная выдача</strong> — для переводов, наличных и других способов оплаты
+  вне сайта. Онлайн-оплата через Robokassa обрабатывается автоматически — её трогать не нужно.
 </p>
 
 <div class="card inline">
@@ -18,6 +40,11 @@
   <span class="msg" id="grantMsg"></span>
 </div>
 
+<h2 style="margin-top:32px;font-size:1.15rem">Последние платежи</h2>
+<p class="hint" style="margin:0 0 12px">Онлайн-оплаты через Robokassa. Обновляются автоматически при успешной оплате.</p>
+<div id="paymentsBox" class="list" style="margin-bottom:32px">Загрузка…</div>
+
+<h2 style="margin-top:32px;font-size:1.15rem">Все подписки</h2>
 <div id="subsBox" class="list">Загрузка…</div>
 
 <script>
@@ -61,6 +88,35 @@
     loadSubs();
   });
 
+  async function loadPayments() {
+    const box = document.getElementById("paymentsBox");
+    try {
+      const res = await fetch("/api/admin/payments?limit=20");
+      const data = await res.json();
+      if (!data.payments || !data.payments.length) {
+        box.textContent = "Платежей пока нет.";
+        return;
+      }
+      const STATUS = { succeeded: "✅ оплачен", pending: "⏳ ожидает", failed: "❌ ошибка", refunded: "↩️ возврат" };
+      box.innerHTML = data.payments.map((p) => `
+        <div class="card" style="padding:14px 18px">
+          <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline">
+            <strong>${escapeHtml(p.amountRub)} ₽ · ${escapeHtml(p.productType)}</strong>
+            <span class="badge">${STATUS[p.status] || p.status}</span>
+          </div>
+          <p class="hint" style="margin:6px 0 0">
+            ${escapeHtml(p.userDisplayName || p.userEmail || "—")}
+            ${p.invId ? " · InvId " + p.invId : ""}
+            · ${new Date(p.createdAt).toLocaleString("ru-RU")}
+          </p>
+        </div>
+      `).join("");
+    } catch (e) {
+      box.textContent = "Не удалось загрузить платежи.";
+    }
+  }
+
+  loadPayments();
   loadSubs();
 </script>
 <%- include('../partials/foot') %>
