@@ -135,6 +135,17 @@
 
 ## 📅 История сессий
 
+### 2026-10-22 — Восстановление env-переменных в stack.yml
+- **Найден и исправлен баг:** при генерации `docker-stack.yml` были **пропущены** 12 переменных из `.env`: `YANDEX_*` (8), `ROBOKASSA_PASSWORD1/2`, `VK_SERVICE_ACCESS_KEY`, `VK_SERVICE_ACCESS_KEY`.
+- **Последствия (до фикса):** пропала кнопка «Войти через Яндекс», не рендерилась Яндекс.Метрика и верификация Вебмастера, **Robokassa не могла сформировать подпись** (платежи не работали).
+- **Фикс:** все 12 переменных добавлены в `environment:` сервиса `web` в `docker-stack.yml`.
+- **Проверено после деплоя:**
+  - YANDEX_* → 8/8 в контейнере, кнопка на `/login`, Метрика рендерится, Вебмастер-верификация на месте.
+  - ROBOKASSA_PASSWORD1/2 → 2/2 в контейнере, `/api/payments/checkout` → 200, `paymentUrl` с валидной подписью (`InvId=10030`, `OutSum=490.00`).
+  - VK_SERVICE_ACCESS_KEY → в контейнере.
+  - `/neobrain` → 200, `/health` → 200.
+- **Урок:** при добавлении переменных в `.env` — **всегда** проверять `grep "K ключ" docker-stack.yml`, что она там. Иначе — тихий регресс (приложение работает, но фича отключена).
+
 ### 2026-10-22 — Preview deployments (Draft → Published)
 - **Новая UX-парадигма:** деплой ≠ публикация. Каждый деплой создаёт черновик (`published=false`), доступный по `/p/<id>/` (preview). Публикация (кнопка) создаёт поддомен `<slug>.neobrain.site`.
 - **Миграция БД:** `projects.published` (Boolean, default false) + `publishedAt` (DateTime). Существующие live → published=true (backward compat).
