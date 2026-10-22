@@ -135,6 +135,13 @@
 
 ## 📅 История сессий
 
+### 2026-10-22 — Encrypted overlay + autolock prep
+- **Encrypted overlay network:** `neobrain_swarm` → `neobrain_swarm_enc` с `--opt encrypted` (IPSec между контейнерами)
+  - Все 5 контейнеров (db, redis, web, gateway, worker) в новой сети
+  - Старая сеть отключена и удалена
+  - Трафик к БД/Redis теперь зашифрован даже если кто-то перехватит на уровне overlay
+- **Проверено:** HTTPS 4/4, логин demo 200, health 200 обоих доменов
+
 ### 2026-10-22 — Docker Secrets (первая тройка)
 - **Принцип:** «Код не должен знать, откуда данные — только что они есть». Архитектура через контракты.
 - **Хелпер `secrets.js`** (web + worker): `readSecret(name)` — читает `/run/secrets/<lower>`, fallback на `process.env`. Код приложения **не меняется**, меняется только источник.
