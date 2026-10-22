@@ -135,6 +135,22 @@
 
 ## 📅 История сессий
 
+### 2026-10-22 — 152-ФЗ: согласие на ПДн (технически закрыт)
+- **5 форм получили галочку consent:**
+  - `/neobrain/login` (регистрация NeoBrain)
+  - `/games/register` (регистрация 5mb2)
+  - `/neobrain/uslugi` — заявка + отзыв
+  - `/games/about` — отзыв
+- **4 zod-схемы:** `consent: z.preprocess(v => v===true||v==='on'||v==='true'||v==='1', z.literal(true))` — принимает JSON-bool и HTML-«on»
+- **4 контроллера** — логирование `audit.recordAsync({kind:"security", action:"consent_given", details:{source, policy_url}})` с IP/UA/timestamp
+- **Клиентский JS:** `auth.js` и `games/register.ejs` шлют `consent: f.consent.checked`; `lead-mini.js`/`reviews.js` — через `FormData` (автоматически)
+- **Проверено:**
+  - Без consent → **400** на всех 4 формах
+  - С consent → **200/201** (регистрация, games, заявка, отзыв)
+  - В `audit_events` все 4 источника: `register` (2), `register_game` (1), `lead` (1), `review` (1)
+- **deploy.sh:** `docker service update --force` для web/gateway/worker — лечит проблему «Swarm не видит обновление локального образа без registry»
+- **Осталось:** уведомление в РКН (юридическое, вручную).
+
 ### 2026-10-22 — Autolock + backup-тест (безопасность закрыта)
 - **Swarm autolock:** включён, ключ ротирован (старый был скомпрометирован в чате → новый сгенерирован, сохранён владельцем в менеджере паролей).
 - **Backup-тест (восстановление из бэкапа):**

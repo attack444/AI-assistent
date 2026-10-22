@@ -8,6 +8,7 @@ const { z } = require("zod");
 const prisma = require("../db");
 const { recordEvent } = require("../utils/analytics");
 const { sendAdminAlert } = require("../notify");
+const audit = require("../utils/audit");
 
 const createSchema = z.object({
   name: z.string().min(1).max(120),
@@ -15,6 +16,11 @@ const createSchema = z.object({
   text: z.string().min(5).max(2000),
   source: z.enum(["uslugi", "games"]).optional(),
   website: z.string().max(200).optional(), // honeypot
+  // 152-ФЗ: активное согласие. HTML-чекбокс приходит как "on" или true.
+  consent: z.preprocess(
+    (v) => v === true || v === "on" || v === "true" || v === "1",
+    z.literal(true, { errorMap: () => ({ message: "Необходимо согласие на обработку персональных данных" }) })
+  ),
 });
 
 async function create(req, res) {
@@ -30,6 +36,15 @@ async function create(req, res) {
       text,
       source: source || "uslugi",
     },
+  });
+
+  // 152-ФЗ: фиксируем факт согласия (доказательство для проверки РКН).
+  audit.recordAsync(req, {
+    kind: "security",
+    action: "consent_given",
+    actorType: "user",
+    actorId: null,
+    details: { source: "review", policy_url: "/neobrain/privacy" },
   });
 
   // 1) Аналитика — пока res ещё живой, ДО отправки ответа.

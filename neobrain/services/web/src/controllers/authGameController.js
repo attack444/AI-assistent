@@ -19,6 +19,11 @@ const registerSchema = z.object({
   email: z.string().email(),
   password: z.string().min(6, "пароль минимум 6 символов"),
   displayName: z.string().trim().min(1).max(40).optional(),
+  // 152-ФЗ: активное согласие. HTML-чекбокс приходит как "on" или true.
+  consent: z.preprocess(
+    (v) => v === true || v === "on" || v === "true" || v === "1",
+    z.literal(true, { errorMap: () => ({ message: "Необходимо согласие на обработку персональных данных" }) })
+  ),
 });
 
 const loginSchema = z.object({
@@ -97,6 +102,15 @@ async function register(req, res) {
       referral: referrer ? { referrerId: referrer.id, bonus: gameReferral.BONUS_REFERRER } : null,
     },
   });
+  // 152-ФЗ: фиксируем факт согласия (доказательство для проверки РКН).
+  audit.recordAsync(req, {
+    kind: "security",
+    action: "consent_given",
+    actorType: "user",
+    actorId: user.id,
+    details: { source: "register_game", policy_url: "/games/privacy" },
+  });
+
   res.json({ ok: true, user: publicUser(user) });
 }
 

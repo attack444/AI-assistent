@@ -22,6 +22,11 @@ const registerSchema = z.object({
   password: z.string().min(6, "пароль минимум 6 символов"),
   displayName: z.string().min(1).max(80).optional(),
   ref: z.string().max(32).optional(),
+  // 152-ФЗ: активное согласие. HTML-чекбокс приходит как "on" или true.
+  consent: z.preprocess(
+    (v) => v === true || v === "on" || v === "true" || v === "1",
+    z.literal(true, { errorMap: () => ({ message: "Необходимо согласие на обработку персональных данных" }) })
+  ),
 });
 const loginSchema = z.object({
   email: z.string().email(),
@@ -105,6 +110,15 @@ async function register(req, res) {
     actorId: user.id,
     details: { email: user.email, method: "email" },
   });
+  // 152-ФЗ: фиксируем факт согласия (доказательство для проверки РКН).
+  audit.recordAsync(req, {
+    kind: "security",
+    action: "consent_given",
+    actorType: "user",
+    actorId: user.id,
+    details: { source: "register", policy_url: "/neobrain/privacy" },
+  });
+
   res.json({ ok: true, user: publicUser(user) });
 }
 
