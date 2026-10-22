@@ -267,7 +267,8 @@ module.exports = {
   scheduleFollowups,
   runScheduled,
   startScheduler,
-  // для тестов:
+  // для тестов и для писем вне цепочки (reset password):
+  shell,
   welcomeHtml,
   nudgeHtml,
   upsellHtml,
