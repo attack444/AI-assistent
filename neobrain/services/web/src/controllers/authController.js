@@ -201,12 +201,24 @@ async function forgotPassword(req, res) {
   });
 
   const resetUrl = `${req.protocol}://${req.get("host")}/neobrain/reset-password?token=${rawToken}`;
+  // Красивое письмо через shell() из onboardingMail.js — единый стиль с welcome/nudge/upsell.
+  const { shell } = require("../onboardingMail");
+  const name = user.displayName || "";
+  const resetInner =
+    '<h1 style="font-size:22px;line-height:1.3;margin:16px 0 8px;">' +
+    (name ? name + ", " : "") + "восстановление пароля" +
+    "</h1>" +
+    '<p style="font-size:15px;line-height:1.6;color:#c9d1d9;margin:0 0 12px;">' +
+    "Кто-то (надеемся, вы) запросил сброс пароля для аккаунта NeoBrain.</p>" +
+    '<table role="presentation" cellpadding="0" cellspacing="0" style="margin:18px 0 6px;"><tr><td style="border-radius:8px;background:#8b5cf6;">' +
+    '<a href="' + resetUrl + '" style="display:inline-block;padding:12px 24px;font-size:15px;font-weight:600;color:#ffffff;text-decoration:none;border-radius:8px;">' +
+    "Придумать новый пароль</a></td></tr></table>" +
+    '<p style="font-size:13px;color:#8b949e;margin:14px 0 0;">Ссылка действует 1 час. Если вы не запрашивали сброс — просто игнорируйте это письмо, пароль не изменится.</p>';
+  const html = shell("Восстановление пароля — NeoBrain", resetInner);
   const { sent } = await mailer.sendMail({
     to: user.email,
     subject: "Восстановление пароля — NeoBrain",
-    html: `<p>Здравствуйте!</p><p>Кто-то (надеемся, вы) запросил восстановление пароля для аккаунта NeoBrain.</p>
-      <p><a href="${resetUrl}">Придумать новый пароль</a> — ссылка действует 1 час.</p>
-      <p>Если это не вы — просто игнорируйте это письмо, пароль не изменится.</p>`,
+    html,
   });
   if (!sent) {
     // SMTP не настроен — не оставляем пользователя без единого шанса войти:

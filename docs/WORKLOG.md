@@ -135,6 +135,11 @@
 
 ## 📅 История сессий
 
+### 2026-10-22 — Почта: отправка + приём
+- **SMTP.BZ:** работает (тест доставлен). Welcome/reset/nudge/upsell — все уходят.
+- **Cloudflare Email Routing:** настроен для `neobrain.site` и `5mb2.ru`. Правила: `hello@*` → `slavasundukov887@gmail.com`. MX и SPF-записи добавлены (SPF объединён с SMTP.BZ).
+- **Код:** `notify.js` переведён на VK (Telegram убран). `authController` — красивый шаблон для Reset Password через `shell()`. `taskNotifyController` — лог очищен от Telegram.
+
 ### 2026-10-21 — SEO-аудит одной кнопкой
 - **UX-редизайн `/neobrain/seo-tools`:** вместо 8 карточек — 1 инпут + 1 кнопка + дашборд. Остальные инструменты (UTM, ИИ-мета, OG) свёрнуты в аккордеон «Дополнительные инструменты»
 - **Бэкенд `seoPageAudit.js`:** 5 → **20+ параметров** + `evaluate()` с оценкой 0–100 по 5 категориям (meta, headings, social, content, tech) + robots.txt + sitemap.xml

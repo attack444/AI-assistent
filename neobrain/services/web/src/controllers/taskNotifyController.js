@@ -109,7 +109,7 @@ async function taskDone(req, res) {
           const adminAlert = await sendAdminAlert(
             `⚠️ Задача «${title}» упала: ${String(detail || "").slice(0, 300)}`
           );
-          console.log(`[task-notify] adminAlert: telegram=${adminAlert.telegram?.ok} vk=${adminAlert.vk?.ok}`);
+          console.log(`[task-notify] adminAlert: vk=${adminAlert.vk?.ok}`);
         }
       } catch (err) {
         console.error("[task-notify] background error:", err.message);
