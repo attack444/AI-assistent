@@ -26,8 +26,6 @@ services:
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/neobrain?schema=public
       REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/1
       LLM_GATEWAY_URL: http://gateway:8090
-      GATEWAY_AUTH_TOKEN: ${GATEWAY_AUTH_TOKEN}
-      SESSION_SECRET: ${SECRET_KEY}
       COOKIE_DOMAIN: ${NEOBRAIN_COOKIE_DOMAIN:-}
       HOSTS_GAMES: ${HOSTS_GAMES:-5mb2.ru,www.5mb2.ru,5mb2.local}
       SITES_ROOT: /data/sites
@@ -60,7 +58,6 @@ services:
       SMTP_HOST: ${SMTP_HOST:-}
       SMTP_PORT: ${SMTP_PORT:-587}
       SMTP_USER: ${SMTP_USER:-}
-      SMTP_PASS: ${SMTP_PASS:-}
       SMTP_FROM: ${SMTP_FROM:-}
       # --- OAuth ---
       VK_APP_ID: ${VK_APP_ID:-}
@@ -103,6 +100,10 @@ services:
         published: 8080
         protocol: tcp
         mode: ingress
+    secrets:
+      - session_secret
+      - gateway_auth_token
+      - smtp_pass
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://localhost:8080/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 10s
@@ -141,11 +142,12 @@ services:
     image: deploy-neobrain-gateway:latest
     environment:
       GATEWAY_PORT: 8090
-      GATEWAY_AUTH_TOKEN: ${GATEWAY_AUTH_TOKEN}
       DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       USD_RUB_RATE: ${USD_RUB_RATE:-95}
       PRICE_MARKUP: ${PRICE_MARKUP:-1.5}
+    secrets:
+      - gateway_auth_token
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://localhost:8090/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 30s
@@ -174,13 +176,14 @@ services:
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/neobrain?schema=public
       REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/1
       LLM_GATEWAY_URL: http://gateway:8090
-      GATEWAY_AUTH_TOKEN: ${GATEWAY_AUTH_TOKEN}
       SITES_ROOT: /data/sites
       DEPLOY_SANDBOX_MODE: ${DEPLOY_SANDBOX_MODE:-container}
       DEPLOY_SITES_HOST_DIR: ${DEPLOY_SITES_HOST_DIR:-/opt/neobrain/deployed-sites}
       SANDBOX_NETWORK: neobrain_sandbox
       SITE_MEMORY_LIMIT: ${SITE_MEMORY_LIMIT:-200m}
       SITE_CPU_LIMIT: ${SITE_CPU_LIMIT:-0.1}
+    secrets:
+      - gateway_auth_token
     healthcheck:
       test: ["CMD", "node", "-e", "process.exit(0)"]
       interval: 60s
@@ -214,4 +217,12 @@ volumes:
 
 networks:
   neobrain_swarm:
+    external: true
+
+secrets:
+  session_secret:
+    external: true
+  gateway_auth_token:
+    external: true
+  smtp_pass:
     external: true

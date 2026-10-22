@@ -135,6 +135,23 @@
 
 ## 📅 История сессий
 
+### 2026-10-22 — Docker Secrets (первая тройка)
+- **Принцип:** «Код не должен знать, откуда данные — только что они есть». Архитектура через контракты.
+- **Хелпер `secrets.js`** (web + worker): `readSecret(name)` — читает `/run/secrets/<lower>`, fallback на `process.env`. Код приложения **не меняется**, меняется только источник.
+- **3 секрета перенесены из env в Docker Secrets:**
+  - `session_secret` (было `SESSION_SECRET`) — от него зависит аутентификация
+  - `gateway_auth_token` (было `GATEWAY_AUTH_TOKEN`) — доступ к LLM-шлюзу
+  - `smtp_pass` (было `SMTP_PASS`) — пароль почтового сервиса
+- **Изменено:** `config.js`, `mailer.js`, `worker/src/index.js` → `readSecret()`.
+- **`docker-stack.yml`:** секреты в `secrets:` (external), из `environment:` убраны.
+- **Проверено:**
+  - `/run/secrets/` — 3 файла (tmpfs, read-only)
+  - `docker inspect` env — **секретов НЕТ** ✅
+  - Логин demo → 200 (SESSION_SECRET работает)
+  - Email → `sent: true` (SMTP_PASS работает)
+  - HTTPS: 3/3 страницы → 200
+- **Что осталось в env (P1):** `DATABASE_URL`, `REDIS_URL` — Prisma/Redis читают напрямую, переписывать рискованно. Плюс API-ключи (DEEPSEEK/ANTHROPIC/GITHUB/VK/ROBOKASSA) — следующий этап.
+
 ### 2026-10-22 — Docker Swarm миграция (zero-downtime деплой)
 - **Стек переведён с docker-compose на Docker Swarm:**
   - 3 сервиса: `neobrain_web`, `neobrain_gateway`, `neobrain_worker` (1/1 healthy)

@@ -1,3 +1,4 @@
+const { readSecret } = require("./secrets");
 // =============================================================================
 //  ОТПРАВКА EMAIL. Раньше в проекте не было НИКАКОЙ email-инфраструктуры —
 //  это единственный способ действительно доставить пользователю ссылку для
@@ -19,12 +20,14 @@ let transporter = null;
 function getTransporter() {
   if (transporter) return transporter;
   const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS } = process.env;
-  if (!SMTP_HOST || !SMTP_USER || !SMTP_PASS) return null;
+  // SMTP_PASS: сначала Docker Secret, потом env (fallback для compose/dev)
+  const smtpPass = readSecret("SMTP_PASS") || SMTP_PASS;
+  if (!SMTP_HOST || !SMTP_USER || !smtpPass) return null;
   transporter = nodemailer.createTransport({
     host: SMTP_HOST,
     port: Number(SMTP_PORT || 587),
     secure: Number(SMTP_PORT) === 465,
-    auth: { user: SMTP_USER, pass: SMTP_PASS },
+    auth: { user: SMTP_USER, pass: smtpPass },
     // Жёсткие таймауты: по умолчанию nodemailer ждёт connectionTimeout=2мин,
     // socketTimeout=10мин. Мёртвый SMTP (напр. Яндекс после отказа) подвешивал
     // webhook task-notify и воркер получал timeout. 5с достаточно для healthy
