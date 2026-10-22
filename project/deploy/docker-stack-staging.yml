@@ -1,0 +1,61 @@
+# Staging для проверки rolling update БЕЗ риска для прода.
+# Только web (без worker — он бы запускал контейнеры).
+# Порт 18080, отдельный стек neobrain-staging.
+version: "3.8"
+
+services:
+  web:
+    image: deploy-neobrain-web:latest
+    environment:
+      WEB_PORT: 8080
+      NODE_ENV: production
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/neobrain?schema=public
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/2
+      LLM_GATEWAY_URL: http://staging_gateway:8090
+      GATEWAY_AUTH_TOKEN: ${GATEWAY_AUTH_TOKEN}
+      SESSION_SECRET: ${SESSION_SECRET}
+      SITES_ROOT: /data/sites
+      UPLOADS_ROOT: /data/uploads
+      DEPLOY_SANDBOX_MODE: ${DEPLOY_SANDBOX_MODE:-container}
+      PUBLIC_BASE_URL: https://staging.neobrain.site
+    ports:
+      - target: 8080
+        published: 18080
+        protocol: tcp
+        mode: ingress
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:8080/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    volumes:
+      - ${DEPLOY_SITES_HOST_DIR:-/opt/neobrain/deployed-sites}:/data/sites
+      - deploy_neobrain_uploads:/data/uploads
+    networks:
+      - neobrain_swarm
+    deploy:
+      replicas: 1
+      update_config:
+        parallelism: 1
+        order: start-first
+        failure_action: rollback
+        delay: 10s
+        monitor: 30s
+      rollback_config:
+        parallelism: 1
+        order: start-first
+      restart_policy:
+        condition: on-failure
+      resources:
+        limits:
+          memory: 512M
+          cpus: "1.0"
+
+volumes:
+  deploy_neobrain_uploads:
+    external: true
+
+networks:
+  neobrain_swarm:
+    external: true

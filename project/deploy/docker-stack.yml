@@ -1,0 +1,217 @@
+# =============================================================================
+#  Docker Swarm stack для NeoBrain — zero-downtime деплой.
+#
+#  Что переводим в Swarm: web, gateway, worker (stateless, часто деплоятся).
+#  Что НЕ переводим: db, redis (с данными, стабильны, остаются в compose).
+#  db/redis подключены к overlay-сети `neobrain_swarm` с алиасами db/redis.
+#
+#  Деплой:
+#    set -a; source ../.env; set +a
+#    docker build -t deploy-neobrain-web:latest -f ../../neobrain/services/web/Dockerfile ../../neobrain
+#    docker stack deploy -c docker-stack.yml neobrain
+#
+#  Откат:
+#    docker service rollback neobrain_web
+#    docker stack rm neobrain   # полный снос
+# =============================================================================
+version: "3.8"
+
+services:
+  web:
+    image: deploy-neobrain-web:latest
+    environment:
+      # --- Инфраструктура ---
+      WEB_PORT: 8080
+      NODE_ENV: production
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/neobrain?schema=public
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/1
+      LLM_GATEWAY_URL: http://gateway:8090
+      GATEWAY_AUTH_TOKEN: ${GATEWAY_AUTH_TOKEN}
+      SESSION_SECRET: ${SECRET_KEY}
+      COOKIE_DOMAIN: ${NEOBRAIN_COOKIE_DOMAIN:-}
+      HOSTS_GAMES: ${HOSTS_GAMES:-5mb2.ru,www.5mb2.ru,5mb2.local}
+      SITES_ROOT: /data/sites
+      UPLOADS_ROOT: /data/uploads
+      DEPLOY_SANDBOX_MODE: ${DEPLOY_SANDBOX_MODE:-container}
+      DEPLOY_SITES_HOST_DIR: ${DEPLOY_SITES_HOST_DIR:-/opt/neobrain/deployed-sites}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-https://neobrain.site}
+      PUBLIC_URL: ${PUBLIC_URL:-https://neobrain.site}
+      SERVER_IP: ${SERVER_IP:-}
+      TASK_NOTIFY_TOKEN: ${TASK_NOTIFY_TOKEN:-}
+      STATIC_CACHE: ${STATIC_CACHE:-}
+      LLM_SETTINGS_DIR: ${LLM_SETTINGS_DIR:-/app/data}
+      EDUCATION_SUPPORT_AMOUNTS_RUB: ${EDUCATION_SUPPORT_AMOUNTS_RUB:-}
+      ASSET_SOURCE_PRICE_RUB: ${ASSET_SOURCE_PRICE_RUB:-}
+      # --- Юридические ---
+      LEGAL_FULL_NAME: ${LEGAL_FULL_NAME:-}
+      LEGAL_STATUS: ${LEGAL_STATUS:-}
+      LEGAL_INN: ${LEGAL_INN:-}
+      LEGAL_ADDRESS: ${LEGAL_ADDRESS:-}
+      LEGAL_PHONE: ${LEGAL_PHONE:-}
+      LEGAL_EMAIL: ${LEGAL_EMAIL:-}
+      LEGAL_PUBLISHED_AT: ${LEGAL_PUBLISHED_AT:-}
+      LEGAL_BANK_NAME: ${LEGAL_BANK_NAME:-}
+      LEGAL_BANK_BIK: ${LEGAL_BANK_BIK:-}
+      LEGAL_BANK_CORR: ${LEGAL_BANK_CORR:-}
+      LEGAL_BANK_ACCOUNT: ${LEGAL_BANK_ACCOUNT:-}
+      OWNER_EMAIL: ${OWNER_EMAIL:-}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      # --- Email ---
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+      # --- OAuth ---
+      VK_APP_ID: ${VK_APP_ID:-}
+      VK_APP_SECRET: ${VK_APP_SECRET:-}
+      VK_CLIENT_SECRET: ${VK_CLIENT_SECRET:-}
+      VK_REDIRECT_URI: ${VK_REDIRECT_URI:-}
+      VK_GROUP_ID: ${VK_GROUP_ID:-}
+      VK_GROUP_SCREEN_NAME: ${VK_GROUP_SCREEN_NAME:-}
+      VK_COMMUNITY_TOKEN: ${VK_COMMUNITY_TOKEN:-}
+      VK_ADMIN_USER_ID: ${VK_ADMIN_USER_ID:-}
+      VK_API_VERSION: ${VK_API_VERSION:-5.199}
+      VK_PAYMENTS_SECRET: ${VK_PAYMENTS_SECRET:-}
+      VK_PAYMENTS_SKIP_SIGNATURE: ${VK_PAYMENTS_SKIP_SIGNATURE:-0}
+      VK_PIXEL_ID: ${VK_PIXEL_ID:-}
+      VK_PIXEL_GAMES_ID: ${VK_PIXEL_GAMES_ID:-}
+      VK_POST_KINDS: ${VK_POST_KINDS:-}
+      VK_PROXY_URL: ${VK_PROXY_URL:-}
+      GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
+      GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
+      GITHUB_REDIRECT_URI: ${GITHUB_REDIRECT_URI:-}
+      GOOGLE_VERIFY_NEOBRAIN: ${GOOGLE_VERIFY_NEOBRAIN:-}
+      GOOGLE_VERIFY_GAMES: ${GOOGLE_VERIFY_GAMES:-}
+      # --- Платежи ---
+      ROBOKASSA_MERCHANT_LOGIN: ${ROBOKASSA_MERCHANT_LOGIN:-}
+      ROBOKASSA_PASSWORD: ${ROBOKASSA_PASSWORD:-}
+      ROBOKASSA_RESULT_URL: ${ROBOKASSA_RESULT_URL:-}
+      ROBOKASSA_SNO: ${ROBOKASSA_SNO:-}
+      ROBOKASSA_TEST_MODE: ${ROBOKASSA_TEST_MODE:-0}
+      # --- LLM ---
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      USD_RUB_RATE: ${USD_RUB_RATE:-95}
+      PRICE_MARKUP: ${PRICE_MARKUP:-1.5}
+      # --- Proxy (опционально) ---
+      HTTP_PROXY: ${HTTP_PROXY:-}
+      HTTPS_PROXY: ${HTTPS_PROXY:-}
+      AI_HELPER_HTTP_PROXY: ${AI_HELPER_HTTP_PROXY:-}
+    ports:
+      - target: 8080
+        published: 8080
+        protocol: tcp
+        mode: ingress
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:8080/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    volumes:
+      - ${DEPLOY_SITES_HOST_DIR:-/opt/neobrain/deployed-sites}:/data/sites
+      - deploy_neobrain_uploads:/data/uploads
+      - deploy_neobrain_llm_settings:/app/data
+    networks:
+      - neobrain_swarm
+    deploy:
+      replicas: 1
+      update_config:
+        parallelism: 1
+        order: start-first
+        failure_action: rollback
+        delay: 10s
+        monitor: 30s
+      rollback_config:
+        parallelism: 1
+        order: start-first
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        max_attempts: 3
+      resources:
+        limits:
+          memory: 512M
+          cpus: "1.0"
+        reservations:
+          memory: 128M
+
+  gateway:
+    image: deploy-neobrain-gateway:latest
+    environment:
+      GATEWAY_PORT: 8090
+      GATEWAY_AUTH_TOKEN: ${GATEWAY_AUTH_TOKEN}
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      USD_RUB_RATE: ${USD_RUB_RATE:-95}
+      PRICE_MARKUP: ${PRICE_MARKUP:-1.5}
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:8090/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    networks:
+      - neobrain_swarm
+    deploy:
+      replicas: 1
+      update_config:
+        parallelism: 1
+        order: start-first
+        failure_action: rollback
+        delay: 10s
+      restart_policy:
+        condition: on-failure
+      resources:
+        limits:
+          memory: 256M
+          cpus: "1.0"
+
+  worker:
+    image: deploy-neobrain-worker:latest
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/neobrain?schema=public
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/1
+      LLM_GATEWAY_URL: http://gateway:8090
+      GATEWAY_AUTH_TOKEN: ${GATEWAY_AUTH_TOKEN}
+      SITES_ROOT: /data/sites
+      DEPLOY_SANDBOX_MODE: ${DEPLOY_SANDBOX_MODE:-container}
+      DEPLOY_SITES_HOST_DIR: ${DEPLOY_SITES_HOST_DIR:-/opt/neobrain/deployed-sites}
+      SANDBOX_NETWORK: neobrain_sandbox
+      SITE_MEMORY_LIMIT: ${SITE_MEMORY_LIMIT:-200m}
+      SITE_CPU_LIMIT: ${SITE_CPU_LIMIT:-0.1}
+    healthcheck:
+      test: ["CMD", "node", "-e", "process.exit(0)"]
+      interval: 60s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    volumes:
+      - ${DEPLOY_SITES_HOST_DIR:-/opt/neobrain/deployed-sites}:/data/sites
+      - /var/run/docker.sock:/var/run/docker.sock
+    networks:
+      - neobrain_swarm
+    deploy:
+      replicas: 1
+      update_config:
+        parallelism: 1
+        order: stop-first
+        failure_action: rollback
+        delay: 10s
+      restart_policy:
+        condition: on-failure
+      resources:
+        limits:
+          memory: 512M
+          cpus: "1.0"
+
+volumes:
+  deploy_neobrain_uploads:
+    external: true
+  deploy_neobrain_llm_settings:
+    external: true
+
+networks:
+  neobrain_swarm:
+    external: true

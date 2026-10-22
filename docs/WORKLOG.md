@@ -135,6 +135,21 @@
 
 ## 📅 История сессий
 
+### 2026-10-22 — Docker Swarm миграция (zero-downtime деплой)
+- **Стек переведён с docker-compose на Docker Swarm:**
+  - 3 сервиса: `neobrain_web`, `neobrain_gateway`, `neobrain_worker` (1/1 healthy)
+  - db/redis остались в compose (с данными), подключены к overlay-сети `neobrain_swarm` с алиасами `db`/`redis`
+- **`docker-stack.yml`** (217 строк): все env-переменные явно (Swarm игнорирует `env_file:`), volumes external, `deploy.update_config` с `order: start-first` + `failure_action: rollback`
+- **`deploy.sh`** переписан на Swarm:
+  - Безопасная загрузка `.env` (без source — пробелы/скобки не ломают)
+  - `git pull` + `docker build` + `docker stack deploy`
+  - Ожидание 1/1 + smoke-test
+  - Флаг `--rollback` для отката
+- **`proxy_next_upstream`** в nginx (upstream для 8080+8081 backup)
+- **Staging-тест rolling update:** 60/60 запросов вернули 200 во время update — zero-downtime подтверждён
+- **iptables:** 8080 закрыт от внешнего мира (`DOCKER-USER` chain), доступ только с localhost
+- **`docker swarm init`** уже был выполнен ранее (нода `localhost`, Leader)
+
 ### 2026-10-22 — Почта: отправка + приём
 - **SMTP.BZ:** работает (тест доставлен). Welcome/reset/nudge/upsell — все уходят.
 - **Cloudflare Email Routing:** настроен для `neobrain.site` и `5mb2.ru`. Правила: `hello@*` → `slavasundukov887@gmail.com`. MX и SPF-записи добавлены (SPF объединён с SMTP.BZ).
