@@ -1,0 +1,24 @@
+# Blue-green override: два слота для neobrain-web.
+# Использование:
+#   docker compose ... -f docker-compose.bluegreen.yml up -d neobrain-web-green
+# Обычный deploy.sh использует только neobrain-web (blue) + этот override для green.
+services:
+  # Blue — основной (уже есть в основном compose, здесь только для справки)
+  neobrain-web:
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      WEB_PORT: 8080
+
+  # Green — второй слот, на время деплоя
+  neobrain-web-green:
+    extends:
+      file: docker-compose.neobrain.yml
+      service: neobrain-web
+    container_name: neobrain-web-green
+    ports:
+      - "127.0.0.1:8081:8080"
+    environment:
+      WEB_PORT: 8080  # внутри контейнера — тот же 8080, наружу торчит как 8081
+    # volumes — те же, что у blue (наследуются через extends)
+    # depends_on — те же
