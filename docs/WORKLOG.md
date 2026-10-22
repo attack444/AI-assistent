@@ -135,6 +135,24 @@
 
 ## 📅 История сессий
 
+### 2026-10-22 — Preview deployments (Draft → Published)
+- **Новая UX-парадигма:** деплой ≠ публикация. Каждый деплой создаёт черновик (`published=false`), доступный по `/p/<id>/` (preview). Публикация (кнопка) создаёт поддомен `<slug>.neobrain.site`.
+- **Миграция БД:** `projects.published` (Boolean, default false) + `publishedAt` (DateTime). Существующие live → published=true (backward compat).
+- **API:** `POST /api/projects/:id/publish`, `POST /api/projects/:id/unpublish` — оба через очередь `deploy` с `action: "publish"/"unpublish"`.
+- **Worker:**
+  - Деплой больше не вызывает `autoProvisionSubdomain` — это делает только publish
+  - Добавлены action-хендлеры `publish` (published=true + реанимация поддомена) и `unpublish` (published=false + disabled)
+  - `deactivateSubdomain` — ставит meta `disabled` (cron отключает)
+  - `autoProvisionSubdomain` — реанимация: `suspended/disabled/error → pending`
+- **Cron `process-pending-domains.sh`:** обработка `disabled` → удаляет симлинк nginx, ставит `suspended`.
+- **UI:**
+  - Бейдж `badge-draft` (📝 Черновик) для live+!published
+  - Кнопки «📢 Опубликовать» / «Снять с публикации»
+  - Для черновика — «👁 Открыть черновик» (/p/<id>/); для published — «🚀 Открыть сайт» (поддомен)
+  - Cache busting: `projects.js?v=7`, `style.css?v=37`
+- **Проверено end-to-end:** unpublish → meta `disabled` → publish → meta `pending` → cron (60 сек) → meta `live` → поддомен 200.
+- **Деплой:** `deploy.sh` с `docker service update --force` для web/gateway/worker (Swarm не видит обновление `:latest` без registry).
+
 ### 2026-10-22 — 152-ФЗ: уведомление в РКН подано
 - **Уведомление об обработке ПДн** подано через портал Роскомнадзора с использованием ЕСИА.
 - **Регистрационный номер:** 100470887

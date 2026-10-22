@@ -85,6 +85,39 @@ async function deploy(req, res) {
   recordEvent(req, res, "deploy_started", { projectId: project.id });
 }
 
+// Публикация проекта: деплой должен быть успешен (status: "live"),
+// затем создаётся поддомен <slug>.neobrain.site.
+async function publish(req, res) {
+  const project = await prisma.project.findFirst({
+    where: { id: req.params.id, ownerId: req.user.id },
+  });
+  if (!project) return res.status(404).json({ error: "проект не найден" });
+  if (project.status !== "live") {
+    return res.status(400).json({ error: "сначала задеплойте проект — сейчас он не задеплоен" });
+  }
+  if (project.published) {
+    return res.json({ ok: true, already: true, published: true });
+  }
+  const taskId = await addJob("deploy", { projectId: project.id, action: "publish" });
+  res.status(202).json({ ok: true, task_id: taskId, queue: "deploy", action: "publish" });
+  recordEvent(req, res, "project_publish_started", { projectId: project.id });
+}
+
+// Снятие с публикации: поддомен перестаёт отдавать сайт (410).
+// Деплой и /p/<id>/ остаются — проект можно снова опубликовать.
+async function unpublish(req, res) {
+  const project = await prisma.project.findFirst({
+    where: { id: req.params.id, ownerId: req.user.id },
+  });
+  if (!project) return res.status(404).json({ error: "проект не найден" });
+  if (!project.published) {
+    return res.json({ ok: true, already: true, published: false });
+  }
+  const taskId = await addJob("deploy", { projectId: project.id, action: "unpublish" });
+  res.status(202).json({ ok: true, task_id: taskId, queue: "deploy", action: "unpublish" });
+  recordEvent(req, res, "project_unpublish_started", { projectId: project.id });
+}
+
 // =============================================================================
 //  Загрузка готового сайта ZIP-архивом — альтернатива git-репозиторию, если
 //  сайт собран локально и репозитория нет ("до этого была область для
@@ -455,4 +488,5 @@ async function deleteMemory(req, res) {
 module.exports = {
   getMetrics,
   getVisits,
-  getDeploys, list, create, deploy, createSchema, deployZip, deployLocal, status, remove, rollback, listMemory, deleteMemory, getDomain, setDomain };
+  getDeploys, list, create, deploy, createSchema, deployZip, deployLocal, status, remove, rollback, listMemory, deleteMemory, getDomain, setDomain,
+  publish, unpublish };
