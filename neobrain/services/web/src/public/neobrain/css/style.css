@@ -637,6 +637,7 @@ html.js.nb-reveal-ready [data-reveal].in{opacity:1;transform:none}
 .badge-deploying{background:#fff4d6;color:#8a6d1a}
 .badge-error{background:#fdeaea;color:#c0392b}
 .badge-idle{background:#eef1f6;color:#5b6472}
+.badge-draft{background:#f3e8ff;color:#7c3aed}
 .site-card-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .site-card-top h3{margin:0}
 .site-error{color:#c0392b}

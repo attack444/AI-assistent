@@ -134,6 +134,12 @@ model Project {
   lastDeployedAt DateTime?
   lastError      String? // текст ошибки последнего неудачного деплоя
 
+  // Draft → Published. По умолчанию новый деплой — черновик (доступен только
+  // по /p/<id>/ владельцу). Публикация (publish) создаёт поддомен <slug>.neobrain.site.
+  // Снятие с публикации (unpublish) — поддомен перестаёт отдавать сайт.
+  published   Boolean   @default(false) // false = черновик, true = опубликован
+  publishedAt DateTime? // когда последний раз опубликован
+
   tokenLogs TokenLog[]
   agentTasks AgentTask[]
   seoAuditReports SeoAuditReport[]

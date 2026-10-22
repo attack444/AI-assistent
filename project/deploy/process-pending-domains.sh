@@ -22,6 +22,20 @@ for meta in "$JOBS_DIR"/*.meta.json; do
   
   # Обрабатываем только pending
   [ "$status" != "pending" ] && continue
+
+  # (disabled обрабатываем отдельно ниже — до pending, чтобы не мешал)
+  if [ "$status" = "disabled" ]; then
+    host=$(python3 -c "import json;print(json.load(open('$meta'))['host'])" 2>/dev/null || echo "")
+    # Удаляем симлинк из sites-enabled → nginx перестаёт отдавать домен
+    if [ -L "$NGINX_ENABLED/$slug.conf" ]; then
+      rm -f "$NGINX_ENABLED/$slug.conf"
+      log "🔕 $slug: disabled → симлинк удалён"
+    fi
+    # Ставим suspended, чтобы не обрабатывать повторно (пока не будет publish)
+    python3 -c "import json;d=json.load(open('$meta'));d['status']='suspended';d['error']=None;json.dump(d,open('$meta','w'),indent=2)"
+    systemctl reload nginx 2>/dev/null || nginx -s reload 2>/dev/null || true
+    continue
+  fi
   
   host=$(python3 -c "import json;print(json.load(open('$meta'))['host'])")
   pid=$(python3 -c "import json;print(json.load(open('$meta'))['projectId'])")

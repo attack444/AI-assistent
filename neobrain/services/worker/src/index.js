@@ -447,21 +447,43 @@ async function autoProvisionSubdomain(projectId) {
   try {
     const project = await prisma.project.findUnique({
       where: { id: projectId },
-      select: { id: true, name: true, slug: true, type: true, status: true },
+      select: { id: true, name: true, slug: true, type: true, status: true, published: true },
     });
     if (!project) return;
-    if (project.status !== "live") return;
+    // Создаём поддомен только для опубликованных проектов.
+    if (!project.published) {
+      console.log(`[auto-subdomain] ${projectId}: проект не опубликован — поддомен не создаём`);
+      return;
+    }
     // Dynamic тоже получает поддомен: process-pending-domains.sh сделает
     // для него proxy_pass на web /p/<id>/ (web в sandbox-сети, видит app-<id>).
     // Для static — alias на папку (как раньше).
     
-    // Уже есть slug и job? Ничего не делаем.
+    // Если meta уже есть — проверяем его статус:
+    //  - "live"  → всё работает, выходим;
+    //  - "suspended" / "disabled" / "error" → реанимируем (это publish после unpublish).
     const jobsDir = "/data/sites/.nginx-configs";
     const existingMeta = project.slug
       ? path.join(jobsDir, `${project.slug}.meta.json`)
       : null;
     if (existingMeta) {
-      try { await fs.access(existingMeta); return; } catch {}
+      try {
+        const raw = await fs.readFile(existingMeta, "utf8");
+        const m = JSON.parse(raw);
+        if (m.status === "live") {
+          console.log(`[auto-subdomain] ${projectId}: уже live (slug=${project.slug}) — пропускаем`);
+          return;
+        }
+        // Реанимация: было suspended/disabled/error → ставим pending
+        m.status = "pending";
+        m.error = null;
+        await fs.writeFile(existingMeta, JSON.stringify(m, null, 2) + "\n", "utf8");
+        console.log(`[auto-subdomain] ${projectId}: реанимация ${project.slug} (${m.status} → pending)`);
+        return;
+      } catch (err) {
+        // meta.json повреждён — пересоздадим ниже
+        console.warn(`[auto-subdomain] ${projectId}: meta.json битый, пересоздаём:`, err.message);
+      }
     }
     
     // Генерируем slug (уникальный).
@@ -513,6 +535,32 @@ server {
     console.log(`[deploy] auto-subdomain: ${host} (project ${project.id})`);
   } catch (err) {
     console.error("[deploy] auto-subdomain error:", err.message);
+  }
+}
+
+// Снять поддомен с публикации: помечаем meta.json как "disabled", cron
+// process-pending-domains.sh увидит и отключит nginx-конфиг (вернёт 410).
+async function deactivateSubdomain(projectId) {
+  try {
+    const project = await prisma.project.findUnique({
+      where: { id: projectId },
+      select: { id: true, slug: true },
+    });
+    if (!project || !project.slug) return;
+    const jobsDir = "/data/sites/.nginx-configs";
+    const metaPath = path.join(jobsDir, `${project.slug}.meta.json`);
+    try {
+      const raw = await fs.readFile(metaPath, "utf8");
+      const meta = JSON.parse(raw);
+      meta.status = "disabled";
+      meta.error = null;
+      await fs.writeFile(metaPath, JSON.stringify(meta, null, 2) + "\n", "utf8");
+      console.log(`[deactivate-subdomain] ${projectId}: ${project.slug}.neobrain.site → disabled`);
+    } catch {
+      // meta.json нет — значит поддомен и не создавался, ничего не делаем
+    }
+  } catch (err) {
+    console.error("[deactivate-subdomain] error:", err.message);
   }
 }
 
@@ -954,6 +1002,37 @@ new Worker(
       return { deleted: true, projectId };
     }
 
+    // Публикация: помечаем published=true и создаём/активируем поддомен.
+    // Деплой остаётся как был — status: "live", deployUrl: /p/<id>/.
+    if (action === "publish") {
+      const project = await prisma.project.findUnique({
+        where: { id: projectId },
+        select: { published: true, status: true },
+      });
+      if (!project) return { error: "project not found" };
+      if (project.status !== "live") {
+        return { error: "сначала задеплойте проект", code: "not_deployed" };
+      }
+      await prisma.project.update({
+        where: { id: projectId },
+        data: { published: true, publishedAt: new Date() },
+      });
+      await autoProvisionSubdomain(projectId);
+      console.log(`[publish] ${projectId}: опубликован`);
+      return { published: true, projectId };
+    }
+
+    // Снятие с публикации: published=false, поддомен → disabled.
+    if (action === "unpublish") {
+      await prisma.project.update({
+        where: { id: projectId },
+        data: { published: false },
+      });
+      await deactivateSubdomain(projectId);
+      console.log(`[unpublish] ${projectId}: снят с публикации`);
+      return { unpublished: true, projectId };
+    }
+
     // NEW (4.1): развилка static/dynamic ДО static-пайплайна.
     // Type передаёт projectController в job.data; fallback — из БД.
     let projectType = job.data.type;
@@ -979,9 +1058,7 @@ new Worker(
         const dynUrl = `/p/${projectId}/`;
         await setProjectStatus(projectId, { status: "live", deployUrl: dynUrl, lastDeployedAt: new Date(), lastError: null });
         await logDeploy(projectId, "success", null, Date.now() - jobStart, "manual");
-        // Phase 3: поддомен для dynamic тоже создаём. process-pending-domains.sh
-        // сделает proxy_pass на web /p/<id>/ (web в sandbox-сети видит app-<id>).
-        await autoProvisionSubdomain(projectId);
+        // Поддомен создаётся только при publish (кнопка в UI).
         notifyTaskDone({
           task: "deploy", projectId, status: "ok",
           title: "Web Application запущено",
@@ -1102,8 +1179,8 @@ new Worker(
         lastError: null,
       });
       await logDeploy(projectId, "success", null, Date.now() - jobStart, "manual");
-      // Авто-создание поддомена: клиенту не нужно нажимать «Подключить».
-      await autoProvisionSubdomain(projectId);
+      // Поддомен НЕ создаём автоматически — это делает только publish
+      // (кнопка «Опубликовать» в UI). Деплой = черновик, доступен по /p/<id>/.
       await job.updateProgress(100);
       // Webhook-уведомление владельцу проекта (ТЗ П.5).
       notifyTaskDone({

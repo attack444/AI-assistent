@@ -11,16 +11,27 @@ let pollTimer = null;
 
 function statusBadge(p) {
   if (p.status === "deploying") return '<span class="badge badge-deploying">⏳ Деплой…</span>';
-  if (p.status === "live") return '<span class="badge badge-live">✅ Опубликован</span>';
   if (p.status === "error") return '<span class="badge badge-error">❌ Ошибка</span>';
+  if (p.status === "live") {
+    if (p.published) {
+      return '<span class="badge badge-live">✅ Опубликован</span>';
+    }
+    return '<span class="badge badge-draft">📝 Черновик</span>';
+  }
   return '<span class="badge badge-idle">Создан</span>';
 }
 
 function siteUrl(p) {
-  // deployUrl — относительный /p/<id>/. НО для dynamic-проектов /p/<id>/
-  // отдаёт 403 (nginx alias на папку, index.html там нет). Правильный URL —
-  // поддомен (nginx proxy_pass → web deployProxy → app-<id>:3000).
+  // Для ОПУБЛИКОВАННЫХ проектов — публичный поддомен.
+  // Для ЧЕРНОВИКОВ — preview по /p/<id>/ (статичный) или localhost-подобный
+  // (dynamic работает только на поддомене, поэтому там preview = поддомен).
+  if (p.published) {
+    if (p.type === "dynamic" && p.slug) return `https://${p.slug}.neobrain.site/`;
+    if (p.type === "static" && p.slug) return `https://${p.slug}.neobrain.site/`;
+  }
+  // Черновик: preview
   if (p.type === "dynamic" && p.slug) {
+    // Dynamic preview через поддомен тоже работает (proxy_pass на web)
     return `https://${p.slug}.neobrain.site/`;
   }
   if (!p.deployUrl) return "";
@@ -75,11 +86,23 @@ async function loadProjects() {
         <div class="stack" style="flex-direction:row;gap:8px;flex-wrap:wrap">
           ${
             p.status === "live" && url
-              ? `<a class="btn" href="${escapeHtml(url)}" target="_blank" rel="noopener">🚀 Открыть сайт</a>`
+              ? (p.published
+                  ? `<a class="btn" href="${escapeHtml(url)}" target="_blank" rel="noopener">🚀 Открыть сайт</a>`
+                  : `<a class="btn-ghost" href="${escapeHtml(url)}" target="_blank" rel="noopener">👁 Открыть черновик</a>`)
+              : ""
+          }
+          ${
+            p.status === "live" && !p.published
+              ? `<button class="btn publish-btn" data-id="${p.id}">📢 Опубликовать</button>`
+              : ""
+          }
+          ${
+            p.status === "live" && p.published
+              ? `<button class="btn-ghost unpublish-btn" data-id="${p.id}" title="Сайт перестанет быть доступен по поддомену">Снять с публикации</button>`
               : ""
           }
           <button class="btn-ghost deploy-btn" data-id="${p.id}" ${p.status === "deploying" ? "disabled" : ""}>
-            ${p.status === "live" ? "Перезапустить" : "Опубликовать"}
+            ${p.status === "live" ? "🔄 Передеплой" : "📦 Задеплоить"}
           </button>
           <button class="btn-ghost zip-btn" data-id="${p.id}" ${p.status === "deploying" ? "disabled" : ""}>
             📦 Загрузить ZIP
@@ -122,6 +145,52 @@ async function loadProjects() {
       startPolling();
     })
   );
+
+  // Публикация: проект уже задеплоен (status=live), но published=false.
+  // Создаёт поддомен <slug>.neobrain.site через worker.
+  box.querySelectorAll(".publish-btn").forEach((b) =>
+    b.addEventListener("click", async () => {
+      const id = b.dataset.id;
+      b.disabled = true;
+      try {
+        const res = await nbFetch(`/api/projects/${id}/publish`, { method: "POST" });
+        const d = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          alert(d.error || "не удалось опубликовать");
+          b.disabled = false;
+          return;
+        }
+        // Подождём 2 сек (worker создаёт поддомен + cron применяет nginx)
+        setTimeout(loadProjects, 2000);
+      } catch (e) {
+        alert("Ошибка сети: " + e.message);
+        b.disabled = false;
+      }
+    })
+  );
+
+  // Снятие с публикации: поддомен перестаёт отдавать сайт.
+  box.querySelectorAll(".unpublish-btn").forEach((b) =>
+    b.addEventListener("click", async () => {
+      if (!confirm("Снять сайт с публикации? Поддомен перестанет открываться. Деплой и черновик останутся.")) return;
+      const id = b.dataset.id;
+      b.disabled = true;
+      try {
+        const res = await nbFetch(`/api/projects/${id}/unpublish`, { method: "POST" });
+        const d = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          alert(d.error || "не удалось снять с публикации");
+          b.disabled = false;
+          return;
+        }
+        setTimeout(loadProjects, 2000);
+      } catch (e) {
+        alert("Ошибка сети: " + e.message);
+        b.disabled = false;
+      }
+    })
+  );
+
   box.querySelectorAll(".zip-btn").forEach((b) =>
     b.addEventListener("click", () => {
       document.getElementById("zipInput").dataset.projectId = b.dataset.id;

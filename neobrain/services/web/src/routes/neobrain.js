@@ -363,6 +363,8 @@ api.post("/projects/:id/deploy-zip", requireAuth, enforceQuota(), ah(projC.deplo
 // Деплой "из коробки чата" — сайт собран прямо в папке проекта (worker,
 // режим source:"local"): тот же пайплайн безопасности, без git-клона и ZIP.
 api.post("/projects/:id/deploy-local", requireAuth, enforceQuota(), ah(projC.deployLocal));
+api.post("/projects/:id/publish", requireAuth, ah(projC.publish));
+api.post("/projects/:id/unpublish", requireAuth, ah(projC.unpublish));
 // Генерация целого сайта по описанию (П.3): LLM возвращает JSON-мапу файлов,
 // сервер пишет их в папку проекта и ставит деплой source:"local" (worker):
 // тот же пайплайн безопасности, что и ручная сборка (watermark→validator→sandbox).
