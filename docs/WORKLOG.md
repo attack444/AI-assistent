@@ -135,6 +135,18 @@
 
 ## 📅 История сессий
 
+### 2026-10-22 — Autolock + backup-тест (безопасность закрыта)
+- **Swarm autolock:** включён, ключ ротирован (старый был скомпрометирован в чате → новый сгенерирован, сохранён владельцем в менеджере паролей).
+- **Backup-тест (восстановление из бэкапа):**
+  - Изолированный Postgres 16-alpine на `--network none`, восстановление из `db_20261022-040001.sql.gz`
+  - Все 35+ таблиц создались, данные прочитались
+  - Сравнение с прод 1:1: `users`=26, `projects`=4, `games`=4, `agent_tasks`=4, `subscriptions`=2, `email_logs`=69, `game_releases`=10
+  - Платёжные таблицы: `payments`, `game_payments`, `game_wallet_transactions`
+  - Cleanup: контейнер + данные удалены, прод не тронут (200/200)
+- **3 уровня бэкапов работают:** локально (3:00 + 4:00), R2 (4:00), catchup (каждые 30 мин)
+- **Итог по безопасности:** Docker Secrets + encrypted overlay (IPSec) + autolock + проверенный backup → **можно запускать реальных клиентов**.
+- **Осталось:** 152-ФЗ / РКН (юридическое), worker isolation (P1).
+
 ### 2026-10-22 — Encrypted overlay + autolock prep
 - **Encrypted overlay network:** `neobrain_swarm` → `neobrain_swarm_enc` с `--opt encrypted` (IPSec между контейнерами)
   - Все 5 контейнеров (db, redis, web, gateway, worker) в новой сети
