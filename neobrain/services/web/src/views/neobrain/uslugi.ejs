@@ -139,6 +139,10 @@
     <input type="hidden" name="source" value="uslugi">
     <!-- honeypot: скрыто CSS, боты часто заполняют -->
     <input name="website" class="hp-field" tabindex="-1" autocomplete="off">
+    <label class="consent-label" style="display:flex;align-items:flex-start;gap:8px;font-size:0.85rem;margin:10px 0;cursor:pointer">
+      <input type="checkbox" name="consent" required style="margin-top:3px;flex-shrink:0;width:16px;height:16px;cursor:pointer">
+      <span>Согласен на обработку <a href="/neobrain/privacy" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">персональных данных</a></span>
+    </label>
     <button type="submit" class="btn primary">Отправить отзыв</button>
     <p class="msg" id="reviewMsg"></p>
   </form>
@@ -235,6 +239,10 @@
     </label>
     <!-- honeypot: скрыто CSS, боты часто заполняют -->
     <input name="website" class="hp-field" tabindex="-1" autocomplete="off">
+    <label class="consent-label" style="display:flex;align-items:flex-start;gap:8px;font-size:0.85rem;margin:10px 0;cursor:pointer">
+      <input type="checkbox" name="consent" required style="margin-top:3px;flex-shrink:0;width:16px;height:16px;cursor:pointer">
+      <span>Согласен на обработку <a href="/neobrain/privacy" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">персональных данных</a></span>
+    </label>
     <button type="submit" class="btn primary">Отправить заявку</button>
     <p class="msg" id="leadMsg"></p>
   </form>

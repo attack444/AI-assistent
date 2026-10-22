@@ -59,6 +59,7 @@ document.getElementById("registerForm")?.addEventListener("submit", async (e) =>
         password: f.password.value,
         displayName: f.displayName.value || undefined,
         ref,
+        consent: f.consent && f.consent.checked,
       }),
     });
     let data = {};

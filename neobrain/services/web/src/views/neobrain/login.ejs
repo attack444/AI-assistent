@@ -65,6 +65,10 @@
       <input name="displayName" placeholder="Имя (необязательно)" autocomplete="name">
       <input name="email" type="email" placeholder="Email" required autocomplete="email">
       <input name="password" type="password" placeholder="Пароль (мин. 6 символов)" required minlength="6" autocomplete="new-password">
+    <label class="consent-label" style="display:flex;align-items:flex-start;gap:8px;font-size:0.85rem;margin:10px 0;cursor:pointer">
+      <input type="checkbox" name="consent" required style="margin-top:3px;flex-shrink:0;width:16px;height:16px;cursor:pointer">
+      <span>Согласен на обработку <a href="/neobrain/privacy" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">персональных данных</a></span>
+    </label>
       <button class="btn" type="submit">Создать аккаунт — 100 ₽ на баланс</button>
       <p class="msg" id="regMsg"></p>
     </form>
