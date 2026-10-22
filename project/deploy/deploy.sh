@@ -1,42 +1,140 @@
 #!/usr/bin/env bash
-# deploy.sh — деплой neobrain в 1 команду (с защитой и проверкой готовности)
-set -e
+# =============================================================================
+#  deploy.sh — деплой NeoBrain через Docker Swarm (zero-downtime).
+#
+#  Заменяет старый compose-деплой. Преимущества:
+#    - rolling update (start-first): нет 502 при деплое
+#    - авто-откат при провале healthcheck
+#    - docker service rollback <name> — откат одной командой
+#
+#  Использование:
+#    ./deploy.sh           # деплой текущего коммита
+#    ./deploy.sh --rollback  # откат последнего деплоя
+# =============================================================================
+set -euo pipefail
 
-cd /opt/ai-helper
-echo "==> [1/4] git pull origin main"
-git pull origin main
+APP_DIR="/opt/ai-helper"
+DEPLOY_DIR="$APP_DIR/project/deploy"
+STACK_NAME="neobrain"
+ENV_FILE="$APP_DIR/project/.env"
 
-cd /opt/ai-helper/project/deploy
-echo "==> [2/4] Удаляем зависшие контейнеры (защита от Conflict)"
-docker rm -f neobrain-web 2>/dev/null || true
+log() { echo "[$(date '+%H:%M:%S')] $*"; }
 
-echo "==> [3/4] docker compose up -d --build neobrain-web"
-docker compose -f docker-compose.prod.yml -f docker-compose.neobrain.yml up -d --build neobrain-web
-
-echo "==> [4/4] Ожидание готовности (health + SSR)"
-# После рестарта приложение поднимает слушатель быстро, но первые SSR-запросы
-# могут отдавать ошибку, пока прогреваются Prisma и кэши. Поэтому ждём не
-# фиксированные 5 секунд, а реальный ответ страницы (до 90 с).
-READY=0
-H="000"
-P="000"
-for i in $(seq 1 45); do
-  H=$(curl -s -o /dev/null -w "%{http_code}" --max-time 3 http://127.0.0.1:8080/health || echo "000")
-  P=$(curl -s -o /dev/null -w "%{http_code}" --max-time 5 http://127.0.0.1:8080/neobrain || echo "000")
-  if [ "$H" = "200" ] && [ "$P" = "200" ]; then
-    READY=1
-    echo "✅ Готово за ~$((i * 2)) с: health=$H, страница=$P"
-    break
-  fi
-  sleep 2
-done
-
-if [ "$READY" = "1" ]; then
-  docker ps --format "table {{.Names}}\t{{.Status}}"
+# --- Откат одной командой ---
+if [[ "${1:-}" == "--rollback" ]]; then
+  log "Откат стека $STACK_NAME"
+  docker service rollback "${STACK_NAME}_web"
+  docker service rollback "${STACK_NAME}_gateway"
+  log "✅ Откат запущен. Проверь: docker stack services $STACK_NAME"
   exit 0
 fi
 
-echo "❌ Деплой провален: страница не отвечает (health=$H, page=$P)"
-docker logs --tail 40 neobrain-web
-exit 1
+# --- Безопасная загрузка .env (без source) ---
+load_env() {
+  if [[ ! -f "$ENV_FILE" ]]; then
+    log "❌ $ENV_FILE не найден"
+    exit 1
+  fi
+  eval "$(python3 - <<'PY'
+import pathlib, shlex
+env_path = pathlib.Path("/opt/ai-helper/project/.env")
+lines = []
+for line in env_path.read_text(encoding="utf-8").splitlines():
+    s = line.strip()
+    if not s or s.startswith("#") or "=" not in s:
+        continue
+    key, _, value = s.partition("=")
+    key = key.strip()
+    if value.startswith('"') and value.endswith('"'):
+        value = value[1:-1]
+    elif value.startswith("'") and value.endswith("'"):
+        value = value[1:-1]
+    lines.append(f"export {key}={shlex.quote(value)}")
+print("\n".join(lines))
+PY
+)"
+  export SESSION_SECRET="${NEOBRAIN_SESSION_SECRET:-${SECRET_KEY}}"
+  if [[ -z "${SESSION_SECRET:-}" ]]; then
+    log "❌ SESSION_SECRET пустой — проверь .env (SECRET_KEY)"
+    exit 1
+  fi
+  log "✅ .env загружен"
+}
 
+# --- Git pull ---
+git_pull() {
+  log "[1/4] git pull origin main"
+  cd "$APP_DIR"
+  git pull origin main
+}
+
+# --- Сборка образов ---
+build_images() {
+  log "[2/4] Сборка образов"
+  cd "$APP_DIR/neobrain"
+  docker build -t deploy-neobrain-web:latest -f services/web/Dockerfile . > /dev/null
+  docker build -t deploy-neobrain-gateway:latest -f services/llm-gateway/Dockerfile services/llm-gateway > /dev/null
+  docker build -t deploy-neobrain-worker:latest -f services/worker/Dockerfile . > /dev/null
+  log "✅ Образы собраны"
+}
+
+# --- Деплой ---
+deploy_stack() {
+  log "[3/4] docker stack deploy"
+  cd "$DEPLOY_DIR"
+  docker stack deploy -c docker-stack.yml "$STACK_NAME" --with-registry-auth
+  log "✅ Stack отправлен в Swarm"
+}
+
+# --- Ожидание + smoke-тест ---
+wait_ready() {
+  log "[4/4] Ожидание готовности (до 120 сек)"
+  local TIMEOUT=120
+  local START=$(date +%s)
+  while true; do
+    local ALL_READY=1
+    for svc in web gateway worker; do
+      local R=$(docker service ls --filter "name=${STACK_NAME}_${svc}" --format '{{.Replicas}}' | head -1)
+      if [[ "$R" != "1/1" ]]; then ALL_READY=0; fi
+    done
+    if [[ "$ALL_READY" == "1" ]]; then
+      log "  ✅ Все сервисы 1/1"
+      break
+    fi
+    if [[ $(( $(date +%s) - START )) -gt $TIMEOUT ]]; then
+      log "⚠️ Таймаут"
+      docker stack services "$STACK_NAME"
+      docker service logs "${STACK_NAME}_web" --tail 20 2>&1 | tail -20
+      exit 1
+    fi
+    sleep 3
+  done
+
+  # Smoke-тест через nginx
+  local H=$(curl -s -o /dev/null -w "%{http_code}" --max-time 5 http://127.0.0.1:8080/health || echo "000")
+  local P=$(curl -s -o /dev/null -w "%{http_code}" --max-time 10 http://127.0.0.1:8080/neobrain || echo "000")
+  if [[ "$H" == "200" && "$P" == "200" ]]; then
+    log "  ✅ health=$H, /neobrain=$P"
+  else
+    log "  ⚠️ health=$H, /neobrain=$P"
+    docker service logs "${STACK_NAME}_web" --tail 30 2>&1 | tail -30
+    exit 1
+  fi
+}
+
+main() {
+  log "════════════════════════════════════════"
+  log "  NeoBrain Swarm deploy"
+  log "════════════════════════════════════════"
+  load_env
+  git_pull
+  build_images
+  deploy_stack
+  wait_ready
+  log "════════════════════════════════════════"
+  log "  ✅ Деплой завершён"
+  log "════════════════════════════════════════"
+  docker stack services "$STACK_NAME"
+}
+
+main "$@"
