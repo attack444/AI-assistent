@@ -58,8 +58,19 @@ async function loadProjects() {
   const { projects } = await res.json();
   const box = document.getElementById("projectList");
   if (!projects || projects.length === 0) {
-    box.innerHTML =
-      '<p class="hint">Пока нет ни одного сайта. Создай сайт в чате ИИ — он появится здесь, и его можно будет опубликовать.</p>';
+    box.innerHTML = `
+      <div class="card" style="text-align:center;padding:40px 24px;grid-column:1/-1">
+        <div style="font-size:3rem;margin-bottom:12px">🚀</div>
+        <h2 style="margin:0 0 8px;font-size:1.4rem">У вас пока нет сайтов</h2>
+        <p class="lead" style="margin:0 auto 24px;max-width:500px;font-size:1rem">
+          Начните с ИИ-агента: опишите идею словами — он напишет код и опубликует сайт за 5 минут.
+        </p>
+        <div class="cta" style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap">
+          <a class="btn" href="/neobrain/chat" style="padding:14px 28px;font-size:1rem">🤖 Создать первый сайт</a>
+          <a class="btn-ghost" href="/neobrain/examples">Примеры</a>
+        </div>
+        <p class="hint" style="margin-top:20px">Уже есть готовый сайт? Загрузите ZIP прямо в чате или через кнопку «📦 Загрузить ZIP».</p>
+      </div>`;
     stopPolling();
     return;
   }

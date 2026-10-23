@@ -5,6 +5,7 @@
 //  API:       /api/auth/*, /api/projects, /api/agent/*, /api/seo/*
 // =============================================================================
 const express = require("express");
+const prisma = require("../db");
 const router = express.Router();
 
 // res.locals.site — доступен во всех инклюдах (см. games.js для контекста).
@@ -221,9 +222,14 @@ router.get("/vk-app", ah(vkAppC.page));
 // новых пользователей. ensureReferral обновляет user в БД и возвращает его.
 router.get("/cabinet", requireAuth, ah(async (req, res) => {
   const user = await referral.ensureReferral(req.user, `${req.protocol}://${req.get("host")}`);
-  res.render("neobrain/cabinet", { title: "Кабинет", user });
+  // projectCount — для onboarding hero (новый юзер vs опытный).
+  const projectCount = await prisma.project.count({ where: { ownerId: user.id } });
+  res.render("neobrain/cabinet", { title: "Кабинет", user, projectCount });
 }));
-router.get("/projects", requireAuth, (req, res) => res.render("neobrain/projects", { title: "Проекты", user: req.user }));
+router.get("/projects", requireAuth, ah(async (req, res) => {
+  const projectCount = await prisma.project.count({ where: { ownerId: req.user.id } });
+  res.render("neobrain/projects", { title: "Проекты", user: req.user, projectCount });
+}));
 // API-ключи и документация публичного API для интеграций (ТЗ п.5).
 router.get("/integrations", requireAuth, (req, res) => res.render("neobrain/integrations", { title: "API для интеграций", user: req.user }));
 // Доступен и гостю — демо-режим 3 запроса/день (см. middleware/chatQuota.js).

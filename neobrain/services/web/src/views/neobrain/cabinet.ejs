@@ -1,5 +1,40 @@
 <%- include('../partials/head', { title: title, user: user, site: 'neobrain', description: (typeof description !== 'undefined' ? description : undefined) }) %>
 <h1>Личный кабинет</h1>
+
+<% if (typeof projectCount !== 'undefined' && projectCount === 0) { %>
+<section class="card onboarding-hero" style="margin-bottom:20px;padding:28px 26px;border:1px solid var(--brand);background:radial-gradient(120% 120% at 50% 0%, var(--badge-bg) 0%, var(--panel) 100%)">
+  <h2 style="margin:0 0 8px;font-size:1.5rem">👋 Добро пожаловать в NeoBrain!</h2>
+  <p class="lead" style="margin:0 0 20px;font-size:1rem">Давайте сделаем первый сайт — это займёт 5 минут. Никакого кода, только ваши слова.</p>
+
+  <div class="onboarding-steps" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-bottom:22px">
+    <div class="onboarding-step" style="display:flex;gap:12px;align-items:flex-start">
+      <span style="flex-shrink:0;width:32px;height:32px;border-radius:50%;background:var(--brand);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:800">1</span>
+      <div><b>Опишите сайт</b><br><span class="hint">Например: «Лендинг для кофейни»</span></div>
+    </div>
+    <div class="onboarding-step" style="display:flex;gap:12px;align-items:flex-start">
+      <span style="flex-shrink:0;width:32px;height:32px;border-radius:50%;background:var(--brand);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:800">2</span>
+      <div><b>Агент напишет код</b><br><span class="hint">Сможете посмотреть результат в чате</span></div>
+    </div>
+    <div class="onboarding-step" style="display:flex;gap:12px;align-items:flex-start">
+      <span style="flex-shrink:0;width:32px;height:32px;border-radius:50%;background:var(--brand);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:800">3</span>
+      <div><b>Опубликуйте</b><br><span class="hint">Одна кнопка — сайт на поддомене с SSL</span></div>
+    </div>
+  </div>
+
+  <div class="cta" style="display:flex;gap:12px;flex-wrap:wrap">
+    <a class="btn" href="/neobrain/chat" style="padding:14px 28px;font-size:1rem">🤖 Открыть ИИ-агента</a>
+    <a class="btn-ghost" href="/neobrain/examples">Посмотреть примеры</a>
+  </div>
+</section>
+<% } %>
+
+<% if (typeof projectCount !== 'undefined' && projectCount > 0) { %>
+<div class="cta" style="margin-bottom:16px">
+  <a class="btn" href="/neobrain/chat">🤖 Продолжить в ИИ-агенте</a>
+  <a class="btn-ghost" href="/neobrain/projects">Мои сайты (<%= projectCount %>)</a>
+</div>
+<% } %>
+
 <section class="cards">
   <div class="card">
     <h3>Подписка</h3>
