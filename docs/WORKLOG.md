@@ -7,7 +7,7 @@
 
 ## 🎯 Сейчас в работе
 
-*Ничего активного. **ВСЕ публичные страницы 5mb2 + NeoBrain закрыты.** Стратегический план улучшений — в [`docs/ROADMAP.md`](ROADMAP.md). Ближайшие P0: (1) `proxy_next_upstream` в nginx — momentary 502 при rebuild; (2) blue-green deploy (zero-downtime).*
+*Ничего активного. **Всё критичное закрыто:** безопасность (Swarm+Secrets+overlay+autolock), 152-ФЗ (РКН №100470887), почта, OAuth (VK+Yandex), Robokassa, Preview/Publish. Стратегический план — [`docs/ROADMAP.md`](ROADMAP.md). Следующие P1: (1) UX-онбординг (guided tour); (2) worker isolation; P2: (3) Vercel-style preview.*
 
 ---
 
