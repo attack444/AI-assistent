@@ -1,0 +1,1000 @@
+// =============================================================================
+//  NeoBrain — схема базы данных (PostgreSQL), одна БД на оба сайта.
+//  Prisma читает DATABASE_URL из окружения. Команды:
+//    npx prisma migrate dev     — создать/применить миграцию (разработка)
+//    npx prisma migrate deploy  — применить миграции (прод)
+//    npx prisma studio          — веб-просмотр данных
+// =============================================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// -----------------------------------------------------------------------------
+//  ПОЛЬЗОВАТЕЛИ NEOBRAIN.
+//  Аккаунты клиентов SaaS: деплой, SEO-аудит, ИИ-агент, обучение. Отдельные
+//  от игровых аккаунтов 5mb2 — см. GameUser. SSO между сайтами нет: куки
+//  host-only, сессии раздельные. Роль определяет права:
+//   - visitor : зашёл, но ещё ничего не купил (доступ к демо/инструментам)
+//   - client  : платящий клиент SaaS (есть проекты, квоты, биллинг)
+//   - admin   : владелец/администратор (видит дашборд расходов)
+// -----------------------------------------------------------------------------
+enum Role {
+  visitor
+  client
+  admin
+}
+
+model User {
+  id           String   @id @default(uuid())
+  // email/пароль опциональны с тех пор, как появился вход через VK (OAuth):
+  // такой аккаунт может жить только по vkId (email в БД nullable, несколько
+  // NULL в @unique-колонке Postgres разрешены). При обычной регистрации по
+  // email оба поля заполнены как раньше.
+  email        String?  @unique
+  passwordHash String? // bcrypt-хеш, НИКОГДА не храним пароль в открытом виде
+  displayName  String?
+  // Числовой id пользователя ВКонтакте — для входа через VK (OAuth).
+  vkId         String?  @unique
+  // Числовой id пользователя Яндекса — для входа через Яндекс ID (OAuth).
+  yandexId     String?  @unique
+  role         Role     @default(visitor)
+
+  // Экономика: сколько «токенов-денег» осталось у клиента (в рублях).
+  // Списываем при каждой оплачиваемой задаче (pay-per-action).
+  balanceRub   Decimal  @default(0) @db.Decimal(12, 2)
+  // Месячная квота на кол-во тяжёлых задач (SEO-аудит, деплой) — защита от абуза.
+  monthlyQuota Int      @default(50)
+
+  // Реф-программа «Приведи друга — получи 100 задач» (§4.3, Волна 10).
+  // referralCode — короткий код (по умолчанию генерируется при регистрации),
+  // referralUrl — публичная ссылка вида /?ref=КОД для раздачи друзьям.
+  // referredById — кто пригласил (бонус начисляется другу при регистрации).
+  referredById String?
+  referredBy   User?   @relation("UserReferrals", fields: [referredById], references: [id], onDelete: SetNull)
+  referralCode String? @unique
+  referralUrl  String?
+  // Сколько друзей уже пришло по этой ссылке (для бейджа в кабинете).
+  referralCount Int    @default(0)
+
+  // Приглашённые пользователи (обратная сторона relation "UserReferrals").
+  referrals User[] @relation("UserReferrals")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  projects           Project[]
+  tokenLogs          TokenLog[]
+  sessions           Session[]
+  subscription       Subscription?
+  supportTickets     SupportTicket[]
+  passwordResetTokens PasswordResetToken[]
+  lessonProgress      LessonProgress[]
+  learnProfile        LearnProfile?
+  agentTasks         AgentTask[]
+  seoAuditReports    SeoAuditReport[]
+  emailLogs          EmailLog[]
+  apiKeys            ApiKey[]
+  analyticsEvents    AnalyticsEvent[]
+
+  chatSessions AgentChatSession[]
+
+  @@map("users")
+  // Онбординг: показали ли пользователю поздравление «первый сайт готов».
+  firstSiteCelebrated   Boolean   @default(false)
+}
+
+// -----------------------------------------------------------------------------
+//  ВОССТАНОВЛЕНИЕ ПАРОЛЯ. Храним ХЭШ токена (не сам токен — иначе утечка
+//  таблицы = возможность сбросить пароль любому), одноразовый (usedAt),
+//  с истечением через час. См. src/authReset.js.
+// -----------------------------------------------------------------------------
+model PasswordResetToken {
+  id        String    @id @default(uuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+  @@map("password_reset_tokens")
+}
+
+// -----------------------------------------------------------------------------
+//  ПРОЕКТЫ клиента SaaS (то, что деплоит/аудитит агент).
+//  Нужны, чтобы привязывать задачи, расходы и git-репозиторий к конкретному
+//  проекту клиента и показывать статистику «по проектам».
+// -----------------------------------------------------------------------------
+enum DeployStatus {
+  idle // ещё не деплоили
+  deploying // воркер сейчас клонирует/публикует
+  live // опубликовано, deployUrl доступен
+  error // последний деплой упал, см. lastError
+}
+
+model Project {
+  id        String   @id @default(uuid())
+  ownerId   String
+  owner     User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  name      String
+  repoUrl   String? // git-репозиторий для автодеплоя и diff-режима
+  domain    String? // домен, куда деплоим
+  type      String   @default("static") // static | dynamic
+  slug      String?  @unique // <slug>.neobrain.site, генерируется из name
+  createdAt DateTime @default(now())
+
+  // Реальный статус автодеплоя (см. neobrain/services/worker — очередь "deploy").
+  status         DeployStatus @default(idle)
+  deployUrl      String? // относительный URL опубликованной статики, напр. "/p/<id>/"
+  lastDeployedAt DateTime?
+  lastError      String? // текст ошибки последнего неудачного деплоя
+
+  // Draft → Published. По умолчанию новый деплой — черновик (доступен только
+  // по /p/<id>/ владельцу). Публикация (publish) создаёт поддомен <slug>.neobrain.site.
+  // Снятие с публикации (unpublish) — поддомен перестаёт отдавать сайт.
+  published   Boolean   @default(false) // false = черновик, true = опубликован
+  publishedAt DateTime? // когда последний раз опубликован
+
+  tokenLogs TokenLog[]
+  agentTasks AgentTask[]
+  seoAuditReports SeoAuditReport[]
+
+  memories     ProjectMemory[]
+  chatSessions AgentChatSession[]
+
+  errors ProjectError[]
+  deployLogs DeployLog[]
+
+  @@index([ownerId])
+  @@map("projects")
+}
+
+// -----------------------------------------------------------------------------
+//  ЖУРНАЛ ДЕПЛОЕВ ПРОЕКТА. Пишется worker'ом при каждом деплое (успех/ошибка).
+//  Используется для UI: «N деплоев · последний 2 часа назад» + модалка с историей.
+//  Retention: последние 100 записей на проект (старые удаляются cron'ом или вручную).
+// -----------------------------------------------------------------------------
+model DeployLog {
+  id         String   @id @default(uuid())
+  projectId  String
+  project    Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  status     String   // "success" | "error"
+  error      String?  @db.Text // текст ошибки (если status="error")
+  durationMs Int?     // сколько занял деплой (мс)
+  trigger    String   @default("manual") // manual | auto | rollback
+  createdAt  DateTime @default(now())
+
+  @@index([projectId, createdAt])
+  @@map("deploy_logs")
+}
+
+model ProjectMemory {
+  id        String   @id @default(uuid())
+  projectId String
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  content   String   @db.Text
+  category  String   @default("fact") // fact, preference, decision
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([projectId])
+  @@map("project_memories")
+}
+
+model ProjectError {
+  id        String   @id @default(uuid())
+  projectId String
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  message   String   @db.Text
+  stack     String?  @db.Text
+  url       String?
+  userAgent String?
+  createdAt DateTime @default(now())
+
+  @@index([projectId])
+  @@map("project_errors")
+}
+
+
+model AgentChatSession {
+  id           String   @id @default(uuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  projectId    String?
+  project      Project? @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  summary      String   @db.Text
+  messageCount Int      @default(0)
+  status       String   @default("active") // active, archived
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([userId])
+  @@index([projectId])
+  @@map("agent_chat_sessions")
+}
+
+
+// -----------------------------------------------------------------------------
+//  ЛОГ РАСХОДА ТОКЕНОВ — сердце экономики.
+//  Каждая обращение к LLM пишет сюда строку: сколько токенов, какая модель,
+//  сколько это стоило в рублях. Из этой таблицы строится дашборд расходов
+//  (по дням / проектам / моделям) и биллинг клиента.
+// -----------------------------------------------------------------------------
+model TokenLog {
+  id           String   @id @default(uuid())
+  userId       String?
+  user         User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  projectId    String?
+  project      Project? @relation(fields: [projectId], references: [id], onDelete: SetNull)
+
+  taskType     String // "agent" | "seo-audit" | "meta-gen" ...
+  model        String // "deepseek-chat" | "claude-3-5-sonnet" ...
+  promptTokens Int      @default(0)
+  outputTokens Int      @default(0)
+  costRub      Decimal  @default(0) @db.Decimal(12, 4) // итоговая цена задачи в ₽
+  cached       Boolean  @default(false) // ответ отдан из кэша (стоил 0)
+
+  createdAt    DateTime @default(now())
+
+  @@index([userId])
+  @@index([projectId])
+  @@index([createdAt])
+  @@index([model])
+  @@map("token_logs")
+}
+
+// -----------------------------------------------------------------------------
+//  ИГРА (каталог студии 5mb2). Первый «класс» контента студии: карточка игры
+//  с обложкой, описанием, статусом и ссылкой «играть/скачать». Наполняется
+//  из админ-CMS без правки кода.
+// -----------------------------------------------------------------------------
+enum GameStatus {
+  soon // анонсирована, скоро
+  dev // в разработке
+  released // вышла
+}
+
+model Game {
+  id          String     @id @default(uuid())
+  slug        String     @unique // адрес: /games/game/<slug>
+  title       String
+  tagline     String? // короткий слоган для карточки
+  description String     @default("") // полное описание (html/markdown)
+  coverUrl    String? // обложка/скриншот
+  playUrl     String? // ссылка «играть» или «скачать»
+  status      GameStatus @default(dev)
+  featured    Boolean    @default(false) // показывать на главной в «избранном»
+  accent      String? // hex-акцент карточки (индивидуальный цвет игры)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  @@index([status])
+  @@index([featured])
+  @@map("games")
+}
+
+// -----------------------------------------------------------------------------
+//  РЕЛИЗЫ / ПАТЧИ ИГР для 5mb2.ru.
+//  Динамический контент студии: добавляем новый релиз без правки кода —
+//  просто новая строка (через админку или worker-задачу публикации).
+//  Связь с игрой — по gameSlug (см. Game.slug).
+// -----------------------------------------------------------------------------
+enum ReleaseKind {
+  announce // анонс
+  release // релиз
+  patch // патч/обновление
+  news // новость/блог
+}
+
+model GameRelease {
+  id          String      @id @default(uuid())
+  gameSlug    String // к какой игре относится, напр. "pixel-quest"
+  kind        ReleaseKind @default(news)
+  title       String
+  version     String? // "1.2.0" для патчей
+  body        String // текст (markdown/html) анонса/патча
+  coverUrl    String? // обложка/скриншот
+  slug        String? // уникальный URL-адрес статьи, напр. "pervyy-apk-na-telefone" (Волна 7)
+  linkTo      String? // перелинковка: slug курса NeoBrain Learn, напр. "capacitor" (Волна 7)
+  published   Boolean     @default(false) // черновик или опубликовано
+  publishedAt DateTime?
+  createdAt   DateTime    @default(now())
+
+  @@index([gameSlug])
+  @@index([published, publishedAt])
+  @@unique([kind, slug])
+  @@map("game_releases")
+}
+
+// -----------------------------------------------------------------------------
+//  СТАТИЧЕСКИЕ СТРАНИЦЫ (CMS-подход).
+//  «О студии», «Контакты», лендинги игр и т.п. — редактируем контент из БД,
+//  без деплоя кода. slug = адрес страницы.
+// -----------------------------------------------------------------------------
+model PageStatic {
+  id        String   @id @default(uuid())
+  site      String // "neobrain" | "games" — какому сайту принадлежит
+  slug      String // "about", "contacts", "game/pixel-quest"
+  title     String
+  html      String // готовый HTML тела страницы
+  updatedAt DateTime @updatedAt
+
+  @@unique([site, slug])
+  @@map("pages_static")
+}
+
+// -----------------------------------------------------------------------------
+//  СЕССИИ.
+//  Мы держим сессии в Redis (быстро), но дублируем «якорь» в БД, чтобы
+//  админ мог посмотреть/отозвать активные сессии пользователя и для аудита.
+//  token — случайный id из куки; в Redis по нему лежат данные сессии с TTL.
+// -----------------------------------------------------------------------------
+model Session {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  token     String   @unique
+  userAgent String?
+  ip        String?
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+// -----------------------------------------------------------------------------
+//  ЗАЯВКИ с публичного лендинга услуг (/neobrain/uslugi).
+//  Без оплаты и SSO — просто форма «имя + контакт + услуга» для менеджера.
+// -----------------------------------------------------------------------------
+model Lead {
+  id        String   @id @default(uuid())
+  name      String
+  contact   String // email или телефон
+  service   String   @default("") // slug услуги: seo-audit | seo-promo | local-seo | tech-seo | content | other
+  message   String   @default("")
+  source    String   @default("neobrain") // страница/источник заявки
+  status    String   @default("new") // new | contacted | closed
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([status])
+  @@map("leads")
+}
+
+// -----------------------------------------------------------------------------
+//  ОТЗЫВЫ клиентов. Публично отправляют без входа (как Lead), но на сайте
+//  показываются только те, что админ одобрил (status=approved) — защита от
+//  спама и фейковых отзывов от ботов/конкурентов.
+// -----------------------------------------------------------------------------
+model Review {
+  id        String   @id @default(uuid())
+  name      String
+  rating    Int      @default(5) // 1..5
+  text      String
+  source    String   @default("uslugi") // uslugi | games — какой продукт хвалят
+  status    String   @default("pending") // pending | approved | rejected
+  createdAt DateTime @default(now())
+
+  @@index([source, status])
+  @@index([createdAt])
+  @@map("reviews")
+}
+
+// -----------------------------------------------------------------------------
+//  ЛИДЕРБОРДЫ игр 5MB2 (Фаза D2 плана усиления).
+//  Рекорды игроков по играм (pixel-quest, ocean-2048). playerKey — анонимный
+//  ключ браузера (uuid из localStorage) или "user:<id>" при входе в SSO.
+//  Храним ЛУЧШИЙ счёт на игрока: при сабмите обновляем, только если новый
+//  результат выше сохранённого (см. leaderboardController.submit).
+// -----------------------------------------------------------------------------
+model GameScore {
+  id         String   @id @default(uuid())
+  gameSlug   String // "pixel-quest" | "ocean-2048"
+  playerKey  String // анонимный ключ игрока или "user:<id>"
+  playerName String   @default("Гость")
+  score      Int
+  level      Int      @default(1) // пройденный уровень / жизней осталось и т.п.
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@unique([gameSlug, playerKey])
+  @@index([gameSlug, score])
+  @@map("game_scores")
+}
+
+// -----------------------------------------------------------------------------
+//  ПОДПИСКИ клиентов neobrain.site.
+//  Отдельно от текущей экономики pay-per-action (User.balanceRub/monthlyQuota,
+//  которая продолжает работать как есть) — это модель для тарифов с фиксированным
+//  сроком действия (напр. Starter/Pro на 30 дней), которую попросил завести
+//  клиент. Платёжный шлюз НЕ подключён (провайдер не выбран) — статус меняется
+//  либо вручную админом, либо когда появится реальный вебхук оплаты.
+// -----------------------------------------------------------------------------
+enum SubscriptionPlan {
+  free
+  starter
+  pro
+}
+
+enum SubscriptionStatus {
+  inactive // нет активной подписки (гость/просрочена)
+  active // активна прямо сейчас, см. expiresAt
+  cancelled // отменена клиентом, донашивает текущий период до expiresAt
+}
+
+model Subscription {
+  id       String             @id @default(uuid())
+  userId   String             @unique // одна (текущая) подписка на пользователя
+  user     User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plan     SubscriptionPlan   @default(free)
+  status   SubscriptionStatus @default(inactive)
+
+  startedAt DateTime? // когда активировали текущий период
+  expiresAt DateTime? // когда истекает (обычно startedAt + 30 дней)
+  autoRenew Boolean   @default(false)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  payments Payment[]
+
+  @@index([status])
+  @@index([expiresAt])
+  @@map("subscriptions")
+}
+
+// -----------------------------------------------------------------------------
+//  ПЛАТЕЖИ. Одна запись = одна попытка оплаты подписки. provider/providerPaymentId
+//  — под конкретный будущий платёжный шлюз (сверка вебхука по providerPaymentId).
+//  Сейчас сюда ничего не пишет реальный код — таблица готова, интеграция ждёт
+//  выбора платёжной системы.
+// -----------------------------------------------------------------------------
+model Payment {
+  id             String        @id @default(uuid())
+  subscriptionId String
+  subscription   Subscription  @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+
+  provider          String // "robokassa" | "manual" ...
+  providerPaymentId String? @unique // id платежа у провайдера — для сверки вебхука
+  invId             Int?    @unique // Robokassa InvId (целое число счёта)
+  productType       String  @default("subscription") // subscription | education_support | asset_source
+  productMeta       Json? // { plan, gameSlug, amountRub, ... }
+  amountRub         Decimal @db.Decimal(12, 2)
+  status            String  @default("pending") // pending | succeeded | failed | refunded
+
+  createdAt   DateTime  @default(now())
+  confirmedAt DateTime?
+
+  @@index([subscriptionId])
+  @@index([status])
+  @@map("payments")
+}
+
+// -----------------------------------------------------------------------------
+//  КЭШ ОТВЕТОВ МОДЕЛЕЙ. Перед вызовом платного API (Claude/DeepSeek) считаем
+//  MD5 от нормализованного промпта; если такой же запрос уже был за последние
+//  48 часов — отдаём готовый ответ из этой таблицы, не тратя деньги на API.
+//  См. services/web/src/llm.js::complete().
+// -----------------------------------------------------------------------------
+model AiCache {
+  id         String   @id @default(uuid())
+  promptHash String   @unique
+  taskType   String
+  model      String
+  response   String
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
+  @@map("ai_cache")
+}
+
+// -----------------------------------------------------------------------------
+//  ИИ-ТЕХПОДДЕРЖКА. FAQ — база знаний, которую читает модель перед ответом;
+//  Ticket — каждый диалог с клиентом с итоговым статусом.
+// -----------------------------------------------------------------------------
+model SupportFaq {
+  id        String   @id @default(uuid())
+  question  String
+  answer    String
+  // Группировка на публичной странице /neobrain/faq (агент, деплой, seo, оплата, general).
+  category  String   @default("general")
+  // Публичные вопросы видны на /neobrain/faq; false — держим в базе, но не показываем
+  // посетителям (например, черновик или вопрос только для контекста ИИ-поддержки).
+  published Boolean  @default(true)
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("support_faq")
+}
+
+enum SupportStatus {
+  resolved // ИИ ответил сам, эскалация не нужна
+  pending_admin // критичный вопрос (напр. оплата) — нужен админ, отправлен алерт в Telegram
+}
+
+model SupportTicket {
+  id         String        @id @default(uuid())
+  userId     String?
+  user       User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+  message    String
+  aiResponse String
+  status     SupportStatus @default(resolved)
+  createdAt  DateTime      @default(now())
+
+  @@index([status])
+  @@index([createdAt])
+  @@map("support_tickets")
+}
+
+// -----------------------------------------------------------------------------
+//  ОБУЧЕНИЕ (NeoBrain Learn) — курсы программирования.
+// -----------------------------------------------------------------------------
+model Course {
+  id          String   @id @default(uuid())
+  slug        String   @unique
+  title       String
+  description String   @default("")
+  level       String   @default("beginner") // beginner | intermediate | advanced
+  track       String   @default("web") // foundations | web | backend | patterns | architecture
+  sortOrder   Int      @default(0)
+  published   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  lessons Lesson[]
+
+  @@index([track, sortOrder])
+  @@map("courses")
+}
+
+model Lesson {
+  id        String   @id @default(uuid())
+  courseId  String
+  course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  slug      String
+  title     String
+  content       String   @default("") // markdown
+  starterFiles  Json?    // [{ "path": "index.html", "content": "..." }]
+  checks        Json?    // [{ "type": "file_contains", "path": "...", "value": "..." }]
+  kind          String   @default("lesson") // lesson | project
+  mentorGuide   String   @default("") // подсказки для ИИ-наставника: что ученик уже знает, как объяснять
+  sortOrder     Int      @default(0)
+  createdAt DateTime @default(now())
+
+  progress LessonProgress[]
+
+  @@unique([courseId, slug])
+  @@index([courseId])
+  @@map("lessons")
+}
+
+model LessonProgress {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lessonId  String
+  lesson    Lesson   @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  passed    Boolean  @default(false)
+  passedAt  DateTime?
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, lessonId])
+  @@index([userId])
+  @@map("lesson_progress")
+}
+
+// XP, streak и «продолжить с того места» для NeoBrain Learn.
+model LearnProfile {
+  userId         String   @id
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  xp             Int      @default(0)
+  streak         Int      @default(0)
+  lastActiveDay  String?  // YYYY-MM-DD — для расчёта streak
+  lastCourseSlug String?
+  lastLessonSlug String?
+  lastLessonAt   DateTime?
+  updatedAt      DateTime @updatedAt
+
+  @@map("learn_profiles")
+}
+
+// -----------------------------------------------------------------------------
+//  ИСТОРИЯ ЗАДАЧ ИИ-АГЕНТА — «что я уже сделал» в личном кабинете (LTV,
+//  удержание). В отличие от TokenLog (только метаданные расхода), здесь
+//  хранится сам текст задачи (instruction) и полный ответ агента (result) —
+//  это позволяет показать список и быстро «повторить» задачу одной кнопкой.
+//  Пишется в agentController.run/runStream только для вошедших (userId != null).
+// -----------------------------------------------------------------------------
+model AgentTask {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  projectId String?
+  project   Project? @relation(fields: [projectId], references: [id], onDelete: SetNull)
+
+  taskType    String   @default("agent") // "agent" | "meta-gen" ...
+  instruction String   @db.Text // текст задачи, как ввёл пользователь
+  result      String   @default("") @db.Text // полный ответ агента
+  model       String   @default("")
+  costRub     Decimal  @default(0) @db.Decimal(12, 4)
+  cached      Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  @@index([userId])
+  @@index([createdAt])
+  @@map("agent_tasks")
+}
+
+// -----------------------------------------------------------------------------
+//  ЖУРНАЛ ТРАНЗАКЦИОННЫХ ПИСЕМ (онбординг-цепочка из 3 писем).
+//  См. services/web/src/onboardingMail.js — планировщик досылки.
+//  Один пользователь = максимум одно письмо каждого kind (UNIQUE userId+kind):
+//    welcome   — сразу после регистрации (3 шага продукта);
+//    nudge_24h — через 24ч, если ещё ни одной задачи не запущено;
+//    upsell_3d — через 3 дня, если юзер на Free и «щупал» продукт.
+//  status: pending → sent | failed | skipped. Пока SMTP не настроен, записи
+//  остаются pending — после подключения провайдера цепочка доедет сама.
+// -----------------------------------------------------------------------------
+model EmailLog {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind      String   // welcome | nudge_24h | upsell_3d
+  readyAt   DateTime // когда письмо «созрело» для отправки
+  status    String   @default("pending") // pending | sent | failed | skipped
+  sentAt    DateTime?
+  attempts  Int      @default(0)
+  error     String   @default("")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, kind])
+  @@index([readyAt, status])
+  @@map("email_logs")
+}
+
+// -----------------------------------------------------------------------------
+//  СОХРАНЁННЫЕ ОТЧЁТЫ SEO-АУДИТА. Раньше результат жил только в returnvalue
+//  BullMQ-задачи (removeOnComplete: 1000) и «испарялся». Теперь worker пишет
+//  результат в БД — отчёт доступен всегда (скачивание PDF, повторный просмотр),
+//  что позволяет продавать аудит как отдельную услугу.
+// -----------------------------------------------------------------------------
+model SeoAuditReport {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  projectId String?
+  project   Project? @relation(fields: [projectId], references: [id], onDelete: SetNull)
+
+  title      String   @default("SEO-аудит") // человекочитаемый заголовок отчёта
+  summary    Json     // { total, withIssues }
+  results    Json     // [{ url, status, ms, title, description, h1, canonical, issues, ok, error? }]
+  urlCount   Int      @default(0)
+  withIssues Int      @default(0)
+  createdAt  DateTime @default(now())
+
+  @@index([userId])
+  @@index([createdAt])
+  @@map("seo_audit_reports")
+}
+
+// -----------------------------------------------------------------------------
+//  API-КЛЮЧИ ДЛЯ ИНТЕГРАЦИЙ (ТЗ п.5). Владелец ключа — пользователь (UserId),
+//  ключ используется вместо куки/CSRF в публичных API:
+//    POST /api/integrations/audit  — SEO-аудит списка URL;
+//    POST /api/integrations/deploy — деплой из git-репозитория;
+//    POST /api/integrations/fix    — AI-правка фрагмента кода.
+//  Секрет (tokenHash) хранится только в виде SHA-256 (нельзя прочитать из БД),
+//  срок жизни — expiresAt (null = бессрочный). Отзывается через revoke.
+// -----------------------------------------------------------------------------
+model ApiKey {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String   @default("Интеграция")
+  tokenHash String   @unique // sha256 от секрета — сам секрет не храним
+  prefix    String // первые 11 символов секрета (для отображения nb_abc12345…)
+  expiresAt DateTime?
+  lastUsedAt DateTime?
+  createdAt DateTime @default(now())
+  revokedAt DateTime?
+
+  @@index([userId])
+  @@map("api_keys")
+}
+
+
+// -----------------------------------------------------------------------------
+//  СОБЫТИЙНАЯ АНАЛИТИКА (своя, без внешних сервисов).
+//  page_view пишется автоматически (middleware/analytics.js); регистрации,
+//  входы, лиды, платежи, SEO-аудиты, задачи агента — из контроллеров через
+//  utils/analytics.recordEvent. userId опционален (гость), sessionId —
+//  анонимная кука nb_uid. Дашборд — /neobrain/admin/analytics.
+// -----------------------------------------------------------------------------
+model AnalyticsEvent {
+  id        String   @id @default(uuid())
+  name      String // page_view | register | login | lead_created | payment_success | seo_audit_enqueued | agent_task
+  site      String   @default("neobrain") // "neobrain" | "games"
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  sessionId String? // анонимный id браузера (кука nb_uid)
+  path      String? // путь страницы/эндпоинта
+  referrer  String?
+  props     Json? // доп. параметры события
+
+  createdAt DateTime @default(now())
+
+  @@index([name, createdAt])
+  @@index([site, createdAt])
+  @@index([sessionId])
+  @@index([userId])
+  @@map("analytics_events")
+}
+
+// =============================================================================
+//  ИГРОВОЙ КОНТУР 5MB2 — отдельные аккаунты, сессии и платежи.
+//
+//  Зачем отдельно от User:
+//   - У 5mb2 своя аудитория (игроки) и своя бизнес-логика (донаты, рекорды,
+//     достижения) — смешивать с клиентами SaaS neobrain нельзя.
+//   - Куки host-only, раздельные сессии: логин на 5mb2.ru не даёт доступа к
+//     neobrain.site и наоборот.
+//   - Robokassa у нас общая (тот же договор), но платежи игроков в отдельной
+//     таблице — проще сверка и отчётность.
+//
+//  Связь с игрой: game.js в браузере хранит playerKey в localStorage. Если
+//  игрок анонимный — playerKey = <uuid>. Если залогинен — playerKey =
+//  "gameUser:<id>". При логине анонимные рекорды мигрируют в аккаунт.
+// =============================================================================
+
+model GameUser {
+  id           String   @id @default(uuid())
+  email        String?  @unique
+  passwordHash String?
+  displayName  String?
+  vkId         String?  @unique
+  yandexId     String?  @unique
+
+  // === Реферальная программа ===
+  // referralCode — короткий код для шаринга (генерируется при регистрации).
+  // referralCount — сколько друзей пришло по ссылке (для бейджа в кабинете).
+  // referredById — кто пригласил (для начисления бонусов).
+  referralCode  String?  @unique
+  referralCount Int      @default(0)
+  referredById  String?
+  referredBy    GameUser? @relation("GameReferrals", fields: [referredById], references: [id], onDelete: SetNull)
+  referrals     GameUser[] @relation("GameReferrals")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  sessions GameSession[]
+  payments GamePayment[]
+  grants   GameGrant[]
+  wallet       GameWallet?
+  transactions GameWalletTransaction[]
+  plays        GamePlay[]
+  achievements GameUserAchievement[]
+
+  @@map("game_users")
+}
+
+
+// Сессия игрока. Токен — в HttpOnly-куке nb_game_session, host-only (без
+// Domain), чтобы её не видел neobrain.site. Redis-кэш — тот же, ключ gs:<token>.
+model GameSession {
+  id         String   @id @default(uuid())
+  gameUserId String
+  gameUser   GameUser @relation(fields: [gameUserId], references: [id], onDelete: Cascade)
+  token      String   @unique
+  userAgent  String?
+  ip         String?
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+
+  @@index([gameUserId])
+  @@map("game_sessions")
+}
+
+// Платёж игрока (донат). providerPaymentId — id платежа у Robokassa (для
+// сверки вебхука). invId — целочисленный InvId Robokassa (уникален в общем
+// счёте, генерируется из общей последовательности robokassa_inv_id_seq).
+model GamePayment {
+  id                String   @id @default(uuid())
+  gameUserId        String
+  gameUser          GameUser @relation(fields: [gameUserId], references: [id], onDelete: Cascade)
+
+  provider          String // "robokassa" | "manual" ...
+  providerPaymentId String?  @unique
+  invId             Int?     @unique // Robokassa InvId
+  // Тип покупки: donate_small / donate_medium / donate_large / donate_mega /
+  // support — конкретные SKU опишем в коде (см. gamePaymentController).
+  productType       String
+  productMeta       Json? // { pearls: 1000, ... } — что именно начислили
+  amountRub         Decimal  @db.Decimal(12, 2)
+  status            String   @default("pending") // pending | succeeded | failed | refunded
+
+  createdAt   DateTime  @default(now())
+  confirmedAt DateTime?
+
+  @@index([gameUserId])
+  @@index([status])
+  @@map("game_payments")
+}
+
+
+// =============================================================================
+//  ЖУРНАЛ КРИТИЧНЫХ ОПЕРАЦИЙ.
+//
+//  Зачем: чтобы расследовать инциденты (кто, когда, что сделал).
+//  Примеры событий:
+//   - миграции БД (применил safe-migrate.sh, какая миграция)
+//   - действия админа в CMS (создал игру, удалил отзыв, изменил релиз)
+//   - безопасности (неудачный логин, смена пароля, подозрительная активность)
+//   - платежи (успех/провал Robokassa)
+//
+//  Не заменяет analytics_events (та — маркетинговая статистика),
+//  это внутренний технический журнал.
+// =============================================================================
+model AuditEvent {
+  id        String   @id @default(uuid())
+  // Тип: migration_applied | admin_action | security | payment | system
+  kind      String
+  // Конкретное действие: 'game_created', 'migration_20261016', 'login_failed'
+  action    String
+  // Кто: тип актора (user / game_user / admin / system)
+  actorType String?
+  // ID актора (users.id / game_users.id) — без foreign key, чтобы не терять
+  // записи при удалении пользователя (аудит должен жить дольше актора).
+  actorId   String?
+  // Детали в JSON: что именно изменилось, сумма, параметры
+  details   Json?
+  // Технические поля для security-событий
+  ip        String?
+  userAgent String?
+  // Результат: 'success' | 'failure'
+  result    String   @default("success")
+  createdAt DateTime @default(now())
+
+  @@index([kind, createdAt])
+  @@index([actorType, actorId])
+  @@index([action, createdAt])
+  @@map("audit_events")
+}
+
+
+// =============================================================================
+//  НАЧИСЛЕНИЯ ЖЕМЧУГА ИГРОКАМ (web-версия 5mb2, оплата Robokassa).
+//
+//  Схема как в VK-версии (Storage + grants), только у нас в БД:
+//    1) оплата прошла → создаём запись GameGrant (consumed=false)
+//    2) игра при запуске: GET /games-api/me/grants → получает список
+//    3) игра добавляет жемчуг в state, зовёт consume → consumed=true
+//
+//  Это защищает от race conditions (игра ещё не забрала — а мы уже
+//  начислили) и от потери начисления при перезагрузке страницы.
+// =============================================================================
+model GameGrant {
+  id         String   @id @default(uuid())
+  gameUserId String
+  gameUser   GameUser @relation(fields: [gameUserId], references: [id], onDelete: Cascade)
+  // Сколько жемчуга начислено.
+  pearls     Int
+  // Ссылка на платёж, которым это начисление создано (для аудита).
+  paymentId  String?
+  // Игра забрала и подтвердила → true. До этого игра видит grant при запуске.
+  consumed   Boolean  @default(false)
+  consumedAt DateTime?
+  createdAt  DateTime @default(now())
+
+  @@index([gameUserId, consumed])
+  @@map("game_grants")
+}
+
+
+// =============================================================================
+//  КОШЕЛЁК 5MB2 КРЕДИТОВ (₡).
+//
+//  Кредиты — внутренние баллы программы лояльности. Не платёжное средство,
+//  не подлежат возврату в рублях, сгорают при удалении аккаунта.
+//  См. /games/credits (правила использования).
+//
+//  Пополнение: через Robokassa (пакеты с бонусом + свободная сумма 1:1).
+//  Трата: обмен на игровую валюту (жемчуг в Ocean 2048), бусты, скины.
+// =============================================================================
+model GameWallet {
+  id          String   @id @default(uuid())
+  gameUserId  String   @unique // один кошелёк на игрока
+  gameUser    GameUser @relation(fields: [gameUserId], references: [id], onDelete: Cascade)
+
+  balanceCoins Int @default(0) // баланс в кредитах (₡), целое
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  transactions GameWalletTransaction[]
+
+  @@map("game_wallets")
+}
+
+// История операций кошелька. Каждая запись — одно изменение баланса.
+// amountCoins: положительное — начисление, отрицательное — списание.
+model GameWalletTransaction {
+  id         String     @id @default(uuid())
+  gameUserId String
+  gameUser   GameUser   @relation(fields: [gameUserId], references: [id], onDelete: Cascade)
+  walletId   String
+  wallet     GameWallet @relation(fields: [walletId], references: [id], onDelete: Cascade)
+
+  // kind: purchase_pack | purchase_custom | exchange_to_pearls |
+  //       bonus | refund | admin_adjust
+  kind        String
+  amountCoins Int // + начисление, − списание
+  balanceAfter Int // снимок баланса после операции (для аудита)
+
+  // Ссылка на платёж, если операция — пополнение через Robokassa.
+  paymentId String?
+  // Мета: productType пакета или custom-суммы, pearls при обмене и т.п.
+  meta Json?
+
+  createdAt DateTime @default(now())
+
+  @@index([gameUserId, createdAt])
+  @@index([kind])
+  @@map("game_wallet_transactions")
+}
+
+// =============================================================================
+//  ИСТОРИЯ ПАРТИЙ. Для статистики в кабинете: «сколько партий», «средний счёт»,
+//  «рекорд недели». GameScore остаётся как «лучший результат», а здесь — все
+//  партии подряд.
+// =============================================================================
+
+model GameAchievement {
+  code        String   @id
+  title       String
+  description String
+  icon        String
+  order       Int      @default(0)
+
+  @@map("game_achievements")
+}
+
+model GameUserAchievement {
+  id              String          @id @default(uuid())
+  gameUserId      String
+  gameUser        GameUser        @relation(fields: [gameUserId], references: [id], onDelete: Cascade)
+  achievementCode String
+  unlockedAt      DateTime        @default(now())
+
+  @@unique([gameUserId, achievementCode])
+  @@index([gameUserId])
+  @@map("game_user_achievements")
+}
+
+model GamePlay {
+  id         String   @id @default(uuid())
+  gameUserId String
+  gameUser   GameUser @relation(fields: [gameUserId], references: [id], onDelete: Cascade)
+
+  gameSlug String // "ocean-2048" и т.п.
+  score    Int
+  level    Int      @default(1)
+  mode     String   @default("classic") // classic | depth | puzzle | tournament | duel
+  // Продолжительность партии в секундах — для статистики.
+  durationSec Int?
+  playedAt    DateTime @default(now())
+
+  @@index([gameUserId, playedAt])
+  @@index([gameSlug, playedAt])
+  @@map("game_plays")
+}
