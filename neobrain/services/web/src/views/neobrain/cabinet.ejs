@@ -291,4 +291,76 @@ document.addEventListener("DOMContentLoaded", async () => {
 });
 </script>
 
+
+<!-- Celebration: «Первый сайт готов!» — показывается 1 раз после первого успешного деплоя. -->
+<div class="modal-overlay" id="firstSiteModal" hidden>
+  <div class="modal-card" style="max-width:520px;text-align:center">
+    <div style="font-size:3.5rem;margin-bottom:8px">🎉</div>
+    <h2 style="margin:0 0 8px;font-size:1.6rem">Поздравляем!</h2>
+    <p class="lead" style="margin:0 0 20px;font-size:1rem">Ваш первый сайт опубликован в интернете.</p>
+    <div id="firstSiteUrlBox" style="background:var(--input-bg);padding:12px;border-radius:10px;margin:0 0 20px;word-break:break-all;font-family:monospace;font-size:0.95rem"></div>
+    <div class="cta" style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+      <a class="btn" id="firstSiteOpen" href="#" target="_blank" rel="noopener" style="padding:12px 24px">🚀 Открыть сайт</a>
+      <button type="button" class="btn-ghost" id="firstSiteShare">🔗 Скопировать ссылку</button>
+    </div>
+    <p class="hint" style="margin-top:18px">Дальше можно настроить SEO, добавить свой домен или создать ещё один сайт.</p>
+  </div>
+</div>
+<script>
+(async function initFirstSiteCelebration() {
+  try {
+    const res = await fetch("/api/onboarding/status", { cache: "no-store" });
+    if (!res.ok) return;
+    const d = await res.json();
+    if (!d.shouldCelebrate || !d.site || !d.site.url) return;
+
+    const modal = document.getElementById("firstSiteModal");
+    const urlBox = document.getElementById("firstSiteUrlBox");
+    const openBtn = document.getElementById("firstSiteOpen");
+    const shareBtn = document.getElementById("firstSiteShare");
+    if (!modal || !urlBox || !openBtn) return;
+
+    urlBox.textContent = d.site.url;
+    openBtn.href = d.site.url;
+    modal.hidden = false;
+
+    shareBtn.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(d.site.url);
+        shareBtn.textContent = "✓ Скопировано";
+      } catch {
+        // fallback: выделить
+        const range = document.createRange();
+        range.selectNode(urlBox);
+        window.getSelection().removeAllRanges();
+        window.getSelection().addRange(range);
+        shareBtn.textContent = "Скопируйте вручную";
+      }
+    });
+
+    // Флаг ставим ТОЛЬКО при закрытии модалки (не сразу после показа) —
+    // иначе юзер закроет вкладку не увидев и больше не получит поздравления.
+    let marked = false;
+    function markCelebrated() {
+      if (marked) return;
+      marked = true;
+      fetch("/api/onboarding/celebrate-first-site", {
+        method: "POST",
+        headers: { "X-CSRF-Token": decodeURIComponent(document.cookie.match(/(?:^|; )csrf=([^;]*)/)?.[1] || "") },
+      }).catch(() => {});
+    }
+    function closeModal() {
+      markCelebrated();
+      modal.hidden = true;
+    }
+
+    // Закрытие: клик по фону или кнопки.
+    modal.addEventListener("click", (e) => {
+      if (e.target === modal) closeModal();
+    });
+    openBtn.addEventListener("click", () => { markCelebrated(); });
+    shareBtn.addEventListener("click", () => { markCelebrated(); });
+  } catch (_) { /* тихо */ }
+})();
+</script>
 <%- include('../partials/foot') %>

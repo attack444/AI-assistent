@@ -358,6 +358,39 @@ api.post(
 
 // --- Проекты ---
 api.get("/projects", requireAuth, ah(projC.list));
+
+// Онбординг: должен ли показать поздравление «первый сайт готов».
+// Условие: у пользователя есть >=1 проект, деплой успешен (status=live),
+// и ещё не поздравляли.
+api.get("/onboarding/status", requireAuth, ah(async (req, res) => {
+  const [count, firstLive, user] = await Promise.all([
+    prisma.project.count({ where: { ownerId: req.user.id } }),
+    prisma.project.findFirst({
+      where: { ownerId: req.user.id, status: "live" },
+      orderBy: { lastDeployedAt: "desc" },
+      select: { id: true, name: true, slug: true, published: true, deployUrl: true },
+    }),
+    prisma.user.findUnique({ where: { id: req.user.id }, select: { firstSiteCelebrated: true } }),
+  ]);
+  const siteUrl = firstLive && firstLive.slug
+    ? `https://${firstLive.slug}.neobrain.site/`
+    : null;
+  res.json({
+    ok: true,
+    projectCount: count,
+    shouldCelebrate: count > 0 && !!firstLive && !user?.firstSiteCelebrated,
+    site: firstLive ? { name: firstLive.name, url: siteUrl, deployUrl: firstLive.deployUrl } : null,
+  });
+}));
+
+// Онбординг: отметить, что поздравление показано (идемпотентно).
+api.post("/onboarding/celebrate-first-site", requireAuth, ah(async (req, res) => {
+  await prisma.user.update({
+    where: { id: req.user.id },
+    data: { firstSiteCelebrated: true },
+  });
+  res.json({ ok: true });
+}));
 api.post("/projects", requireAuth, validate(projC.createSchema), ah(projC.create));
 api.post("/projects/:id/deploy", requireAuth, enforceQuota(), ah(projC.deploy));
 // ZIP-аплоад готового сайта — альтернатива git-репозиторию (см. запрос:

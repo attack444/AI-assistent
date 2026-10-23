@@ -85,6 +85,8 @@ model User {
   chatSessions AgentChatSession[]
 
   @@map("users")
+  // Онбординг: показали ли пользователю поздравление «первый сайт готов».
+  firstSiteCelebrated   Boolean   @default(false)
 }
 
 // -----------------------------------------------------------------------------
