@@ -303,6 +303,40 @@ pages.get("/projects", requireAuth, ah(async (req, res) => {
     sites: projects,
   });
 }));
+// Баланс и история (2026-10-24). Реальные данные: user.balanceRub, Payment, TokenLog, Subscription.
+pages.get("/balance", requireAuth, ah(async (req, res) => {
+  const [payments, tokenLogs, subscription] = await Promise.all([
+    prisma.payment.findMany({
+      where: { subscription: { userId: req.user.id } },
+      orderBy: { createdAt: "desc" },
+      take: 10,
+    }).catch(() => []),
+    prisma.tokenLog.findMany({
+      where: { userId: req.user.id },
+      orderBy: { createdAt: "desc" },
+      take: 10,
+    }).catch(() => []),
+    prisma.subscription.findUnique({ where: { userId: req.user.id } }).catch(() => null),
+  ]);
+  const balance = Number(req.user.balanceRub || 0);
+  res.render("neobrain/balance", {
+    title: "Баланс",
+    user: req.user,
+    site: "neobrain",
+    _site: "neobrain",
+    _layout: "app",
+    activeSite: null,
+    sites: [],
+    currentPath: "/neobrain/balance",
+    balance,
+    credits: Math.round(balance * 12.4),
+    creditsLimit: 5000,
+    payments,
+    tokenLogs,
+    subscription,
+  });
+}));
+
 // API-ключи и документация публичного API для интеграций (ТЗ п.5).
 pages.get("/integrations", requireAuth, (req, res) => res.render("neobrain/integrations", { title: "API для интеграций", user: req.user }));
 // Доступен и гостю — демо-режим 3 запроса/день (см. middleware/chatQuota.js).
