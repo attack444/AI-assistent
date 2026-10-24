@@ -1,0 +1,53 @@
+// =============================================================================
+//  API: AI-агент (compress, quote, run, run/stream, settings, stats, tasks, templates).
+// =============================================================================
+const {
+  express, agentC, agentStatsC, agentSettingsC,
+  requireAuth, validate, rateLimit, chatTierGate, enforceTokenQuota, ah,
+  requireBalanceIfPaid,
+} = require("./_shared");
+const router = express.Router();
+
+// compress — сжатие длинного контекста; quote — бесплатная смета.
+// quote НЕ считается в дневной лимит (не дёргает модель).
+// L12-FIX.5: rate-limit по IP — аноним может дёргать /quote без остановки
+// (смета хоть и бесплатная, но это лишняя нагрузка на web + шум в логах).
+router.post("/agent/compress", requireAuth, ah(agentC.compress));
+router.post("/agent/quote", rateLimit({ windowSec: 60, max: 30 }), ah(agentC.quote));
+
+// Пользовательские настройки чата (модель/температура/тон/диалог).
+// Чтение доступно любому авторизованному; изменение — только ему.
+router.get("/agent/settings", requireAuth, ah(agentSettingsC.getSettings));
+router.put("/agent/settings", requireAuth, ah(agentSettingsC.putSettings));
+
+// Основной run (чат с агентом). Гость — 3/день, зарегистрирован — 5/день,
+// платный — без счётчика, но денежная квота в месяц (enforceTokenQuota).
+router.post(
+  "/agent/run",
+  chatTierGate,
+  requireBalanceIfPaid,
+  enforceTokenQuota,
+  rateLimit({ windowSec: 60, max: 20 }),
+  validate(agentC.runSchema),
+  ah(agentC.run)
+);
+// Потоковая версия (SSE) — тот же контракт, стрим-ответ text/event-stream.
+router.post(
+  "/agent/run/stream",
+  chatTierGate,
+  requireBalanceIfPaid,
+  enforceTokenQuota,
+  rateLimit({ windowSec: 60, max: 20 }),
+  validate(agentC.runSchema),
+  ah(agentC.runStream)
+);
+
+// История задач: список своих и задача по id (только свои).
+router.get("/agent/stats", requireAuth, ah(agentStatsC.getStats));
+router.get("/agent/tasks", requireAuth, ah(agentC.listTasks));
+router.get("/agent/tasks/:id", requireAuth, ah(agentC.getTask));
+
+// Шаблоны типовых задач (стартовые кнопки в чате) — публичный эндпоинт.
+router.get("/agent/templates", ah(agentC.listTemplates));
+
+module.exports = router;
