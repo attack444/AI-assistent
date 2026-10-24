@@ -324,9 +324,8 @@ app.use((req, res, next) => {
     return next();
   }
   // SaaS-хост: / и /neobrain/ → канон /neobrain (без слэша)
-  if (req.path === "/" || req.path === "/neobrain/") {
-    return res.redirect(301, "/neobrain");
-  }
+  // Редирект с / → /neobrain убран 2026-10-24: теперь / = Splash
+  // (гость — лого+вход, авторизованный — редирект на /neobrain в pages.js).
   return next();
 });
 
@@ -350,7 +349,7 @@ app.use((req, res, next) => {
   if (isGamesHost(req)) return gamesRoutes.pages(req, res, next); // 5mb2 → вся студия
   return next(); // не-игровой хост → SaaS ниже
 });
-app.get("/", (req, res, next) => neobrain.pages.handle(req, res, next)); // иначе → SaaS
+app.use("/", (req, res, next) => neobrain.pages(req, res, next)); // иначе → SaaS (splash или лендинг)
 
 // 404 и обработчик ошибок.
 // Страница «не найдено» — по сайту: 5mb2.ru (или путь /games) → игровая тема,

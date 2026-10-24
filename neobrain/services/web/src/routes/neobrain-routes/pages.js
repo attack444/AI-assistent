@@ -73,19 +73,15 @@ function requireBalanceIfPaid(req, res, next) {
 // --- Публичные страницы -----------------------------------------------------
 // Главная — SEO-требования по ТЗ (часть 1, стр. 1): title с целевым запросом
 // «ии-агент для правок сайта» + «деплой» + «seo-аудит бесплатно».
+// Splash (новый UX, 2026-10-24):
+//   - гость → splash.ejs (лого, анимация, вход/регистрация)
+//   - залогиненный → редирект на /neobrain (лендинг)
 pages.get("/", ah(async (req, res) => {
-  const reviews = await getApprovedReviews("uslugi", 10);
-  const reviewSchemaObj = reviewSchema({
-    reviews,
-    itemName: "NeoBrain — ИИ-агент для правок сайта, деплой и SEO-аудит",
-    itemUrl: "https://neobrain.site/neobrain",
-  });
-  res.render("neobrain/home", {
-    title: "ИИ-агент для правок сайта — правки и деплой за минуты | NeoBrain",
-    description: "Опишите задачу по-русски: ИИ-агент внесёт правку в код, соберёт и выложит сайт за минуты. 100 ₽ на баланс после входа, без абонемента.",
-    user: req.user,
-    reviews,
-    reviewSchemaJson: reviewSchemaObj ? JSON.stringify(reviewSchemaObj) : null,
+  if (req.user) return res.redirect(302, "/neobrain");
+  res.render("neobrain/splash", {
+    title: "NeoBrain — ИИ-агент для сайтов",
+    description: "Опишите задачу словами — ИИ-агент напишет код, соберёт сайт и опубликует за минуты.",
+    user: null,
   });
 }));
 // Страница 2 по ТЗ — конверсионный лендинг ИИ-агента под семантику
