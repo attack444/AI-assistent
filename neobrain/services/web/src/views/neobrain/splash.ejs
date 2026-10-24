@@ -1,0 +1,90 @@
+<%- include('../partials/head', { title: title, user: user, site: 'neobrain', description: (typeof description !== 'undefined' ? description : undefined) }) %>
+<style>
+  body { overflow: hidden; }
+  .splash {
+    min-height: 100vh; display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(ellipse at 30% 20%, rgba(129,140,248,.18), transparent 55%),
+                radial-gradient(ellipse at 70% 80%, rgba(34,211,238,.12), transparent 55%),
+                var(--bg);
+    position: relative; overflow: hidden;
+  }
+  .splash::before {
+    content: ""; position: absolute; inset: -50%;
+    background: conic-gradient(from 0deg at 50% 50%,
+      transparent 0deg, rgba(129,140,248,.08) 90deg, transparent 180deg, rgba(34,211,238,.06) 270deg, transparent 360deg);
+    animation: splashSpin 60s linear infinite; z-index: 0;
+  }
+  @keyframes splashSpin { to { transform: rotate(360deg); } }
+  @keyframes logoFloat { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+  @keyframes splashFadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: none; } }
+
+  .splash-inner {
+    position: relative; z-index: 1; text-align: center; max-width: 460px;
+    padding: 40px 28px; animation: splashFadeIn .8s ease-out;
+  }
+  .splash-logo {
+    display: inline-flex; align-items: center; justify-content: center; gap: 12px;
+    margin-bottom: 20px; animation: logoFloat 4s ease-in-out infinite;
+  }
+  .splash-logo-icon {
+    width: 64px; height: 64px; border-radius: 18px;
+    background: linear-gradient(135deg, #818cf8, #22d3ee);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 34px; font-weight: 900; color: #fff;
+    box-shadow: 0 12px 40px rgba(129,140,248,.35), 0 0 0 1px rgba(255,255,255,.15) inset;
+  }
+  .splash-brand {
+    font-size: 2.6rem; font-weight: 800; letter-spacing: -.02em;
+    background: linear-gradient(135deg, #fff 30%, #818cf8 90%);
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .splash-brand .site-dot { color: #22d3ee; -webkit-text-fill-color: #22d3ee; }
+  .splash-tagline {
+    color: var(--muted); font-size: 1.05rem; line-height: 1.55;
+    margin: 0 0 32px; max-width: 380px; margin-left: auto; margin-right: auto;
+  }
+  .splash-actions {
+    display: flex; flex-direction: column; gap: 12px; max-width: 320px; margin: 0 auto;
+  }
+  .splash-btn-primary {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 16px 24px; font-size: 1.05rem; font-weight: 700;
+    background: linear-gradient(135deg, #818cf8, #6366f1); color: #fff;
+    border: 0; border-radius: 14px; cursor: pointer; text-decoration: none;
+    box-shadow: 0 12px 32px rgba(99,102,241,.4);
+    transition: transform .2s, box-shadow .2s, filter .2s;
+  }
+  .splash-btn-primary:hover { transform: translateY(-2px); box-shadow: 0 16px 40px rgba(99,102,241,.55); filter: brightness(1.08); }
+  .splash-btn-ghost {
+    display: flex; align-items: center; justify-content: center;
+    padding: 14px 24px; font-size: 1rem; font-weight: 600;
+    background: transparent; color: var(--ink); border: 1px solid var(--line);
+    border-radius: 14px; cursor: pointer; text-decoration: none;
+    transition: border-color .2s, background .2s;
+  }
+  .splash-btn-ghost:hover { border-color: #818cf8; background: rgba(129,140,248,.06); }
+  .splash-footer {
+    margin-top: 40px; color: var(--muted); font-size: .85rem; opacity: .7;
+  }
+  .splash-footer a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+</style>
+
+<div class="splash">
+  <div class="splash-inner">
+    <div class="splash-logo">
+      <div class="splash-logo-icon">N</div>
+      <div class="splash-brand">NeoBrain<span class="site-dot">.</span></div>
+    </div>
+    <p class="splash-tagline">
+      ИИ-агент для сайтов. Опишите задачу словами — агент напишет код, соберёт и опубликует.
+    </p>
+    <div class="splash-actions">
+      <a class="splash-btn-primary" href="/neobrain/login">Начать</a>
+      <a class="splash-btn-ghost" href="/neobrain/learn">Узнать больше</a>
+    </div>
+    <p class="splash-footer">
+      <a href="/neobrain/oferta">Оферта</a> · <a href="/neobrain/privacy">Конфиденциальность</a> · <a href="mailto:hello@5mb2.ru">hello@5mb2.ru</a>
+    </p>
+  </div>
+</div>
+<%- include('../partials/foot') %>
