@@ -37,7 +37,7 @@
     <% if (typeof sites !== 'undefined' && sites && sites.length) { %>
       <% sites.slice(0, 5).forEach(function(s) { %>
         <a href="/s/<%= s.slug %>/dashboard" class="app-nav-item<%= (typeof activeSite !== 'undefined' && activeSite && s.id === activeSite.id) ? ' active' : '' %>">
-          <span class="app-nav-dot"></span> <%= s.name %>
+          <span class="app-nav-dot<%= s.published ? " is-live" : "" %>"></span> <%= s.name %>
         </a>
       <% }) %>
     <% } else { %>
@@ -54,14 +54,23 @@
     </a>
   </div>
 
+  <%
+    // Виджет «ИИ-кредиты» по макету. Пока кредиты = balanceRub × 12.4 (1 ₽ ≈ 12.4 кредита),
+    // лимит 5000 — константа. TODO: брать из Subscription при подключении тарифов.
+    var _bal = user && user.balanceRub ? Number(user.balanceRub) : 0;
+    var _credits = Math.round(_bal * 12.4);
+    var _limit = 5000;
+    var _pct = Math.min(100, Math.round((_credits / _limit) * 100));
+  %>
   <div class="app-balance-widget">
     <div class="app-balance-title">
       <span>Neobrain Pro</span> <span>⚡</span>
     </div>
     <div class="app-balance-row">
-      <strong><%= user && user.balanceRub ? Math.round(Number(user.balanceRub)) : 0 %> ₽</strong>
-      <span class="app-balance-hint">баланс</span>
+      <strong><%= _credits %> / <%= _limit %></strong>
+      <span class="app-balance-hint">ИИ-кредиты</span>
     </div>
+    <div class="app-progress-track"><div class="app-progress-fill" style="width:<%= _pct %>%"></div></div>
     <a href="/neobrain/balance" class="app-balance-link">Управление балансом →</a>
   </div>
 

@@ -12,7 +12,7 @@ async function resolveSite(req, res, next) {
     }
     const sites = await prisma.project.findMany({
       where: { ownerId: req.user.id },
-      select: { id: true, name: true, slug: true },
+      select: { id: true, name: true, slug: true, published: true },
       orderBy: { createdAt: "desc" },
     });
     res.locals.activeSite = project;

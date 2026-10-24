@@ -279,7 +279,7 @@ pages.get("/dashboard", requireAuth, ah(async (req, res) => {
     _layout: "app",
     currentPath: "/neobrain/dashboard",
     activeSite: null,
-    sites: projects.map(function(p) { return { id: p.id, slug: p.slug, name: p.name }; }),
+    sites: projects.map(function(p) { return { id: p.id, slug: p.slug, name: p.name, published: p.published }; }),
     projects,
     projectCount,
     publishedCount,
@@ -291,8 +291,17 @@ pages.get("/dashboard", requireAuth, ah(async (req, res) => {
 }));
 
 pages.get("/projects", requireAuth, ah(async (req, res) => {
-  const projectCount = await prisma.project.count({ where: { ownerId: req.user.id } });
-  res.render("neobrain/projects", { title: "Проекты", user: req.user, projectCount });
+  const projects = await prisma.project.findMany({
+    where: { ownerId: req.user.id },
+    orderBy: { createdAt: "desc" },
+    select: { id: true, name: true, slug: true, published: true },
+  });
+  res.render("neobrain/projects", {
+    title: "Проекты",
+    user: req.user,
+    projectCount: projects.length,
+    sites: projects,
+  });
 }));
 // API-ключи и документация публичного API для интеграций (ТЗ п.5).
 pages.get("/integrations", requireAuth, (req, res) => res.render("neobrain/integrations", { title: "API для интеграций", user: req.user }));
