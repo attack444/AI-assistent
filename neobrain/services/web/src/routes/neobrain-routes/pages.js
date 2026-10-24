@@ -77,6 +77,10 @@ function requireBalanceIfPaid(req, res, next) {
 //   - гость → splash.ejs (лого, анимация, вход/регистрация)
 //   - залогиненный → редирект на /neobrain (лендинг)
 pages.get("/", ah(async (req, res) => {
+  // /neobrain и /neobrain/ — это тот же splash, что и /. Не дублируем — 301 на /.
+  if (req.originalUrl === "/neobrain" || req.originalUrl === "/neobrain/") {
+    return res.redirect(301, "/");
+  }
   if (req.user) return res.redirect(302, "/neobrain/dashboard");
   const ref = typeof req.query.ref === "string" ? req.query.ref.trim().toUpperCase().slice(0, 32) : "";
   res.render("neobrain/splash", {
@@ -181,41 +185,24 @@ pages.get("/examples", (req, res) => res.render("neobrain/examples", {
 // вела на эту же страницу с брендингом NeoBrain (светлая тема, чужой логотип)
 // поверх тёмно-зелёной игровой темы, что выглядело как переход на другой
 // сайт. ?from=games сохраняет визуальный контекст, откуда пришёл пользователь.
+// /login → / (форма теперь на splash). Сохраняем next/ref.
+// from=games (старые ссылки с 5mb2) → /games/login (свой шаблон 5mb2).
 pages.get("/login", (req, res) => {
   const fromGames = req.query.from === "games";
-  // Реф-программа (§4.3): если человек открыл /login?ref=КОД — запоминаем код
-  // в httpOnly-куке nb_ref. Так реф-связь «доживёт» до регистрации и переживёт
-  // OAuth-потоки (VK/Яндекс редиректят на свой домен и обратно). Кука одноразовая:
-  // очищается при успешной регистрации (см. authController.register и OAuth).
+  if (fromGames) return res.redirect(301, "/games/login");
+  // Реф-код — в куку, чтобы пережил переход и регистрацию на splash.
   const ref = typeof req.query.ref === "string" ? req.query.ref.trim().toUpperCase().slice(0, 32) : "";
   if (ref && !req.user) {
     res.cookie("nb_ref", ref, {
-      httpOnly: true,
-      sameSite: "lax",
-      secure: req.secure,
-      maxAge: 7 * 24 * 60 * 60 * 1000, // неделя — если решит зарегистрироваться позже
+      httpOnly: true, sameSite: "lax", secure: req.secure,
+      maxAge: 7 * 24 * 60 * 60 * 1000,
     });
   }
-  res.render("neobrain/login", {
-    title: fromGames ? "Вход — 5MB2 GAMES" : "Вход в NeoBrain",
-    site: fromGames ? "games" : "neobrain",
-    user: req.user,
-    // Текущий реф-код: auth.js подставит его в скрытое поле формы регистрации
-    // (и отправит в теле запроса). Если ?ref= не было, берём из куки.
-    ref: ref || (req.cookies && req.cookies.nb_ref ? req.cookies.nb_ref : ""),
-    // Кнопка «Войти через VK» (виджет VK ID SDK) показывается только если
-    // OAuth настроен на сервере (VK_APP_ID + VK_REDIRECT_URI) — иначе скрыта.
-    // vkPublic — публичные параметры для виджета (appId, redirectUri, sdkUrl).
-    vkConfigured: require("../../vk-oauth").oauthConfigured(),
-    vkPublic: require("../../vk-oauth").getPublicConfig(),
-    // Кнопка «Войти через Яндекс» — по тем же правилам graceful degradation
-    // (YANDEX_CLIENT_ID + YANDEX_CLIENT_SECRET + YANDEX_REDIRECT_URI). Кнопка
-    // открывает серверный authorization code flow: GET /api/yandex/auth-url →
-    // oauth.yandex.ru → /api/yandex/callback. yandexPublic — публичные параметры
-    // (clientId, redirectUri), без clientSecret; поток строит сервер.
-    yandexConfigured: require("../../yandex-oauth").oauthConfigured(),
-    yandexPublic: require("../../yandex-oauth").getPublicConfig(),
-  });
+  const params = new URLSearchParams();
+  if (req.query.next) params.set("next", String(req.query.next));
+  if (ref) params.set("ref", ref);
+  const qs = params.toString();
+  res.redirect(302, "/" + (qs ? "?" + qs : ""));
 });
 // Восстановление пароля — раньше отсутствовало полностью.
 pages.get("/forgot-password", (req, res) =>
