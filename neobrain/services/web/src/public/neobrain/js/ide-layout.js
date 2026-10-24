@@ -300,3 +300,28 @@ async function loadProjectPreview(projectId, forceReload = false) {
     }
   } catch (e) {}
 }
+
+
+// ============================================================
+// IDE 3-колоночный layout (2026-10-24): drawer истории + закрытие.
+// Кнопка «☰ История» открывает overlay, ✕ и клик по фону — закрывают.
+// ============================================================
+(function ideDrawerInit() {
+  var sidebar = document.querySelector(".ide-sidebar");
+  if (!sidebar) return;
+  var openBtn = document.getElementById("ideHistoryBtn");
+  var closeBtn = document.getElementById("ideHistoryCloseBtn");
+  if (openBtn) {
+    openBtn.addEventListener("click", function() { sidebar.classList.add("open"); });
+  }
+  if (closeBtn) {
+    closeBtn.addEventListener("click", function() { sidebar.classList.remove("open"); });
+  }
+  // Клик по ссылке истории — закрываем drawer (чтобы не висел поверх чата)
+  document.addEventListener("click", function(e) {
+    if (!sidebar.classList.contains("open")) return;
+    if (e.target.closest(".ide-history-item") && !e.target.closest(".ide-history-del")) {
+      sidebar.classList.remove("open");
+    }
+  });
+})();

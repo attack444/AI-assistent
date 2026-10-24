@@ -7,13 +7,50 @@
 body, html { height: 100%; overflow: hidden; background: var(--bg); }
 .ide-layout {
   position: fixed !important; top: 60px !important; left: 0 !important; right: 0 !important; bottom: 0 !important;
-  display: grid !important; grid-template-columns: 260px minmax(0, 1fr) 380px !important;
+  display: grid !important; grid-template-columns: 400px 280px minmax(0, 1fr) !important;
   gap: 12px !important; padding: 12px !important; box-sizing: border-box !important;
   z-index: 100 !important; background: var(--bg) !important;
 }
 
 /* ЛЕВАЯ ПАНЕЛЬ (ИСТОРИЯ) */
-.ide-sidebar { background: var(--panel) !important; border: 1px solid var(--line) !important; border-radius: 12px !important; display: flex !important; flex-direction: column !important; overflow: hidden !important; height: 100% !important; }
+/* История — drawer-overlay (2026-10-24, 3-колоночный IDE по макету).
+       Скрыта по умолчанию, открывается кнопкой «История» в топбаре чата. */
+    .ide-sidebar {
+      position: fixed !important;
+      top: 60px !important; left: 0 !important; bottom: 0 !important;
+      width: 320px !important;
+      z-index: 200 !important;
+      background: var(--panel) !important;
+      border: 1px solid var(--line) !important;
+      border-radius: 0 12px 12px 0 !important;
+      display: flex !important; flex-direction: column !important;
+      overflow: hidden !important; height: auto !important;
+      transform: translateX(-100%) !important;
+      transition: transform .25s ease !important;
+      box-shadow: 4px 0 24px rgba(0,0,0,.45);
+    }
+    .ide-sidebar.open { transform: translateX(0) !important; }
+    .ide-sidebar .ide-drawer-close { position: absolute; top: 8px; right: 8px; background: transparent; border: none; color: #8892b0; font-size: 1.2rem; cursor: pointer; padding: 4px 8px; border-radius: 6px; z-index: 201; }
+    .ide-sidebar .ide-drawer-close:hover { background: #1f1f2a; color: #e2e8f0; }
+
+    /* Проводник — отдельная колонка (2-я) */
+    .ide-explorer {
+      background: var(--panel) !important;
+      border: 1px solid var(--line) !important;
+      border-radius: 12px !important;
+      display: flex !important; flex-direction: column !important;
+      overflow: hidden !important; height: 100% !important;
+    }
+    .ide-explorer-header {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--line);
+      font-size: 0.8rem; font-weight: 600; color: var(--ink);
+      display: flex; align-items: center; justify-content: space-between;
+      text-transform: uppercase; letter-spacing: 0.04em;
+    }
+    .ide-explorer-header .ide-explorer-sub { font-size: 0.7rem; color: var(--muted); text-transform: none; letter-spacing: 0; font-weight: 400; }
+    .ide-explorer-body { flex: 1; overflow-y: auto; padding: 8px; }
+    .ide-explorer-empty { padding: 32px 16px; text-align: center; color: #8892b0; font-size: 0.85rem; }
 .ide-sidebar-profile { padding: 16px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 12px; }
 .ide-profile-avatar { width: 38px; height: 38px; border-radius: 50%; background: linear-gradient(135deg, var(--brand), var(--brand2)); display: flex; align-items: center; justify-content: center; font-weight: bold; color: #fff; font-size: 1.1rem; }
 .ide-profile-info { flex: 1; overflow: hidden; }
@@ -180,8 +217,9 @@ body, html { height: 100%; overflow: hidden; background: var(--bg); }
 </style>
 
 <div class="ide-layout">
-  <!-- ЛЕВАЯ ПАНЕЛЬ -->
+  <!-- ИСТОРИЯ — drawer-overlay (открывается кнопкой «История» в топбаре чата) -->
   <aside class="ide-sidebar">
+    <button type="button" class="ide-drawer-close" id="ideHistoryCloseBtn" title="Закрыть">✕</button>
     <div class="ide-sidebar-profile">
       <div class="ide-profile-avatar" id="ideProfileAvatar">U</div>
       <div class="ide-profile-info">
@@ -210,6 +248,7 @@ body, html { height: 100%; overflow: hidden; background: var(--bg); }
           <span id="ideCurrentProjectBadge" style="display:none;font-size:0.75rem;background:rgba(127,225,244,0.15);color:#7fe1f4;padding:2px 8px;border-radius:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px"></span>
         </div>
         <span class="agent-topbar-actions">
+          <button type="button" class="agent-icon-btn" id="ideHistoryBtn" title="История диалогов" style="font-size:0.9rem;font-weight:600;padding:4px 10px">☰ История</button>
           <a href="/neobrain/projects" class="agent-icon-btn" title="Мои проекты (домен, память, ошибки, откат)" style="text-decoration:none">📁</a>
           <button type="button" class="agent-icon-btn" id="deployPanelBtn" title="Деплой сайта и GitHub">🚀</button>
           <button type="button" class="agent-icon-btn" id="settingsBtn" title="Настройки чата">⚙</button>
@@ -250,11 +289,23 @@ body, html { height: 100%; overflow: hidden; background: var(--bg); }
     </div>
   </main>
 
-  <!-- ПРАВАЯ ПАНЕЛЬ -->
+  <!-- ПРОВОДНИК (2-я колонка) -->
+  <aside class="ide-explorer">
+    <div class="ide-explorer-header">
+      <span>Проводник</span>
+      <span class="ide-explorer-sub" id="ideExplorerSub">— выберите проект</span>
+    </div>
+    <div class="ide-explorer-body">
+      <div class="ide-files-tree" id="ideFilesTree">
+        <div class="ide-explorer-empty">Выберите проект через 📎 в чате</div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ПРЕВЬЮ + РЕДАКТОР (3-я колонка) -->
   <aside class="ide-preview">
     <div class="ide-preview-tabs">
       <button type="button" class="ide-preview-tab active" data-tab="preview">👁️ Превью</button>
-      <button type="button" class="ide-preview-tab" data-tab="files">📁 Файлы</button>
       <div style="margin-left:auto;display:flex;gap:4px;padding-right:8px">
         <button type="button" id="ideRefreshPreviewBtn" style="background:none;border:none;color:#8892b0;cursor:pointer;font-size:1.2rem" title="Обновить">⟳</button>
         <button type="button" id="ideOpenInNewTabBtn" style="background:none;border:none;color:#8892b0;cursor:pointer;font-size:1.2rem" title="В новой вкладке">↗</button>
@@ -268,7 +319,6 @@ body, html { height: 100%; overflow: hidden; background: var(--bg); }
         <div class="ide-empty-desc">Выберите проект через скрепку 📎, чтобы увидеть результат</div>
       </div>
       <iframe class="ide-preview-frame" id="idePreviewFrame" hidden style="width:100%;height:100%;border:none;background:#fff"></iframe>
-      <div class="ide-files-tree" id="ideFilesTree" hidden></div>
     </div>
   </aside>
 </div>
