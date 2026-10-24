@@ -121,13 +121,17 @@ wait_ready() {
     sleep 3
   done
 
-  # Smoke-тест через nginx
+  # Smoke-тест через nginx.
+  # /neobrain теперь 301 → / (splash), поэтому принимаем 200 ИЛИ 301.
+  # /neobrain/ai-agent — публичный лендинг, 200 (проверяет, что SSR жив).
   local H=$(curl -s -o /dev/null -w "%{http_code}" --max-time 5 http://127.0.0.1:8080/health || echo "000")
+  local R=$(curl -s -o /dev/null -w "%{http_code}" --max-time 10 http://127.0.0.1:8080/ || echo "000")
   local P=$(curl -s -o /dev/null -w "%{http_code}" --max-time 10 http://127.0.0.1:8080/neobrain || echo "000")
-  if [[ "$H" == "200" && "$P" == "200" ]]; then
-    log "  ✅ health=$H, /neobrain=$P"
+  local A=$(curl -s -o /dev/null -w "%{http_code}" --max-time 10 http://127.0.0.1:8080/neobrain/ai-agent || echo "000")
+  if [[ "$H" == "200" && "$R" == "200" && ( "$P" == "200" || "$P" == "301" ) && "$A" == "200" ]]; then
+    log "  ✅ health=$H, /=$R, /neobrain=$P, /ai-agent=$A"
   else
-    log "  ⚠️ health=$H, /neobrain=$P"
+    log "  ⚠️ health=$H, /=$R, /neobrain=$P, /ai-agent=$A"
     docker service logs "${STACK_NAME}_web" --tail 30 2>&1 | tail -30
     exit 1
   fi
