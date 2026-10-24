@@ -16,7 +16,7 @@ pages.use((req, res, next) => {
 // индекс поисковиков — это приватная зона. head.ejs читает res.locals.noindex
 // и отдаёт <meta name="robots" content="noindex, nofollow">.
 pages.use((req, res, next) => {
-  const priv = ["/login", "/forgot-password", "/reset-password", "/cabinet", "/projects", "/reports", "/seo", "/integrations"];
+  const priv = ["/login", "/forgot-password", "/reset-password", "/cabinet", "/projects", "/reports", "/seo", "/integrations", "/dashboard", "/s"];
   if (priv.some((p) => req.path === p || req.path.startsWith(p + "/"))) {
     res.locals.noindex = true;
   }
@@ -220,6 +220,17 @@ pages.get("/cabinet", requireAuth, ah(async (req, res) => {
   const projectCount = await prisma.project.count({ where: { ownerId: user.id } });
   res.render("neobrain/cabinet", { title: "Кабинет", user, projectCount });
 }));
+// Голый /dashboard → редирект на /s/<последний-проект>/dashboard.
+pages.get("/dashboard", requireAuth, ah(async (req, res) => {
+  const last = await prisma.project.findFirst({
+    where: { ownerId: req.user.id },
+    orderBy: { createdAt: "desc" },
+    select: { slug: true },
+  });
+  if (!last || !last.slug) return res.redirect("/neobrain/projects");
+  res.redirect("/s/" + last.slug + "/dashboard");
+}));
+
 pages.get("/projects", requireAuth, ah(async (req, res) => {
   const projectCount = await prisma.project.count({ where: { ownerId: req.user.id } });
   res.render("neobrain/projects", { title: "Проекты", user: req.user, projectCount });
