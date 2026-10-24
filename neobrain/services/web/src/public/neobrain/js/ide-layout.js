@@ -92,23 +92,19 @@ async function initSidebar() {
 function initPreviewTabs() {
   const tabs = document.querySelectorAll(".ide-preview-tab");
   const frame = document.getElementById("idePreviewFrame");
-  const files = document.getElementById("ideFilesTree");
   const empty = document.getElementById("idePreviewEmpty");
+  const editorPane = document.getElementById("ideEditorPane");
 
-  // Кнопка ⟳ — обновить iframe (перезагрузить src)
+  // Кнопка ⟳ — обновить iframe
   const refreshBtn = document.getElementById("ideRefreshPreviewBtn");
   if (refreshBtn) {
     refreshBtn.addEventListener("click", () => {
       if (!frame || !frame.src || frame.src === "about:blank") return;
-      // frame.src может быть ОТНОСИТЕЛЬНЫМ (/p/<id>/) — new URL без базы
-      // выбрасывает TypeError, и iframe не перезагружается. Всегда передаём
-      // window.location.origin как базу — получаем абсолютный URL.
       try {
         const u = new URL(frame.src, window.location.origin);
         u.searchParams.set("_t", Date.now());
         frame.src = u.toString();
       } catch {
-        // fallback: принудительно перезагрузить через about:blank
         const cur = frame.src;
         frame.src = "about:blank";
         setTimeout(() => { frame.src = cur; }, 50);
@@ -121,8 +117,6 @@ function initPreviewTabs() {
   if (openBtn) {
     openBtn.addEventListener("click", () => {
       if (!frame || !frame.src || frame.src === "about:blank") return;
-      // window.open с относительным URL иногда блокируется браузером (popup).
-      // Явно строим абсолютный URL — надёжнее.
       try {
         const abs = new URL(frame.src, window.location.origin).toString();
         window.open(abs, "_blank", "noopener");
@@ -132,18 +126,82 @@ function initPreviewTabs() {
     });
   }
 
+  // Табы: preview / editor
   tabs.forEach(tab => {
     tab.addEventListener("click", () => {
+      if (tab.hidden) return;
       tabs.forEach(t => t.classList.remove("active"));
       tab.classList.add("active");
       if (tab.dataset.tab === "preview") {
-        files.style.display = "none";
-        if (frame.src && frame.src !== "about:blank" && !frame.src.endsWith("/")) { frame.style.display = "block"; empty.style.display = "none"; }
-        else { frame.style.display = "none"; empty.style.display = "flex"; }
-      } else {
-        frame.style.display = "none"; empty.style.display = "none"; files.style.display = "block";
+        if (editorPane) editorPane.hidden = true;
+        if (frame && frame.src && frame.src !== "about:blank") {
+          frame.style.display = "block"; frame.hidden = false;
+          empty.style.display = "none"; empty.hidden = true;
+        } else {
+          frame.style.display = "none"; frame.hidden = true;
+          empty.style.display = "flex"; empty.hidden = false;
+        }
+      } else if (tab.dataset.tab === "editor") {
+        if (editorPane) editorPane.hidden = false;
+        frame.style.display = "none"; frame.hidden = true;
+        empty.style.display = "none"; empty.hidden = true;
+        setTimeout(() => { if (window.__ideFile && window.__ideFile.cm) window.__ideFile.cm.refresh(); }, 30);
       }
     });
+  });
+
+  // Кнопки редактора — навешиваются один раз
+  const editBtn = document.getElementById("ideEditBtn");
+  const saveBtn = document.getElementById("ideSaveBtn");
+  const backBtn = document.getElementById("ideBackToPreviewBtn");
+  const statusEl = document.getElementById("ideEditorStatus");
+
+  if (editBtn) editBtn.addEventListener("click", () => {
+    const f = window.__ideFile; if (!f) return;
+    f.isEditing = true;
+    f.cm.setOption("readOnly", false);
+    editBtn.style.display = "none";
+    saveBtn.style.display = "inline-block";
+    f.cm.focus();
+  });
+
+  if (saveBtn) saveBtn.addEventListener("click", async () => {
+    const f = window.__ideFile; if (!f) return;
+    saveBtn.disabled = true; saveBtn.textContent = "⏳";
+    try {
+      const content = f.cm.getValue();
+      const r = await fetch(`/api/projects/${f.projectId}/file`, {
+        method: "PUT", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ path: f.path, content }),
+      });
+      const rd = await r.json();
+      if (!r.ok) throw new Error(rd.error || "ошибка сохранения");
+      f.original = content;
+      statusEl.textContent = "✓ Сохранено (" + rd.bytes + " б)";
+      statusEl.style.color = "#7fe1f4"; statusEl.style.display = "block";
+      setTimeout(() => { statusEl.style.display = "none"; }, 2000);
+      f.isEditing = false;
+      f.cm.setOption("readOnly", true);
+      saveBtn.style.display = "none"; editBtn.style.display = "inline-block";
+    } catch (err) {
+      statusEl.textContent = "✗ " + err.message;
+      statusEl.style.color = "#ff8a80"; statusEl.style.display = "block";
+      setTimeout(() => { statusEl.style.display = "none"; statusEl.style.color = "#7fe1f4"; }, 4000);
+    } finally {
+      saveBtn.disabled = false; saveBtn.textContent = "💾";
+    }
+  });
+
+  if (backBtn) backBtn.addEventListener("click", () => {
+    const f = window.__ideFile;
+    if (f && f.isEditing && f.cm.getValue() !== f.original) {
+      if (!confirm("Есть несохранённые изменения. Выйти?")) return;
+    }
+    if (editorPane) editorPane.hidden = true;
+    const editorTab = document.getElementById("ideEditorTab");
+    if (editorTab) { editorTab.hidden = true; editorTab.classList.remove("active"); }
+    const previewTab = document.querySelector('.ide-preview-tab[data-tab="preview"]');
+    if (previewTab) previewTab.click();
   });
 }
 
@@ -217,20 +275,31 @@ async function loadProjectPreview(projectId, forceReload = false) {
             };
             const cmMode = modeMap[lang] || null;
 
-            files.innerHTML = `
-              <div style="padding:8px 10px; border-bottom:1px solid #2a3142; display:flex; justify-content:space-between; align-items:center; background:#1a1f2e; gap:8px">
-                <span style="font-weight:bold; color:#7fe1f4; font-size:0.85rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap">${esc(el.dataset.path)}</span>
-                <div style="display:flex; gap:6px; flex-shrink:0">
-                  <button id="ideEditBtn" class="btn-ghost" style="padding:4px 10px; font-size:0.8rem" title="Редактировать">✏️</button>
-                  <button id="ideSaveBtn" class="btn-ghost" style="padding:4px 10px; font-size:0.8rem; display:none" title="Сохранить">💾</button>
-                  <button id="ideBackToFilesBtn" class="btn-ghost" style="padding:4px 10px; font-size:0.8rem" title="Назад к файлам">←</button>
-                </div>
-              </div>
-              <div id="ideEditorHost" style="height:calc(100% - 37px); overflow:hidden"></div>
-              <div id="ideEditorStatus" style="position:absolute; bottom:6px; right:14px; font-size:0.75rem; color:#7fe1f4; padding:4px 10px; background:rgba(15,20,35,0.9); border-radius:6px; display:none"></div>
-            `;
+            // === Открыть панель «Редактор» в правой колонке (2026-10-24) ===
+            // Не трогаем files.innerHTML — только подсветка активного файла.
+            files.querySelectorAll(".ide-file-item").forEach(i => i.classList.remove("active"));
+            el.classList.add("active");
 
-            const cm = CodeMirror(document.getElementById("ideEditorHost"), {
+            const editorPane = document.getElementById("ideEditorPane");
+            const editorTab = document.getElementById("ideEditorTab");
+            const editorFileName = document.getElementById("ideEditorFileName");
+            const editorHost = document.getElementById("ideEditorHost");
+            const previewFrame = document.getElementById("idePreviewFrame");
+            const previewEmpty = document.getElementById("idePreviewEmpty");
+
+            // Скрыть превью/empty, показать редактор
+            if (previewFrame) { previewFrame.style.display = "none"; previewFrame.hidden = true; }
+            if (previewEmpty) { previewEmpty.style.display = "none"; previewEmpty.hidden = true; }
+            if (editorPane) editorPane.hidden = false;
+            if (editorTab) { editorTab.hidden = false; }
+            document.querySelectorAll(".ide-preview-tab").forEach(t => t.classList.remove("active"));
+            if (editorTab) editorTab.classList.add("active");
+            if (editorFileName) editorFileName.textContent = el.dataset.path;
+
+            // Очистить предыдущий редактор
+            if (editorHost) editorHost.innerHTML = "";
+
+            const cm = CodeMirror(editorHost, {
               value: fd.content,
               mode: cmMode,
               theme: "monokai",
@@ -242,58 +311,14 @@ async function loadProjectPreview(projectId, forceReload = false) {
             });
             setTimeout(() => cm.refresh(), 50);
 
-            const editBtn = document.getElementById("ideEditBtn");
-            const saveBtn = document.getElementById("ideSaveBtn");
-            const statusEl = document.getElementById("ideEditorStatus");
-            let isEditing = false;
-            let originalContent = fd.content;
-
-            editBtn.addEventListener("click", () => {
-              isEditing = true;
-              cm.setOption("readOnly", false);
-              editBtn.style.display = "none";
-              saveBtn.style.display = "inline-block";
-              cm.focus();
-            });
-
-            saveBtn.addEventListener("click", async () => {
-              saveBtn.disabled = true;
-              saveBtn.textContent = "⏳";
-              try {
-                const content = cm.getValue();
-                const r = await fetch(`/api/projects/${projectId}/file`, {
-                  method: "PUT",
-                  headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({ path: el.dataset.path, content }),
-                });
-                const rd = await r.json();
-                if (!r.ok) throw new Error(rd.error || "ошибка сохранения");
-                originalContent = content;
-                statusEl.textContent = "✓ Сохранено (" + rd.bytes + " б)";
-                statusEl.style.color = "#7fe1f4";
-                statusEl.style.display = "block";
-                setTimeout(() => { statusEl.style.display = "none"; }, 2000);
-                isEditing = false;
-                cm.setOption("readOnly", true);
-                saveBtn.style.display = "none";
-                editBtn.style.display = "inline-block";
-              } catch (err) {
-                statusEl.textContent = "✗ " + err.message;
-                statusEl.style.color = "#ff8a80";
-                statusEl.style.display = "block";
-                setTimeout(() => { statusEl.style.display = "none"; statusEl.style.color = "#7fe1f4"; }, 4000);
-              } finally {
-                saveBtn.disabled = false;
-                saveBtn.textContent = "💾";
-              }
-            });
-
-            document.getElementById("ideBackToFilesBtn").addEventListener("click", () => {
-              if (isEditing && cm.getValue() !== originalContent) {
-                if (!confirm("Есть несохранённые изменения. Выйти?")) return;
-              }
-              loadProjectPreview(projectId, true);
-            });
+            // Сохранить в глобал для обработчиков кнопок (навешаны один раз)
+            window.__ideFile = {
+              projectId: projectId,
+              path: el.dataset.path,
+              cm: cm,
+              original: fd.content,
+              isEditing: false,
+            };
           } catch (err) { alert("Ошибка загрузки: " + err.message); }
         });
       });
