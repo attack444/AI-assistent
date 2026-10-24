@@ -332,33 +332,10 @@ api.use(csrfCheck); // защита от CSRF на всех POST/PUT/DELETE
 // --- Модульные роуты (рефакторинг 2026-10-24) ---
 // Onboarding: status + celebrate-first-site.
 api.use(require("./neobrain-routes/api-onboarding"));
+// Auth: email + VK ID + Yandex ID.
+api.use(require("./neobrain-routes/api-auth"));
 
 // --- Авторизация ---
-api.post("/auth/register", rateLimit({ windowSec: 60, max: 10 }), validate(authC.registerSchema), ah(authC.register));
-api.post("/auth/login", rateLimit({ windowSec: 60, max: 10 }), validate(authC.loginSchema), ah(authC.login));
-api.post("/auth/logout", ah(authC.logout));
-api.get("/auth/me", ah(authC.me));
-// Восстановление пароля — жёсткий rate-limit против перебора чужих email
-// и спама письмами/алертами админу.
-api.post(
-  "/auth/forgot-password",
-  rateLimit({ windowSec: 3600, max: 5 }),
-  validate(authC.forgotPasswordSchema),
-  ah(authC.forgotPassword)
-);
-api.post(
-  "/auth/reset-password",
-  rateLimit({ windowSec: 3600, max: 10 }),
-  validate(authC.resetPasswordSchema),
-  ah(authC.resetPassword)
-);
-api.post(
-  "/auth/change-password",
-  requireAuth,
-  rateLimit({ windowSec: 3600, max: 10 }),
-  validate(authC.changePasswordSchema),
-  ah(authC.changePassword)
-);
 
 // --- Проекты ---
 api.get("/projects", requireAuth, ah(projC.list));
@@ -555,33 +532,6 @@ api.get("/github/repos/:owner/:repo/branches", requireAuth, ah(githubC.branches)
 // деплои — под оплачиваемой квотой enforceQuota, чтобы не дарить бесплатно).
 api.post("/github/push", requireAuth, enforceQuota(), ah(githubC.pushProject));
 
-// --- Вход через VK ID (OAuth 2.1, authorize выполняет виджет SDK на фронте) ---
-// Пользователь ЕЩЁ НЕ авторизован → без requireAuth (в отличие от
-// /github/auth-url, где привязываем уже вошедшего). Единственный маршрут —
-// обмен кода на токен через сервер: виджет SDK присылает
-// code+device_id+state+code_verifier → сервер с секретом делает POST
-// id.vk.com/oauth2/auth и ставит сессию. POST → под csrfCheck (см. api.use).
-api.post("/vk/token", rateLimit({ windowSec: 60, max: 20 }), ah(vkC.token));
-// Клиентский вход мини-приложения: launch params пришли с клиента (vk-bridge)
-// во фрагменте URL, а не в query. Подпись MD5 проверяется на сервере, поэтому
-// подделать вход нельзя. rate-limit — против перебора/нагрузки.
-api.post("/vk/mini-login", rateLimit({ windowSec: 60, max: 20 }), ah(vkAppC.miniLogin));
-
-// --- Вход через Яндекс ID (OAuth 2.0) ---
-// Та же схема, что у VK: публичная ссылка для страницы входа (пользователь
-// ЕЩЁ НЕ авторизован, поэтому без requireAuth) + публичный колбэк, куда
-// Яндекс редиректит браузер. Оба маршрута GET → csrfCheck их пропускает.
-api.get("/yandex/auth-url", ah(yandexC.authUrl));
-api.get("/yandex/callback", ah(yandexC.callback));
-// Приём access_token от виджета YaAuthSuggest (implicit token flow). ВАЖНО:
-// Яндекс снял YaAuthSuggest с поддержки (SDK отдаёт 404), поэтому кнопка входа
-// использует authorization code flow выше, а этот маршрут оставлен как легаси.
-// Под CSRF-проверкой (api.use выше) и rate-limit против перебора/флуда.
-api.post(
-  "/yandex/token",
-  rateLimit({ windowSec: 60, max: 10 }),
-  ah(yandexC.tokenLogin)
-);
 
 // --- Игры 5MB2: лидерборды (Фаза D2 плана усиления) -------------------------
 // Публичная таблица рекордов для pixel-quest / ocean-2048. GET — читают все
