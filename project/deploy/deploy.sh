@@ -89,11 +89,11 @@ deploy_stack() {
   # Принудительно пересоздаём web и gateway (rolling update, zero-downtime).
   # Worker — тоже, но с задержкой 5 сек (stop-first, чтобы не было двойной обработки).
   log "  → Принудительное обновление web (rolling update)"
-  docker service update --force --detach neobrain_web > /dev/null
+  docker service update --force --image deploy-neobrain-web:latest --detach neobrain_web > /dev/null
   log "  → Принудительное обновление gateway (rolling update)"
-  docker service update --force --detach neobrain_gateway > /dev/null
+  docker service update --force --image deploy-neobrain-gateway:latest --detach neobrain_gateway > /dev/null
   log "  → Принудительное обновление worker (stop-first)"
-  docker service update --force --detach neobrain_worker > /dev/null
+  docker service update --force --image deploy-neobrain-worker:latest --detach neobrain_worker > /dev/null
   log "✅ Все сервисы обновлены (--force)"
 }
 

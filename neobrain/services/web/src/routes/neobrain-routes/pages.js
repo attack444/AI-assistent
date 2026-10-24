@@ -3,6 +3,7 @@
 //  Вынесено из neobrain.js (рефакторинг 2026-10-24).
 // =============================================================================
 const express = require("express");
+const prisma = require("../../db");
 const pages = express.Router();
 
 // res.locals.site — доступен во всех инклюдах (см. games.js для контекста).
