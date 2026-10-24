@@ -123,7 +123,11 @@ def check_buttons():
 # ============== 2. routes ==============
 LINK_NE0BRAIN = re.compile(r'href="(/neobrain/[^"#?]+)"')
 RENDER_RE = re.compile(r'res\.render\(\s*["\x27]([^"\x27]+)["\x27]')
-ROUTE_GET = re.compile(r'router\.(?:get|all)\(\s*["\x27]([^"\x27]+)["\x27]')
+# Все роутеры: router (старый), pages (SSR), api (REST). Все методы.
+# Примеры: router.get("/x"), pages.get("/x"), api.post("/x").
+ROUTE_GET = re.compile(
+    r'(?:router|pages|api)\.(?:get|post|put|delete|patch|all)\(\s*["\x27]([^"\x27]+)["\x27]'
+)
 
 
 def _route_to_regex(route):
