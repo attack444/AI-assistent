@@ -135,6 +135,27 @@
 
 ## 📅 История сессий
 
+### 2026-10-24 — Рефакторинг роутов (модульная структура) — ФИНАЛ
+- **Что было:** `routes/neobrain.js` = 625 строк, всё в одном файле (pages + 9 групп API).
+- **Что стало:** 11 модулей в `routes/neobrain-routes/` + главный = 52 строки (только подключения).
+- **Модули:**
+  - `_shared.js` — общие импорты, middleware, хелперы
+  - `pages.js` — все router.get (31 страница)
+  - `api-onboarding.js` (2 роута)
+  - `api-auth.js` (12: email × 7 + VK × 2 + Yandex × 3)
+  - `api-github.js` (10: OAuth + repos + push)
+  - `api-games.js` (2: leaderboard)
+  - `api-projects.js` (24: CRUD + deploy + files + domain)
+  - `api-agent.js` (9: compress + quote + run + stream + settings + tasks + templates)
+  - `api-seo.js` (6: quick-check + audit + meta + reports + pdf + tasks)
+  - `api-integrations.js` (7: keys + audit/deploy/fix/status)
+  - `api-learn.js` (6: courses + check + mentor + progress + profile)
+  - `api-misc.js` (11: leads + reviews + reports + subscription + payments + support + faq + track)
+- **Фикс `audit-all.py`:** `ROUTE_GET` теперь видит `(router|pages|api)` + все методы. Иначе аудит не находил роуты после переименования `router` → `pages`.
+- **Багфикс по пути:** `GATEWAY_AUTH_TOKEN` в gateway через Docker Secrets (quote не работал — теперь 200).
+- **Проверка:** 45/45 → 200 (19 публичных + 6 защищённых + 16 API + 5mb2 4/4 + 1 redirect).
+- **Экспорт:** `{ pages, api }` — `app.js` не менялся (обратная совместимость).
+
 ### 2026-10-23 — «Первый сайт готов!» (celebration)
 - **Миграция:** `users.firstSiteCelebrated` (Boolean, default false). Ставится при **закрытии** модалки (не при показе — если юзер закроет вкладку, поздравление покажется ещё раз).
 - **API:** `GET /api/onboarding/status` (shouldCelebrate, site), `POST /api/onboarding/celebrate-first-site` (идемпотентно).
