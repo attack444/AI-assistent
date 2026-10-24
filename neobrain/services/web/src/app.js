@@ -335,6 +335,7 @@ app.use("/games", gamesRoutes.pages);
 // Игровой API 5mb2 (auth игроков, будущие платежи). Отдельный префикс
 // /games-api, чтобы не пересекаться с /api (тот целиком у neobrain.api).
 app.use("/games-api", gamesRoutes.api);
+app.use("/s", require("./routes/siteRoutes")); // страницы уровня сайта (dashboard, analytics)
 
 // --- Корень «/» и игровые маршруты отдаём по домену -------------------------
 // Раньше здесь был только gamesRoutes.handle() — обработчик ОДНОЙ главной,

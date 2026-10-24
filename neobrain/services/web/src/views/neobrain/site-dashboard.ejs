@@ -1,0 +1,47 @@
+<%- include('../partials/head', { title: title, user: user, site: 'neobrain', _site: 'neobrain' }) %>
+<div class="site-layout">
+  <%- include('../partials/site-nav', { activeSite: activeSite, sites: sites, activePath: 'dashboard' }) %>
+  <main class="site-main">
+    <h1 style="margin:0 0 8px"><%= activeSite.name %></h1>
+    <p class="hint" style="margin:0 0 20px;color:var(--muted)">
+      <%= activeSite.published ? "✅ Опубликован" : "📝 Черновик" %>
+      · <%= activeSite.domain || (activeSite.slug ? activeSite.slug + ".neobrain.site" : "домен не задан") %>
+      · тип: <%= activeSite.type %>
+    </p>
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:24px">
+      <div class="card" style="padding:16px;border:1px solid var(--line);border-radius:10px">
+        <div style="color:var(--muted);font-size:0.8rem;margin-bottom:4px">Ошибки</div>
+        <div style="font-size:1.6rem;font-weight:700"><%= errorsCount %></div>
+      </div>
+      <div class="card" style="padding:16px;border:1px solid var(--line);border-radius:10px">
+        <div style="color:var(--muted);font-size:0.8rem;margin-bottom:4px">Деплои (всего)</div>
+        <div style="font-size:1.6rem;font-weight:700"><%= recentDeploys.length %></div>
+      </div>
+      <div class="card" style="padding:16px;border:1px solid var(--line);border-radius:10px">
+        <div style="color:var(--muted);font-size:0.8rem;margin-bottom:4px">Потрачено токенов</div>
+        <div style="font-size:1.6rem;font-weight:700"><%= tokenSpend.toFixed(2) %> ₽</div>
+      </div>
+    </div>
+
+    <h2 style="font-size:1.1rem;margin:0 0 12px">Последние деплои</h2>
+    <% if (!recentDeploys.length) { %>
+      <p class="hint" style="color:var(--muted)">Пока нет деплоев. Откройте проект в IDE и нажмите «Опубликовать».</p>
+    <% } else { %>
+      <div style="border:1px solid var(--line);border-radius:10px;overflow:hidden">
+        <% recentDeploys.forEach(d => { %>
+          <div style="padding:10px 14px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;font-size:0.9rem">
+            <span><%= d.status === "success" ? "✅" : "❌" %> <%= d.trigger %> · <%= new Date(d.createdAt).toLocaleString("ru-RU") %></span>
+            <span style="color:var(--muted)"><%= d.durationMs ? Math.round(d.durationMs/1000) + "s" : "" %></span>
+          </div>
+        <% }) %>
+      </div>
+    <% } %>
+
+    <div style="margin-top:24px;display:flex;gap:8px;flex-wrap:wrap">
+      <a class="btn" href="/neobrain/chat?project=<%= activeSite.id %>">✏️ Открыть в IDE</a>
+      <a class="btn-ghost" href="/s/<%= activeSite.slug %>/analytics">📈 Аналитика</a>
+    </div>
+  </main>
+</div>
+<%- include('../partials/foot') %>
