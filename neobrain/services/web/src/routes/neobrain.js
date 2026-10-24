@@ -338,55 +338,10 @@ api.use(require("./neobrain-routes/api-auth"));
 api.use(require("./neobrain-routes/api-github"));
 // Игры 5MB2: лидерборды.
 api.use(require("./neobrain-routes/api-games"));
+// Проекты (CRUD, деплой, публикация, домен) + файлы проекта (IDE).
+api.use(require("./neobrain-routes/api-projects"));
 
 // --- Авторизация ---
-
-// --- Проекты ---
-api.get("/projects", requireAuth, ah(projC.list));
-
-api.post("/projects", requireAuth, validate(projC.createSchema), ah(projC.create));
-api.post("/projects/:id/deploy", requireAuth, enforceQuota(), ah(projC.deploy));
-// ZIP-аплоад готового сайта — альтернатива git-репозиторию (см. запрос:
-// "до этого была область для загрузки zip"). csrfCheck (см. api.use выше)
-// читает только заголовок X-CSRF-Token — с multipart/form-data это работает
-// как обычно, фронтенд просто не должен трогать Content-Type сам (его ставит
-// браузер с правильным boundary для FormData).
-api.post("/projects/:id/deploy-zip", requireAuth, enforceQuota(), ah(projC.deployZip));
-// Деплой "из коробки чата" — сайт собран прямо в папке проекта (worker,
-// режим source:"local"): тот же пайплайн безопасности, без git-клона и ZIP.
-api.post("/projects/:id/deploy-local", requireAuth, enforceQuota(), ah(projC.deployLocal));
-api.post("/projects/:id/publish", requireAuth, ah(projC.publish));
-api.post("/projects/:id/unpublish", requireAuth, ah(projC.unpublish));
-// Генерация целого сайта по описанию (П.3): LLM возвращает JSON-мапу файлов,
-// сервер пишет их в папку проекта и ставит деплой source:"local" (worker):
-// тот же пайплайн безопасности, что и ручная сборка (watermark→validator→sandbox).
-api.post(
-  "/projects/:id/generate",
-  requireAuth,
-  enforceQuota(),
-  rateLimit({ windowSec: 60, max: 10 }),
-  validate(siteGenC.generateSchema),
-  ah(siteGenC.generate)
-);
-// Текущее состояние проекта (статус деплоя, публичный URL, ошибки) — для UI.
-api.get("/projects/:id/status", requireAuth, ah(projC.status));
-api.get("/projects/:id/metrics", requireAuth, ah(projC.getMetrics));
-api.get("/projects/:id/visits", requireAuth, ah(projC.getVisits));
-api.get("/projects/:id/deploys", requireAuth, ah(projC.getDeploys));
-// Удаление проекта (страница «Мои сайты»): запись БД + папка SITES_ROOT/<id>,
-// а Sandbox-контейнер site-<id> снимает worker (задача action:"delete").
-api.post("/projects/:id/rollback", requireAuth, ah(projC.rollback));
-api.get("/projects/:id/domain", requireAuth, ah(projC.getDomain));
-api.post("/projects/:id/domain", requireAuth, ah(projC.setDomain));
-api.get("/projects/:id/memory", requireAuth, ah(projC.listMemory));
-api.delete("/projects/:id/memory/:memId", requireAuth, ah(projC.deleteMemory));
-api.get("/projects/:id/errors", requireAuth, ah(errorC.listErrors));
-api.delete("/projects/:id", requireAuth, ah(projC.remove));
-
-// --- Файлы проекта (IDE: дерево, чтение, сохранение) ---
-api.get("/projects/:id/files", requireAuth, ah(projFilesC.listFiles));
-api.get("/projects/:id/file", requireAuth, ah(projFilesC.readFile));
-api.put("/projects/:id/file", requireAuth, validate(projFilesC.writeSchema), ah(projFilesC.writeFile));
 
 // --- AI-агент (diff-режим) ---
 // Доступен и гостю (демо-режим) — уровень определяет chatTierGate:

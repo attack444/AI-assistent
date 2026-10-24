@@ -1,0 +1,66 @@
+// =============================================================================
+//  API: проекты (CRUD, деплой, публикация, домен, память, ошибки)
+//       + файлы проекта (IDE: дерево, чтение, сохранение).
+// =============================================================================
+const {
+  express, projC, projFilesC, errorC, siteGenC,
+  requireAuth, validate, rateLimit, enforceQuota, ah,
+} = require("./_shared");
+const router = express.Router();
+
+// --- Проекты: список и создание ---
+router.get("/projects", requireAuth, ah(projC.list));
+router.post("/projects", requireAuth, validate(projC.createSchema), ah(projC.create));
+
+// --- Деплой ---
+router.post("/projects/:id/deploy", requireAuth, enforceQuota(), ah(projC.deploy));
+// ZIP-аплоад готового сайта — альтернатива git-репозиторию (см. запрос:
+// "до этого была область для загрузки zip"). csrfCheck (см. api.use в главном)
+// читает только заголовок X-CSRF-Token — с multipart/form-data это работает
+// как обычно, фронтенд просто не должен трогать Content-Type сам (его ставит
+// браузер с правильным boundary для FormData).
+router.post("/projects/:id/deploy-zip", requireAuth, enforceQuota(), ah(projC.deployZip));
+// Деплой "из коробки чата" — сайт собран прямо в папке проекта (worker,
+// режим source:"local"): тот же пайплайн безопасности, без git-клона и ZIP.
+router.post("/projects/:id/deploy-local", requireAuth, enforceQuota(), ah(projC.deployLocal));
+
+// --- Публикация (draft → published) ---
+router.post("/projects/:id/publish", requireAuth, ah(projC.publish));
+router.post("/projects/:id/unpublish", requireAuth, ah(projC.unpublish));
+
+// --- Генерация целого сайта по описанию (П.3) ---
+// LLM возвращает JSON-мапу файлов, сервер пишет их в папку проекта и ставит
+// деплой source:"local" (worker): тот же пайплайн безопасности, что и ручная
+// сборка (watermark→validator→sandbox).
+router.post(
+  "/projects/:id/generate",
+  requireAuth,
+  enforceQuota(),
+  rateLimit({ windowSec: 60, max: 10 }),
+  validate(siteGenC.generateSchema),
+  ah(siteGenC.generate)
+);
+
+// --- Статус и метрики проекта ---
+router.get("/projects/:id/status", requireAuth, ah(projC.status));
+router.get("/projects/:id/metrics", requireAuth, ah(projC.getMetrics));
+router.get("/projects/:id/visits", requireAuth, ah(projC.getVisits));
+router.get("/projects/:id/deploys", requireAuth, ah(projC.getDeploys));
+
+// --- Домен / память / ошибки / удаление / rollback ---
+// Удаление проекта: запись БД + папка SITES_ROOT/<id>, а Sandbox-контейнер
+// site-<id> снимает worker (задача action:"delete").
+router.post("/projects/:id/rollback", requireAuth, ah(projC.rollback));
+router.get("/projects/:id/domain", requireAuth, ah(projC.getDomain));
+router.post("/projects/:id/domain", requireAuth, ah(projC.setDomain));
+router.get("/projects/:id/memory", requireAuth, ah(projC.listMemory));
+router.delete("/projects/:id/memory/:memId", requireAuth, ah(projC.deleteMemory));
+router.get("/projects/:id/errors", requireAuth, ah(errorC.listErrors));
+router.delete("/projects/:id", requireAuth, ah(projC.remove));
+
+// --- Файлы проекта (IDE: дерево, чтение, сохранение) ---
+router.get("/projects/:id/files", requireAuth, ah(projFilesC.listFiles));
+router.get("/projects/:id/file", requireAuth, ah(projFilesC.readFile));
+router.put("/projects/:id/file", requireAuth, validate(projFilesC.writeSchema), ah(projFilesC.writeFile));
+
+module.exports = router;
