@@ -1,0 +1,75 @@
+<aside class="app-sidebar">
+  <a class="app-brand" href="/neobrain/dashboard">
+    <span class="app-brand-icon">N</span>
+    <span class="app-brand-text">Neobrain</span>
+  </a>
+
+  <div class="app-ws">
+    <div class="app-ws-avatar">S</div>
+    <div class="app-ws-info">
+      <div class="app-ws-name">Студия / Pro</div>
+    </div>
+  </div>
+
+  <div class="app-nav-section">
+    <div class="app-nav-label">Платформа</div>
+    <a href="/neobrain/dashboard" class="app-nav-item<%= (typeof currentPath !== 'undefined' && currentPath === '/neobrain/dashboard') ? ' active' : '' %>">
+      <span class="app-nav-icon">⊞</span> Обзор
+    </a>
+    <a href="/neobrain/chat" class="app-nav-item<%= (typeof currentPath !== 'undefined' && currentPath.startsWith('/neobrain/chat')) ? ' active' : '' %>">
+      <span class="app-nav-icon">⌨</span> Рабочая среда
+    </a>
+    <% if (typeof activeSite !== 'undefined' && activeSite) { %>
+    <a href="/s/<%= activeSite.slug %>/analytics" class="app-nav-item<%= (typeof currentPath !== 'undefined' && currentPath.includes('/analytics')) ? ' active' : '' %>">
+      <span class="app-nav-icon">📈</span> Аналитика
+    </a>
+    <a href="/s/<%= activeSite.slug %>/dashboard" class="app-nav-item<%= (typeof currentPath !== 'undefined' && currentPath.includes('/dashboard') && currentPath !== '/neobrain/dashboard') ? ' active' : '' %>">
+      <span class="app-nav-icon">▤</span> Хостинг
+    </a>
+    <% } %>
+  </div>
+
+  <div class="app-nav-section">
+    <div class="app-nav-label">
+      Проекты
+      <a href="/neobrain/projects" class="app-nav-add" title="Все проекты">+</a>
+    </div>
+    <% if (typeof sites !== 'undefined' && sites && sites.length) { %>
+      <% sites.slice(0, 5).forEach(function(s) { %>
+        <a href="/s/<%= s.slug %>/dashboard" class="app-nav-item<%= (typeof activeSite !== 'undefined' && activeSite && s.id === activeSite.id) ? ' active' : '' %>">
+          <span class="app-nav-dot"></span> <%= s.name %>
+        </a>
+      <% }) %>
+    <% } else { %>
+      <div class="app-nav-empty">Нет проектов</div>
+    <% } %>
+  </div>
+
+  <div class="app-nav-section app-nav-bottom">
+    <a href="/neobrain/profile" class="app-nav-item<%= (typeof currentPath !== 'undefined' && currentPath === '/neobrain/profile') ? ' active' : '' %>">
+      <span class="app-nav-icon">⚙</span> Настройки
+    </a>
+    <a href="/neobrain/faq" class="app-nav-item">
+      <span class="app-nav-icon">?</span> Помощь и поддержка
+    </a>
+  </div>
+
+  <div class="app-balance-widget">
+    <div class="app-balance-title">
+      <span>Neobrain Pro</span> <span>⚡</span>
+    </div>
+    <div class="app-balance-row">
+      <strong><%= user && user.balanceRub ? Math.round(Number(user.balanceRub)) : 0 %> ₽</strong>
+      <span class="app-balance-hint">баланс</span>
+    </div>
+    <a href="/neobrain/balance" class="app-balance-link">Управление балансом →</a>
+  </div>
+
+  <div class="app-user">
+    <div class="app-user-avatar"><%= user && user.displayName ? user.displayName[0].toUpperCase() : (user && user.email ? user.email[0].toUpperCase() : 'U') %></div>
+    <div class="app-user-info">
+      <div class="app-user-name"><%= user ? (user.displayName || user.email) : 'Пользователь' %></div>
+      <div class="app-user-role">Личный аккаунт</div>
+    </div>
+  </div>
+</aside>

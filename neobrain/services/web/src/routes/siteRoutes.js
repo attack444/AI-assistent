@@ -30,6 +30,7 @@ router.get("/:slug/dashboard", async (req, res, next) => {
       user: req.user,
       site: "neobrain",
       _site: "neobrain",
+      _layout: "app",
       activeSite: site,
       sites: res.locals.sites,
       recentDeploys,
@@ -45,6 +46,7 @@ router.get("/:slug/analytics", (req, res) => {
     user: req.user,
     site: "neobrain",
     _site: "neobrain",
+    _layout: "app",
     activeSite: res.locals.activeSite,
     sites: res.locals.sites,
   });
@@ -56,6 +58,7 @@ router.get("/:slug/settings", (req, res) => {
     user: req.user,
     site: "neobrain",
     _site: "neobrain",
+    _layout: "app",
     activeSite: res.locals.activeSite,
     sites: res.locals.sites,
   });

@@ -1,10 +1,6 @@
-<%- include('../partials/head', { title: title, user: user, site: 'neobrain', _site: 'neobrain' }) %>
-<div class="site-layout">
-  <%- include('../partials/site-nav', { activeSite: activeSite, sites: sites, activePath: 'analytics' }) %>
-  <main class="site-main">
-    <h1 style="margin:0 0 8px"><%= activeSite.name %> — аналитика</h1>
-    <p class="hint" style="color:var(--muted)">В разработке. Здесь будут трафик, источники, конверсии, SEO-позиции и отчёты по этому сайту.</p>
-    <a class="btn-ghost" href="/s/<%= activeSite.slug %>/dashboard">← Обзор</a>
-  </main>
-</div>
+<%- include('../partials/head', { title: title, user: user, site: 'neobrain', _site: 'neobrain', _layout: 'app', activeSite: activeSite, sites: sites, currentPath: '/s/' + activeSite.slug + '/analytics' }) %>
+
+<h1 style="margin:0 0 8px"><%= activeSite.name %> — аналитика</h1>
+<p style="color:#6b6b7b">В разработке. Здесь будут трафик, источники, конверсии, SEO-позиции и отчёты по этому сайту.</p>
+
 <%- include('../partials/foot') %>
