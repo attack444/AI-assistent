@@ -18,7 +18,10 @@ app.use(express.json({ limit: "2mb" }));
 // L11-FIX.2: межсервисная авторизация — шлюз доступен ТОЛЬКО с общим bearer-токеном
 // (GATEWAY_AUTH_TOKEN из .env). Эндпоинт /health остаётся открытым для healthcheck
 // (возвращает только {ok:true}, без данных/действий).
-const GATEWAY_AUTH_TOKEN = (process.env.GATEWAY_AUTH_TOKEN || "").trim();
+// Токен: сначала Docker Secret (/run/secrets/gateway_auth_token),
+// fallback на process.env (для dev / compose).
+const { readSecret } = require("./secrets");
+const GATEWAY_AUTH_TOKEN = readSecret("GATEWAY_AUTH_TOKEN").trim();
 function requireAuth(req, res, next) {
   if (!GATEWAY_AUTH_TOKEN) {
     // Fail-closed: если токен не задан в env — шлюз не принимает запросы на
