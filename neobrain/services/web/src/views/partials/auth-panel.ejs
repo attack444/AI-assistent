@@ -1,0 +1,93 @@
+<div class="auth-panel" data-reveal>
+    <div class="auth-tabs" role="tablist" aria-label="Вход или регистрация">
+      <button type="button" class="auth-tab is-active" data-auth-tab="login" role="tab" aria-selected="true">Войти</button>
+      <button type="button" class="auth-tab" data-auth-tab="register" role="tab" aria-selected="false">Создать аккаунт</button>
+    </div>
+
+    <% if ((typeof vkConfigured !== 'undefined' && vkConfigured) || (typeof yandexConfigured !== 'undefined' && yandexConfigured)) { %>
+    <div class="auth-social">
+      <% if (typeof vkConfigured !== 'undefined' && vkConfigured && typeof vkPublic !== 'undefined' && vkPublic) { %>
+      <!-- Виджет VK ID (OAuthList): рендерится auth.js после загрузки VK ID SDK.
+           Публичные параметры приложения (appId/redirectUri/sdkUrl) приходят с
+           сервера в locals vkPublic — секреты в шаблон не попадают. -->
+      <div class="vk-id-widget" id="vkIdContainer"
+           data-app-id="<%= vkPublic.appId %>"
+           data-redirect-uri="<%= vkPublic.redirectUri %>"
+           data-sdk-url="<%= vkPublic.sdkUrl %>"></div>
+      <p class="msg" id="vkMsg"></p>
+      <% } %>
+      <% if (typeof yandexConfigured !== 'undefined' && yandexConfigured && typeof yandexPublic !== 'undefined' && yandexPublic) { %>
+      <!-- Вход через Яндекс ID. Раньше здесь был официальный виджет YaAuthSuggest
+           (implicit token flow), но Яндекс снял его с поддержки — SDK на CDN
+           yastatic.net отдаёт 404, кнопка не рендерилась. Заменено на обычную
+           кнопку с официальным логотипом «Яндекс ID» (SVG из документации
+           Яндекса, лежит в статике), которая открывает проверенный серверный
+           authorization code flow: GET /api/yandex/auth-url (публичный, без
+           CSRF) → oauth.yandex.ru → callback. clientSecret в шаблон не попадает. -->
+      <button type="button" class="ya-btn" id="yandexLoginBtn">
+        <img class="ya-logo" src="/static/<%= (typeof site !== 'undefined' && site === 'games') ? 'games' : 'neobrain' %>/img/ya-id-logo.svg" alt="Яндекс ID" width="88" height="36">
+        <span>Войти через Яндекс</span>
+      </button>
+      <p class="msg" id="yandexMsg"></p>
+      <% } %>
+    </div>
+    <div class="auth-or"><span>или войдите по email</span></div>
+    <% } %>
+
+    <form class="auth-form" id="loginForm" data-auth-pane="login">
+      <input name="email" type="email" placeholder="Email" required autocomplete="email">
+      <input name="password" type="password" placeholder="Пароль" required autocomplete="current-password">
+      <button class="btn" type="submit">Войти</button>
+      <p class="msg" id="loginMsg"></p>
+      <p class="auth-alt"><a href="/neobrain/forgot-password">Забыли пароль?</a></p>
+    </form>
+
+    <form class="auth-form" id="registerForm" data-auth-pane="register" hidden>
+      <% if (typeof ref !== 'undefined' && ref) { %>
+      <!-- Реф-программа (§4.3): код пригласившего. Подставляется сервером из
+           ?ref=... (или из куки nb_ref) — новому аккаунту не нужно вводить его руками. -->
+      <input type="hidden" name="ref" value="<%= ref %>">
+      <% } %>
+      <input name="displayName" placeholder="Имя (необязательно)" autocomplete="name">
+      <input name="email" type="email" placeholder="Email" required autocomplete="email">
+      <input name="password" type="password" placeholder="Пароль (мин. 6 символов)" required minlength="6" autocomplete="new-password">
+    <label class="consent-label" style="display:flex;align-items:flex-start;gap:8px;font-size:0.85rem;margin:10px 0;cursor:pointer">
+      <input type="checkbox" name="consent" required style="margin-top:3px;flex-shrink:0;width:16px;height:16px;cursor:pointer">
+      <span>Согласен на обработку <a href="/neobrain/privacy" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">персональных данных</a></span>
+    </label>
+      <button class="btn" type="submit">Создать аккаунт — 100 ₽ на баланс</button>
+      <p class="msg" id="regMsg"></p>
+    </form>
+
+    <p class="auth-legal">
+      Входя или регистрируясь, вы принимаете <a href="/neobrain/oferta">оферту</a> и
+      <a href="/neobrain/privacy">политику конфиденциальности</a>.
+    </p>
+  </div>
+
+  <div class="auth-perks" data-reveal>
+    <div class="auth-perk">🎁 <span><strong>100 ₽ на баланс</strong> при регистрации — попробовать агента бесплатно</span></div>
+    <div class="auth-perk">🔄 <span><strong>Один аккаунт на всё</strong>: NeoBrain, игры и отзывы 5MB2</span></div>
+    <div class="auth-perk">🔒 <span><strong>Без скрытых списаний</strong>: баланс тратится только за выполненные задачи</span></div>
+  </div>
+</section>
+<script>
+  // Табы «Войти / Создать аккаунт»: переключают формы email/пароль.
+  // Соцвход (VK ID / Яндекс) при этом не прячем — виджет VK ID SDK рендерится
+  // один раз и не переживает скрытия контейнера.
+  (function () {
+    var tabs = document.querySelectorAll("[data-auth-tab]");
+    var panes = document.querySelectorAll("[data-auth-pane]");
+    function show(name) {
+      tabs.forEach(function (t) {
+        var on = t.dataset.authTab === name;
+        t.classList.toggle("is-active", on);
+        t.setAttribute("aria-selected", on ? "true" : "false");
+      });
+      panes.forEach(function (p) { p.hidden = p.dataset.authPane !== name; });
+    }
+    tabs.forEach(function (t) {
+      t.addEventListener("click", function () { show(t.dataset.authTab); });
+    });
+  })();
+</script>
