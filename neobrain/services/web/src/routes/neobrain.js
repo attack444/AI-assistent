@@ -334,6 +334,10 @@ api.use(csrfCheck); // защита от CSRF на всех POST/PUT/DELETE
 api.use(require("./neobrain-routes/api-onboarding"));
 // Auth: email + VK ID + Yandex ID.
 api.use(require("./neobrain-routes/api-auth"));
+// GitHub OAuth (привязка аккаунта для деплоя).
+api.use(require("./neobrain-routes/api-github"));
+// Игры 5MB2: лидерборды.
+api.use(require("./neobrain-routes/api-games"));
 
 // --- Авторизация ---
 
@@ -517,31 +521,7 @@ api.get("/track", rateLimit({ windowSec: 60, max: 120 }), ah(showcaseC.track));
 // GET /api/track/stats — текущие показатели (для владельца, нужен вход).
 api.get("/track/stats", requireAuth, ah(showcaseC.stats));
 
-// --- GitHub (ядро: чат → GitHub → деплой сайта) ---
-// Публичный OAuth-колбэк — GitHub редиректит сюда после авторизации
-// (без входа; state в Redis сопоставляет ответ с нашим пользователем).
-api.get("/github/callback", ah(githubC.callback));
-api.get("/github/status", requireAuth, ah(githubC.status));
-api.get("/github/auth-url", requireAuth, ah(githubC.authUrl));
-api.post("/github/token", requireAuth, rateLimit({ windowSec: 3600, max: 20 }), ah(githubC.saveToken));
-api.post("/github/disconnect", requireAuth, ah(githubC.disconnect));
-api.get("/github/repos", requireAuth, ah(githubC.repos));
-api.post("/github/repos", requireAuth, rateLimit({ windowSec: 60, max: 30 }), ah(githubC.createRepo));
-api.get("/github/repos/:owner/:repo/branches", requireAuth, ah(githubC.branches));
-// «Запушить и развернуть»: файлы проекта → GitHub → деплой (как и другие
-// деплои — под оплачиваемой квотой enforceQuota, чтобы не дарить бесплатно).
-api.post("/github/push", requireAuth, enforceQuota(), ah(githubC.pushProject));
 
 
-// --- Игры 5MB2: лидерборды (Фаза D2 плана усиления) -------------------------
-// Публичная таблица рекордов для pixel-quest / ocean-2048. GET — читают все
-// (JS игр грузит топ при старте), POST — под CSRF-проверкой (api.use выше)
-// и rate-limit по IP/пользователю против флуда ботами.
-api.get("/games/leaderboard/:gameSlug", ah(leaderboardC.top));
-api.post(
-  "/games/leaderboard/:gameSlug",
-  rateLimit({ windowSec: 60, max: 20 }),
-  ah(leaderboardC.submit)
-);
 
 module.exports = { pages: router, api };
