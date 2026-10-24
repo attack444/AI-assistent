@@ -344,6 +344,12 @@ api.use(require("./neobrain-routes/api-projects"));
 api.use(require("./neobrain-routes/api-agent"));
 // SEO: quick-check, audit, meta, reports, tasks.
 api.use(require("./neobrain-routes/api-seo"));
+// Интеграции (API-ключи + публичный API).
+api.use(require("./neobrain-routes/api-integrations"));
+// Learn (курсы, практика, наставник).
+api.use(require("./neobrain-routes/api-learn"));
+// Прочее: leads, reviews, reports, subscription, payments, support, faq, track.
+api.use(require("./neobrain-routes/api-misc"));
 
 // --- Авторизация ---
 
@@ -352,85 +358,8 @@ api.use(require("./neobrain-routes/api-seo"));
 //   гость — 3 запроса/день · зарегистрирован без подписки — 5/день ·
 //   платный тариф — без счётчика запросов, но денежная квота в месяц
 
-
 // --- История задач ИИ-агента (личный кабинет: «что я уже сделал» + повтор) ---
 // Список своих задач и задача по id — только свои (requireAuth + userId в where).
 api.post("/track-error/:projectId", ah(errorC.reportError));
-
-
-
-
-// --- API-ключи для интеграций (ТЗ п.5) ---
-// Создаются/отзываются в личном кабинете (requireAuth), используются как
-// Bearer-ключи в публичных эндпоинтах ниже (/api/integrations/*).
-api.post("/integrations/keys", requireAuth, validate(apiKeyC.createKeySchema), ah(apiKeyC.createKey));
-api.get("/integrations/keys", requireAuth, ah(apiKeyC.listKeys));
-api.post("/integrations/keys/:id/revoke", requireAuth, ah(apiKeyC.revokeKey));
-
-// --- Публичный API для интеграций (Bearer-ключ вместо куки/CSRF) ---
-// requireApiKey прикрепляет req.user по хэшу ключа. Rate-limit — по IP.
-api.post("/integrations/audit", rateLimit({ windowSec: 3600, max: 60 }), integC.requireApiKey, validate(integC.auditSchema), ah(integC.audit));
-api.post("/integrations/deploy", rateLimit({ windowSec: 3600, max: 60 }), integC.requireApiKey, validate(integC.deploySchema), ah(integC.deploy));
-api.post("/integrations/fix", rateLimit({ windowSec: 3600, max: 120 }), integC.requireApiKey, validate(integC.fixSchema), ah(integC.fix));
-api.get("/integrations/status/:queue/:id", integC.requireApiKey, ah(integC.taskStatus));
-// --- Learn (публичный каталог + практика) ---
-api.get("/learn/courses", ah(learnC.listCourses));
-api.get("/learn/courses/:courseSlug/lessons/:lessonSlug", ah(learnC.lessonDetail));
-api.post(
-  "/learn/check",
-  rateLimit({ windowSec: 60, max: 40 }),
-  validate(learnC.checkSchema),
-  ah(learnC.checkLesson)
-);
-api.post(
-  "/learn/mentor",
-  rateLimit({ windowSec: 3600, max: 40 }),
-  validate(learnC.mentorSchema),
-  ah(learnC.askMentor)
-);
-api.get("/learn/progress", requireAuth, ah(learnC.myProgress));
-api.get("/learn/profile", requireAuth, ah(learnC.myProfile));
-
-// --- Заявки с лендинга услуг (публично, без входа) ---
-api.post("/leads", rateLimit({ windowSec: 3600, max: 5 }), validate(leadC.leadSchema), ah(leadC.create));
-
-// --- Отзывы (публично: отправка + список одобренных) ---
-api.post("/reviews", rateLimit({ windowSec: 3600, max: 5 }), validate(reviewC.createSchema), ah(reviewC.create));
-api.get("/reviews", ah(reviewC.listApproved));
-
-// --- Личная история расходов (свои TokenLog) ---
-api.get("/reports/me", requireAuth, ah(reportC.myUsage));
-// --- Прогресс воронки для кабинета (расходы за месяц, остаток баланса) ---
-api.get("/reports/progress", requireAuth, ah(reportC.myProgress));
-
-// --- Подписка (статус для кабинета клиента) ---
-api.get("/subscription/me", requireAuth, ah(subC.myStatus));
-
-// --- Оплата Robokassa ---
-api.get("/payments/status", ah(paymentC.paymentStatus));
-api.post(
-  "/payments/checkout",
-  requireAuth,
-  rateLimit({ windowSec: 60, max: 15 }),
-  validate(paymentC.createSchema),
-  ah(paymentC.createCheckout)
-);
-
-// --- ИИ-техподдержка (доступно и гостю, жёсткий rate-limit — тратит реальные токены) ---
-api.post("/support/ask", rateLimit({ windowSec: 3600, max: 15 }), validate(supportC.askSchema), ah(supportC.ask));
-
-// --- FAQ (публично, без входа — для страницы /neobrain/faq и подсказок на других страницах) ---
-api.get("/faq", ah(supportC.listFaqPublic));
-
-// --- Аналитика витрины демо-сайтов (Block C.2) ---
-// GET /api/track — публичный пиксель 1x1 (CSRF для GET не нужен, см.
-// middleware/security.js). Шлём с демо-сайта и со страницы /neobrain/examples.
-// Rate-limit по IP защищает от накрутки счётчиков.
-api.get("/track", rateLimit({ windowSec: 60, max: 120 }), ah(showcaseC.track));
-// GET /api/track/stats — текущие показатели (для владельца, нужен вход).
-api.get("/track/stats", requireAuth, ah(showcaseC.stats));
-
-
-
 
 module.exports = { pages: router, api };
