@@ -585,6 +585,9 @@ document.getElementById("projectForm")?.addEventListener("submit", async (e) => 
     document.querySelectorAll(".project-type-option").forEach((o, i) => {
       o.classList.toggle("active", i === 0);
     });
+    // Закрываем модалку создания (если она есть)
+    var createModal = document.getElementById("createProjectModal");
+    if (createModal) createModal.hidden = true;
     loadProjects();
   } else {
     const err = await res.json().catch(() => ({}));
@@ -729,3 +732,25 @@ function openDeploysModal(projectId, projectName, deploys) {
   card.querySelector("#deploysCloseBtn").addEventListener("click", close);
   overlay.addEventListener("click", (e) => { if (e.target === overlay) close(); });
 }
+
+
+// ============================================================
+// Модалка «+ Новый проект» (2026-10-24): открытие/закрытие.
+// Форма (#projectForm) уже обрабатывается выше — этот блок
+// только управляет видимостью overlay.
+// ============================================================
+(function createProjectModalInit() {
+  var modal = document.getElementById("createProjectModal");
+  if (!modal) return;
+  var openBtn = document.getElementById("openCreateModal");
+  var closeBtn = document.getElementById("closeCreateModal");
+  if (openBtn) {
+    openBtn.addEventListener("click", function() { modal.hidden = false; });
+  }
+  if (closeBtn) {
+    closeBtn.addEventListener("click", function() { modal.hidden = true; });
+  }
+  modal.addEventListener("click", function(e) {
+    if (e.target === modal) modal.hidden = true;
+  });
+})();
