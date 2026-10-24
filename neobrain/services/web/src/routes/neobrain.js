@@ -329,6 +329,10 @@ router.get("/learn/:slug", ah(learnC.coursePage));
 const api = express.Router();
 api.use(csrfCheck); // защита от CSRF на всех POST/PUT/DELETE
 
+// --- Модульные роуты (рефакторинг 2026-10-24) ---
+// Onboarding: status + celebrate-first-site.
+api.use(require("./neobrain-routes/api-onboarding"));
+
 // --- Авторизация ---
 api.post("/auth/register", rateLimit({ windowSec: 60, max: 10 }), validate(authC.registerSchema), ah(authC.register));
 api.post("/auth/login", rateLimit({ windowSec: 60, max: 10 }), validate(authC.loginSchema), ah(authC.login));
@@ -359,38 +363,6 @@ api.post(
 // --- Проекты ---
 api.get("/projects", requireAuth, ah(projC.list));
 
-// Онбординг: должен ли показать поздравление «первый сайт готов».
-// Условие: у пользователя есть >=1 проект, деплой успешен (status=live),
-// и ещё не поздравляли.
-api.get("/onboarding/status", requireAuth, ah(async (req, res) => {
-  const [count, firstLive, user] = await Promise.all([
-    prisma.project.count({ where: { ownerId: req.user.id } }),
-    prisma.project.findFirst({
-      where: { ownerId: req.user.id, status: "live" },
-      orderBy: { lastDeployedAt: "desc" },
-      select: { id: true, name: true, slug: true, published: true, deployUrl: true },
-    }),
-    prisma.user.findUnique({ where: { id: req.user.id }, select: { firstSiteCelebrated: true } }),
-  ]);
-  const siteUrl = firstLive && firstLive.slug
-    ? `https://${firstLive.slug}.neobrain.site/`
-    : null;
-  res.json({
-    ok: true,
-    projectCount: count,
-    shouldCelebrate: count > 0 && !!firstLive && !user?.firstSiteCelebrated,
-    site: firstLive ? { name: firstLive.name, url: siteUrl, deployUrl: firstLive.deployUrl } : null,
-  });
-}));
-
-// Онбординг: отметить, что поздравление показано (идемпотентно).
-api.post("/onboarding/celebrate-first-site", requireAuth, ah(async (req, res) => {
-  await prisma.user.update({
-    where: { id: req.user.id },
-    data: { firstSiteCelebrated: true },
-  });
-  res.json({ ok: true });
-}));
 api.post("/projects", requireAuth, validate(projC.createSchema), ah(projC.create));
 api.post("/projects/:id/deploy", requireAuth, enforceQuota(), ah(projC.deploy));
 // ZIP-аплоад готового сайта — альтернатива git-репозиторию (см. запрос:
