@@ -1,89 +1,22 @@
-<%- include('../partials/head', { title: title, user: user, site: 'neobrain', description: (typeof description !== 'undefined' ? description : undefined) }) %>
-<h1>🌐 Мои сайты</h1>
-<p class="lead">
-  Здесь живут все твои опубликованные сайты — созданные в чате ИИ или собранные
-  вручную. Нажми <strong>«Открыть сайт»</strong> и покажи его миру,
-  <strong>«Перезапустить»</strong> опубликует заново, а <strong>«Удалить»</strong>
-  уберёт проект (сайт перестанет открываться).
-</p>
+<%- include('../partials/head', { title: 'Проекты', user: user, site: 'neobrain', _site: 'neobrain', _layout: 'app', activeSite: null, sites: sites || [], currentPath: '/neobrain/projects' }) %>
 
-<style>
-.project-create-card {
-  background: var(--panel, #18181b);
-  border: 1px solid var(--line, #27272a);
-  border-radius: 14px;
-  padding: 28px;
-  margin-bottom: 24px;
-}
-.project-create-card h3 {
-  margin: 0 0 6px;
-  font-size: 1.2rem;
-  color: var(--ink, #fafafa);
-}
-.project-create-card .subtitle {
-  margin: 0 0 20px;
-  font-size: 0.85rem;
-  color: var(--muted, #a1a1aa);
-}
-.project-type-selector {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-  margin-bottom: 22px;
-}
-.project-type-option {
-  padding: 18px 16px;
-  border: 2px solid var(--line, #27272a);
-  border-radius: 12px;
-  cursor: pointer;
-  transition: all 0.2s;
-  text-align: center;
-  background: var(--input-bg, #111113);
-}
-.project-type-option:hover {
-  border-color: var(--brand, #818cf8);
-  background: var(--badge-bg, rgba(129,140,248,.16));
-}
-.project-type-option.active {
-  border-color: var(--brand, #818cf8);
-  background: var(--badge-bg, rgba(129,140,248,.16));
-  box-shadow: 0 0 0 3px rgba(129, 140, 248, 0.15);
-}
-.project-type-icon { font-size: 2.2rem; margin-bottom: 10px; }
-.project-type-title { font-weight: 700; font-size: 1.05rem; margin-bottom: 6px; color: var(--ink, #fafafa); }
-.project-type-desc { font-size: 0.78rem; color: var(--muted, #a1a1aa); line-height: 1.4; }
-.project-fields { display: flex; flex-direction: column; gap: 10px; margin-bottom: 18px; }
-.project-fields input {
-  padding: 11px 14px;
-  background: var(--input-bg, #111113);
-  border: 1px solid var(--line, #27272a);
-  border-radius: 8px;
-  color: var(--ink, #fafafa);
-  font-size: 0.92rem;
-  font-family: inherit;
-}
-.project-fields input:focus {
-  outline: none;
-  border-color: var(--brand, #818cf8);
-}
-.project-create-card .btn {
-  padding: 11px 22px;
-  font-weight: 600;
-  font-size: 0.95rem;
-  background: linear-gradient(135deg, var(--brand, #818cf8), var(--brand2, #6366f1));
-  color: #fff;
-  border: none;
-  border-radius: 8px;
-  cursor: pointer;
-  transition: opacity 0.15s;
-}
-.project-create-card .btn:hover { opacity: 0.9; }
-@media (max-width: 640px) {
-  .project-type-selector { grid-template-columns: 1fr; }
-}
-</style>
+<div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:24px;flex-wrap:wrap;gap:16px">
+  <div>
+    <h1 style="margin:0 0 6px;font-size:1.6rem">Проекты</h1>
+    <p style="margin:0;color:#a1a1aa;font-size:0.9rem">Все ваши сайты — управляйте, публикуйте, настраивайте домены.</p>
+  </div>
+  <button type="button" id="openCreateModal" style="padding:10px 20px;background:linear-gradient(135deg,#818cf8,#6366f1);color:#fff;border:none;border-radius:8px;font-weight:600;cursor:pointer;white-space:nowrap">+ Новый проект</button>
+</div>
 
-<form class="project-create-card" id="projectForm">
+<!-- Модалка создания проекта -->
+<div id="createProjectModal" class="modal-overlay" hidden>
+  <div class="modal-card" style="max-width:560px">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+      <h3 style="margin:0">Создать новый проект</h3>
+      <button type="button" id="closeCreateModal" style="background:none;border:none;color:#a1a1aa;font-size:1.4rem;cursor:pointer">✕</button>
+    </div>
+    <p style="margin:0 0 16px;color:#a1a1aa;font-size:0.85rem">Выберите тип — от этого зависит, как проект будет опубликован.</p>
+    <form class="project-create-card" id="projectForm">
   <h3>➕ Создать новый проект</h3>
   <p class="subtitle">Выберите тип проекта — от этого зависит, как он будет опубликован.</p>
 
@@ -110,13 +43,10 @@
 
   <button class="btn" type="submit">Создать проект →</button>
 </form>
-<p class="hint">
-  Сайт из чата сохраняется автоматически — он сразу появится в списке ниже.
-  Также можно загрузить готовый сайт ZIP-архивом (кнопка «Загрузить ZIP» на
-  карточке). Публикуется готовая статика (файл <code>index.html</code> в корне,
-  <code>public/</code>, <code>dist/</code> или <code>build/</code>).
-</p>
-<div id="projectList" class="list">Загрузка…</div>
+  </div>
+</div>
+
+<div id="projectList" class="list" style="display:flex;flex-direction:column;gap:10px">Загрузка…</div> class="list">Загрузка…</div>
 
 <input type="file" id="zipInput" accept=".zip" style="display:none">
 
@@ -172,5 +102,5 @@
   </div>
 </div>
 
-<script src="/static/neobrain/js/projects.js?v=7"></script>
+<script src="/static/neobrain/js/projects.js?v=8"></script>
 <%- include('../partials/foot') %>
