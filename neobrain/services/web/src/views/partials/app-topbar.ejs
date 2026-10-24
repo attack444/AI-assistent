@@ -1,0 +1,22 @@
+<header class="app-topbar">
+  <div class="app-crumbs">
+    <a href="/neobrain/projects" class="app-crumbs-link">⊞ Проекты</a>
+    <% if (typeof activeSite !== 'undefined' && activeSite) { %>
+      <span class="app-crumbs-sep">/</span>
+      <span class="app-crumbs-current"><%= activeSite.name %></span>
+      <% if (activeSite.published) { %><span class="app-env-badge">Production</span><% } %>
+    <% } else { %>
+      <span class="app-crumbs-sep">/</span>
+      <span class="app-crumbs-current">Обзор</span>
+    <% } %>
+  </div>
+
+  <div class="app-topbar-actions">
+    <div class="app-search">
+      <span class="app-search-icon">⌕</span>
+      <input type="text" placeholder="Найти в Neobrain... (⌘K)" readonly>
+    </div>
+    <button type="button" class="app-icon-btn" title="Уведомления">🔔</button>
+    <div class="app-avatar-mini"><%= user && user.displayName ? user.displayName[0].toUpperCase() : (user && user.email ? user.email[0].toUpperCase() : 'U') %></div>
+  </div>
+</header>

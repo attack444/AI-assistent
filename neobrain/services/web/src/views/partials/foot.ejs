@@ -1,4 +1,9 @@
   </main>
+  <% var _appShellF = (typeof _layout !== 'undefined' && _layout === 'app' && user && (typeof site !== 'undefined' ? site : 'neobrain') === 'neobrain'); %>
+  <% if (_appShellF) { %>
+      </div>
+    </div>
+  <% } %>
   <% var _footSite = (typeof site !== 'undefined') ? site : 'neobrain'; %>
   <footer class="footer">
     <% if (_footSite === 'games') { %>

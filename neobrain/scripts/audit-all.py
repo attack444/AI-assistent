@@ -455,12 +455,12 @@ def main():
         print(f"\n🔴 CRITICAL: {len(all_critical)}")
         for c in all_critical:
             extras = {k: v for k, v in c.items() if k not in ("check", "severity", "file", "line")}
-            print(f"   [{c['check']}] {c['file']}:{c['line']}  {extras}")
+            print(f"   [{c['check']}] {c['file']}:{c.get('line', '-')}  {extras}")
     if all_warning:
         print(f"\n🟡 WARNING: {len(all_warning)}")
         for w in all_warning[:30]:
             extras = {k: v for k, v in w.items() if k not in ("check", "severity", "file", "line")}
-            print(f"   [{w['check']}] {w['file']}:{w['line']}  {extras}")
+            print(f"   [{w['check']}] {w['file']}:{w.get('line', '-')}  {extras}")
         if len(all_warning) > 30:
             print(f"   ... и ещё {len(all_warning) - 30}")
 
