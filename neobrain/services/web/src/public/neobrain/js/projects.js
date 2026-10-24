@@ -77,57 +77,41 @@ async function loadProjects() {
   box.innerHTML = projects
     .map((p) => {
       const url = siteUrl(p);
-      return `<div class="card">
-        <div class="site-card-top">
-          <h3>${escapeHtml(p.name)}</h3>
-          ${statusBadge(p)}
+      return `<div class="proj-row">
+        <div class="proj-main">
+          <div class="proj-name-wrap">
+            <span class="proj-name">${escapeHtml(p.name)}</span>
+            ${statusBadge(p)}
+          </div>
+          <div class="proj-sub">
+            ${p.slug ? `<a class="proj-domain" href="/s/${encodeURIComponent(p.slug)}/dashboard">${escapeHtml(p.slug)}.neobrain.site</a>` : `<span class="proj-domain">домен не задан</span>`}
+            <span class="proj-type">${p.type === "dynamic" ? "⚙ dynamic" : "🌐 static"}</span>
+            ${p.repoUrl ? `<span class="proj-repo" title="${escapeHtml(p.repoUrl)}">${escapeHtml(p.repoUrl.split("/").slice(-2).join("/"))}</span>` : ""}
+            ${p.lastDeployedAt ? `<span class="proj-time">· ${fmtDate(p.lastDeployedAt)}</span>` : ""}
+          </div>
+          ${p.status === "error" && p.lastError ? `<p class="msg site-error" style="margin:6px 0 0;font-size:0.8rem">Ошибка: ${escapeHtml(p.lastError)}</p>` : ""}
+          ${p.type === "dynamic" && p.status === "live" ? `<p class="msg metrics-row" data-id="${p.id}" style="font-size:0.8rem;color:#7fe1f4;margin:4px 0 0">⏳ Метрики…</p>` : ""}
+          ${p.type === "static" && p.status === "live" ? `<p class="msg visits-row" data-id="${p.id}" style="font-size:0.8rem;color:#a1a1aa;margin:4px 0 0">⏳ Посещения…</p>` : ""}
+          ${p.status === "live" ? `<p class="msg deploys-row" data-id="${p.id}" data-name="${escapeHtml(p.name)}" style="font-size:0.8rem;color:#a1a1aa;margin:4px 0 0">🚀 История деплоев…</p>` : ""}
         </div>
-        <p class="hint">
-          ${escapeHtml(p.repoUrl ? "репозиторий: " + p.repoUrl : "создан в чате")}
-          ${p.lastDeployedAt ? " · опубликован " + fmtDate(p.lastDeployedAt) : ""}
-        </p>
-        ${
-          p.status === "error" && p.lastError
-            ? `<p class="msg site-error">Ошибка деплоя: ${escapeHtml(p.lastError)}</p>`
-            : ""
-        }
-        ${p.type === "dynamic" && p.status === "live" ? `<p class="msg metrics-row" data-id="${p.id}" style="font-size:0.8rem;color:#7fe1f4">⏳ Метрики…</p>` : ""}
-        ${p.type === "static" && p.status === "live" ? `<p class="msg visits-row" data-id="${p.id}" style="font-size:0.8rem;color:#a1a1aa">⏳ Посещения…</p>` : ""}
-        ${p.status === "live" ? `<p class="msg deploys-row" data-id="${p.id}" data-name="${escapeHtml(p.name)}" style="font-size:0.8rem;color:#a1a1aa">🚀 История деплоев…</p>` : ""}
-        <div class="stack" style="flex-direction:row;gap:8px;flex-wrap:wrap">
-          ${
-            p.status === "live" && url
-              ? (p.published
-                  ? `<a class="btn" href="${escapeHtml(url)}" target="_blank" rel="noopener">🚀 Открыть сайт</a>`
-                  : `<a class="btn-ghost" href="${escapeHtml(url)}" target="_blank" rel="noopener">👁 Открыть черновик</a>`)
-              : ""
-          }
-          ${
-            p.status === "live" && !p.published
-              ? `<button class="btn publish-btn" data-id="${p.id}">📢 Опубликовать</button>`
-              : ""
-          }
-          ${
-            p.status === "live" && p.published
-              ? `<button class="btn-ghost unpublish-btn" data-id="${p.id}" title="Сайт перестанет быть доступен по поддомену">Снять с публикации</button>`
-              : ""
-          }
-          <button class="btn-ghost deploy-btn" data-id="${p.id}" ${p.status === "deploying" ? "disabled" : ""}>
-            ${p.status === "live" ? "🔄 Передеплой" : "📦 Задеплоить"}
-          </button>
-          <button class="btn-ghost zip-btn" data-id="${p.id}" ${p.status === "deploying" ? "disabled" : ""}>
-            📦 Загрузить ZIP
-          </button>
-          ${
-            p.status === "live" && url
-              ? `<button class="btn-ghost share-btn" data-url="${escapeHtml(url)}">🔗 Поделиться</button>`
-              : ""
-          }
-          <button class="btn-ghost domain-btn" data-id="${p.id}" data-name="${escapeHtml(p.name)}" title="Настроить домен">🌐 Домен</button>
-          <button class="btn-ghost memory-btn" data-id="${p.id}" title="Посмотреть память проекта">🧠 Память</button>
-          <button class="btn-ghost errors-btn" data-id="${p.id}" title="Посмотреть ошибки сайта">🚨 Ошибки</button>
-          <button class="btn-ghost rollback-btn" data-id="${p.id}" title="Откатить последнее изменение агента">↩️ Откатить</button>
-          <button class="btn-danger delete-btn" data-id="${p.id}" data-name="${escapeHtml(p.name)}">🗑 Удалить</button>
+        <div class="proj-actions">
+          ${p.slug ? `<a class="btn" href="/s/${encodeURIComponent(p.slug)}/dashboard" style="padding:8px 16px;background:linear-gradient(135deg,#818cf8,#6366f1);color:#fff;border:none;border-radius:8px;font-weight:600;text-decoration:none;font-size:0.85rem;white-space:nowrap">Открыть →</a>` : ""}
+          <details class="proj-more">
+            <summary class="proj-more-summary" title="Дополнительные действия">⋯</summary>
+            <div class="proj-more-menu">
+              ${p.status === "live" && url ? (p.published ? `<a class="btn-ghost" href="${escapeHtml(url)}" target="_blank" rel="noopener" style="text-align:left">🚀 Открыть сайт</a>` : `<a class="btn-ghost" href="${escapeHtml(url)}" target="_blank" rel="noopener" style="text-align:left">👁 Открыть черновик</a>`) : ""}
+              ${p.status === "live" && !p.published ? `<button class="btn publish-btn" data-id="${p.id}" style="text-align:left">📢 Опубликовать</button>` : ""}
+              ${p.status === "live" && p.published ? `<button class="btn-ghost unpublish-btn" data-id="${p.id}" title="Сайт перестанет быть доступен по поддомену" style="text-align:left">Снять с публикации</button>` : ""}
+              <button class="btn-ghost deploy-btn" data-id="${p.id}" ${p.status === "deploying" ? "disabled" : ""} style="text-align:left">${p.status === "live" ? "🔄 Передеплой" : "📦 Задеплоить"}</button>
+              <button class="btn-ghost zip-btn" data-id="${p.id}" ${p.status === "deploying" ? "disabled" : ""} style="text-align:left">📦 Загрузить ZIP</button>
+              ${p.status === "live" && url ? `<button class="btn-ghost share-btn" data-url="${escapeHtml(url)}" style="text-align:left">🔗 Поделиться</button>` : ""}
+              <button class="btn-ghost domain-btn" data-id="${p.id}" data-name="${escapeHtml(p.name)}" title="Настроить домен" style="text-align:left">🌐 Домен</button>
+              <button class="btn-ghost memory-btn" data-id="${p.id}" title="Посмотреть память проекта" style="text-align:left">🧠 Память</button>
+              <button class="btn-ghost errors-btn" data-id="${p.id}" title="Посмотреть ошибки сайта" style="text-align:left">🚨 Ошибки</button>
+              <button class="btn-ghost rollback-btn" data-id="${p.id}" title="Откатить последнее изменение агента" style="text-align:left">↩️ Откатить</button>
+              <button class="btn-danger delete-btn" data-id="${p.id}" data-name="${escapeHtml(p.name)}" style="text-align:left">🗑 Удалить</button>
+            </div>
+          </details>
         </div>
       </div>`;
     })
@@ -753,4 +737,37 @@ function openDeploysModal(projectId, projectName, deploys) {
   modal.addEventListener("click", function(e) {
     if (e.target === modal) modal.hidden = true;
   });
+})();
+
+
+// === proj-row styles === (2026-10-24, таблица проектов)
+(function projRowStyles() {
+  if (document.getElementById("projRowStyle")) return;
+  var st = document.createElement("style");
+  st.id = "projRowStyle";
+  st.textContent = [
+    ".proj-row { display: flex; align-items: center; gap: 16px; padding: 16px 18px; border: 1px solid #1e1e2e; border-radius: 12px; background: #13131c; transition: border-color .15s; }",
+    ".proj-row:hover { border-color: #2a2a40; }",
+    ".proj-main { flex: 1; min-width: 0; }",
+    ".proj-name-wrap { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }",
+    ".proj-name { color: #e2e8f0; font-weight: 600; font-size: 1rem; }",
+    ".proj-sub { display: flex; flex-wrap: wrap; gap: 10px; font-size: 0.8rem; color: #6b6b7b; align-items: center; }",
+    ".proj-domain { color: #a5b4fc; text-decoration: none; font-family: ui-monospace, monospace; }",
+    ".proj-domain:hover { text-decoration: underline; }",
+    ".proj-type { padding: 1px 8px; background: rgba(129,140,248,.08); border: 1px solid rgba(129,140,248,.18); border-radius: 999px; color: #a5b4fc; font-size: 0.72rem; }",
+    ".proj-repo { color: #6b6b7b; font-family: ui-monospace, monospace; font-size: 0.75rem; }",
+    ".proj-time { color: #4a4a5a; }",
+    ".proj-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }",
+    ".proj-more { position: relative; }",
+    ".proj-more-summary { list-style: none; cursor: pointer; padding: 8px 12px; border: 1px solid #1e1e2e; border-radius: 8px; color: #a1a1aa; font-size: 1.1rem; line-height: 1; }",
+    ".proj-more-summary::-webkit-details-marker { display: none; }",
+    ".proj-more-summary:hover { background: #1a1a26; color: #e2e8f0; }",
+    ".proj-more[open] .proj-more-summary { background: #1a1a26; }",
+    ".proj-more-menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 50; min-width: 220px; background: #18181f; border: 1px solid #27272a; border-radius: 10px; padding: 6px; display: flex; flex-direction: column; gap: 2px; box-shadow: 0 12px 40px rgba(0,0,0,.5); }",
+    ".proj-more-menu > * { display: block; width: 100%; padding: 8px 12px; border: 0; background: transparent; color: #e2e8f0; font-size: 0.85rem; text-align: left; border-radius: 6px; cursor: pointer; text-decoration: none; }",
+    ".proj-more-menu > *:hover { background: #1f1f2a; }",
+    ".proj-more-menu .btn-danger { color: #fca5a5; }",
+    ".proj-more-menu .btn-danger:hover { background: rgba(239,68,68,.1); }"
+  ].join("\n");
+  document.head.appendChild(st);
 })();
