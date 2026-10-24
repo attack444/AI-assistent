@@ -30,7 +30,7 @@ document.getElementById("loginForm")?.addEventListener("submit", async (e) => {
     // /neobrain/* — защита от open redirect. Иначе — в кабинет.
     const nextRaw = new URLSearchParams(location.search).get("next") || "";
     const next = /^\/neobrain\/[a-z0-9/_.-]*$/i.test(nextRaw) && !nextRaw.startsWith("//")
-      ? nextRaw : "/neobrain/cabinet";
+      ? nextRaw : "/neobrain/dashboard";
     // Небольшая пауза, чтобы пиксель успел отправить beacon перед редиректом.
     setTimeout(() => { location.href = next; }, 400);
   } catch (err) {
@@ -71,7 +71,7 @@ document.getElementById("registerForm")?.addEventListener("submit", async (e) =>
     setMsg(msg, "Аккаунт создан!", "ok");
     tmrGoal("register");
     window.safeYmGoal("register");
-    setTimeout(() => { location.href = "/neobrain/cabinet"; }, 400);
+    setTimeout(() => { location.href = "/neobrain/dashboard"; }, 400);
   } catch (err) {
     setMsg(msg, "Сервер недоступен. Проверьте соединение и попробуйте ещё раз.", "error");
   }
@@ -171,7 +171,7 @@ document.getElementById("registerForm")?.addEventListener("submit", async (e) =>
             const data = await res.json();
             if (!res.ok) throw new Error(data.error || "не удалось войти через VK");
             tmrGoal("login");
-            setTimeout(() => { location.href = "/neobrain/cabinet?vk=1"; }, 400);
+            setTimeout(() => { location.href = "/neobrain/dashboard?vk=1"; }, 400);
           } catch (e) {
             if (msg) msg.textContent = "Не удалось войти через VK: " + e.message;
           }

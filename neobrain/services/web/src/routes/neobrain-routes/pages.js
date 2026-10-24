@@ -77,11 +77,18 @@ function requireBalanceIfPaid(req, res, next) {
 //   - гость → splash.ejs (лого, анимация, вход/регистрация)
 //   - залогиненный → редирект на /neobrain (лендинг)
 pages.get("/", ah(async (req, res) => {
-  if (req.user) return res.redirect(302, "/neobrain");
+  if (req.user) return res.redirect(302, "/neobrain/dashboard");
+  const ref = typeof req.query.ref === "string" ? req.query.ref.trim().toUpperCase().slice(0, 32) : "";
   res.render("neobrain/splash", {
     title: "NeoBrain — ИИ-агент для сайтов",
     description: "Опишите задачу словами — ИИ-агент напишет код, соберёт сайт и опубликует за минуты.",
     user: null,
+    site: "neobrain",
+    ref: ref || (req.cookies && req.cookies.nb_ref ? req.cookies.nb_ref : ""),
+    vkConfigured: require("../../vk-oauth").oauthConfigured(),
+    vkPublic: require("../../vk-oauth").getPublicConfig(),
+    yandexConfigured: require("../../yandex-oauth").oauthConfigured(),
+    yandexPublic: require("../../yandex-oauth").getPublicConfig(),
   });
 }));
 // Страница 2 по ТЗ — конверсионный лендинг ИИ-агента под семантику
@@ -242,6 +249,7 @@ pages.get("/integrations", requireAuth, (req, res) => res.render("neobrain/integ
 // ВЕСЬ web-процесс для всех пользователей разом, см. комментарий в index.js.
 pages.get(
   "/chat",
+  requireAuth,
   ah(async (req, res) => {
     const chatPlan = req.user ? await subC.getActivePlan(req.user.id) : null;
     // Пользовательские настройки чата (модель, температура, тон, диалог) —
