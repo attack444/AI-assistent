@@ -342,6 +342,8 @@ api.use(require("./neobrain-routes/api-games"));
 api.use(require("./neobrain-routes/api-projects"));
 // AI-агент (compress, quote, run, run/stream, settings, stats, tasks, templates).
 api.use(require("./neobrain-routes/api-agent"));
+// SEO: quick-check, audit, meta, reports, tasks.
+api.use(require("./neobrain-routes/api-seo"));
 
 // --- Авторизация ---
 
@@ -356,15 +358,7 @@ api.use(require("./neobrain-routes/api-agent"));
 api.post("/track-error/:projectId", ah(errorC.reportError));
 
 
-// --- SEO ---
-api.post(
-  "/seo/quick-check",
-  rateLimit({ windowSec: 3600, max: 30 }),
-  validate(seoC.quickCheckSchema),
-  ah(seoC.quickCheck)
-);
-api.post("/seo/audit", requireAuth, enforceQuota(), validate(seoC.auditSchema), ah(seoC.enqueueAudit));
-api.post("/seo/meta", requireAuth, requireBalance(0.01), validate(seoC.metaSchema), ah(seoC.generateMeta));
+
 
 // --- API-ключи для интеграций (ТЗ п.5) ---
 // Создаются/отзываются в личном кабинете (requireAuth), используются как
@@ -379,11 +373,6 @@ api.post("/integrations/audit", rateLimit({ windowSec: 3600, max: 60 }), integC.
 api.post("/integrations/deploy", rateLimit({ windowSec: 3600, max: 60 }), integC.requireApiKey, validate(integC.deploySchema), ah(integC.deploy));
 api.post("/integrations/fix", rateLimit({ windowSec: 3600, max: 120 }), integC.requireApiKey, validate(integC.fixSchema), ah(integC.fix));
 api.get("/integrations/status/:queue/:id", integC.requireApiKey, ah(integC.taskStatus));
-api.get("/tasks/:queue/:id", requireAuth, ah(seoC.taskStatus));
-// История отчётов аудита + экспорт в PDF (только свои записи — проверка владения в контроллере).
-api.get("/seo/reports", requireAuth, ah(seoC.listReports));
-api.get("/seo/reports/:id/pdf", requireAuth, ah(seoC.reportPdf));
-
 // --- Learn (публичный каталог + практика) ---
 api.get("/learn/courses", ah(learnC.listCourses));
 api.get("/learn/courses/:courseSlug/lessons/:lessonSlug", ah(learnC.lessonDetail));
