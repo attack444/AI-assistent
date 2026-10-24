@@ -91,6 +91,23 @@ pages.get("/", ah(async (req, res) => {
     yandexPublic: require("../../yandex-oauth").getPublicConfig(),
   });
 }));
+// Лендинг «ИИ-агент для правок сайта» — публичный, для SEO-трафика из поиска.
+// Гость попадает на splash; на /neobrain/ai-agent — расширенный лендинг (home.ejs).
+pages.get("/ai-agent", ah(async (req, res) => {
+  const reviews = await getApprovedReviews("uslugi", 10);
+  const reviewSchemaObj = reviewSchema({
+    reviews,
+    itemName: "NeoBrain — ИИ-агент для правок сайта, деплой и SEO-аудит",
+    itemUrl: "https://neobrain.site/neobrain/ai-agent",
+  });
+  res.render("neobrain/home", {
+    title: "ИИ-агент для правок сайта — правки и деплой за минуты | NeoBrain",
+    description: "Опишите задачу по-русски: ИИ-агент внесёт правку в код, соберёт и выложит сайт за минуты. 100 ₽ на баланс после входа, без абонемента.",
+    user: req.user,
+    reviews,
+    reviewSchemaJson: reviewSchemaObj ? JSON.stringify(reviewSchemaObj) : null,
+  });
+}));
 // Страница 2 по ТЗ — конверсионный лендинг ИИ-агента под семантику
 // «ии для правок сайта», «ии-агент для сайта», «нейросеть для правок кода».
 pages.get("/agent", (req, res) => res.render("neobrain/agent", {
@@ -228,14 +245,62 @@ pages.get("/cabinet", requireAuth, ah(async (req, res) => {
   res.render("neobrain/cabinet", { title: "Кабинет", user, projectCount });
 }));
 // Голый /dashboard → редирект на /s/<последний-проект>/dashboard.
+// «Обзор» (глобальный dashboard) — скрин 4. Все проекты и KPI на одном экране.
+// /s/<slug>/dashboard — это «Хостинг» для конкретного сайта (скрин 1), другой роут.
 pages.get("/dashboard", requireAuth, ah(async (req, res) => {
-  const last = await prisma.project.findFirst({
+  const projects = await prisma.project.findMany({
     where: { ownerId: req.user.id },
     orderBy: { createdAt: "desc" },
-    select: { slug: true },
+    take: 10,
   });
-  if (!last || !last.slug) return res.redirect("/neobrain/projects");
-  res.redirect("/s/" + last.slug + "/dashboard");
+  const projectCount = projects.length;
+  const publishedCount = projects.filter(function(p) { return p.published; }).length;
+
+  // Посетители за неделю — сумма по всем проектам (Redis visits.<id>.week)
+  let weeklyVisitors = 0;
+  try {
+    const redis = require("../../redis");
+    for (const p of projects) {
+      try {
+        const v = await redis.hgetall("visits:" + p.id);
+        if (v && v.week) weeklyVisitors += Number(v.week) || 0;
+      } catch (_) {}
+    }
+  } catch (_) {}
+
+  // Деплои + свежие события
+  const [deployCount, recentDeploys, recentTasks] = await Promise.all([
+    prisma.deployLog.count({ where: { project: { ownerId: req.user.id } } }).catch(function() { return 0; }),
+    prisma.deployLog.findMany({
+      where: { project: { ownerId: req.user.id } },
+      orderBy: { createdAt: "desc" },
+      take: 5,
+      include: { project: { select: { name: true, slug: true } } },
+    }).catch(function() { return []; }),
+    prisma.agentTask.findMany({
+      where: { userId: req.user.id },
+      orderBy: { createdAt: "desc" },
+      take: 3,
+    }).catch(function() { return []; }),
+  ]);
+
+  res.render("neobrain/app-overview", {
+    title: "Обзор",
+    user: req.user,
+    site: "neobrain",
+    _site: "neobrain",
+    _layout: "app",
+    currentPath: "/neobrain/dashboard",
+    activeSite: null,
+    sites: projects.map(function(p) { return { id: p.id, slug: p.slug, name: p.name }; }),
+    projects,
+    projectCount,
+    publishedCount,
+    weeklyVisitors,
+    deployCount,
+    recentDeploys,
+    recentTasks,
+  });
 }));
 
 pages.get("/projects", requireAuth, ah(async (req, res) => {
