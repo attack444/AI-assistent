@@ -9,6 +9,7 @@
 // =============================================================================
 const express = require("express");
 const pages = require("./neobrain-routes/pages");
+const { csrfCheck, ah, errorC } = require("./neobrain-routes/_shared");
 
 // =============================================================================
 //  REST API. Всё изменяющее — под CSRF-проверкой и rate-limit.
@@ -38,15 +39,8 @@ api.use(require("./neobrain-routes/api-learn"));
 // Прочее: leads, reviews, reports, subscription, payments, support, faq, track.
 api.use(require("./neobrain-routes/api-misc"));
 
-// --- Авторизация ---
 
-// --- AI-агент (diff-режим) ---
-// Доступен и гостю (демо-режим) — уровень определяет chatTierGate:
-//   гость — 3 запроса/день · зарегистрирован без подписки — 5/день ·
-//   платный тариф — без счётчика запросов, но денежная квота в месяц
 
-// --- История задач ИИ-агента (личный кабинет: «что я уже сделал» + повтор) ---
-// Список своих задач и задача по id — только свои (requireAuth + userId в where).
 api.post("/track-error/:projectId", ah(errorC.reportError));
 
 module.exports = { pages, api };
