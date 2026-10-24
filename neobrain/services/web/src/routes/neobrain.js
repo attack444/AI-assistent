@@ -340,6 +340,8 @@ api.use(require("./neobrain-routes/api-github"));
 api.use(require("./neobrain-routes/api-games"));
 // Проекты (CRUD, деплой, публикация, домен) + файлы проекта (IDE).
 api.use(require("./neobrain-routes/api-projects"));
+// AI-агент (compress, quote, run, run/stream, settings, stats, tasks, templates).
+api.use(require("./neobrain-routes/api-agent"));
 
 // --- Авторизация ---
 
@@ -347,49 +349,12 @@ api.use(require("./neobrain-routes/api-projects"));
 // Доступен и гостю (демо-режим) — уровень определяет chatTierGate:
 //   гость — 3 запроса/день · зарегистрирован без подписки — 5/день ·
 //   платный тариф — без счётчика запросов, но денежная квота в месяц
-//   (enforceTokenQuota) поверх обычного pay-per-action биллинга.
-// quote — бесплатная смета, НЕ считается в дневной лимит (не дёргает модель).
-// L12-FIX.5: rate-limit по IP — аноним может дёргать /quote без остановки
-// (смета хоть и бесплатная, но это лишняя нагрузка на web + шум в логах).
-api.post("/agent/compress", requireAuth, ah(agentC.compress));
-api.post("/agent/quote", rateLimit({ windowSec: 60, max: 30 }), ah(agentC.quote));
 
-// --- Пользовательские настройки чата (модель/температура/тон/диалог) ---
-// Чтение доступно любому авторизованному; изменение — только ему (requireAuth).
-api.get("/agent/settings", requireAuth, ah(agentSettingsC.getSettings));
-api.put("/agent/settings", requireAuth, ah(agentSettingsC.putSettings));
-api.post(
-  "/agent/run",
-  chatTierGate,
-  requireBalanceIfPaid,
-  enforceTokenQuota,
-  rateLimit({ windowSec: 60, max: 20 }),
-  validate(agentC.runSchema),
-  ah(agentC.run)
-);
-// Потоковая версия (SSE) — тот же контракт, но валидация схемы отдельно
-// (тело не JSON-content-type проверяется так же, а стрим-ответу нужен
-// ранний заголовок text/event-stream).
-api.post(
-  "/agent/run/stream",
-  chatTierGate,
-  requireBalanceIfPaid,
-  enforceTokenQuota,
-  rateLimit({ windowSec: 60, max: 20 }),
-  validate(agentC.runSchema),
-  ah(agentC.runStream)
-);
 
 // --- История задач ИИ-агента (личный кабинет: «что я уже сделал» + повтор) ---
 // Список своих задач и задача по id — только свои (requireAuth + userId в where).
 api.post("/track-error/:projectId", ah(errorC.reportError));
-api.get("/agent/stats", requireAuth, ah(agentStatsC.getStats));
-api.get("/agent/tasks", requireAuth, ah(agentC.listTasks));
-api.get("/agent/tasks/:id", requireAuth, ah(agentC.getTask));
 
-// --- Шаблоны типовых задач (стартовые кнопки в чате) ---
-// Публичный эндпоинт: шаблоны — это просто текст-подсказки, доступны и гостю.
-api.get("/agent/templates", ah(agentC.listTemplates));
 
 // --- SEO ---
 api.post(
