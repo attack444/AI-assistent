@@ -151,6 +151,7 @@ model Project {
 
   errors ProjectError[]
   deployLogs DeployLog[]
+  visits     ProjectVisit[]
 
   @@index([ownerId])
   @@map("projects")
@@ -161,6 +162,27 @@ model Project {
 //  Используется для UI: «N деплоев · последний 2 часа назад» + модалка с историей.
 //  Retention: последние 100 записей на проект (старые удаляются cron'ом или вручную).
 // -----------------------------------------------------------------------------
+// -----------------------------------------------------------------------------
+//  АГРЕГИРОВАННАЯ АНАЛИТИКА КЛИЕНТСКИХ САЙТОВ (2026-10-25).
+//  Заполняется endpoint'ом POST /api/analytics/track (публичный, с rate-limit).
+//  Одна строка = один день по одному проекту. Уникальные посетители — в Redis
+//  Set `pv:u:<projectId>:<YYYY-MM-DD>` (SCARD на чтении, TTL 7 дней), в БД
+//  только pageviews для быстрого чтения. sources/pages — следующие итерации.
+// -----------------------------------------------------------------------------
+model ProjectVisit {
+  id        String   @id @default(uuid())
+  projectId String
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  date      DateTime @db.Date
+  pageviews Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([projectId, date])
+  @@index([projectId, date])
+  @@map("project_visits")
+}
+
 model DeployLog {
   id         String   @id @default(uuid())
   projectId  String
