@@ -231,10 +231,15 @@
   </style>
   <% } %>
 </head>
-<body class="<%= _site %>">
+<%
+  // app-shell вычисляется ДО body: от него зависят класс body, наличие topbar/footer.
+  var _appShell = (typeof _layout !== "undefined" && _layout === "app" && user && _site === "neobrain");
+%>
+<body class="<%= _site %><%= _appShell ? ' layout-app' : '' %>">
   <!-- Скип-ссылка для клавиатуры и скринридеров: первым Tab-переходом пропускаем
        шапку и попадаем к контенту. Появляется только в фокусе (см. style.css). -->
   <a class="skip-link" href="#main-content">Перейти к содержанию</a>
+  <% if (!_appShell) { %>
   <header class="topbar">
     <a class="brand brand-animated" href="<%= _site === 'games' ? '/games' : '/neobrain' %>">
       <% if (_site === 'neobrain') { %>
@@ -332,7 +337,7 @@
       </div>
     </div>
   </header>
-  <% var _appShell = (typeof _layout !== 'undefined' && _layout === 'app' && user && _site === 'neobrain'); %>
+  <% } %>
   <% if (_appShell) { %>
     <div class="app-shell">
       <%- include('app-sidebar', { user: user, activeSite: (typeof activeSite !== 'undefined' ? activeSite : null), sites: (typeof sites !== 'undefined' ? sites : []), currentPath: (typeof currentPath !== 'undefined' ? currentPath : '') }) %>
