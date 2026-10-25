@@ -10,29 +10,30 @@ const path = require("path");
 
 // --- Healthcheck инструментов верификации (fail-fast) ---
 // В проде ESLint + html-validate + tsc ОБЯЗАТЕЛЬНЫ. Если их нет — падаем.
-(async () => {
-  // require.resolve ищет пакет по NODE_PATH — работает и в Docker (/app/node_modules),
-  // и в CI (neobrain/services/web/node_modules), и локально. Абсолютный путь /app/...
-  // ломал CI, т.к. там нет /app.
-  const tools = [
-    { name: "eslint", mod: "eslint" },
-    { name: "html-validate", mod: "html-validate" },
-    { name: "tsc", mod: "typescript" },
-  ];
-  const missing = [];
-  for (const t of tools) {
-    try {
-      require.resolve(t.mod);
-    } catch {
-      missing.push(t.name);
+// В тестах (NODE_ENV=test, jest ставит сам) эти dev-зависимости не нужны:
+// CI/local без полного npm install → process.exit(1) валил jest на импорте.
+if (process.env.NODE_ENV !== "test") {
+  (async () => {
+    const tools = [
+      { name: "eslint", mod: "eslint" },
+      { name: "html-validate", mod: "html-validate" },
+      { name: "tsc", mod: "typescript" },
+    ];
+    const missing = [];
+    for (const t of tools) {
+      try {
+        require.resolve(t.mod);
+      } catch {
+        missing.push(t.name);
+      }
     }
-  }
-  if (missing.length) {
-    console.error(`[verify-tools] ❌ ОТСУТСТВУЮТ: ${missing.join(", ")}. Проверка кода не будет работать.`);
-    process.exit(1);
-  }
-  console.log("[verify-tools] ✅ ESLint + html-validate + tsc доступны.");
-})();
+    if (missing.length) {
+      console.error(`[verify-tools] ❌ ОТСУТСТВУЮТ: ${missing.join(", ")}. Проверка кода не будет работать.`);
+      process.exit(1);
+    }
+    console.log("[verify-tools] ✅ ESLint + html-validate + tsc доступны.");
+  })();
+}
 
 const express = require("express");
 const cookieParser = require("cookie-parser");
