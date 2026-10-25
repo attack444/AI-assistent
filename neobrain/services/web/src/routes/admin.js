@@ -32,19 +32,19 @@ const onlyAdmin = [requireAuth, requireRole("admin")];
 
 // --- Страницы админки ---
 router.get("/neobrain/admin", ...onlyAdmin, (req, res) =>
-  res.render("admin/billing", { title: "Дашборд расходов", user: req.user })
+  res.render("admin/billing", { _layout: "app", activeSite: null, sites: [], currentPath: req.path, title: "Дашборд расходов", user: req.user })
 );
 router.get("/neobrain/admin/cms", ...onlyAdmin, (req, res) =>
-  res.render("admin/cms", { title: "CMS студии", user: req.user })
+  res.render("admin/cms", { _layout: "app", activeSite: null, sites: [], currentPath: req.path, title: "CMS студии", user: req.user })
 );
 router.get("/neobrain/admin/leads", ...onlyAdmin, (req, res) =>
-  res.render("admin/leads", { title: "Заявки", user: req.user })
+  res.render("admin/leads", { _layout: "app", activeSite: null, sites: [], currentPath: req.path, title: "Заявки", user: req.user })
 );
 router.get("/neobrain/admin/reviews", ...onlyAdmin, (req, res) =>
-  res.render("admin/reviews", { title: "Отзывы", user: req.user })
+  res.render("admin/reviews", { _layout: "app", activeSite: null, sites: [], currentPath: req.path, title: "Отзывы", user: req.user })
 );
 router.get("/neobrain/admin/subscriptions", ...onlyAdmin, (req, res) =>
-  res.render("admin/subscriptions", {
+  res.render("admin/subscriptions", { _layout: "app", activeSite: null, sites: [], currentPath: req.path,
     title: "Подписки",
     user: req.user,
     robokassaConfigured: config.isRobokassaConfigured(),
@@ -52,16 +52,16 @@ router.get("/neobrain/admin/subscriptions", ...onlyAdmin, (req, res) =>
   })
 );
 router.get("/neobrain/admin/vps", ...onlyAdmin, (req, res) =>
-  res.render("admin/vps", { title: "Мониторинг VPS", user: req.user })
+  res.render("admin/vps", { _layout: "app", activeSite: null, sites: [], currentPath: req.path, title: "Мониторинг VPS", user: req.user })
 );
 router.get("/neobrain/admin/support", ...onlyAdmin, (req, res) =>
-  res.render("admin/support", { title: "Техподдержка", user: req.user })
+  res.render("admin/support", { _layout: "app", activeSite: null, sites: [], currentPath: req.path, title: "Техподдержка", user: req.user })
 );
 router.get("/neobrain/admin/llm-settings", ...onlyAdmin, (req, res) =>
   res.render("admin/llm-settings", { title: "Настройки ИИ-чата", user: req.user })
 );
 router.get("/neobrain/admin/analytics", ...onlyAdmin, (req, res) =>
-  res.render("admin/analytics", { title: "Аналитика", user: req.user })
+  res.render("admin/analytics", { _layout: "app", activeSite: null, sites: [], currentPath: req.path, title: "Аналитика", user: req.user })
 );
 
 // --- API дашборда ---

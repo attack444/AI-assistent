@@ -46,6 +46,27 @@
     <% } %>
   </div>
 
+  <% if (typeof user !== 'undefined' && user && user.role === 'admin') { %>
+  <div class="app-nav-section">
+    <div class="app-nav-label">Админка</div>
+    <a href="/neobrain/admin" class="app-nav-item<%= (typeof currentPath !== 'undefined' && currentPath === '/neobrain/admin') ? ' active' : '' %>">
+      <span class="app-nav-icon">📊</span> Дашборд
+    </a>
+    <a href="/neobrain/admin/cms" class="app-nav-item<%= (typeof currentPath !== 'undefined' && currentPath === '/neobrain/admin/cms') ? ' active' : '' %>">
+      <span class="app-nav-icon">🎮</span> CMS
+    </a>
+    <a href="/neobrain/admin/leads" class="app-nav-item<%= (typeof currentPath !== 'undefined' && currentPath === '/neobrain/admin/leads') ? ' active' : '' %>">
+      <span class="app-nav-icon">📬</span> Заявки
+    </a>
+    <a href="/neobrain/admin/subscriptions" class="app-nav-item<%= (typeof currentPath !== 'undefined' && currentPath === '/neobrain/admin/subscriptions') ? ' active' : '' %>">
+      <span class="app-nav-icon">💳</span> Подписки
+    </a>
+    <a href="/neobrain/admin/support" class="app-nav-item<%= (typeof currentPath !== 'undefined' && currentPath === '/neobrain/admin/support') ? ' active' : '' %>">
+      <span class="app-nav-icon">💬</span> Поддержка
+    </a>
+  </div>
+  <% } %>
+
   <div class="app-nav-section app-nav-bottom">
     <a href="/neobrain/profile" class="app-nav-item<%= (typeof currentPath !== 'undefined' && currentPath === '/neobrain/profile') ? ' active' : '' %>">
       <span class="app-nav-icon">⚙</span> Настройки
