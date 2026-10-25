@@ -58,7 +58,7 @@ router.get("/neobrain/admin/support", ...onlyAdmin, (req, res) =>
   res.render("admin/support", { _layout: "app", activeSite: null, sites: [], currentPath: req.path, title: "Техподдержка", user: req.user })
 );
 router.get("/neobrain/admin/llm-settings", ...onlyAdmin, (req, res) =>
-  res.render("admin/llm-settings", { title: "Настройки ИИ-чата", user: req.user })
+  res.render("admin/llm-settings", { _layout: "app", activeSite: null, sites: [], currentPath: req.path, title: "Настройки ИИ-чата", user: req.user })
 );
 router.get("/neobrain/admin/analytics", ...onlyAdmin, (req, res) =>
   res.render("admin/analytics", { _layout: "app", activeSite: null, sites: [], currentPath: req.path, title: "Аналитика", user: req.user })
