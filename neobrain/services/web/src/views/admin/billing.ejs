@@ -1,4 +1,4 @@
-<%- include('../partials/head', { title: title, user: user, site: 'neobrain', description: (typeof description !== 'undefined' ? description : undefined) }) %>
+<%- include('../partials/head', { title: title, user: user, site: 'neobrain', _layout: 'app', activeSite: activeSite, sites: sites, currentPath: currentPath, description: (typeof description !== 'undefined' ? description : undefined) }) %>
 <h1>Дашборд расходов токенов</h1>
 <p class="lead">Расходы в рублях по дням, моделям и проектам. Данные — из таблицы <code>token_logs</code>.</p>
 <div class="row"><a class="btn-ghost" href="/neobrain/admin/cms">CMS студии 5MB2 →</a></div>

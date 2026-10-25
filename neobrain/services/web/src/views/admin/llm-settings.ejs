@@ -1,4 +1,4 @@
-<%- include('../partials/head', { title: title, user: user, site: 'neobrain', description: (typeof description !== 'undefined' ? description : undefined) }) %>
+<%- include('../partials/head', { title: title, user: user, site: 'neobrain', _layout: 'app', activeSite: activeSite, sites: sites, currentPath: currentPath, description: (typeof description !== 'undefined' ? description : undefined) }) %>
 <h1>⚙️ Настройки ИИ-чата</h1>
 <p class="lead">Внутренние настройки чата (влияют на всех пользователей, если у того нет своей). Меняются без правки кода и пересборки.</p>
 
