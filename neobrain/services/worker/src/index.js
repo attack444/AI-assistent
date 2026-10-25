@@ -341,21 +341,45 @@ const WATERMARK_HTML = `
 </a>
 `;
 
-// Проставляет водяной знак в КАЖДЫЙ .html-файл сайта (не только index.html —
-// у сайта может быть несколько страниц), перед закрывающим </body>.
-async function injectWatermark(dir) {
+// Трекер аналитики клиентских сайтов (2026-10-25). Вставляется в каждый
+// .html при деплое — тот же обход файлов, что и водяной знак.
+// data-project → track.js шлёт page_view на /api/analytics/track.
+const TRACKER_HTML = (projectId) => `
+<!-- neobrain-tracker: добавлено автоматически при деплое (services/worker) -->
+<script src="https://neobrain.site/static/neobrain/js/track.js" data-project="${projectId}" async></script>
+`;
+
+// Проставляет водяной знак + трекер в КАЖДЫЙ .html-файл сайта, перед </body>.
+// Идемпотентно: проверяем маркеры neobrain-watermark / data-project.
+async function injectWatermark(dir, projectId) {
   const entries = await fs.readdir(dir, { withFileTypes: true }).catch(() => []);
   for (const entry of entries) {
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) {
-      await injectWatermark(full);
+      await injectWatermark(full, projectId);
     } else if (entry.isFile() && entry.name.toLowerCase().endsWith(".html")) {
       let html = await fs.readFile(full, "utf8").catch(() => null);
-      if (html == null || html.includes("neobrain-watermark")) continue;
-      html = /<\/body>/i.test(html)
-        ? html.replace(/<\/body>/i, `${WATERMARK_HTML}\n</body>`)
-        : html + WATERMARK_HTML;
-      await fs.writeFile(full, html, "utf8");
+      if (html == null) continue;
+      let changed = false;
+
+      // 1) Водяной знак (если ещё нет)
+      if (!html.includes("neobrain-watermark")) {
+        html = /<\/body>/i.test(html)
+          ? html.replace(/<\/body>/i, `${WATERMARK_HTML}\n</body>`)
+          : html + WATERMARK_HTML;
+        changed = true;
+      }
+
+      // 2) Трекер (если передан projectId и ещё нет)
+      if (projectId && !html.includes(`data-project="${projectId}"`)) {
+        const tracker = TRACKER_HTML(projectId);
+        html = /<\/body>/i.test(html)
+          ? html.replace(/<\/body>/i, `${tracker}\n</body>`)
+          : html + tracker;
+        changed = true;
+      }
+
+      if (changed) await fs.writeFile(full, html, "utf8");
     }
   }
 }
@@ -1144,7 +1168,7 @@ new Worker(
         // при сбое ПОСЛЕ этого шага не путались с уже удалённой папкой раньше времени.
         if (zipStagingDir) await fs.rm(zipStagingDir, { recursive: true, force: true }).catch(() => {});
       }
-      await injectWatermark(destDir);
+      await injectWatermark(destDir, projectId);
       await job.updateProgress(65);
 
       const validation = await validateSiteFiles(destDir);
