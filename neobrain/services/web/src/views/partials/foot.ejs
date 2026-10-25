@@ -5,7 +5,8 @@
     </div>
   <% } %>
   <% var _footSite = (typeof site !== 'undefined') ? site : 'neobrain'; %>
-  <% if (!_appShellF) { %>
+  <% var _hideFooter = (typeof _hideFooter !== 'undefined' && _hideFooter); %>
+  <% if (!_appShellF && !_hideFooter) { %>
   <footer class="footer">
     <% if (_footSite === 'games') { %>
       <div class="footer-grid">
