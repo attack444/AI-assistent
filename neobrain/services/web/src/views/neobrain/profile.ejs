@@ -1,0 +1,244 @@
+<%- include('../partials/head', { title: title, user: user, site: 'neobrain', _site: 'neobrain', _layout: 'app', activeSite: activeSite, sites: sites, currentPath: currentPath }) %>
+
+<style>
+.pf-header { display: flex; align-items: center; gap: 16px; margin-bottom: 28px; }
+.pf-avatar { width: 64px; height: 64px; border-radius: 50%; background: linear-gradient(135deg,#7c3aed,#a78bfa); display: flex; align-items: center; justify-content: center; font-size: 1.5rem; color: #fff; font-weight: 700; flex-shrink: 0; }
+.pf-title { margin: 0 0 4px; font-size: 1.5rem; }
+.pf-sub { margin: 0; color: #a1a1aa; font-size: 0.9rem; }
+.pf-badge { display: inline-block; font-size: 0.7rem; padding: 2px 8px; border-radius: 999px; background: rgba(129,140,248,.15); color: #a5b4fc; font-weight: 600; margin-left: 8px; }
+
+.pf-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+@media (max-width: 900px) { .pf-grid { grid-template-columns: 1fr; } }
+.pf-panel { padding: 20px; border: 1px solid #1e1e2e; border-radius: 12px; background: #13131c; }
+.pf-panel-title { margin: 0 0 14px; font-size: 1rem; display: flex; justify-content: space-between; align-items: center; }
+.pf-hint { color: #6b6b7b; font-size: 0.75rem; margin: 0 0 12px; }
+.pf-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #1e1e2e; font-size: 0.88rem; }
+.pf-row:last-child { border-bottom: 0; }
+.pf-row-label { color: #a1a1aa; }
+.pf-row-value { color: #e2e8f0; font-weight: 600; }
+.pf-input, .pf-select { width: 100%; padding: 9px 12px; background: #0f0f16; border: 1px solid #1e1e2e; border-radius: 8px; color: #e2e8f0; font-size: 0.88rem; margin-bottom: 10px; }
+.pf-input:focus, .pf-select:focus { outline: none; border-color: #818cf8; }
+.pf-btn { padding: 9px 16px; background: linear-gradient(135deg,#818cf8,#6366f1); color: #fff; border: 0; border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 0.85rem; }
+.pf-btn:hover { opacity: 0.9; }
+.pf-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.pf-btn-ghost { padding: 8px 14px; background: transparent; border: 1px solid #1e1e2e; color: #e2e8f0; border-radius: 8px; font-size: 0.85rem; cursor: pointer; }
+.pf-btn-ghost:hover { border-color: #818cf8; }
+.pf-ref-link { display: flex; gap: 8px; margin: 8px 0; }
+.pf-ref-link input { flex: 1; padding: 8px 10px; background: #0f0f16; border: 1px solid #1e1e2e; border-radius: 6px; color: #a5b4fc; font-size: 0.8rem; font-family: ui-monospace, monospace; }
+.pf-msg { font-size: 0.8rem; margin: 8px 0 0; }
+.pf-msg.ok { color: #4ade80; }
+.pf-msg.error { color: #fca5a5; }
+.pf-progress { height: 6px; background: #1f1f2a; border-radius: 999px; margin-top: 8px; overflow: hidden; }
+.pf-progress-fill { height: 100%; background: linear-gradient(90deg,#818cf8,#6366f1); }
+
+.pf-modal { position: fixed; inset: 0; background: rgba(0,0,0,.7); display: flex; align-items: center; justify-content: center; z-index: 9999; padding: 20px; }
+.pf-modal[hidden] { display: none; }
+.pf-modal-card { background: #18181f; border: 1px solid #27272a; border-radius: 12px; max-width: 460px; width: 100%; padding: 24px; }
+</style>
+
+<div class="pf-header">
+  <div class="pf-avatar"><%= user.displayName ? user.displayName[0].toUpperCase() : (user.email ? user.email[0].toUpperCase() : 'U') %></div>
+  <div>
+    <h1 class="pf-title">
+      <%= user.displayName || user.email.split("@")[0] %>
+      <span class="pf-badge"><%= user.role %></span>
+    </h1>
+    <p class="pf-sub"><%= user.email %> · на сайте с <%= new Date(user.createdAt).toLocaleDateString('ru-RU') %></p>
+  </div>
+</div>
+
+<div class="pf-grid">
+  <!-- LLM-модель -->
+  <div class="pf-panel">
+    <h2 class="pf-panel-title">🤖 Модель ИИ</h2>
+    <p class="pf-hint">Какая модель обрабатывает ваши задачи по умолчанию.</p>
+    <select id="pfModel" class="pf-select">
+      <% Object.entries(availableModels).forEach(([id, label]) => { %>
+        <option value="<%= id %>" <%= (settings && settings.model === id) ? 'selected' : '' %>><%= label %></option>
+      <% }) %>
+    </select>
+    <label class="pf-hint" style="display:block;margin-top:6px">Температура: <b id="pfTempVal"><%= settings && typeof settings.temperature === 'number' ? settings.temperature : 0.7 %></b></label>
+    <input type="range" id="pfTemp" min="0" max="1" step="0.05" value="<%= settings && typeof settings.temperature === 'number' ? settings.temperature : 0.7 %>" style="width:100%;margin-bottom:12px">
+    <button class="pf-btn" id="pfSaveModel">Сохранить</button>
+    <p class="pf-msg" id="pfModelMsg"></p>
+  </div>
+
+  <!-- Реф-программа -->
+  <div class="pf-panel">
+    <h2 class="pf-panel-title">🎁 Реф-программа</h2>
+    <p class="pf-hint">Приглашайте друзей — получайте бонусы на баланс.</p>
+    <div class="pf-row">
+      <span class="pf-row-label">Приглашено друзей</span>
+      <span class="pf-row-value"><%= user.referralCount || 0 %></span>
+    </div>
+    <div class="pf-ref-link">
+      <input type="text" id="pfRefLink" readonly value="<%= user.referralUrl || '' %>">
+      <button class="pf-btn-ghost" id="pfCopyRef" type="button">Копировать</button>
+    </div>
+    <p class="pf-msg" id="pfCopyMsg"></p>
+  </div>
+</div>
+
+<div class="pf-grid">
+  <!-- Безопасность -->
+  <div class="pf-panel">
+    <h2 class="pf-panel-title">🔒 Безопасность</h2>
+    <p class="pf-hint">Пароль и активные сессии.</p>
+    <button class="pf-btn-ghost" id="pfOpenPwd" style="width:100%;text-align:left;margin-bottom:8px">🔑 Сменить пароль</button>
+    <a href="/neobrain/forgot-password" class="pf-btn-ghost" style="display:block;text-align:left;text-decoration:none">📧 Восстановить доступ по email</a>
+  </div>
+
+  <!-- Подписка / тариф -->
+  <div class="pf-panel">
+    <h2 class="pf-panel-title">💎 Тариф</h2>
+    <div class="pf-row">
+      <span class="pf-row-label">Текущий</span>
+      <span class="pf-row-value" style="text-transform:capitalize"><%= subscription ? subscription.plan : 'Free' %></span>
+    </div>
+    <div class="pf-row">
+      <span class="pf-row-label">Статус</span>
+      <span class="pf-row-value"><%= subscription && subscription.status === 'active' ? 'активен' : 'не активирован' %></span>
+    </div>
+    <% if (subscription && subscription.expiresAt) { %>
+    <div class="pf-row">
+      <span class="pf-row-label">Действует до</span>
+      <span class="pf-row-value"><%= new Date(subscription.expiresAt).toLocaleDateString('ru-RU') %></span>
+    </div>
+    <% } %>
+    <a href="/neobrain/balance" class="pf-btn-ghost" style="display:block;text-align:left;text-decoration:none;margin-top:8px">💳 Управление балансом →</a>
+  </div>
+</div>
+
+<div class="pf-panel" style="margin-bottom:16px">
+  <h2 class="pf-panel-title">🔔 Уведомления</h2>
+  <p class="pf-hint">Email-оповещения о деплоях, оплатах и ошибках на сайте.</p>
+  <div class="pf-row">
+    <span class="pf-row-label">Настройки email-уведомлений</span>
+    <span class="pf-row-value" style="color:#6b6b7b;font-weight:400">скоро</span>
+  </div>
+  <div class="pf-row">
+    <span class="pf-row-label">Дайджест по проектам</span>
+    <span class="pf-row-value" style="color:#6b6b7b;font-weight:400">скоро</span>
+  </div>
+</div>
+
+<div class="pf-panel" style="margin-bottom:16px">
+  <h2 class="pf-panel-title">📦 Мои данные</h2>
+  <p class="pf-hint">152-ФЗ: вы имеете право получить все данные, которые мы о вас храним.</p>
+  <button class="pf-btn" id="pfExport">Скачать JSON</button>
+  <p class="pf-msg" id="pfExportMsg"></p>
+</div>
+
+<!-- Модалка смены пароля -->
+<div class="pf-modal" id="pfPwdModal" hidden>
+  <div class="pf-modal-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+      <h3 style="margin:0">Сменить пароль</h3>
+      <button type="button" id="pfPwdClose" style="background:none;border:none;color:#a1a1aa;font-size:1.4rem;cursor:pointer">✕</button>
+    </div>
+    <input type="password" id="pfPwdCurrent" class="pf-input" placeholder="Текущий пароль">
+    <input type="password" id="pfPwdNew" class="pf-input" placeholder="Новый пароль (мин. 6 символов)">
+    <input type="password" id="pfPwdConfirm" class="pf-input" placeholder="Повторите новый пароль">
+    <button class="pf-btn" id="pfPwdSubmit">Сменить пароль</button>
+    <p class="pf-msg" id="pfPwdMsg"></p>
+  </div>
+</div>
+
+<script>
+(function() {
+  function setMsg(el, text, ok) {
+    el.textContent = text;
+    el.className = "pf-msg " + (ok ? "ok" : "error");
+    setTimeout(function() { el.textContent = ""; }, 4000);
+  }
+
+  // Температура
+  var t = document.getElementById("pfTemp");
+  var tv = document.getElementById("pfTempVal");
+  if (t && tv) t.addEventListener("input", function() { tv.textContent = t.value; });
+
+  // Сохранить модель
+  var saveBtn = document.getElementById("pfSaveModel");
+  var modelMsg = document.getElementById("pfModelMsg");
+  if (saveBtn) saveBtn.addEventListener("click", async function() {
+    saveBtn.disabled = true; saveBtn.textContent = "Сохраняю…";
+    try {
+      var model = document.getElementById("pfModel").value;
+      var temp = Number(t.value);
+      var res = await fetch("/api/agent/settings", {
+        method: "PUT", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ model: model, temperature: temp }),
+        credentials: "same-origin"
+      });
+      var data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Ошибка");
+      setMsg(modelMsg, "✓ Модель сохранена", true);
+    } catch (e) { setMsg(modelMsg, "✗ " + e.message, false); }
+    finally { saveBtn.disabled = false; saveBtn.textContent = "Сохранить"; }
+  });
+
+  // Копировать реф-ссылку
+  var copyBtn = document.getElementById("pfCopyRef");
+  if (copyBtn) copyBtn.addEventListener("click", async function() {
+    var link = document.getElementById("pfRefLink");
+    var copyMsg = document.getElementById("pfCopyMsg");
+    try {
+      await navigator.clipboard.writeText(link.value);
+      setMsg(copyMsg, "✓ Скопировано", true);
+    } catch (_) {
+      link.select();
+      document.execCommand("copy");
+      setMsg(copyMsg, "✓ Скопировано", true);
+    }
+  });
+
+  // Модалка пароля
+  var pwdModal = document.getElementById("pfPwdModal");
+  document.getElementById("pfOpenPwd")?.addEventListener("click", function() { pwdModal.hidden = false; });
+  document.getElementById("pfPwdClose")?.addEventListener("click", function() { pwdModal.hidden = true; });
+  pwdModal?.addEventListener("click", function(e) { if (e.target === pwdModal) pwdModal.hidden = true; });
+
+  // Сменить пароль
+  var pwdBtn = document.getElementById("pfPwdSubmit");
+  if (pwdBtn) pwdBtn.addEventListener("click", async function() {
+    var pwdMsg = document.getElementById("pfPwdMsg");
+    var current = document.getElementById("pfPwdCurrent").value;
+    var next = document.getElementById("pfPwdNew").value;
+    var confirm = document.getElementById("pfPwdConfirm").value;
+    if (next !== confirm) return setMsg(pwdMsg, "✗ Пароли не совпадают", false);
+    if (next.length < 6) return setMsg(pwdMsg, "✗ Минимум 6 символов", false);
+    pwdBtn.disabled = true; pwdBtn.textContent = "Меняю…";
+    try {
+      var res = await fetch("/api/auth/change-password", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ currentPassword: current, newPassword: next }),
+        credentials: "same-origin"
+      });
+      var data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Ошибка");
+      setMsg(pwdMsg, "✓ Пароль изменён", true);
+      setTimeout(function() { pwdModal.hidden = true; }, 1500);
+    } catch (e) { setMsg(pwdMsg, "✗ " + e.message, false); }
+    finally { pwdBtn.disabled = false; pwdBtn.textContent = "Сменить пароль"; }
+  });
+
+  // Экспорт данных
+  var exportBtn = document.getElementById("pfExport");
+  if (exportBtn) exportBtn.addEventListener("click", async function() {
+    var msg = document.getElementById("pfExportMsg");
+    try {
+      var res = await fetch("/api/auth/me", { credentials: "same-origin" });
+      var data = await res.json();
+      var blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      a.href = url; a.download = "neobrain-data-" + new Date().toISOString().slice(0,10) + ".json";
+      a.click();
+      URL.revokeObjectURL(url);
+      setMsg(msg, "✓ Файл скачан", true);
+    } catch (e) { setMsg(msg, "✗ " + e.message, false); }
+  });
+})();
+</script>
+
+<%- include('../partials/foot') %>
