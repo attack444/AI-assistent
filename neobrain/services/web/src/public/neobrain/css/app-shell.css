@@ -99,3 +99,77 @@
 @media (max-width: 900px) {
   .app-sidebar { align-self: auto; }
 }
+
+/* =============================================================================
+   Мобильная адаптация app-страниц (2026-10-25). Правила через
+   attribute-selectors, чтобы не переписывать inline-стили в 6 шаблонах.
+   Применяется только ≤768px.
+   ============================================================================= */
+@media (max-width: 768px) {
+  /* Все app-страницы: контент не вылезает за экран */
+  .app-main { overflow-x: hidden; padding: 16px 12px; }
+  .app-main > * { max-width: 100%; min-width: 0; }
+
+  /* 2-колоночные grid → 1 колонка */
+  .app-main [style*="grid-template-columns: 1fr 1fr"],
+  .app-main [style*="grid-template-columns:1fr 1fr"],
+  .app-main [style*="grid-template-columns: 1.6fr 1fr"],
+  .app-main [style*="grid-template-columns:1.6fr 1fr"],
+  .app-main [style*="grid-template-columns: 1.6fr 1fr;"],
+  .app-main [style*="grid-template-columns: repeat(2"] {
+    grid-template-columns: 1fr !important;
+  }
+
+  /* KPI-карточки — в столбик */
+  .app-main [style*="minmax(180px"],
+  .app-main [style*="minmax(200px"],
+  .app-main [style*="minmax(220px"] {
+    grid-template-columns: 1fr !important;
+    gap: 10px !important;
+  }
+
+  /* Таблицы (источники, страницы) — горизонтальный скролл внутри */
+  .app-main table,
+  .app-main .an-table {
+    display: block;
+    overflow-x: auto;
+    max-width: 100%;
+    -webkit-overflow-scrolling: touch;
+    white-space: nowrap;
+  }
+  .app-main table th,
+  .app-main table td { white-space: nowrap; }
+
+  /* Chart.js — на всю ширину */
+  .app-main .an-chart-wrap { height: 220px; }
+
+  /* Строки проектов — кнопки в столбик */
+  .app-main .proj-row { flex-direction: column; align-items: stretch; gap: 12px; }
+  .app-main .proj-actions { justify-content: flex-start; }
+  .app-main .proj-more-menu { right: auto; left: 0; min-width: 200px; }
+
+  /* Профиль — все pf-grid в столбик (уже был, но дублируем для надёжности) */
+  .app-main .pf-grid { grid-template-columns: 1fr !important; }
+
+  /* Заголовки страниц */
+  .app-main h1 { font-size: 1.4rem !important; }
+
+  /* Модалки — на всю ширину с отступом */
+  .app-main .pf-modal-card,
+  .app-main .modal-card { max-width: 100% !important; padding: 16px !important; }
+
+  /* Topbar: крошки обрезаются, поиск скрыт (уже есть), но уточним отступы */
+  .app-topbar { padding: 0 12px; }
+  .app-crumbs { font-size: 0.85rem; min-width: 0; }
+  .app-crumbs-current { max-width: 120px; }
+
+  /* Sidebar drawer — полная высота, скролл */
+  .app-sidebar.open { overflow-y: auto; }
+}
+
+@media (max-width: 480px) {
+  /* Совсем узкие экраны: KPI-цифры меньше, кнопки компактнее */
+  .app-main h1 { font-size: 1.25rem !important; }
+  .app-topbar { height: 52px; }
+  .app-icon-btn { padding: 4px 6px; font-size: 1rem; }
+}
