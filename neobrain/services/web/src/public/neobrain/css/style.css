@@ -1700,3 +1700,23 @@ a.how-step:hover h3{color:var(--brand)}
   /* На 320px оставляем только «ПРОДУКТ» и «ДОКУМЕНТЫ» */
   .footer-col:nth-child(4) { display: none !important; }
 }
+
+/* =============================================================================
+   Точечная мобилка (2026-10-25, часть 2). Только реальные проблемы.
+   ============================================================================= */
+@media (max-width: 640px) {
+  /* Декоративный blur-градиент 420px — скрываем, чтобы не давал горизонтальный scroll */
+  .hero-demo::before { display: none !important; }
+
+  /* Тарифы: 3 карточки в ряд → 1 (если inline grid где-то в plans.ejs) */
+  .plans-grid, [class*="plans-grid"] {
+    grid-template-columns: 1fr !important;
+  }
+
+  /* Hero-визуал (ill-uslugi.png 720px) — max 100% */
+  .hero-visual img { max-width: 100% !important; height: auto !important; }
+
+  /* Learn / blog — карточки auto-fit 240px на 375px → 1 колонка (уже так), но плотнее */
+  .cards { gap: 12px !important; }
+  .card { margin-bottom: 8px !important; }
+}
