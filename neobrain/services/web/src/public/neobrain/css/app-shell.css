@@ -1,0 +1,90 @@
+/* =============================================================================
+   App-shell — стили авторизованной зоны (sidebar + topbar). 2026-10-25.
+   Используют CSS-переменные из style.css (--bg, --panel, --line, --ink, --muted,
+   --brand, --brand2, --ok) — поэтому светлая/тёмная тема работает автоматически.
+   ============================================================================= */
+
+.app-shell { display: flex; background: var(--bg); min-height: 100vh; }
+
+/* ---- Sidebar ---- */
+.app-sidebar {
+  width: 260px; flex-shrink: 0;
+  background: var(--panel);
+  border-right: 1px solid var(--line);
+  padding: 20px 14px;
+  display: flex; flex-direction: column; gap: 4px;
+  height: 100vh; position: sticky; top: 0; overflow-y: auto;
+}
+.app-brand { display: flex; align-items: center; gap: 10px; padding: 6px 8px; margin-bottom: 10px; text-decoration: none; color: var(--ink); }
+.app-brand-icon { width: 32px; height: 32px; border-radius: 8px; background: linear-gradient(135deg,var(--brand),var(--brand2)); display: flex; align-items: center; justify-content: center; font-weight: 900; color: #fff; font-size: 18px; }
+.app-brand-text { font-size: 1.05rem; font-weight: 700; letter-spacing: -.02em; }
+.app-ws { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; margin-bottom: 10px; background: var(--badge-bg); }
+.app-ws-avatar { width: 26px; height: 26px; border-radius: 6px; background: var(--line); display: flex; align-items: center; justify-content: center; font-size: 0.75rem; color: var(--muted); }
+.app-ws-name { font-size: 0.85rem; color: var(--ink); }
+.app-nav-section { display: flex; flex-direction: column; gap: 2px; margin-top: 8px; }
+.app-nav-label { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); padding: 6px 10px; display: flex; justify-content: space-between; align-items: center; }
+.app-nav-add { color: var(--muted); text-decoration: none; font-size: 1rem; }
+.app-nav-add:hover { color: var(--brand); }
+.app-nav-item { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; color: var(--muted); text-decoration: none; font-size: 0.9rem; transition: background .15s, color .15s; }
+.app-nav-item:hover { background: var(--badge-bg); color: var(--ink); }
+.app-nav-item.active { background: color-mix(in srgb, var(--brand) 12%, transparent); color: var(--brand); font-weight: 600; }
+.app-nav-icon { width: 18px; display: inline-flex; justify-content: center; font-size: 0.95rem; opacity: 0.85; }
+.app-nav-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); display: inline-block; flex-shrink: 0; }
+.app-nav-dot.is-live { background: var(--ok); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 15%, transparent); }
+.app-nav-empty { font-size: 0.8rem; color: var(--muted); padding: 6px 10px; font-style: italic; }
+.app-nav-bottom { margin-top: auto; padding-top: 8px; border-top: 1px solid var(--line); }
+.app-balance-widget { margin-top: 12px; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--badge-bg); }
+.app-balance-title { display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--brand); font-weight: 700; margin-bottom: 8px; }
+.app-balance-row { display: flex; justify-content: space-between; align-items: baseline; }
+.app-balance-row strong { color: var(--ink); font-size: 1.1rem; }
+.app-balance-hint { font-size: 0.7rem; color: var(--muted); }
+.app-balance-link { display: inline-block; margin-top: 8px; font-size: 0.75rem; color: var(--brand); text-decoration: none; }
+.app-balance-link:hover { text-decoration: underline; }
+.app-progress-track { height: 4px; background: var(--line); border-radius: 999px; margin-top: 8px; overflow: hidden; }
+.app-progress-fill { height: 100%; background: linear-gradient(90deg, var(--brand), var(--brand2)); border-radius: 999px; transition: width .3s; }
+.app-user { display: flex; align-items: center; gap: 10px; padding: 10px 4px 0; margin-top: 10px; border-top: 1px solid var(--line); }
+.app-user-avatar { width: 32px; height: 32px; border-radius: 50%; background: linear-gradient(135deg,var(--brand),var(--brand2)); display: flex; align-items: center; justify-content: center; font-size: 0.85rem; color: #fff; font-weight: 700; }
+.app-user-info { flex: 1; min-width: 0; }
+.app-user-name { font-size: 0.85rem; font-weight: 600; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.app-user-role { font-size: 0.72rem; color: var(--muted); }
+
+/* ---- Content + Topbar ---- */
+.app-content { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.app-topbar { height: 56px; flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; padding: 0 24px; border-bottom: 1px solid var(--line); background: var(--bg); position: sticky; top: 0; z-index: 10; }
+.app-crumbs { display: flex; align-items: center; gap: 8px; font-size: 0.9rem; }
+.app-crumbs-link { color: var(--muted); text-decoration: none; }
+.app-crumbs-link:hover { color: var(--ink); }
+.app-crumbs-sep { color: var(--line); }
+.app-crumbs-current { color: var(--ink); font-weight: 600; }
+.app-env-badge { font-size: 0.7rem; padding: 2px 8px; border-radius: 999px; background: color-mix(in srgb, var(--ok) 12%, transparent); color: var(--ok); font-weight: 600; margin-left: 6px; }
+.app-topbar-actions { display: flex; align-items: center; gap: 12px; }
+.app-search { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--badge-bg); min-width: 280px; color: var(--muted); font-size: 0.85rem; }
+.app-search input { background: transparent; border: 0; outline: none; color: var(--muted); flex: 1; font-size: 0.85rem; }
+.app-search-icon { font-size: 1rem; }
+.app-icon-btn { background: transparent; border: 0; color: var(--muted); font-size: 1.1rem; cursor: pointer; padding: 4px 8px; border-radius: 6px; }
+.app-icon-btn:hover { background: var(--badge-bg); color: var(--ink); }
+.app-avatar-mini { width: 30px; height: 30px; border-radius: 50%; background: linear-gradient(135deg,var(--brand),var(--brand2)); display: flex; align-items: center; justify-content: center; font-size: 0.8rem; color: #fff; font-weight: 700; }
+.app-main { flex: 1; padding: 28px 32px; max-width: 1400px; width: 100%; margin: 0 auto; }
+
+/* ---- Мобилка: sidebar = drawer, бургер в topbar ---- */
+.app-burger { display: none; background: transparent; border: 0; color: var(--muted); font-size: 1.3rem; cursor: pointer; padding: 4px 8px; margin-right: 8px; }
+.app-sidebar-close { display: none; position: absolute; top: 8px; right: 8px; background: transparent; border: 0; color: var(--muted); font-size: 1.2rem; cursor: pointer; padding: 4px 8px; border-radius: 6px; z-index: 201; }
+.app-sidebar-close:hover { background: var(--badge-bg); color: var(--ink); }
+
+@media (max-width: 900px) {
+  .app-sidebar {
+    position: fixed; top: 0; left: 0; bottom: 0;
+    width: 280px; z-index: 200;
+    transform: translateX(-100%);
+    transition: transform .25s ease;
+    box-shadow: 4px 0 24px rgba(0,0,0,.35);
+  }
+  .app-sidebar.open { transform: translateX(0); }
+  .app-sidebar-close { display: block; }
+  .app-burger { display: inline-flex; }
+  .app-main { padding: 16px; }
+  .app-search { display: none; }
+  .app-topbar { padding: 0 16px; }
+  .app-crumbs-current { max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .app-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 199; }
+}
