@@ -22,6 +22,9 @@ process.env.LLM_GATEWAY_URL = "http://gateway.mock"; // всё равно зам
 // но модуль telegram.js должен реально попытаться дёрнуть Bot API.
 process.env.TELEGRAM_BOT_TOKEN = "test-bot-token";
 process.env.TELEGRAM_ADMIN_CHAT_ID = "12345";
+// VK env: notify.js → vk.sendAdminAlert (не Telegram)
+process.env.VK_COMMUNITY_TOKEN = "test-vk-token";
+process.env.VK_ADMIN_USER_ID = "99999";
 
 const bcrypt = require("bcryptjs");
 const request = require("supertest");
@@ -96,7 +99,7 @@ describe("Авторизация и SSO-сессия", () => {
     const res = await agent
       .post("/api/auth/register")
       .set("X-CSRF-Token", csrf)
-      .send({ email: "c@test.local", password: "password123", displayName: "C" });
+      .send({ email: "c@test.local", password: "password123", displayName: "C", consent: true });
     expect(res.status).toBe(200);
     expect(res.body.user.role).toBe("client");
 
@@ -110,7 +113,7 @@ describe("Авторизация и SSO-сессия", () => {
     await getCsrf(agent); // кука есть, но заголовок не пошлём
     const res = await agent
       .post("/api/auth/register")
-      .send({ email: "x@test.local", password: "password123" });
+      .send({ email: "x@test.local", password: "password123" , consent: true });
     expect(res.status).toBe(403);
   });
 
@@ -120,7 +123,7 @@ describe("Авторизация и SSO-сессия", () => {
     const res = await agent
       .post("/api/auth/register")
       .set("X-CSRF-Token", csrf)
-      .send({ email: "not-an-email", password: "password123" });
+      .send({ email: "not-an-email", password: "password123" , consent: true });
     expect(res.status).toBe(400);
   });
 });
@@ -133,7 +136,7 @@ describe("Восстановление пароля (/api/auth/forgot-password, 
     // csrf для всех запросов агента, а не зовём getCsrf() повторно.
     const csrf = await getCsrf(agent);
     await agent.post("/api/auth/register").set("X-CSRF-Token", csrf)
-      .send({ email: "forgot@test.local", password: "oldpassword1" });
+      .send({ email: "forgot@test.local", password: "oldpassword1" , consent: true });
 
     const resExisting = await agent.post("/api/auth/forgot-password").set("X-CSRF-Token", csrf)
       .send({ email: "forgot@test.local" });
@@ -152,7 +155,7 @@ describe("Восстановление пароля (/api/auth/forgot-password, 
     const agent = request.agent(app);
     const csrf = await getCsrf(agent); // одна кука csrf на весь агент, см. комментарий выше
     await agent.post("/api/auth/register").set("X-CSRF-Token", csrf)
-      .send({ email: "reset@test.local", password: "oldpassword1" });
+      .send({ email: "reset@test.local", password: "oldpassword1" , consent: true });
 
     // Контроллер хранит только SHA256-хэш токена (см. authController.js) —
     // поэтому чтобы получить raw-токен, как из ссылки в письме, перехватываем
@@ -174,11 +177,11 @@ describe("Восстановление пароля (/api/auth/forgot-password, 
     expect(resetRes.status).toBe(200);
 
     const loginOld = await agent.post("/api/auth/login").set("X-CSRF-Token", csrf)
-      .send({ email: "reset@test.local", password: "oldpassword1" });
+      .send({ email: "reset@test.local", password: "oldpassword1" , consent: true });
     expect(loginOld.status).toBe(401);
 
     const loginNew = await agent.post("/api/auth/login").set("X-CSRF-Token", csrf)
-      .send({ email: "reset@test.local", password: "newpassword2" });
+      .send({ email: "reset@test.local", password: "newpassword2" , consent: true });
     expect(loginNew.status).toBe(200);
   });
 
@@ -194,7 +197,7 @@ describe("Восстановление пароля (/api/auth/forgot-password, 
     const agent = request.agent(app);
     const csrf = await getCsrf(agent);
     await agent.post("/api/auth/register").set("X-CSRF-Token", csrf)
-      .send({ email: "reuse@test.local", password: "oldpassword1" });
+      .send({ email: "reuse@test.local", password: "oldpassword1" , consent: true });
 
     const crypto = require("crypto");
     const originalRandomBytes = crypto.randomBytes;
@@ -230,14 +233,14 @@ describe("Смена пароля из кабинета (/api/auth/change-passwo
     const agent = request.agent(app);
     const csrf = await getCsrf(agent);
     await agent.post("/api/auth/register").set("X-CSRF-Token", csrf)
-      .send({ email: "changepw@test.local", password: "correctpass1" });
+      .send({ email: "changepw@test.local", password: "correctpass1" , consent: true });
 
     const res = await agent.post("/api/auth/change-password").set("X-CSRF-Token", csrf)
       .send({ currentPassword: "wrongpass", newPassword: "newpassword2" });
     expect(res.status).toBe(400);
 
     const login = await agent.post("/api/auth/login").set("X-CSRF-Token", csrf)
-      .send({ email: "changepw@test.local", password: "correctpass1" });
+      .send({ email: "changepw@test.local", password: "correctpass1" , consent: true });
     expect(login.status).toBe(200);
   });
 
@@ -245,18 +248,18 @@ describe("Смена пароля из кабинета (/api/auth/change-passwo
     const agent = request.agent(app);
     const csrf = await getCsrf(agent);
     await agent.post("/api/auth/register").set("X-CSRF-Token", csrf)
-      .send({ email: "changepw2@test.local", password: "correctpass1" });
+      .send({ email: "changepw2@test.local", password: "correctpass1" , consent: true });
 
     const res = await agent.post("/api/auth/change-password").set("X-CSRF-Token", csrf)
       .send({ currentPassword: "correctpass1", newPassword: "brandnewpass2" });
     expect(res.status).toBe(200);
 
     const loginOld = await agent.post("/api/auth/login").set("X-CSRF-Token", csrf)
-      .send({ email: "changepw2@test.local", password: "correctpass1" });
+      .send({ email: "changepw2@test.local", password: "correctpass1" , consent: true });
     expect(loginOld.status).toBe(401);
 
     const loginNew = await agent.post("/api/auth/login").set("X-CSRF-Token", csrf)
-      .send({ email: "changepw2@test.local", password: "brandnewpass2" });
+      .send({ email: "changepw2@test.local", password: "brandnewpass2" , consent: true });
     expect(loginNew.status).toBe(200);
   });
 
@@ -264,13 +267,13 @@ describe("Смена пароля из кабинета (/api/auth/change-passwo
     const deviceA = request.agent(app);
     const csrfA = await getCsrf(deviceA);
     await deviceA.post("/api/auth/register").set("X-CSRF-Token", csrfA)
-      .send({ email: "changepw3@test.local", password: "correctpass1" });
+      .send({ email: "changepw3@test.local", password: "correctpass1" , consent: true });
 
     // Второе "устройство" — отдельный агент со своей сессией.
     const deviceB = request.agent(app);
     const csrfB = await getCsrf(deviceB);
     await deviceB.post("/api/auth/login").set("X-CSRF-Token", csrfB)
-      .send({ email: "changepw3@test.local", password: "correctpass1" });
+      .send({ email: "changepw3@test.local", password: "correctpass1" , consent: true });
     expect((await deviceB.get("/api/auth/me")).status).toBe(200);
 
     const res = await deviceA.post("/api/auth/change-password").set("X-CSRF-Token", csrfA)
@@ -288,7 +291,7 @@ describe("Права доступа (RBAC)", () => {
     const agent = request.agent(app);
     const csrf = await getCsrf(agent);
     await agent.post("/api/auth/register").set("X-CSRF-Token", csrf)
-      .send({ email: "c2@test.local", password: "password123" });
+      .send({ email: "c2@test.local", password: "password123" , consent: true });
     const res = await agent.get("/api/admin/billing");
     expect(res.status).toBe(403);
   });
@@ -298,7 +301,7 @@ describe("Права доступа (RBAC)", () => {
     const agent = request.agent(app);
     const csrf = await getCsrf(agent);
     await agent.post("/api/auth/login").set("X-CSRF-Token", csrf)
-      .send({ email: "admin@test.local", password: "password123" });
+      .send({ email: "admin@test.local", password: "password123" , consent: true });
     const res = await agent.get("/api/admin/billing");
     expect(res.status).toBe(200);
     expect(res.body.totals).toBeDefined();
@@ -324,7 +327,7 @@ describe("AI-агент (gateway замокан)", () => {
     const agent = request.agent(app);
     const csrf = await getCsrf(agent);
     await agent.post("/api/auth/register").set("X-CSRF-Token", csrf)
-      .send({ email: "agent@test.local", password: "password123" });
+      .send({ email: "agent@test.local", password: "password123" , consent: true });
 
     const quote = await agent.post("/api/agent/quote").set("X-CSRF-Token", csrf)
       .send({ instruction: "почини баг", diffText: "- a\n+ b" });
@@ -354,7 +357,7 @@ describe("AI-агент (gateway замокан)", () => {
     const agent = request.agent(app);
     const csrf = await getCsrf(agent);
     await agent.post("/api/auth/login").set("X-CSRF-Token", csrf)
-      .send({ email: "poor@test.local", password: "password123" });
+      .send({ email: "poor@test.local", password: "password123" , consent: true });
     const run = await agent.post("/api/agent/run").set("X-CSRF-Token", csrf)
       .send({ instruction: "почини баг", diffText: "y" });
     expect(run.status).toBe(402);
@@ -374,7 +377,7 @@ describe("AI-агент (gateway замокан)", () => {
     const agent = request.agent(app);
     const csrf = await getCsrf(agent);
     await agent.post("/api/auth/register").set("X-CSRF-Token", csrf)
-      .send({ email: "repodir@test.local", password: "password123" });
+      .send({ email: "repodir@test.local", password: "password123" , consent: true });
 
     // Репозиторий самого проекта — гарантированно существующий git-каталог
     // на диске, который клиенту читать нельзя.
@@ -394,7 +397,7 @@ describe("CMS студии", () => {
     const agent = request.agent(app);
     const csrf = await getCsrf(agent);
     await agent.post("/api/auth/login").set("X-CSRF-Token", csrf)
-      .send({ email: "admin@test.local", password: "password123" });
+      .send({ email: "admin@test.local", password: "password123" , consent: true });
 
     const create = await agent.post("/api/admin/games").set("X-CSRF-Token", csrf)
       .send({ slug: "test-game", title: "Test Game", status: "dev" });
@@ -414,6 +417,8 @@ describe("Заявки с лендинга услуг", () => {
       contact: "ivan@example.com",
       service: "seo-audit",
       message: "Хочу аудит сайта",
+      consent: true,
+      consent: true,
     });
     expect(create.status).toBe(201);
     expect(create.body.id).toBeDefined();
@@ -422,7 +427,7 @@ describe("Заявки с лендинга услуг", () => {
     const adminAgent = request.agent(app);
     const adminCsrf = await getCsrf(adminAgent);
     await adminAgent.post("/api/auth/login").set("X-CSRF-Token", adminCsrf)
-      .send({ email: "admin@test.local", password: "password123" });
+      .send({ email: "admin@test.local", password: "password123" , consent: true });
     const list = await adminAgent.get("/api/admin/leads");
     expect(list.status).toBe(200);
     expect(list.body.leads.some((l) => l.contact === "ivan@example.com")).toBe(true);
@@ -435,6 +440,8 @@ describe("Заявки с лендинга услуг", () => {
       name: "Бот",
       contact: "bot@example.com",
       website: "http://spam.example",
+      consent: true,
+      consent: true,
     });
     expect(create.status).toBe(201);
 
@@ -442,7 +449,7 @@ describe("Заявки с лендинга услуг", () => {
     const adminAgent = request.agent(app);
     const adminCsrf = await getCsrf(adminAgent);
     await adminAgent.post("/api/auth/login").set("X-CSRF-Token", adminCsrf)
-      .send({ email: "admin@test.local", password: "password123" });
+      .send({ email: "admin@test.local", password: "password123" , consent: true });
     const list = await adminAgent.get("/api/admin/leads");
     expect(list.body.leads.some((l) => l.contact === "bot@example.com")).toBe(false);
   });
@@ -451,7 +458,7 @@ describe("Заявки с лендинга услуг", () => {
     const agent = request.agent(app);
     const csrf = await getCsrf(agent);
     await agent.post("/api/auth/register").set("X-CSRF-Token", csrf)
-      .send({ email: "c3@test.local", password: "password123" });
+      .send({ email: "c3@test.local", password: "password123" , consent: true });
     const res = await agent.get("/api/admin/leads");
     expect(res.status).toBe(403);
   });
@@ -464,7 +471,7 @@ describe("ИИ-техподдержка (/api/support/ask)", () => {
       if (u.endsWith("/complete")) {
         return { ok: true, status: 200, json: async () => ({ ok: true, model: "mock", tier: "cheap", text: "Спасибо за вопрос! Вот ответ поддержки.", promptTokens: 10, outputTokens: 5, costRub: 0.01 }) };
       }
-      if (u.includes("api.telegram.org")) {
+      if (u.includes("api.vk.com")) {
         return { ok: true, status: 200, json: async () => ({ ok: true, result: {} }) };
       }
       return { ok: false, status: 404, json: async () => ({}), text: async () => "" };
@@ -499,8 +506,8 @@ describe("ИИ-техподдержка (/api/support/ask)", () => {
     expect(ticket.status).toBe("pending_admin");
 
     // Проверяем, что был вызван fetch на Telegram Bot API (алерт админу).
-    const telegramCalls = global.fetch.mock.calls.filter(([u]) => String(u).includes("api.telegram.org"));
-    expect(telegramCalls.length).toBeGreaterThan(0);
+    const vkCalls = global.fetch.mock.calls.filter(([u]) => String(u).includes("api.vk.com"));
+    expect(vkCalls.length).toBeGreaterThan(0);
   });
 
   test("слишком короткое сообщение — 400 (zod)", async () => {
@@ -515,7 +522,7 @@ describe("ИИ-техподдержка (/api/support/ask)", () => {
     const agent = request.agent(app);
     const csrf = await getCsrf(agent);
     await agent.post("/api/auth/login").set("X-CSRF-Token", csrf)
-      .send({ email: "admin@test.local", password: "password123" });
+      .send({ email: "admin@test.local", password: "password123" , consent: true });
 
     const create = await agent.post("/api/admin/support/faq").set("X-CSRF-Token", csrf)
       .send({ question: "Как оплатить подписку?", answer: "Напишите на почту, оплата пока ручная." });
@@ -534,7 +541,7 @@ describe("ИИ-техподдержка (/api/support/ask)", () => {
     const agent = request.agent(app);
     const csrf = await getCsrf(agent);
     await agent.post("/api/auth/register").set("X-CSRF-Token", csrf)
-      .send({ email: "supportclient@test.local", password: "password123" });
+      .send({ email: "supportclient@test.local", password: "password123" , consent: true });
     const res = await agent.get("/api/admin/support/tickets");
     expect(res.status).toBe(403);
   });
@@ -548,7 +555,7 @@ describe("ai_cache: дедуп одинаковых промптов перед 
       if (u.endsWith("/complete")) {
         return { ok: true, status: 200, json: async () => ({ ok: true, model: "mock", tier: "cheap", text: "Кэшируемый ответ поддержки.", promptTokens: 10, outputTokens: 5, costRub: 0.01 }) };
       }
-      if (u.includes("api.telegram.org")) {
+      if (u.includes("api.vk.com")) {
         return { ok: true, status: 200, json: async () => ({ ok: true, result: {} }) };
       }
       return { ok: false, status: 404, json: async () => ({}), text: async () => "" };
@@ -608,7 +615,7 @@ describe("Генератор анонса обновления игры (/api/ad
     const agent = request.agent(app);
     const csrf = await getCsrf(agent);
     await agent.post("/api/auth/login").set("X-CSRF-Token", csrf)
-      .send({ email: "admin@test.local", password: "password123" });
+      .send({ email: "admin@test.local", password: "password123" , consent: true });
     await agent.post("/api/admin/games").set("X-CSRF-Token", csrf)
       .send({ slug: "test-game", title: "Test Game", status: "dev" });
 
@@ -622,7 +629,7 @@ describe("Генератор анонса обновления игры (/api/ad
     const agent = request.agent(app);
     const csrf = await getCsrf(agent);
     await agent.post("/api/auth/register").set("X-CSRF-Token", csrf)
-      .send({ email: "announceclient@test.local", password: "password123" });
+      .send({ email: "announceclient@test.local", password: "password123" , consent: true });
     const res = await agent.post("/api/admin/releases/announcement").set("X-CSRF-Token", csrf)
       .send({ gameSlug: "test-game", bullets: "что-то поменялось" });
     expect(res.status).toBe(403);
@@ -648,7 +655,7 @@ describe("Генератор анонса обновления игры (/api/ad
     const agent = request.agent(app);
     const csrf = await getCsrf(agent);
     await agent.post("/api/auth/login").set("X-CSRF-Token", csrf)
-      .send({ email: "admin@test.local", password: "password123" });
+      .send({ email: "admin@test.local", password: "password123" , consent: true });
     await agent.post("/api/admin/games").set("X-CSRF-Token", csrf)
       .send({ slug: "test-game-2", title: "Test Game 2", status: "dev" });
 
@@ -682,7 +689,7 @@ describe("Генератор анонса обновления игры (/api/ad
     const agent = request.agent(app);
     const csrf = await getCsrf(agent);
     await agent.post("/api/auth/login").set("X-CSRF-Token", csrf)
-      .send({ email: "admin@test.local", password: "password123" });
+      .send({ email: "admin@test.local", password: "password123" , consent: true });
 
     const res = await agent.post("/api/admin/releases/announcement").set("X-CSRF-Token", csrf)
       .send({ topic: "Neobrain Studio IDE", bullets: "- добавили Monaco-редактор" });
@@ -703,7 +710,7 @@ describe("Генератор анонса обновления игры (/api/ad
     const agent = request.agent(app);
     const csrf = await getCsrf(agent);
     await agent.post("/api/auth/login").set("X-CSRF-Token", csrf)
-      .send({ email: "admin@test.local", password: "password123" });
+      .send({ email: "admin@test.local", password: "password123" , consent: true });
 
     const res = await agent.post("/api/admin/releases/announcement").set("X-CSRF-Token", csrf)
       .send({ topic: "Что-то новое", bullets: "тезис" });
@@ -767,7 +774,7 @@ describe("Трёхуровневый лимит ИИ-чата (/api/agent/run)",
     const agent = request.agent(app);
     const csrf = await getCsrf(agent);
     await agent.post("/api/auth/register").set("X-CSRF-Token", csrf)
-      .send({ email: "freechat@test.local", password: "password123" });
+      .send({ email: "freechat@test.local", password: "password123" , consent: true });
     for (let i = 0; i < 5; i++) {
       const res = await agent.post("/api/agent/run").set("X-CSRF-Token", csrf).send({ instruction: `задача ${i}` });
       expect(res.status).toBe(200);
@@ -783,7 +790,7 @@ describe("Трёхуровневый лимит ИИ-чата (/api/agent/run)",
     const agent = request.agent(app);
     const csrf = await getCsrf(agent);
     const reg = await agent.post("/api/auth/register").set("X-CSRF-Token", csrf)
-      .send({ email: "paidchat@test.local", password: "password123" });
+      .send({ email: "paidchat@test.local", password: "password123" , consent: true });
     const userId = reg.body.user.id;
     await prisma.user.update({ where: { id: userId }, data: { balanceRub: 1000 } });
     await prisma.subscription.create({
@@ -805,7 +812,7 @@ describe("Трёхуровневый лимит ИИ-чата (/api/agent/run)",
     const agent = request.agent(app);
     const csrf = await getCsrf(agent);
     const reg = await agent.post("/api/auth/register").set("X-CSRF-Token", csrf)
-      .send({ email: "paidquota@test.local", password: "password123" });
+      .send({ email: "paidquota@test.local", password: "password123" , consent: true });
     const userId = reg.body.user.id;
     await prisma.user.update({ where: { id: userId }, data: { balanceRub: 100000 } });
     await prisma.subscription.create({
@@ -843,7 +850,7 @@ describe("Личная история расходов (/api/reports/me)", () =>
     const agent = request.agent(app);
     const csrf = await getCsrf(agent);
     const reg = await agent.post("/api/auth/register").set("X-CSRF-Token", csrf)
-      .send({ email: "reporter@test.local", password: "password123" });
+      .send({ email: "reporter@test.local", password: "password123" , consent: true });
     const userId = reg.body.user.id;
 
     await prisma.tokenLog.create({
@@ -878,7 +885,7 @@ describe("Оплата Robokassa", () => {
     const agent = request.agent(app);
     const csrf = await getCsrf(agent);
     await agent.post("/api/auth/register").set("X-CSRF-Token", csrf)
-      .send({ email: "pay@test.local", password: "password123" });
+      .send({ email: "pay@test.local", password: "password123" , consent: true });
     const res = await agent.post("/api/payments/checkout").set("X-CSRF-Token", csrf)
       .send({ product: "subscription_starter" });
     expect(res.status).toBe(503);
@@ -1005,7 +1012,7 @@ describe("NeoBrain Learn API", () => {
     const agent = request.agent(app);
     const csrf = await getCsrf(agent);
     const reg = await agent.post("/api/auth/register").set("X-CSRF-Token", csrf)
-      .send({ email: "learner@test.local", password: "password123" });
+      .send({ email: "learner@test.local", password: "password123" , consent: true });
 
     const fail = await agent.post("/api/learn/check").set("X-CSRF-Token", csrf).send({
       courseSlug: course.slug,
@@ -1071,7 +1078,7 @@ describe("NeoBrain Learn API", () => {
     const agent = request.agent(app);
     const csrf = await getCsrf(agent);
     await agent.post("/api/auth/register").set("X-CSRF-Token", csrf)
-      .send({ email: "learnprofile@test.local", password: "password123" });
+      .send({ email: "learnprofile@test.local", password: "password123" , consent: true });
 
     await agent.post("/api/learn/check").set("X-CSRF-Token", csrf).send({
       courseSlug: course.slug,
@@ -1096,7 +1103,7 @@ describe("История задач ИИ-агента (/api/agent/tasks)", () =>
     const agent = request.agent(app);
     const csrf = await getCsrf(agent);
     const reg = await agent.post("/api/auth/register").set("X-CSRF-Token", csrf)
-      .send({ email, password: "password123" });
+      .send({ email, password: "password123", consent: true });
     return { agent, csrf, user: reg.body.user };
   }
 
@@ -1140,7 +1147,7 @@ describe("Отчёты SEO и PDF (/api/seo/reports)", () => {
     const agent = request.agent(app);
     const csrf = await getCsrf(agent);
     const reg = await agent.post("/api/auth/register").set("X-CSRF-Token", csrf)
-      .send({ email, password: "password123" });
+      .send({ email, password: "password123", consent: true });
     return { agent, csrf, user: reg.body.user };
   }
 
