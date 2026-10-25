@@ -303,6 +303,24 @@ app.post("/api/webhook/task-done", ah(require("./controllers/taskNotifyControlle
 
 // Клиентская событийная аналитика: приём событий со страниц (beacon).
 app.post("/api/analytics/event", ah(require("./controllers/analyticsController").record));
+// CORS для beacon'а клиентских сайтов (2026-10-25). Браузер шлёт preflight
+// (Content-Type: application/json), а запрос идёт с чужого origin
+// (https://<slug>.neobrain.site → https://neobrain.site). Без этого
+// preflight получает 404 и POST блокируется. Безопасно: beacon не несёт
+// куки (credentials: omit), CSRF уже исключён для этого пути.
+app.options("/api/analytics/track", (req, res) => {
+  res.set({
+    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type",
+    "Access-Control-Max-Age": "86400",
+  });
+  res.status(204).end();
+});
+app.use("/api/analytics/track", (req, res, next) => {
+  res.set("Access-Control-Allow-Origin", "*");
+  next();
+});
 app.post("/api/analytics/track", ah(require("./controllers/projectAnalyticsController").track));
 
 // --- Общий REST API и админка (одинаковы для обоих доменов) ------------------
