@@ -36,18 +36,15 @@
 
   function send(payload) {
     try {
-      var body = JSON.stringify(payload);
-      if (navigator.sendBeacon) {
-        var ok = navigator.sendBeacon(
-          "https://neobrain.site/api/analytics/track",
-          new Blob([body], { type: "application/json" })
-        );
-        if (ok) return;
-      }
+      // ВАЖНО: не используем navigator.sendBeacon для cross-origin с
+      // application/json — браузер молча дропает такие запросы (beacon не
+      // умеет CORS preflight), а sendBeacon() при этом возвращает true.
+      // fetch с keepalive:true ведёт себя как beacon (доживает до закрытия
+      // вкладки), но корректно проходит preflight — CORS уже разрешён.
       fetch("https://neobrain.site/api/analytics/track", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: body,
+        body: JSON.stringify(payload),
         keepalive: true,
         credentials: "omit",
       }).catch(function () {});
