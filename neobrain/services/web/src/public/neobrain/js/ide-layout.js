@@ -95,6 +95,17 @@ function initPreviewTabs() {
   const empty = document.getElementById("idePreviewEmpty");
   const editorPane = document.getElementById("ideEditorPane");
 
+  // 2026-10-25: если iframe без src — показываем empty, а не чёрный блок
+  if (frame && empty) {
+    const hasSrc = frame.src && frame.src !== "about:blank" && !/\/index\.html?$/i.test(frame.src);
+    if (!hasSrc) {
+      frame.hidden = true;
+      frame.style.display = "none";
+      empty.hidden = false;
+      empty.style.display = "flex";
+    }
+  }
+
   // Кнопка ⟳ — обновить iframe
   const refreshBtn = document.getElementById("ideRefreshPreviewBtn");
   if (refreshBtn) {
