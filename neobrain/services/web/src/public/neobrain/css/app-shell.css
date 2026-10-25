@@ -78,6 +78,7 @@
     transform: translateX(-100%);
     transition: transform .25s ease;
     box-shadow: 4px 0 24px rgba(0,0,0,.35);
+    background: var(--panel);
   }
   .app-sidebar.open { transform: translateX(0); }
   .app-sidebar-close { display: block; }
@@ -86,7 +87,12 @@
   .app-search { display: none; }
   .app-topbar { padding: 0 16px; }
   .app-crumbs-current { max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .app-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 199; }
+  .app-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 199; display: none; }
+  .app-overlay.show { display: block; }
+  /* Компактный theme-switch на мобилке (не занимает пол-экрана) */
+  .app-topbar .theme-switch { padding: 2px; gap: 2px; }
+  .app-topbar .theme-switch button,
+  .app-topbar .theme-dot { width: 16px !important; height: 16px !important; min-width: 16px !important; min-height: 16px !important; }
 }
 
 /* ---- Кастомный скроллбар (светлая/тёмная тема) ---- */
