@@ -1,4 +1,5 @@
 <header class="app-topbar">
+  <button type="button" class="app-burger" id="appBurger" aria-label="Открыть меню">☰</button>
   <div class="app-crumbs">
     <a href="/neobrain/projects" class="app-crumbs-link">⊞ Проекты</a>
     <% if (typeof activeSite !== 'undefined' && activeSite) { %>
@@ -16,7 +17,9 @@
       <span class="app-search-icon">⌕</span>
       <input type="text" placeholder="Найти в Neobrain... (⌘K)" readonly>
     </div>
+    <div class="theme-switch" id="themeSwitch" role="group" aria-label="Выбор темы оформления"></div>
     <button type="button" class="app-icon-btn" title="Уведомления">🔔</button>
     <div class="app-avatar-mini"><%= user && user.displayName ? user.displayName[0].toUpperCase() : (user && user.email ? user.email[0].toUpperCase() : 'U') %></div>
   </div>
 </header>
+<script src="/static/neobrain/js/app-shell.js?v=1"></script>
