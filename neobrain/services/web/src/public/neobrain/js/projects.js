@@ -91,11 +91,11 @@ async function loadProjects() {
           </div>
           ${p.status === "error" && p.lastError ? `<p class="msg site-error" style="margin:6px 0 0;font-size:0.8rem">Ошибка: ${escapeHtml(p.lastError)}</p>` : ""}
           ${p.type === "dynamic" && p.status === "live" ? `<p class="msg metrics-row" data-id="${p.id}" style="font-size:0.8rem;color:#7fe1f4;margin:4px 0 0">⏳ Метрики…</p>` : ""}
-          ${p.type === "static" && p.status === "live" ? `<p class="msg visits-row" data-id="${p.id}" style="font-size:0.8rem;color:#a1a1aa;margin:4px 0 0">⏳ Посещения…</p>` : ""}
-          ${p.status === "live" ? `<p class="msg deploys-row" data-id="${p.id}" data-name="${escapeHtml(p.name)}" style="font-size:0.8rem;color:#a1a1aa;margin:4px 0 0">🚀 История деплоев…</p>` : ""}
+          ${p.type === "static" && p.status === "live" ? `<p class="msg visits-row" data-id="${p.id}" style="font-size:0.8rem;color:var(--muted);margin:4px 0 0">⏳ Посещения…</p>` : ""}
+          ${p.status === "live" ? `<p class="msg deploys-row" data-id="${p.id}" data-name="${escapeHtml(p.name)}" style="font-size:0.8rem;color:var(--muted);margin:4px 0 0">🚀 История деплоев…</p>` : ""}
         </div>
         <div class="proj-actions">
-          ${p.slug ? `<a class="btn" href="/s/${encodeURIComponent(p.slug)}/dashboard" style="padding:8px 16px;background:linear-gradient(135deg,#818cf8,#6366f1);color:#fff;border:none;border-radius:8px;font-weight:600;text-decoration:none;font-size:0.85rem;white-space:nowrap">Открыть →</a>` : ""}
+          ${p.slug ? `<a class="btn" href="/s/${encodeURIComponent(p.slug)}/dashboard" style="padding:8px 16px;background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;border:none;border-radius:8px;font-weight:600;text-decoration:none;font-size:0.85rem;white-space:nowrap">Открыть →</a>` : ""}
           <details class="proj-more">
             <summary class="proj-more-summary" title="Дополнительные действия">⋯</summary>
             <div class="proj-more-menu">
@@ -226,7 +226,7 @@ async function loadProjects() {
 
     let subBlock = "";
     if (sub) {
-      const statusColor = sub.status === "live" ? "#4ade80" : sub.status === "pending" ? "#ffd700" : "#ff8a80";
+      const statusColor = sub.status === "live" ? "var(--ok)" : sub.status === "pending" ? "#ffd700" : "#ff8a80";
       const statusText = sub.status === "live" ? "✅ Активен" : sub.status === "pending" ? "⏳ Ожидает SSL" : "❌ Ошибка";
       subBlock = `
         <div style="padding:14px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:10px;margin-bottom:12px">
@@ -249,7 +249,7 @@ async function loadProjects() {
 
     let custBlock = "";
     if (cust) {
-      const statusColor = cust.status === "live" ? "#4ade80" : cust.status === "pending" ? "#ffd700" : "#ff8a80";
+      const statusColor = cust.status === "live" ? "var(--ok)" : cust.status === "pending" ? "#ffd700" : "#ff8a80";
       const statusText = cust.status === "live" ? "✅ Активен" : cust.status === "pending" ? "⏳ Проверяем DNS / SSL" : "❌ Ошибка";
       custBlock = `
         <div style="padding:14px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:10px">
@@ -635,10 +635,10 @@ async function loadVisits() {
       const v = d.visits;
       if (v.today === 0 && v.week === 0) {
         el.textContent = "📊 0 посещений сегодня";
-        el.style.color = "#8892b0";
+        el.style.color = "var(--muted)";
       } else {
         el.innerHTML = `📊 <b>${v.today}</b> сегодня · <b>${v.week}</b> за 7 дней`;
-        el.style.color = "#a1a1aa";
+        el.style.color = "var(--muted)";
       }
     } catch { el.textContent = "📊 посещения: ошибка"; }
   }));
@@ -657,11 +657,11 @@ async function loadDeploys() {
       if (!d.ok) { el.textContent = "🚀 история деплоев: ошибка"; return; }
       if (!d.total) {
         el.textContent = "🚀 ещё не деплоился";
-        el.style.color = "#8892b0";
+        el.style.color = "var(--muted)";
       } else {
         const last = d.lastSuccessAt ? timeAgo(d.lastSuccessAt) : "—";
         el.innerHTML = `🚀 <b>${d.total}</b> депл. · последний ${last} · <a href="#" style="color:#7fe1f4;text-decoration:none">история</a>`;
-        el.style.color = "#a1a1aa";
+        el.style.color = "var(--muted)";
         el.style.cursor = "pointer";
         el.addEventListener("click", (e) => {
           e.preventDefault();
@@ -688,7 +688,7 @@ function openDeploysModal(projectId, projectName, deploys) {
   const overlay = document.createElement("div");
   overlay.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px";
   const card = document.createElement("div");
-  card.style.cssText = "background:#18181b;border:1px solid #27272a;border-radius:12px;max-width:640px;width:100%;max-height:80vh;overflow-y:auto;padding:24px;color:#fafafa";
+  card.style.cssText = "background:var(--panel);border:1px solid var(--line);border-radius:12px;max-width:640px;width:100%;max-height:80vh;overflow-y:auto;padding:24px;color:var(--ink)";
   const statusIcon = (s) => s === "success" ? "✅" : "❌";
   const fmtDur = (ms) => ms == null ? "—" : (ms < 1000 ? ms + " мс" : (ms/1000).toFixed(1) + " с");
   const fmtDate = (iso) => new Date(iso).toLocaleString("ru-RU", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
@@ -696,14 +696,14 @@ function openDeploysModal(projectId, projectName, deploys) {
   card.innerHTML = `
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
       <h3 style="margin:0;font-size:1.1rem">🚀 История деплоев · ${escapeHtml(projectName)}</h3>
-      <button type="button" id="deploysCloseBtn" style="background:none;border:none;color:#8892b0;font-size:1.2rem;cursor:pointer">✕</button>
+      <button type="button" id="deploysCloseBtn" style="background:none;border:none;color:var(--muted);font-size:1.2rem;cursor:pointer">✕</button>
     </div>
     <div style="font-size:0.85rem">
-      ${deploys.length === 0 ? '<p style="color:#8892b0">Пока нет деплоев.</p>' : deploys.map(d => `
-        <div style="display:flex;gap:8px;align-items:start;padding:8px 0;border-bottom:1px solid #27272a">
+      ${deploys.length === 0 ? '<p style="color:var(--muted)">Пока нет деплоев.</p>' : deploys.map(d => `
+        <div style="display:flex;gap:8px;align-items:start;padding:8px 0;border-bottom:1px solid var(--line)">
           <span>${statusIcon(d.status)}</span>
           <div style="flex:1">
-            <div><b>${fmtDate(d.createdAt)}</b> · ${fmtDur(d.durationMs)} · <span style="color:#8892b0">${d.trigger}</span></div>
+            <div><b>${fmtDate(d.createdAt)}</b> · ${fmtDur(d.durationMs)} · <span style="color:var(--muted)">${d.trigger}</span></div>
             ${d.error ? `<div style="color:#fca5a5;font-size:0.8rem;margin-top:4px">${escapeHtml(d.error.slice(0, 200))}</div>` : ''}
           </div>
         </div>
@@ -746,26 +746,26 @@ function openDeploysModal(projectId, projectName, deploys) {
   var st = document.createElement("style");
   st.id = "projRowStyle";
   st.textContent = [
-    ".proj-row { display: flex; align-items: center; gap: 16px; padding: 16px 18px; border: 1px solid #1e1e2e; border-radius: 12px; background: #13131c; transition: border-color .15s; }",
-    ".proj-row:hover { border-color: #2a2a40; }",
+    ".proj-row { display: flex; align-items: center; gap: 16px; padding: 16px 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); transition: border-color .15s; }",
+    ".proj-row:hover { border-color: var(--line); }",
     ".proj-main { flex: 1; min-width: 0; }",
     ".proj-name-wrap { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }",
-    ".proj-name { color: #e2e8f0; font-weight: 600; font-size: 1rem; }",
-    ".proj-sub { display: flex; flex-wrap: wrap; gap: 10px; font-size: 0.8rem; color: #6b6b7b; align-items: center; }",
-    ".proj-domain { color: #a5b4fc; text-decoration: none; font-family: ui-monospace, monospace; }",
+    ".proj-name { color: var(--ink); font-weight: 600; font-size: 1rem; }",
+    ".proj-sub { display: flex; flex-wrap: wrap; gap: 10px; font-size: 0.8rem; color: var(--muted); align-items: center; }",
+    ".proj-domain { color: var(--brand); text-decoration: none; font-family: ui-monospace, monospace; }",
     ".proj-domain:hover { text-decoration: underline; }",
-    ".proj-type { padding: 1px 8px; background: rgba(129,140,248,.08); border: 1px solid rgba(129,140,248,.18); border-radius: 999px; color: #a5b4fc; font-size: 0.72rem; }",
-    ".proj-repo { color: #6b6b7b; font-family: ui-monospace, monospace; font-size: 0.75rem; }",
-    ".proj-time { color: #4a4a5a; }",
+    ".proj-type { padding: 1px 8px; background: rgba(129,140,248,.08); border: 1px solid rgba(129,140,248,.18); border-radius: 999px; color: var(--brand); font-size: 0.72rem; }",
+    ".proj-repo { color: var(--muted); font-family: ui-monospace, monospace; font-size: 0.75rem; }",
+    ".proj-time { color: var(--muted); }",
     ".proj-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }",
     ".proj-more { position: relative; }",
-    ".proj-more-summary { list-style: none; cursor: pointer; padding: 8px 12px; border: 1px solid #1e1e2e; border-radius: 8px; color: #a1a1aa; font-size: 1.1rem; line-height: 1; }",
+    ".proj-more-summary { list-style: none; cursor: pointer; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; color: var(--muted); font-size: 1.1rem; line-height: 1; }",
     ".proj-more-summary::-webkit-details-marker { display: none; }",
-    ".proj-more-summary:hover { background: #1a1a26; color: #e2e8f0; }",
+    ".proj-more-summary:hover { background: #1a1a26; color: var(--ink); }",
     ".proj-more[open] .proj-more-summary { background: #1a1a26; }",
-    ".proj-more-menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 50; min-width: 220px; background: #18181f; border: 1px solid #27272a; border-radius: 10px; padding: 6px; display: flex; flex-direction: column; gap: 2px; box-shadow: 0 12px 40px rgba(0,0,0,.5); }",
-    ".proj-more-menu > * { display: block; width: 100%; padding: 8px 12px; border: 0; background: transparent; color: #e2e8f0; font-size: 0.85rem; text-align: left; border-radius: 6px; cursor: pointer; text-decoration: none; }",
-    ".proj-more-menu > *:hover { background: #1f1f2a; }",
+    ".proj-more-menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 50; min-width: 220px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 6px; display: flex; flex-direction: column; gap: 2px; box-shadow: 0 12px 40px rgba(0,0,0,.5); }",
+    ".proj-more-menu > * { display: block; width: 100%; padding: 8px 12px; border: 0; background: transparent; color: var(--ink); font-size: 0.85rem; text-align: left; border-radius: 6px; cursor: pointer; text-decoration: none; }",
+    ".proj-more-menu > *:hover { background: var(--line); }",
     ".proj-more-menu .btn-danger { color: #fca5a5; }",
     ".proj-more-menu .btn-danger:hover { background: rgba(239,68,68,.1); }"
   ].join("\n");
