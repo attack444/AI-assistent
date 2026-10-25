@@ -127,6 +127,7 @@ services:
       - deploy_neobrain_llm_settings:/app/data
     networks:
       - neobrain_swarm_enc
+      - neobrain_sandbox_overlay
     deploy:
       replicas: 1
       update_config:
@@ -190,7 +191,7 @@ services:
       SITES_ROOT: /data/sites
       DEPLOY_SANDBOX_MODE: ${DEPLOY_SANDBOX_MODE:-container}
       DEPLOY_SITES_HOST_DIR: ${DEPLOY_SITES_HOST_DIR:-/opt/neobrain/deployed-sites}
-      SANDBOX_NETWORK: neobrain_sandbox
+      SANDBOX_NETWORK: ${SANDBOX_NETWORK:-neobrain_sandbox_overlay}
       SITE_MEMORY_LIMIT: ${SITE_MEMORY_LIMIT:-200m}
       SITE_CPU_LIMIT: ${SITE_CPU_LIMIT:-0.1}
     secrets:
@@ -228,6 +229,8 @@ volumes:
 
 networks:
   neobrain_swarm_enc:
+    external: true
+  neobrain_sandbox_overlay:
     external: true
 
 secrets:
