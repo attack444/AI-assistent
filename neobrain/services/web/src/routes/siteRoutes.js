@@ -71,16 +71,22 @@ router.get("/:slug/dashboard", async (req, res, next) => {
   } catch (e) { next(e); }
 });
 
-router.get("/:slug/analytics", (req, res) => {
-  res.render("neobrain/site-analytics", {
-    title: res.locals.activeSite.name + " — аналитика",
-    user: req.user,
-    site: "neobrain",
-    _site: "neobrain",
-    _layout: "app",
-    activeSite: res.locals.activeSite,
-    sites: res.locals.sites,
-  });
+router.get("/:slug/analytics", async (req, res, next) => {
+  try {
+    const site = res.locals.activeSite;
+    const analytics = await require("../controllers/projectAnalyticsController").getStats(site.id, req.query.days);
+    res.render("neobrain/site-analytics", {
+      title: site.name + " — аналитика",
+      user: req.user,
+      site: "neobrain",
+      _site: "neobrain",
+      _layout: "app",
+      activeSite: site,
+      sites: res.locals.sites,
+      currentPath: "/s/" + site.slug + "/analytics",
+      analytics,
+    });
+  } catch (e) { next(e); }
 });
 
 router.get("/:slug/settings", (req, res) => {

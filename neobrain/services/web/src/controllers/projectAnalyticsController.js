@@ -79,26 +79,21 @@ async function track(req, res) {
   res.status(204).end();
 }
 
-// GET /api/projects/:id/analytics — только владелец проекта.
-async function stats(req, res) {
-  const days = Math.min(90, Math.max(1, Number(req.query.days) || 7));
-  const project = await prisma.project.findFirst({
-    where: { id: req.params.id, ownerId: req.user.id },
-    select: { id: true },
-  });
-  if (!project) return res.status(404).json({ error: "проект не найден" });
-
+// Внутренняя функция: собрать аналитику по проекту за N дней.
+// Вызывается и из API (/api/projects/:id/analytics), и из SSR-страницы
+// (/s/<slug>/analytics). Авторизация — на стороне вызывающего.
+async function getStats(projectId, days) {
+  days = Math.min(90, Math.max(1, Number(days) || 7));
   const from = new Date();
   from.setUTCHours(0, 0, 0, 0);
   from.setUTCDate(from.getUTCDate() - (days - 1));
 
   const visits = await prisma.projectVisit.findMany({
-    where: { projectId: project.id, date: { gte: from } },
+    where: { projectId, date: { gte: from } },
     orderBy: { date: "asc" },
     select: { date: true, pageviews: true },
   });
 
-  // Считаем уникальных визитёров по Redis (SCARD по дням)
   const dayMap = new Map();
   for (let i = 0; i < days; i++) {
     const d = new Date(from);
@@ -109,31 +104,24 @@ async function stats(req, res) {
     const k = v.date.toISOString().slice(0, 10);
     if (dayMap.has(k)) dayMap.get(k).pageviews = v.pageviews;
   }
-  // Redis SCARD для уникальных
   try {
     for (const [k, obj] of dayMap) {
-      const n = await redis.scard(`pv:u:${project.id}:${k}`);
-      obj.visitors = n;
+      obj.visitors = await redis.scard(`pv:u:${projectId}:${k}`);
     }
-  } catch { /* Redis недоступен — visitors=0 */ }
+  } catch {}
 
-  // Источники и страницы — сумма за период
   const sources = {};
   const pages = {};
   try {
     for (const k of dayMap.keys()) {
       const [s, p] = await Promise.all([
-        redis.hgetall(`pv:s:${project.id}:${k}`),
-        redis.hgetall(`pv:p:${project.id}:${k}`),
+        redis.hgetall(`pv:s:${projectId}:${k}`),
+        redis.hgetall(`pv:p:${projectId}:${k}`),
       ]);
-      for (const [key, val] of Object.entries(s || {})) {
-        sources[key] = (sources[key] || 0) + Number(val);
-      }
-      for (const [key, val] of Object.entries(p || {})) {
-        pages[key] = (pages[key] || 0) + Number(val);
-      }
+      for (const [key, val] of Object.entries(s || {})) sources[key] = (sources[key] || 0) + Number(val);
+      for (const [key, val] of Object.entries(p || {})) pages[key] = (pages[key] || 0) + Number(val);
     }
-  } catch { /* Redis недоступен */ }
+  } catch {}
 
   const series = Array.from(dayMap.entries()).map(([date, o]) => ({
     date, pageviews: o.pageviews, visitors: o.visitors,
@@ -143,17 +131,24 @@ async function stats(req, res) {
     visitors: series.reduce((a, b) => a + b.visitors, 0),
   };
 
-  res.json({
+  return {
     days,
     series,
     totals,
-    sources: Object.entries(sources)
-      .map(([source, count]) => ({ source, count }))
-      .sort((a, b) => b.count - a.count).slice(0, 10),
-    pages: Object.entries(pages)
-      .map(([path, count]) => ({ path, count }))
-      .sort((a, b) => b.count - a.count).slice(0, 10),
-  });
+    sources: Object.entries(sources).map(([source, count]) => ({ source, count })).sort((a, b) => b.count - a.count).slice(0, 10),
+    pages: Object.entries(pages).map(([path, count]) => ({ path, count })).sort((a, b) => b.count - a.count).slice(0, 10),
+  };
 }
 
-module.exports = { track, stats };
+// GET /api/projects/:id/analytics — только владелец проекта.
+async function stats(req, res) {
+  const project = await prisma.project.findFirst({
+    where: { id: req.params.id, ownerId: req.user.id },
+    select: { id: true },
+  });
+  if (!project) return res.status(404).json({ error: "проект не найден" });
+  const data = await getStats(project.id, req.query.days);
+  res.json(data);
+}
+
+module.exports = { track, stats, getStats };
