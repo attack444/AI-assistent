@@ -303,6 +303,7 @@ app.post("/api/webhook/task-done", ah(require("./controllers/taskNotifyControlle
 
 // Клиентская событийная аналитика: приём событий со страниц (beacon).
 app.post("/api/analytics/event", ah(require("./controllers/analyticsController").record));
+app.post("/api/analytics/track", ah(require("./controllers/projectAnalyticsController").track));
 
 // --- Общий REST API и админка (одинаковы для обоих доменов) ------------------
 // adminRoutes должен идти ПЕРЕД neobrain.api, потому что в нём есть
