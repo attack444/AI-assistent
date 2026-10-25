@@ -308,6 +308,27 @@ pages.get("/projects", requireAuth, ah(async (req, res) => {
     currentPath: "/neobrain/projects",
   });
 }));
+// Профиль (2026-10-25): LLM-модель, реф-программа, безопасность, экспорт данных.
+pages.get("/profile", requireAuth, ah(async (req, res) => {
+  const [settings, subscription] = await Promise.all([
+    agentSettingsC.getUserSettings(req.user.id).catch(() => null),
+    prisma.subscription.findUnique({ where: { userId: req.user.id } }).catch(() => null),
+  ]);
+  res.render("neobrain/profile", {
+    title: "Настройки",
+    user: req.user,
+    site: "neobrain",
+    _site: "neobrain",
+    _layout: "app",
+    activeSite: null,
+    sites: [],
+    currentPath: "/neobrain/profile",
+    settings,
+    availableModels: llmSettings.AVAILABLE_MODELS,
+    subscription,
+  });
+}));
+
 // Баланс и история (2026-10-24). Реальные данные: user.balanceRub, Payment, TokenLog, Subscription.
 pages.get("/balance", requireAuth, ah(async (req, res) => {
   const [payments, tokenLogs, subscription] = await Promise.all([
