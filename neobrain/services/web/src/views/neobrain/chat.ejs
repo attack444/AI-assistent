@@ -130,7 +130,13 @@ body, html { height: 100%; overflow: hidden; background: var(--bg); }
 /* АДАПТИВ (МОБИЛКА) */
 @media (max-width: 1024px) {
   body, html { overflow: auto !important; }
-  .ide-layout { position: static !important; grid-template-columns: 1fr !important; height: auto !important; overflow-y: auto !important; padding-bottom: 70px !important; }
+  .ide-layout { position: fixed !important; top: 0 !important; left: 0 !important; right: 0 !important; bottom: 64px !important; grid-template-columns: 1fr !important; height: auto !important; overflow-y: auto !important; padding: 8px !important; z-index: 1000 !important; background: var(--bg) !important; }
+  .ide-layout > * { display: none !important; }
+  .ide-layout > .ide-main { display: flex !important; height: 100% !important; }
+  .ide-layout.show-sidebar > .ide-sidebar { display: flex !important; height: 100% !important; }
+  .ide-layout.show-sidebar > .ide-main { display: none !important; }
+  .ide-layout.show-preview > .ide-preview { display: flex !important; height: 100% !important; }
+  .ide-layout.show-preview > .ide-main { display: none !important; }
   .ide-sidebar { display: none !important; }
   .ide-preview { display: none !important; }
   .ide-main .agent-chat { height: 75vh !important; }

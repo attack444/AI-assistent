@@ -10,15 +10,21 @@
   var close = document.getElementById("appSidebarClose");
   if (!sidebar || !burger) return;
 
-  burger.addEventListener("click", function () {
-    sidebar.classList.add("open");
-  });
+  var overlay = document.getElementById("appOverlay");
 
-  if (close) {
-    close.addEventListener("click", function () {
-      sidebar.classList.remove("open");
-    });
+  function openSidebar() {
+    sidebar.classList.add("open");
+    if (overlay) overlay.classList.add("show");
   }
+  function closeSidebar() {
+    sidebar.classList.remove("open");
+    if (overlay) overlay.classList.remove("show");
+  }
+
+  burger.addEventListener("click", openSidebar);
+
+  if (close) close.addEventListener("click", closeSidebar);
+  if (overlay) overlay.addEventListener("click", closeSidebar);
 
   // Клик по пункту меню → закрываем drawer (на мобилке)
   sidebar.addEventListener("click", function (e) {
