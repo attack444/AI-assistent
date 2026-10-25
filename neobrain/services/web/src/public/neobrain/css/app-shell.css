@@ -4,7 +4,7 @@
    --brand, --brand2, --ok) — поэтому светлая/тёмная тема работает автоматически.
    ============================================================================= */
 
-.app-shell { display: flex; background: var(--bg); min-height: 100vh; }
+.app-shell { display: flex; background: var(--bg); min-height: 100vh; align-items: flex-start; }
 
 /* ---- Sidebar ---- */
 .app-sidebar {
@@ -87,4 +87,15 @@
   .app-topbar { padding: 0 16px; }
   .app-crumbs-current { max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .app-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 199; }
+}
+
+/* ---- Кастомный скроллбар (светлая/тёмная тема) ---- */
+.app-sidebar::-webkit-scrollbar { width: 6px; }
+.app-sidebar::-webkit-scrollbar-track { background: transparent; }
+.app-sidebar::-webkit-scrollbar-thumb { background: var(--line); border-radius: 3px; }
+.app-sidebar::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+
+/* На мобилке sidebar — drawer, align-self не нужен */
+@media (max-width: 900px) {
+  .app-sidebar { align-self: auto; }
 }

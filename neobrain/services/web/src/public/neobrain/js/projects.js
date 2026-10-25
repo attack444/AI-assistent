@@ -95,7 +95,7 @@ async function loadProjects() {
           ${p.status === "live" ? `<p class="msg deploys-row" data-id="${p.id}" data-name="${escapeHtml(p.name)}" style="font-size:0.8rem;color:var(--muted);margin:4px 0 0">🚀 История деплоев…</p>` : ""}
         </div>
         <div class="proj-actions">
-          ${p.slug ? `<a class="btn" href="/s/${encodeURIComponent(p.slug)}/dashboard" style="padding:8px 16px;background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;border:none;border-radius:8px;font-weight:600;text-decoration:none;font-size:0.85rem;white-space:nowrap">Открыть →</a>` : ""}
+          ${p.slug ? `<a class="btn" href="/s/${encodeURIComponent(p.slug)}/dashboard" style="padding:8px 16px;background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;border:none;border-radius:8px;font-weight:600;text-decoration:none;font-size:0.85rem;white-space:nowrap">Открыть →</a>` : `<a class="btn-ghost" href="/neobrain/chat?project=${encodeURIComponent(p.id)}" style="padding:8px 16px;border:1px solid var(--line);color:var(--ink);border-radius:8px;font-weight:600;text-decoration:none;font-size:0.85rem;white-space:nowrap">✏️ В IDE</a>`}
           <details class="proj-more">
             <summary class="proj-more-summary" title="Дополнительные действия">⋯</summary>
             <div class="proj-more-menu">
