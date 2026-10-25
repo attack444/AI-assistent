@@ -179,3 +179,48 @@
   .app-topbar { height: 52px; }
   .app-icon-btn { padding: 4px 6px; font-size: 1rem; }
 }
+
+/* ===== 2026-10-25: точечная полировка мобилки ===== */
+@media (max-width: 900px) {
+  /* Theme-switch: #ID + !important — перебивает style.css:949 (44px) */
+  #themeSwitch .theme-dot,
+  #themeSwitch button,
+  .app-topbar #themeSwitch button {
+    width: 16px !important;
+    height: 16px !important;
+    min-width: 16px !important;
+    min-height: 16px !important;
+    border-width: 1.5px !important;
+  }
+  #themeSwitch { padding: 2px !important; gap: 2px !important; }
+
+  /* Чат на всю ширину (было: узкая колонка по центру) */
+  .ide-layout > .ide-main,
+  .ide-main,
+  .agent-chat {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+  }
+}
+
+/* ===== Drawer ✕ в IDE — поверх profile-аватара ===== */
+.ide-sidebar .ide-drawer-close {
+  top: 10px !important;
+  right: 10px !important;
+  z-index: 9999 !important;
+  background: var(--panel, #0f0f16) !important;
+  border: 1px solid var(--line, #1e1e2e) !important;
+  width: 32px !important;
+  height: 32px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border-radius: 8px !important;
+  color: var(--ink, #e2e8f0) !important;
+  font-size: 1rem !important;
+}
+.ide-sidebar .ide-drawer-close:hover {
+  background: var(--badge-bg, #1f1f2a) !important;
+}
