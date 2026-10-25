@@ -137,6 +137,19 @@ wait_ready() {
   fi
 }
 
+# --- Подготовка инфраструктуры (сеть + nginx snippets) ------------
+prepare_infra() {
+  log "[2.5/4] infra: overlay + nginx snippets"
+  docker network create --driver overlay --attachable neobrain_sandbox_overlay 2>/dev/null || true
+  if [ -d "$DEPLOY_DIR/nginx-snippets" ]; then
+    cp -f "$DEPLOY_DIR"/nginx-snippets/*.conf /etc/nginx/snippets/ 2>/dev/null || true
+    if command -v nginx >/dev/null 2>&1; then
+      nginx -t 2>&1 | tail -1
+      systemctl reload nginx 2>/dev/null || nginx -s reload 2>/dev/null || true
+    fi
+  fi
+}
+
 main() {
   log "════════════════════════════════════════"
   log "  NeoBrain Swarm deploy"
@@ -144,6 +157,7 @@ main() {
   load_env
   git_pull
   build_images
+  prepare_infra
   deploy_stack
   wait_ready
   log "════════════════════════════════════════"
