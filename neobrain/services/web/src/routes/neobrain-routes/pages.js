@@ -299,8 +299,13 @@ pages.get("/projects", requireAuth, ah(async (req, res) => {
   res.render("neobrain/projects", {
     title: "Проекты",
     user: req.user,
-    projectCount: projects.length,
+    site: "neobrain",
+    _site: "neobrain",
+    _layout: "app",
+    activeSite: null,
     sites: projects,
+    projectCount: projects.length,
+    currentPath: "/neobrain/projects",
   });
 }));
 // Баланс и история (2026-10-24). Реальные данные: user.balanceRub, Payment, TokenLog, Subscription.
