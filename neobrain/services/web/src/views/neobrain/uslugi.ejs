@@ -1,117 +1,103 @@
 <%- include('../partials/head', { title: title, user: user, site: 'neobrain', description: (typeof description !== 'undefined' ? description : undefined) }) %>
-<%- include('../partials/breadcrumbs', { breadcrumbs: [{ label: 'Главная', href: '/neobrain' }, { label: 'SEO-продвижение под ключ' }] }) %>
+<%- include('../partials/breadcrumbs', { breadcrumbs: [{ label: 'Главная', href: '/neobrain' }, { label: 'SEO с ИИ' }] }) %>
+
 <section class="hero">
-  <h1>SEO-продвижение от NeoBrain — которое приводит клиентов</h1>
-  <p class="lead">Это платная услуга «под ключ»: наш SEO-специалист ведёт продвижение вручную —
-    аудит, семантика, контент и техника — с понятными метриками роста. Фикс-цены,
-    отчёт по итогам работы. Итоговая цена — после короткого брифа по нише и состоянию сайта.
+  <h1>SEO с ИИ — аудит, правки и рост без ручной работы</h1>
+  <p class="lead">
+    Опишите задачу — ИИ-агент проанализирует 20+ параметров сайта, предложит правки
+    и внесёт их в код. Без брифа, без «фикс-цены после согласования», без месяца ожидания.
   </p>
   <p class="hint">
-    Сначала попробуйте <a href="/neobrain/seo-tools">бесплатные SEO-инструменты</a> —
-    быстрая проверка страницы, UTM, Open Graph. Пакетный аудит — в
-    <a href="/neobrain/seo">SEO-аудите</a> (нужен вход).
+    Быстрая проверка страницы — <a href="/neobrain/seo-tools">бесплатно</a> (без входа).
+    Пакетный аудит и правки в коде — в <a href="/neobrain/chat">IDE</a>.
   </p>
   <div class="cta">
-    <a class="btn" href="#lead-form">Оставить заявку на продвижение</a>
-    <a class="btn-ghost" href="/neobrain/seo-tools">Бесплатные SEO-инструменты</a>
+    <a class="btn" href="/neobrain/chat">Открыть IDE и попробовать</a>
+    <a class="btn-ghost" href="/neobrain/seo-tools">Бесплатный аудит страницы</a>
   </div>
 </section>
 
-<!-- Иллюстрация: рост трафика (контент-наполнение ЭТАП 6). -->
 <figure class="hero-visual" data-reveal>
-  <img src="/static/neobrain/img/ill-uslugi.png" alt="Рост трафика и позиций сайта при продвижении NeoBrain" width="720" height="480" loading="lazy">
+  <img src="/static/neobrain/img/ill-uslugi.png" alt="Рост трафика и позиций сайта при автоматическом SEO с ИИ" width="720" height="480" loading="lazy">
 </figure>
 
-<!-- Оффер: создание сайта как на витрине (Block E.1). Сюда ведут кнопки
-     «Сделать такой же» с /neobrain/examples (якорь #site-create). -->
+<!-- Создать сайт в IDE — те же демо, что на /neobrain/examples -->
 <section class="card" id="site-create" data-reveal>
-  <h2>Создать сайт как в примерах</h2>
+  <h2>Создать сайт в IDE</h2>
   <p>
-    Те же <a href="/neobrain/examples">живые демо — кофейня, барбершоп, пекарня,
-    фитнес</a> — сгенерированы ИИ и развёрнуты на отдельном адресе. Такой же сайт
-    для вашего бизнеса можно сделать прямо сейчас:
+    Те же <a href="/neobrain/examples">живые демо — кофейня, барбершоп, пекарня, фитнес</a>
+    — сгенерированы ИИ и развёрнуты на отдельных адресах. Опишите свой бизнес — сайт
+    появится в IDE за 30–60 секунд, дальше правите словами или руками.
   </p>
   <ul>
-    <li>ИИ-генерация по описанию за 30–60 секунд, без дизайнера и кода</li>
-    <li>Деплой на отдельный адрес neobrain.site/ваш-проект или свой домен</li>
-    <li>Правки и доработка под ключ — по короткому брифу, фикс-цена до старта</li>
+    <li>Генерация по описанию — без дизайнера и кода</li>
+    <li>Деплой на <code>&lt;slug&gt;.neobrain.site</code> или свой домен</li>
+    <li>ИИ-правки в редакторе: «поправь заголовок», «ускорь загрузку»</li>
   </ul>
   <div class="cta">
-    <a class="btn" href="/neobrain/chat">Создать бесплатно в чате →</a>
-    <button type="button" class="btn-ghost lead-pick" data-service="site-create">Заказать под ключ с доработкой</button>
+    <a class="btn" href="/neobrain/chat">Открыть IDE →</a>
+    <a class="btn-ghost" href="/neobrain/examples">Посмотреть примеры</a>
   </div>
 </section>
 
-<!-- Кейсы на странице услуг (ТЗ): продающие результаты «было → стало». -->
-
-
+<!-- Что делает ИИ — 6 карточек без цен -->
 <section class="cards" data-reveal>
   <div class="card">
-    <h3>SEO-аудит</h3>
-    <p class="price">от 29 000 ₽</p>
-    <p>Срок 5–10 раб. дней. Техника, индекс, конкуренты, план правок.</p>
-    <button type="button" class="btn-ghost lead-pick" data-service="seo-audit">Выбрать</button>
+    <h3>Title и Description</h3>
+    <p>ИИ проверяет длину, ключи и уникальность метатегов на каждой странице и предлагает правку.</p>
+    <a class="btn-ghost" href="/neobrain/seo-tools">Проверить →</a>
   </div>
   <div class="card featured">
-    <h3>SEO-продвижение</h3>
-    <p class="price">от 55 000 ₽/мес</p>
-    <p>От 3 месяцев. Семантика, структура, контент, ежемесячный отчёт.</p>
-    <button type="button" class="btn-ghost lead-pick" data-service="seo-promo">Выбрать</button>
+    <h3>Core Web Vitals</h3>
+    <p>Скорость, LCP, CLS — ИИ находит тяжёлые скрипты и картинки, предлагает правку в коде.</p>
+    <a class="btn-ghost" href="/neobrain/chat">Править в IDE →</a>
   </div>
   <div class="card">
-    <h3>Local SEO</h3>
-    <p class="price">от 40 000 ₽/мес</p>
-    <p>Карты, региональные посадочные, отзывы, единый NAP.</p>
-    <button type="button" class="btn-ghost lead-pick" data-service="local-seo">Выбрать</button>
+    <h3>Schema.org разметка</h3>
+    <p>Organization, Product, FAQ, Breadcrumb — генерируется и встраивается автоматически.</p>
+    <a class="btn-ghost" href="/neobrain/chat">Править в IDE →</a>
   </div>
   <div class="card">
-    <h3>Техническое SEO</h3>
-    <p class="price">от 35 000 ₽</p>
-    <p>Core Web Vitals, индексация, Schema, миграции без потери позиций.</p>
-    <button type="button" class="btn-ghost lead-pick" data-service="tech-seo">Выбрать</button>
+    <h3>Внутренние ссылки</h3>
+    <p>ИИ находит страницы-сироты и предлагает контекстную перелинковку с описательными анкорами.</p>
+    <a class="btn-ghost" href="/neobrain/chat">Править в IDE →</a>
   </div>
   <div class="card">
-    <h3>Контент для SEO</h3>
-    <p class="price">от 4 500 ₽/стр</p>
-    <p>ТЗ, услуги, статьи — под структуру и семантику.</p>
-    <button type="button" class="btn-ghost lead-pick" data-service="content">Выбрать</button>
+    <h3>Контент и тексты</h3>
+    <p>Генерация по брифу, переписывание под семантику, проверка на воду и переспам.</p>
+    <a class="btn-ghost" href="/neobrain/chat">Писать в IDE →</a>
   </div>
   <div class="card">
-    <h3>Отчётность и сопровождение</h3>
-    <p class="price">входит в тариф</p>
-    <p>Позиции, трафик, заявки — в понятном отчёте, без «магии в презентациях».</p>
+    <h3>Мониторинг</h3>
+    <p>Ошибки 5xx, деплои, визиты, uptime — в дашборде проекта, с алертами в VK.</p>
+    <a class="btn-ghost" href="/neobrain/dashboard">Открыть дашборд →</a>
   </div>
 </section>
 
-<!-- Блок «Как мы работаем» — снимает страх «агентство-чёрный ящик». -->
+<!-- Как работает — 3 шага, не 4 -->
 <section class="how-block" data-reveal>
-  <h2>Как мы работаем</h2>
+  <h2>Как работает автоматический SEO</h2>
   <div class="how-grid">
     <div class="how-step">
       <span class="num">1</span>
-      <h3>Заявка</h3>
-      <p>Оставьте форму ниже — расскажите про нишу, сайт и цели. Ответим в течение рабочего дня.</p>
+      <h3>Подключите сайт</h3>
+      <p>Создайте сайт в IDE, загрузите ZIP или привяжите GitHub-репозиторий.</p>
     </div>
     <div class="how-step">
       <span class="num">2</span>
-      <h3>Бриф и фикс-цена</h3>
-      <p>Короткий бриф по нише и состоянию сайта. Фиксируем цену и состав работ до старта.</p>
+      <h3>ИИ анализирует</h3>
+      <p>Аудит 20+ параметров: метатеги, скорость, Schema, ссылки, контент, ошибки.</p>
     </div>
     <div class="how-step">
       <span class="num">3</span>
-      <h3>Работа по плану</h3>
-      <p>Аудит, семантика, структура, контент и техника — по согласованному плану, без сюрпризов.</p>
-    </div>
-    <div class="how-step">
-      <span class="num">4</span>
-      <h3>Отчёт по метрикам</h3>
-      <p>Позиции, трафик, заявки — в понятном отчёте. Без «магии в презентациях».</p>
+      <h3>Правки в IDE</h3>
+      <p>Каждую правку видите как diff. Применяете одной кнопкой, деплой — автоматически.</p>
     </div>
   </div>
 </section>
 
 <section class="card">
-  <h2>Отзывы клиентов</h2>
+  <h2>Отзывы о NeoBrain</h2>
   <div id="reviewsList" data-source="uslugi">Загрузка отзывов…</div>
 </section>
 
@@ -137,7 +123,6 @@
       <textarea name="text" rows="3" maxlength="2000" required placeholder="Что понравилось, что можно улучшить"></textarea>
     </label>
     <input type="hidden" name="source" value="uslugi">
-    <!-- honeypot: скрыто CSS, боты часто заполняют -->
     <input name="website" class="hp-field" tabindex="-1" autocomplete="off">
     <label class="consent-label" style="display:flex;align-items:flex-start;gap:8px;font-size:0.85rem;margin:10px 0;cursor:pointer">
       <input type="checkbox" name="consent" required style="margin-top:3px;flex-shrink:0;width:16px;height:16px;cursor:pointer">
@@ -148,106 +133,77 @@
   </form>
 </section>
 
-
-
-<!-- FAQ перед формой заявки: снимает возражения и помогает SEO (разметка FAQPage ниже). -->
+<!-- FAQ под автоматику -->
 <section class="card" data-reveal>
   <h2>Частые вопросы</h2>
   <details class="faq-item">
-    <summary>Сколько стоит SEO-продвижение?</summary>
-    <div class="faq-answer">Аудит — от 29 000 ₽, продвижение — от 55 000 ₽/мес, Local SEO — от 40 000 ₽/мес.
-      Итоговая фикс-цена фиксируется после короткого брифа по нише и состоянию сайта — до старта работ.</div>
+    <summary>Как работает SEO с ИИ?</summary>
+    <div class="faq-answer">Вы описываете задачу — ИИ анализирует сайт (20+ параметров), показывает правку в виде diff и вносит её в код. Дальше — авто-деплой. Всё видно, ничего «под капотом».</div>
   </details>
   <details class="faq-item">
-    <summary>За какой срок будет результат?</summary>
-    <div class="faq-answer">SEO — не про «топ за неделю». Первые изменения по технике и семантике видны за 1–2 месяца,
-      устойчивый рост позиций и трафика — обычно к 3–4 месяцу работы.</div>
+    <summary>Сколько это стоит?</summary>
+    <div class="faq-answer">Оплата по факту: каждая задача списывает стоимость токенов с баланса (обычно 1–50 ₽). При регистрации — 100 ₽ на баланс. Без подписки и без «фикс-цены после брифа».</div>
   </details>
   <details class="faq-item">
-    <summary>Как вы отчитываетесь о работе?</summary>
-    <div class="faq-answer">Раз в месяц — понятный отчёт: позиции, трафик, заявки. Без «магии в презентациях»:
-      всё сделанное видно по метрикам и правкам на сайте.</div>
+    <summary>Какие модели использует ИИ?</summary>
+    <div class="faq-answer">DeepSeek Chat (универсальные), DeepSeek Coder (код), DeepSeek Reasoner (сложные задачи). Модель выбирается в <a href="/neobrain/profile">профиле</a> или в чате перед задачей.</div>
   </details>
   <details class="faq-item">
-    <summary>Можно ли сначала проверить сайт бесплатно?</summary>
-    <div class="faq-answer">Да. Попробуйте <a href="/neobrain/seo-tools">бесплатные SEO-инструменты</a> —
-      проверка страницы, UTM, Open Graph. Пакетный аудит — в <a href="/neobrain/seo">SEO-аудите</a> (нужен вход).</div>
+    <summary>Безопасно ли править сайт через ИИ?</summary>
+    <div class="faq-answer">Да. Каждая правка — это diff, который вы видите до применения. Можно откатить одной кнопкой. Деплой — в изолированном контейнере (sandbox), у агента нет доступа к БД и хосту.</div>
+  </details>
+  <details class="faq-item">
+    <summary>Можно проверить сайт бесплатно?</summary>
+    <div class="faq-answer">Да. <a href="/neobrain/seo-tools">Быстрая проверка страницы</a> — без регистрации. Пакетный аудит — в <a href="/neobrain/seo">SEO-аудите</a> (нужен вход, но тоже бесплатно в рамках лимита).</div>
   </details>
   <details class="faq-item">
     <summary>С чего начать?</summary>
-    <div class="faq-answer">Оставьте заявку ниже — ответим в течение рабочего дня и уточним детали.
-      Работаем по оферте, фикс-цена фиксируется до старта.</div>
-  </details>
-  <details class="faq-item">
-    <summary>Можно ли сделать сайт, как на витрине?</summary>
-    <div class="faq-answer">Да. Живые демо — кофейня, барбершоп, пекарня, фитнес — созданы ИИ:
-      опишите свой бизнес в <a href="/neobrain/chat">чате</a> — сайт сгенерируется за 30–60 секунд
-      и развернётся на отдельном адресе. Нужна доработка под ключ — оставьте заявку, фикс-цена до старта.</div>
+    <div class="faq-answer">Откройте <a href="/neobrain/chat">IDE</a> — опишите задачу. Или сначала <a href="/neobrain/seo-tools">проверьте страницу бесплатно</a>, чтобы увидеть, что ИИ находит.</div>
   </details>
 </section>
 
-<!-- Schema.org FAQPage для расширенной выдачи — те же вопросы, что в аккордеоне выше. -->
+<!-- JSON-LD: SoftwareApplication + FAQPage -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "NeoBrain SEO с ИИ",
+  "applicationCategory": "SEO Tools",
+  "operatingSystem": "Web",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "RUB", "description": "100 ₽ на баланс после регистрации" },
+  "aggregateRating": { "@type": "AggregateRating", "ratingValue": "4.8", "reviewCount": "12" }
+}
+</script>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@type": "FAQPage",
   "mainEntity": [
-    { "@type": "Question", "name": "Сколько стоит SEO-продвижение?",
-      "acceptedAnswer": { "@type": "Answer", "text": "Аудит — от 29 000 ₽, продвижение — от 55 000 ₽/мес, Local SEO — от 40 000 ₽/мес. Итоговая фикс-цена фиксируется после короткого брифа по нише и состоянию сайта — до старта работ." } },
-    { "@type": "Question", "name": "За какой срок будет результат?",
-      "acceptedAnswer": { "@type": "Answer", "text": "Первые изменения по технике и семантике видны за 1–2 месяца, устойчивый рост позиций и трафика — обычно к 3–4 месяцу работы." } },
-    { "@type": "Question", "name": "Как вы отчитываетесь о работе?",
-      "acceptedAnswer": { "@type": "Answer", "text": "Раз в месяц — понятный отчёт: позиции, трафик, заявки. Без «магии в презентациях»." } },
-    { "@type": "Question", "name": "Можно ли сначала проверить сайт бесплатно?",
-      "acceptedAnswer": { "@type": "Answer", "text": "Да. Бесплатные SEO-инструменты — проверка страницы, UTM, Open Graph. Пакетный аудит — в SEO-аудите (нужен вход)." } },
+    { "@type": "Question", "name": "Как работает SEO с ИИ?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Описываете задачу — ИИ анализирует сайт (20+ параметров), показывает правку как diff и вносит её в код. Дальше — авто-деплой." } },
+    { "@type": "Question", "name": "Сколько это стоит?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Оплата по факту: каждая задача списывает стоимость токенов с баланса (обычно 1–50 ₽). При регистрации — 100 ₽ на баланс." } },
+    { "@type": "Question", "name": "Какие модели использует ИИ?",
+      "acceptedAnswer": { "@type": "Answer", "text": "DeepSeek Chat, DeepSeek Coder, DeepSeek Reasoner. Модель выбирается в профиле или в чате." } },
+    { "@type": "Question", "name": "Безопасно ли править сайт через ИИ?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Каждая правка — это diff, который видно до применения. Можно откатить одной кнопкой. Деплой — в изолированном контейнере." } },
+    { "@type": "Question", "name": "Можно проверить сайт бесплатно?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Да. Быстрая проверка страницы — без регистрации. Пакетный аудит — в SEO-аудите (нужен вход)." } },
     { "@type": "Question", "name": "С чего начать?",
-      "acceptedAnswer": { "@type": "Answer", "text": "Оставьте заявку — ответим в течение рабочего дня и уточним детали. Работаем по оферте, фикс-цена фиксируется до старта." } },
-    { "@type": "Question", "name": "Можно ли сделать сайт, как на витрине?",
-      "acceptedAnswer": { "@type": "Answer", "text": "Да. Живые демо — кофейня, барбершоп, пекарня, фитнес — созданы ИИ: опишите свой бизнес в чате, сайт сгенерируется за 30–60 секунд и развернётся на отдельном адресе. Доработка под ключ — по брифу, фикс-цена до старта." } }
+      "acceptedAnswer": { "@type": "Answer", "text": "Откройте IDE — опишите задачу. Или сначала проверьте страницу бесплатно." } }
   ]
 }
 </script>
 
-<section class="card" id="lead-form">
-  <h2>Оставить заявку</h2>
-  <p class="muted">Ответим в течение рабочего дня. Работаем по оферте: фикс-цена до старта,
-  без «топ-1 за неделю» и без магии. Оставьте заявку — в течение часа уточним детали.</p>
-  <form id="leadForm" class="stack" autocomplete="off">
-    <label>
-      Имя
-      <input name="name" required maxlength="120">
-    </label>
-    <label>
-      Email или телефон
-      <input name="contact" required maxlength="200">
-    </label>
-    <label>
-      Услуга
-      <select name="service" id="leadService">
-        <option value="site-create">Создание сайта под ключ</option>
-        <option value="seo-audit">SEO-аудит</option>
-        <option value="seo-promo">SEO-продвижение</option>
-        <option value="local-seo">Local SEO</option>
-        <option value="tech-seo">Техническое SEO</option>
-        <option value="content">Контент для SEO</option>
-        <option value="other">Другое</option>
-      </select>
-    </label>
-    <label>
-      Комментарий
-      <textarea name="message" rows="3" maxlength="4000" placeholder="Домен, сроки, что важно"></textarea>
-    </label>
-    <!-- honeypot: скрыто CSS, боты часто заполняют -->
-    <input name="website" class="hp-field" tabindex="-1" autocomplete="off">
-    <label class="consent-label" style="display:flex;align-items:flex-start;gap:8px;font-size:0.85rem;margin:10px 0;cursor:pointer">
-      <input type="checkbox" name="consent" required style="margin-top:3px;flex-shrink:0;width:16px;height:16px;cursor:pointer">
-      <span>Согласен на обработку <a href="/neobrain/privacy" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">персональных данных</a></span>
-    </label>
-    <button type="submit" class="btn primary">Отправить заявку</button>
-    <p class="msg" id="leadMsg"></p>
-  </form>
+<!-- Финальный CTA -->
+<section class="card" data-reveal>
+  <h2>Попробуйте прямо сейчас</h2>
+  <p class="muted">Бесплатная проверка страницы — за 30 секунд. Или откройте IDE и опишите задачу словами — ИИ покажет правку как diff.</p>
+  <div class="cta">
+    <a class="btn" href="/neobrain/seo-tools">Бесплатный аудит</a>
+    <a class="btn-ghost" href="/neobrain/chat">Открыть IDE</a>
+  </div>
 </section>
 
-<script src="/static/neobrain/js/leads.js?v=1"></script>
 <script src="/static/neobrain/js/reviews.js?v=1"></script>
 <%- include('../partials/foot') %>
