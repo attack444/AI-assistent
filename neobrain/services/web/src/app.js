@@ -200,7 +200,11 @@ const fs = require("fs");
 const criticalCss = {};
 for (const site of ["neobrain", "games"]) {
   try {
-    criticalCss[site] = fs.readFileSync(path.join(__dirname, "public", site, "css", "style.min.css"), "utf8");
+    // 2026-10-25: отключено. style.min.css собирается вручную (нет clean-css в CI),
+    // правишь style.css — забываешь пересобрать → в HTML уходит СТАРЫЙ CSS.
+    // Надёжнее: <link style.css?v=N> с кэш-бастером (см. head.ejs).
+    // criticalCss[site] = fs.readFileSync(path.join(__dirname, "public", site, "css", "style.min.css"), "utf8");
+    criticalCss[site] = "";
   } catch (e) {
     criticalCss[site] = "";
   }
