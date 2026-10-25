@@ -1661,3 +1661,42 @@ a.how-step:hover h3{color:var(--brand)}
     margin-top: 10px;
   }
 }
+
+/* =============================================================================
+   Мобильная полировка (2026-10-25): компактнее padding, футер короче.
+   Только на ≤640px. Публичные страницы, footer, карточки.
+   ============================================================================= */
+@media (max-width: 640px) {
+  /* Контент: было 28px 20px — на мобилке 20px 12px */
+  .container { padding: 20px 12px !important; }
+
+  /* Hero на мобилке — меньше отступов */
+  .hero { padding: 24px 0 16px !important; }
+  .hero h1 { font-size: 1.6rem !important; }
+
+  /* Карточки — компактнее (было 24-28px) */
+  .card { padding: 14px 14px !important; border-radius: 10px !important; }
+
+  /* Футер: 5 колонок → 2 колонки (скрыть «SEO» и «КОМПАНИЯ» — там редко нужное) */
+  .footer { padding: 28px 14px 14px !important; }
+  .footer-grid { grid-template-columns: 1fr 1fr !important; gap: 20px 16px !important; }
+  .footer-col:nth-child(2),
+  .footer-col:nth-child(3) { display: none !important; }
+
+  /* Кнопки в hero/CTA — на всю ширину (удобнее нажимать пальцем) */
+  .hero .btn, .hero .btn-ghost { display: inline-flex; }
+  .stack > .btn, .stack > .btn-ghost { width: 100%; justify-content: center; }
+
+  /* FAQ — компактнее */
+  .faq-item { padding: 10px 0 !important; }
+  .faq-item summary { padding: 10px 12px !important; font-size: 0.9rem !important; }
+}
+
+/* Совсем узкие экраны: ещё компактнее */
+@media (max-width: 400px) {
+  .container { padding: 16px 10px !important; }
+  .footer { padding: 20px 10px 10px !important; }
+  .footer-grid { grid-template-columns: 1fr !important; gap: 16px !important; }
+  /* На 320px оставляем только «ПРОДУКТ» и «ДОКУМЕНТЫ» */
+  .footer-col:nth-child(4) { display: none !important; }
+}
