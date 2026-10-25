@@ -100,6 +100,8 @@ async function writeFile(req, res) {
   const { path: relPath, content } = req.body;
 
   try {
+    // 2026-10-25: гарантировать корень проекта до safeJoinReal (realpath(root) падал на ENOENT)
+    await fs.mkdir(projectDir(project.id), { recursive: true });
     const target = await safeJoinReal(projectDir(project.id), relPath);
     await fs.mkdir(path.dirname(target), { recursive: true });
     await fs.writeFile(target, content, "utf8");
