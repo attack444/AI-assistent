@@ -407,7 +407,7 @@ pages.get("/seo-tools", (req, res) =>
   res.render("neobrain/seo-tools", {
     title: "SEO-аудит сайта бесплатно — 8 проверок онлайн | NeoBrain",
     description:
-      "Проверьте сайт по 8 параметрам: title, description, H1, Open Graph, UTM, robots, sitemap. Бесплатно и без регистрации. Нужен результат — продвижение под ключ.",
+      "Проверьте сайт по 8 параметрам бесплатно: title, description, H1, Open Graph, UTM, robots, sitemap. Нужны правки в коде — откройте ИИ-агента в IDE.",
     user: req.user,
   })
 );
