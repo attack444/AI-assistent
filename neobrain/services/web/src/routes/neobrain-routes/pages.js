@@ -164,12 +164,12 @@ pages.get("/uslugi", ah(async (req, res) => {
   const reviews = await getApprovedReviews("uslugi", 10);
   const reviewSchemaObj = reviewSchema({
     reviews,
-    itemName: "NeoBrain — SEO-продвижение под ключ",
+    itemName: "NeoBrain — SEO с ИИ (автоматический)",
     itemUrl: "https://neobrain.site/neobrain/uslugi",
   });
   res.render("neobrain/uslugi", {
-    title: "SEO-продвижение под ключ — NeoBrain",
-    description: "SEO-аудит, продвижение и Local SEO для бизнеса от NeoBrain. Фикс-цены от 29 000 ₽, отчёт по итогам работы.",
+    title: "SEO с ИИ — аудит и правки в коде | NeoBrain",
+    description: "ИИ-агент анализирует 20+ параметров и вносит правки в код. Бесплатная проверка страницы, оплата по факту.",
     user: req.user,
     reviews,
     reviewSchemaJson: reviewSchemaObj ? JSON.stringify(reviewSchemaObj) : null,
