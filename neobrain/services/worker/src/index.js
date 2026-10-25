@@ -346,7 +346,7 @@ const WATERMARK_HTML = `
 // data-project → track.js шлёт page_view на /api/analytics/track.
 const TRACKER_HTML = (projectId) => `
 <!-- neobrain-tracker: добавлено автоматически при деплое (services/worker) -->
-<script src="https://neobrain.site/static/neobrain/js/track.js" data-project="${projectId}" async></script>
+<script src="https://neobrain.site/static/neobrain/js/track.js?v=2" data-project="${projectId}"></script>
 `;
 
 // Проставляет водяной знак + трекер в КАЖДЫЙ .html-файл сайта, перед </body>.
