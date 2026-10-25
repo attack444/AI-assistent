@@ -10,6 +10,7 @@ const prisma = require("../db");
 const redis = require("../redis");
 const { addJob } = require("../queue");
 const config = require("../config");
+const { slugify } = require("../utils/slugify");
 const { recordEvent } = require("../utils/analytics");
 const gitUtils = require("../utils/git");
 const domainService = require("../domainService");
@@ -61,6 +62,34 @@ async function create(req, res) {
       type: projectType,
     },
   });
+
+  // 2026-10-25: создать папку проекта + сгенерировать slug (для /s/<slug>/...)
+  try {
+    await fs.mkdir(path.join(config.sitesRoot, project.id), { recursive: true });
+  } catch (e) {
+    console.error("[create] mkdir:", e.message);
+  }
+
+  try {
+    let baseSlug = (slugify(name) || "site").slice(0, 40);
+    if (baseSlug === "news") baseSlug = "site"; // slugify по умолчанию даёт "news"
+    let slug = baseSlug;
+    let attempt = 0;
+    while (attempt < 5) {
+      const exists = await prisma.project.findUnique({ where: { slug } });
+      if (!exists) break;
+      slug = baseSlug + "-" + project.id.slice(0, 4) + (attempt > 0 ? "-" + attempt : "");
+      attempt++;
+    }
+    const updated = await prisma.project.update({
+      where: { id: project.id },
+      data: { slug },
+    });
+    project.slug = updated.slug;
+  } catch (e) {
+    console.error("[create] slug:", e.message);
+  }
+
   res.json({ ok: true, project });
   recordEvent(req, res, "project_created", { name, type: projectType });
 }
