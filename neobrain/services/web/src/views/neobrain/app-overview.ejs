@@ -3,72 +3,72 @@
 <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:24px;flex-wrap:wrap;gap:16px">
   <div>
     <h1 style="margin:0 0 6px;font-size:1.6rem">Хорошего дня, <%= user.displayName || user.email.split("@")[0] %></h1>
-    <p style="margin:0;color:#a1a1aa;font-size:0.9rem">Все проекты, метрики и инструменты — под контролем.</p>
+    <p style="margin:0;color:var(--muted);font-size:0.9rem">Все проекты, метрики и инструменты — под контролем.</p>
   </div>
-  <a href="/neobrain/projects" style="display:inline-block;padding:10px 20px;background:linear-gradient(135deg,#818cf8,#6366f1);color:#fff;border-radius:8px;text-decoration:none;font-weight:600;white-space:nowrap">+ Новый проект</a>
+  <a href="/neobrain/projects" style="display:inline-block;padding:10px 20px;background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;border-radius:8px;text-decoration:none;font-weight:600;white-space:nowrap">+ Новый проект</a>
 </div>
 
 <!-- 4 KPI -->
 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-bottom:24px">
-  <div style="padding:20px;border:1px solid #1e1e2e;border-radius:12px;background:#13131c">
+  <div style="padding:20px;border:1px solid var(--line);border-radius:12px;background:var(--panel)">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
-      <span style="color:#a1a1aa;font-size:0.8rem">Активные проекты</span>
-      <span style="color:#6b6b7b">⊞</span>
+      <span style="color:var(--muted);font-size:0.8rem">Активные проекты</span>
+      <span style="color:var(--muted)">⊞</span>
     </div>
-    <div style="font-size:2rem;font-weight:700;color:#e2e8f0;line-height:1"><%= projectCount %></div>
-    <div style="color:#6b6b7b;font-size:0.75rem;margin-top:8px"><%= publishedCount %> опубликовано</div>
+    <div style="font-size:2rem;font-weight:700;color:var(--ink);line-height:1"><%= projectCount %></div>
+    <div style="color:var(--muted);font-size:0.75rem;margin-top:8px"><%= publishedCount %> опубликовано</div>
   </div>
-  <div style="padding:20px;border:1px solid #1e1e2e;border-radius:12px;background:#13131c">
+  <div style="padding:20px;border:1px solid var(--line);border-radius:12px;background:var(--panel)">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
-      <span style="color:#a1a1aa;font-size:0.8rem">Посетители (7д)</span>
-      <span style="color:#6b6b7b">👁</span>
+      <span style="color:var(--muted);font-size:0.8rem">Посетители (7д)</span>
+      <span style="color:var(--muted)">👁</span>
     </div>
-    <div style="font-size:2rem;font-weight:700;color:#e2e8f0;line-height:1"><%= weeklyVisitors.toLocaleString('ru-RU') %></div>
-    <div style="color:#6b6b7b;font-size:0.75rem;margin-top:8px">по всем проектам</div>
+    <div style="font-size:2rem;font-weight:700;color:var(--ink);line-height:1"><%= weeklyVisitors.toLocaleString('ru-RU') %></div>
+    <div style="color:var(--muted);font-size:0.75rem;margin-top:8px">по всем проектам</div>
   </div>
-  <div style="padding:20px;border:1px solid #1e1e2e;border-radius:12px;background:#13131c">
+  <div style="padding:20px;border:1px solid var(--line);border-radius:12px;background:var(--panel)">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
-      <span style="color:#a1a1aa;font-size:0.8rem">Развёртывания</span>
-      <span style="color:#6b6b7b">🚀</span>
+      <span style="color:var(--muted);font-size:0.8rem">Развёртывания</span>
+      <span style="color:var(--muted)">🚀</span>
     </div>
-    <div style="font-size:2rem;font-weight:700;color:#e2e8f0;line-height:1"><%= deployCount %></div>
-    <div style="color:#6b6b7b;font-size:0.75rem;margin-top:8px">за всё время</div>
+    <div style="font-size:2rem;font-weight:700;color:var(--ink);line-height:1"><%= deployCount %></div>
+    <div style="color:var(--muted);font-size:0.75rem;margin-top:8px">за всё время</div>
   </div>
-  <div style="padding:20px;border:1px solid #1e1e2e;border-radius:12px;background:#13131c">
+  <div style="padding:20px;border:1px solid var(--line);border-radius:12px;background:var(--panel)">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
-      <span style="color:#a1a1aa;font-size:0.8rem">Доступность</span>
-      <span style="color:#6b6b7b">↗</span>
+      <span style="color:var(--muted);font-size:0.8rem">Доступность</span>
+      <span style="color:var(--muted)">↗</span>
     </div>
-    <div style="font-size:2rem;font-weight:700;color:#4ade80;line-height:1">100%</div>
-    <div style="color:#6b6b7b;font-size:0.75rem;margin-top:8px">все системы в норме</div>
+    <div style="font-size:2rem;font-weight:700;color:var(--ok);line-height:1">100%</div>
+    <div style="color:var(--muted);font-size:0.75rem;margin-top:8px">все системы в норме</div>
   </div>
 </div>
 
 <!-- Ваши проекты -->
-<div style="padding:20px;border:1px solid #1e1e2e;border-radius:12px;background:#13131c;margin-bottom:24px">
+<div style="padding:20px;border:1px solid var(--line);border-radius:12px;background:var(--panel);margin-bottom:24px">
   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
     <h2 style="margin:0;font-size:1.1rem">Ваши проекты</h2>
-    <a href="/neobrain/projects" style="color:#a5b4fc;font-size:0.85rem;text-decoration:none">Все проекты →</a>
+    <a href="/neobrain/projects" style="color:var(--brand);font-size:0.85rem;text-decoration:none">Все проекты →</a>
   </div>
   <% if (!projects.length) { %>
-    <p style="color:#6b6b7b;margin:16px 0">Пока нет проектов. <a href="/neobrain/projects" style="color:#a5b4fc">Создайте первый →</a></p>
+    <p style="color:var(--muted);margin:16px 0">Пока нет проектов. <a href="/neobrain/projects" style="color:var(--brand)">Создайте первый →</a></p>
   <% } else { %>
     <div>
       <% projects.slice(0, 5).forEach(function(p) { %>
-        <div style="display:flex;align-items:center;gap:14px;padding:12px 0;border-bottom:1px solid #1e1e2e">
-          <div style="width:36px;height:36px;border-radius:8px;background:linear-gradient(135deg,#818cf8,#6366f1);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:0.9rem;flex-shrink:0"><%= p.name ? p.name[0].toUpperCase() : '?' %></div>
+        <div style="display:flex;align-items:center;gap:14px;padding:12px 0;border-bottom:1px solid var(--line)">
+          <div style="width:36px;height:36px;border-radius:8px;background:linear-gradient(135deg,var(--brand),var(--brand2));display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:0.9rem;flex-shrink:0"><%= p.name ? p.name[0].toUpperCase() : '?' %></div>
           <div style="flex:1;min-width:0">
             <div style="display:flex;align-items:center;gap:8px;margin-bottom:2px">
-              <span style="color:#e2e8f0;font-weight:600"><%= p.name %></span>
+              <span style="color:var(--ink);font-weight:600"><%= p.name %></span>
               <% if (p.published) { %>
-                <span style="font-size:0.7rem;padding:2px 8px;border-radius:999px;background:rgba(34,197,94,.12);color:#4ade80;font-weight:600">Работает</span>
+                <span style="font-size:0.7rem;padding:2px 8px;border-radius:999px;background:rgba(34,197,94,.12);color:var(--ok);font-weight:600">Работает</span>
               <% } else { %>
-                <span style="font-size:0.7rem;padding:2px 8px;border-radius:999px;background:rgba(161,161,170,.12);color:#a1a1aa;font-weight:600">Черновик</span>
+                <span style="font-size:0.7rem;padding:2px 8px;border-radius:999px;background:rgba(161,161,170,.12);color:var(--muted);font-weight:600">Черновик</span>
               <% } %>
             </div>
-            <div style="color:#6b6b7b;font-size:0.8rem"><%= p.slug ? p.slug + '.neobrain.site' : 'без домена' %> · <%= p.type %></div>
+            <div style="color:var(--muted);font-size:0.8rem"><%= p.slug ? p.slug + '.neobrain.site' : 'без домена' %> · <%= p.type %></div>
           </div>
-          <a href="/s/<%= p.slug %>/dashboard" style="padding:6px 14px;border:1px solid #1e1e2e;border-radius:6px;color:#e2e8f0;text-decoration:none;font-size:0.85rem;white-space:nowrap">Открыть →</a>
+          <a href="/s/<%= p.slug %>/dashboard" style="padding:6px 14px;border:1px solid var(--line);border-radius:6px;color:var(--ink);text-decoration:none;font-size:0.85rem;white-space:nowrap">Открыть →</a>
         </div>
       <% }) %>
     </div>
@@ -76,19 +76,19 @@
 </div>
 
 <!-- Последние события -->
-<div style="padding:20px;border:1px solid #1e1e2e;border-radius:12px;background:#13131c">
+<div style="padding:20px;border:1px solid var(--line);border-radius:12px;background:var(--panel)">
   <h2 style="margin:0 0 16px;font-size:1.1rem">Последние события</h2>
   <% const events = []; %>
   <% recentDeploys.forEach(function(d) { events.push({ type: 'deploy', at: d.createdAt, text: (d.status === 'success' ? '🚀 ' : '❌ ') + 'Деплой ' + (d.project ? d.project.name : '') + ' · ' + d.status }); }); %>
   <% recentTasks.forEach(function(t) { events.push({ type: 'task', at: t.createdAt, text: '💬 ' + (t.instruction ? t.instruction.slice(0, 60) : 'Задача агенту') + (t.instruction && t.instruction.length > 60 ? '…' : '') }); }); %>
   <% events.sort(function(a, b) { return new Date(b.at) - new Date(a.at); }); %>
   <% if (!events.length) { %>
-    <p style="color:#6b6b7b;margin:0">Пока нет активности. Создайте сайт в <a href="/neobrain/chat" style="color:#a5b4fc">Рабочей среде →</a></p>
+    <p style="color:var(--muted);margin:0">Пока нет активности. Создайте сайт в <a href="/neobrain/chat" style="color:var(--brand)">Рабочей среде →</a></p>
   <% } else { %>
     <% events.slice(0, 6).forEach(function(e) { %>
-      <div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #1e1e2e;font-size:0.9rem">
-        <span style="color:#e2e8f0"><%= e.text %></span>
-        <span style="color:#6b6b7b;font-size:0.8rem;white-space:nowrap;margin-left:12px"><%= new Date(e.at).toLocaleString('ru-RU') %></span>
+      <div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line);font-size:0.9rem">
+        <span style="color:var(--ink)"><%= e.text %></span>
+        <span style="color:var(--muted);font-size:0.8rem;white-space:nowrap;margin-left:12px"><%= new Date(e.at).toLocaleString('ru-RU') %></span>
       </div>
     <% }) %>
   <% } %>

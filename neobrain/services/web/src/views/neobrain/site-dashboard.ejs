@@ -6,85 +6,85 @@
     <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
       <h1 style="margin:0;font-size:1.5rem"><%= activeSite.name %></h1>
       <% if (activeSite.published) { %>
-        <span style="font-size:0.7rem;padding:3px 10px;border-radius:999px;background:rgba(34,197,94,.12);color:#4ade80;font-weight:600">● Работает</span>
+        <span style="font-size:0.7rem;padding:3px 10px;border-radius:999px;background:rgba(34,197,94,.12);color:var(--ok);font-weight:600">● Работает</span>
       <% } else { %>
-        <span style="font-size:0.7rem;padding:3px 10px;border-radius:999px;background:rgba(161,161,170,.12);color:#a1a1aa;font-weight:600">○ Черновик</span>
+        <span style="font-size:0.7rem;padding:3px 10px;border-radius:999px;background:rgba(161,161,170,.12);color:var(--muted);font-weight:600">○ Черновик</span>
       <% } %>
-      <span style="font-size:0.7rem;padding:3px 10px;border-radius:999px;background:rgba(129,140,248,.12);color:#a5b4fc;font-weight:600"><%= activeSite.type === 'dynamic' ? '⚙ dynamic' : '🌐 static' %></span>
+      <span style="font-size:0.7rem;padding:3px 10px;border-radius:999px;background:rgba(129,140,248,.12);color:var(--brand);font-weight:600"><%= activeSite.type === 'dynamic' ? '⚙ dynamic' : '🌐 static' %></span>
     </div>
-    <p style="margin:8px 0 0;color:#a1a1aa;font-size:0.9rem">
+    <p style="margin:8px 0 0;color:var(--muted);font-size:0.9rem">
       <% if (activeSite.domain) { %>
-        <a href="https://<%= activeSite.domain %>" target="_blank" rel="noopener" style="color:#a5b4fc;text-decoration:none">https://<%= activeSite.domain %> ↗</a>
+        <a href="https://<%= activeSite.domain %>" target="_blank" rel="noopener" style="color:var(--brand);text-decoration:none">https://<%= activeSite.domain %> ↗</a>
       <% } else if (activeSite.slug) { %>
-        <a href="https://<%= activeSite.slug %>.neobrain.site" target="_blank" rel="noopener" style="color:#a5b4fc;text-decoration:none">https://<%= activeSite.slug %>.neobrain.site ↗</a>
+        <a href="https://<%= activeSite.slug %>.neobrain.site" target="_blank" rel="noopener" style="color:var(--brand);text-decoration:none">https://<%= activeSite.slug %>.neobrain.site ↗</a>
       <% } else { %>
-        <span style="color:#6b6b7b">Домен не задан</span>
+        <span style="color:var(--muted)">Домен не задан</span>
       <% } %>
-      <% if (activeSite.repoUrl) { %> · <span style="color:#6b6b7b">📦 <%= activeSite.repoUrl.split('/').slice(-2).join('/') %></span><% } %>
+      <% if (activeSite.repoUrl) { %> · <span style="color:var(--muted)">📦 <%= activeSite.repoUrl.split('/').slice(-2).join('/') %></span><% } %>
     </p>
-    <div style="display:flex;gap:16px;margin-top:8px;font-size:0.75rem;color:#6b6b7b;flex-wrap:wrap">
-      <span>🌍 Регион: <b style="color:#a1a1aa">Local VPS</b></span>
-      <span>⚙ Фреймворк: <b style="color:#a1a1aa"><%= activeSite.type === 'dynamic' ? 'Node.js' : 'Static' %></b></span>
-      <span>📅 Создан: <b style="color:#a1a1aa"><%= new Date(activeSite.createdAt).toLocaleDateString('ru-RU') %></b></span>
+    <div style="display:flex;gap:16px;margin-top:8px;font-size:0.75rem;color:var(--muted);flex-wrap:wrap">
+      <span>🌍 Регион: <b style="color:var(--muted)">Local VPS</b></span>
+      <span>⚙ Фреймворк: <b style="color:var(--muted)"><%= activeSite.type === 'dynamic' ? 'Node.js' : 'Static' %></b></span>
+      <span>📅 Создан: <b style="color:var(--muted)"><%= new Date(activeSite.createdAt).toLocaleDateString('ru-RU') %></b></span>
     </div>
   </div>
   <div style="display:flex;gap:8px;flex-wrap:wrap">
     <% if (activeSite.published && (activeSite.deployUrl || activeSite.slug)) { %>
-      <a href="<%= activeSite.deployUrl || ('https://' + activeSite.slug + '.neobrain.site/') %>" target="_blank" rel="noopener" style="padding:9px 16px;border:1px solid #1e1e2e;border-radius:8px;color:#e2e8f0;text-decoration:none;font-size:0.85rem">↗ Открыть сайт</a>
+      <a href="<%= activeSite.deployUrl || ('https://' + activeSite.slug + '.neobrain.site/') %>" target="_blank" rel="noopener" style="padding:9px 16px;border:1px solid var(--line);border-radius:8px;color:var(--ink);text-decoration:none;font-size:0.85rem">↗ Открыть сайт</a>
     <% } %>
-    <a href="/neobrain/chat?project=<%= activeSite.id %>" style="padding:9px 16px;background:linear-gradient(135deg,#818cf8,#6366f1);color:#fff;border:none;border-radius:8px;text-decoration:none;font-weight:600;font-size:0.85rem">✏️ Открыть в IDE</a>
+    <a href="/neobrain/chat?project=<%= activeSite.id %>" style="padding:9px 16px;background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;border:none;border-radius:8px;text-decoration:none;font-weight:600;font-size:0.85rem">✏️ Открыть в IDE</a>
   </div>
 </div>
 
 <!-- 4 KPI -->
 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:24px">
   <% if (activeSite.type === 'dynamic' && metrics) { %>
-    <div style="padding:16px;border:1px solid #1e1e2e;border-radius:10px;background:#13131c">
-      <div style="color:#a1a1aa;font-size:0.8rem;margin-bottom:4px">CPU</div>
-      <div style="font-size:1.6rem;font-weight:700;color:#e2e8f0"><%= metrics.cpu.toFixed(1) %>%</div>
-      <div style="height:3px;background:#1f1f2a;border-radius:999px;margin-top:8px;overflow:hidden"><div style="height:100%;width:<%= Math.min(100, metrics.cpu) %>%;background:linear-gradient(90deg,#818cf8,#6366f1)"></div></div>
+    <div style="padding:16px;border:1px solid var(--line);border-radius:10px;background:var(--panel)">
+      <div style="color:var(--muted);font-size:0.8rem;margin-bottom:4px">CPU</div>
+      <div style="font-size:1.6rem;font-weight:700;color:var(--ink)"><%= metrics.cpu.toFixed(1) %>%</div>
+      <div style="height:3px;background:var(--line);border-radius:999px;margin-top:8px;overflow:hidden"><div style="height:100%;width:<%= Math.min(100, metrics.cpu) %>%;background:linear-gradient(90deg,var(--brand),var(--brand2))"></div></div>
     </div>
-    <div style="padding:16px;border:1px solid #1e1e2e;border-radius:10px;background:#13131c">
-      <div style="color:#a1a1aa;font-size:0.8rem;margin-bottom:4px">RAM</div>
-      <div style="font-size:1.6rem;font-weight:700;color:#e2e8f0"><%= metrics.memUsed %> / <%= metrics.memLimit %> <span style="font-size:0.9rem;color:#6b6b7b">МБ</span></div>
-      <div style="height:3px;background:#1f1f2a;border-radius:999px;margin-top:8px;overflow:hidden"><div style="height:100%;width:<%= Math.min(100, metrics.memPct) %>%;background:linear-gradient(90deg,#818cf8,#6366f1)"></div></div>
+    <div style="padding:16px;border:1px solid var(--line);border-radius:10px;background:var(--panel)">
+      <div style="color:var(--muted);font-size:0.8rem;margin-bottom:4px">RAM</div>
+      <div style="font-size:1.6rem;font-weight:700;color:var(--ink)"><%= metrics.memUsed %> / <%= metrics.memLimit %> <span style="font-size:0.9rem;color:var(--muted)">МБ</span></div>
+      <div style="height:3px;background:var(--line);border-radius:999px;margin-top:8px;overflow:hidden"><div style="height:100%;width:<%= Math.min(100, metrics.memPct) %>%;background:linear-gradient(90deg,var(--brand),var(--brand2))"></div></div>
     </div>
   <% } else { %>
-    <div style="padding:16px;border:1px solid #1e1e2e;border-radius:10px;background:#13131c">
-      <div style="color:#a1a1aa;font-size:0.8rem;margin-bottom:4px">👁 Визиты сегодня</div>
-      <div style="font-size:1.6rem;font-weight:700;color:#e2e8f0"><%= visits.today %></div>
+    <div style="padding:16px;border:1px solid var(--line);border-radius:10px;background:var(--panel)">
+      <div style="color:var(--muted);font-size:0.8rem;margin-bottom:4px">👁 Визиты сегодня</div>
+      <div style="font-size:1.6rem;font-weight:700;color:var(--ink)"><%= visits.today %></div>
     </div>
-    <div style="padding:16px;border:1px solid #1e1e2e;border-radius:10px;background:#13131c">
-      <div style="color:#a1a1aa;font-size:0.8rem;margin-bottom:4px">👁 Визиты 7д</div>
-      <div style="font-size:1.6rem;font-weight:700;color:#e2e8f0"><%= visits.week %></div>
+    <div style="padding:16px;border:1px solid var(--line);border-radius:10px;background:var(--panel)">
+      <div style="color:var(--muted);font-size:0.8rem;margin-bottom:4px">👁 Визиты 7д</div>
+      <div style="font-size:1.6rem;font-weight:700;color:var(--ink)"><%= visits.week %></div>
     </div>
   <% } %>
-  <div style="padding:16px;border:1px solid #1e1e2e;border-radius:10px;background:#13131c">
-    <div style="color:#a1a1aa;font-size:0.8rem;margin-bottom:4px">🚀 Деплои</div>
-    <div style="font-size:1.6rem;font-weight:700;color:#e2e8f0"><%= deployTotal %></div>
+  <div style="padding:16px;border:1px solid var(--line);border-radius:10px;background:var(--panel)">
+    <div style="color:var(--muted);font-size:0.8rem;margin-bottom:4px">🚀 Деплои</div>
+    <div style="font-size:1.6rem;font-weight:700;color:var(--ink)"><%= deployTotal %></div>
   </div>
-  <div style="padding:16px;border:1px solid #1e1e2e;border-radius:10px;background:#13131c">
-    <div style="color:#a1a1aa;font-size:0.8rem;margin-bottom:4px">🚨 Ошибки</div>
-    <div style="font-size:1.6rem;font-weight:700;<%= errorsCount > 0 ? 'color:#fca5a5' : 'color:#4ade80' %>"><%= errorsCount %></div>
+  <div style="padding:16px;border:1px solid var(--line);border-radius:10px;background:var(--panel)">
+    <div style="color:var(--muted);font-size:0.8rem;margin-bottom:4px">🚨 Ошибки</div>
+    <div style="font-size:1.6rem;font-weight:700;<%= errorsCount > 0 ? 'color:#fca5a5' : 'color:var(--ok)' %>"><%= errorsCount %></div>
   </div>
 </div>
 
 <!-- 2-колоночный блок: слева Деплои, справа Домены+Ресурсы+Конфигурация -->
 <div style="display:grid;grid-template-columns:1.6fr 1fr;gap:16px;margin-bottom:24px">
   <!-- ЛЕВО: Последние деплои -->
-  <div style="padding:18px;border:1px solid #1e1e2e;border-radius:12px;background:#13131c">
+  <div style="padding:18px;border:1px solid var(--line);border-radius:12px;background:var(--panel)">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
       <h2 style="margin:0;font-size:1rem">Развёртывания</h2>
-      <span style="color:#6b6b7b;font-size:0.8rem">Всего: <%= deployTotal %></span>
+      <span style="color:var(--muted);font-size:0.8rem">Всего: <%= deployTotal %></span>
     </div>
     <% if (!recentDeploys.length) { %>
-      <p style="color:#6b6b7b;margin:12px 0">Пока нет деплоев. Нажмите «Открыть в IDE» → «Опубликовать».</p>
+      <p style="color:var(--muted);margin:12px 0">Пока нет деплоев. Нажмите «Открыть в IDE» → «Опубликовать».</p>
     <% } else { %>
-      <div style="border:1px solid #1e1e2e;border-radius:8px;overflow:hidden">
+      <div style="border:1px solid var(--line);border-radius:8px;overflow:hidden">
         <% recentDeploys.forEach(d => { %>
-          <div style="padding:10px 14px;border-bottom:1px solid #1e1e2e;display:flex;justify-content:space-between;font-size:0.85rem;color:#e2e8f0">
+          <div style="padding:10px 14px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;font-size:0.85rem;color:var(--ink)">
             <span><%= d.status === "success" ? "✅" : "❌" %> <%= d.trigger %></span>
-            <span style="color:#6b6b7b"><%= new Date(d.createdAt).toLocaleString("ru-RU", {day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}) %><%= d.durationMs ? " · " + Math.round(d.durationMs/1000) + "с" : "" %></span>
+            <span style="color:var(--muted)"><%= new Date(d.createdAt).toLocaleString("ru-RU", {day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}) %><%= d.durationMs ? " · " + Math.round(d.durationMs/1000) + "с" : "" %></span>
           </div>
         <% }) %>
       </div>
@@ -94,79 +94,79 @@
   <!-- ПРАВО: Домены + Ресурсы + Конфигурация -->
   <div style="display:flex;flex-direction:column;gap:16px">
     <!-- Домены -->
-    <div style="padding:18px;border:1px solid #1e1e2e;border-radius:12px;background:#13131c">
+    <div style="padding:18px;border:1px solid var(--line);border-radius:12px;background:var(--panel)">
       <h2 style="margin:0 0 12px;font-size:1rem">Домены</h2>
       <% if (activeSite.domain) { %>
-        <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #1e1e2e">
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)">
           <div>
-            <div style="color:#e2e8f0;font-size:0.9rem;font-weight:600"><%= activeSite.domain %></div>
-            <div style="color:#6b6b7b;font-size:0.7rem;margin-top:2px">Основной</div>
+            <div style="color:var(--ink);font-size:0.9rem;font-weight:600"><%= activeSite.domain %></div>
+            <div style="color:var(--muted);font-size:0.7rem;margin-top:2px">Основной</div>
           </div>
-          <span style="color:#4ade80;font-size:0.8rem">🔒 SSL ✓</span>
+          <span style="color:var(--ok);font-size:0.8rem">🔒 SSL ✓</span>
         </div>
       <% } %>
       <% if (activeSite.slug) { %>
         <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0">
           <div>
-            <div style="color:#e2e8f0;font-size:0.9rem;font-weight:600"><%= activeSite.slug %>.neobrain.site</div>
-            <div style="color:#6b6b7b;font-size:0.7rem;margin-top:2px">Системный</div>
+            <div style="color:var(--ink);font-size:0.9rem;font-weight:600"><%= activeSite.slug %>.neobrain.site</div>
+            <div style="color:var(--muted);font-size:0.7rem;margin-top:2px">Системный</div>
           </div>
-          <span style="color:#4ade80;font-size:0.8rem">🔒 SSL ✓</span>
+          <span style="color:var(--ok);font-size:0.8rem">🔒 SSL ✓</span>
         </div>
       <% } %>
       <% if (!activeSite.domain && !activeSite.slug) { %>
-        <p style="color:#6b6b7b;margin:0 0 12px;font-size:0.85rem">Домен не задан</p>
+        <p style="color:var(--muted);margin:0 0 12px;font-size:0.85rem">Домен не задан</p>
       <% } %>
-      <button type="button" disabled title="Скоро" style="margin-top:10px;width:100%;padding:8px;background:transparent;border:1px dashed #2a2a40;border-radius:8px;color:#6b6b7b;font-size:0.8rem;cursor:not-allowed">+ Добавить домен · скоро</button>
-      <p style="color:#4a4a5a;margin:8px 0 0;font-size:0.7rem">SSL выпускается автоматически (Let's Encrypt)</p>
+      <button type="button" disabled title="Скоро" style="margin-top:10px;width:100%;padding:8px;background:transparent;border:1px dashed var(--line);border-radius:8px;color:var(--muted);font-size:0.8rem;cursor:not-allowed">+ Добавить домен · скоро</button>
+      <p style="color:var(--muted);margin:8px 0 0;font-size:0.7rem">SSL выпускается автоматически (Let's Encrypt)</p>
     </div>
 
     <!-- Ресурсы -->
-    <div style="padding:18px;border:1px solid #1e1e2e;border-radius:12px;background:#13131c">
+    <div style="padding:18px;border:1px solid var(--line);border-radius:12px;background:var(--panel)">
       <h2 style="margin:0 0 12px;font-size:1rem">Ресурсы</h2>
       <% if (activeSite.type === 'dynamic' && metrics) { %>
         <div style="margin-bottom:10px">
-          <div style="display:flex;justify-content:space-between;font-size:0.8rem;color:#a1a1aa;margin-bottom:4px"><span>CPU</span><span><%= metrics.cpu.toFixed(1) %>%</span></div>
-          <div style="height:4px;background:#1f1f2a;border-radius:999px;overflow:hidden"><div style="height:100%;width:<%= Math.min(100, metrics.cpu) %>%;background:linear-gradient(90deg,#818cf8,#6366f1)"></div></div>
+          <div style="display:flex;justify-content:space-between;font-size:0.8rem;color:var(--muted);margin-bottom:4px"><span>CPU</span><span><%= metrics.cpu.toFixed(1) %>%</span></div>
+          <div style="height:4px;background:var(--line);border-radius:999px;overflow:hidden"><div style="height:100%;width:<%= Math.min(100, metrics.cpu) %>%;background:linear-gradient(90deg,var(--brand),var(--brand2))"></div></div>
         </div>
         <div>
-          <div style="display:flex;justify-content:space-between;font-size:0.8rem;color:#a1a1aa;margin-bottom:4px"><span>RAM</span><span><%= metrics.memUsed %> / <%= metrics.memLimit %> МБ</span></div>
-          <div style="height:4px;background:#1f1f2a;border-radius:999px;overflow:hidden"><div style="height:100%;width:<%= Math.min(100, metrics.memPct) %>%;background:linear-gradient(90deg,#818cf8,#6366f1)"></div></div>
+          <div style="display:flex;justify-content:space-between;font-size:0.8rem;color:var(--muted);margin-bottom:4px"><span>RAM</span><span><%= metrics.memUsed %> / <%= metrics.memLimit %> МБ</span></div>
+          <div style="height:4px;background:var(--line);border-radius:999px;overflow:hidden"><div style="height:100%;width:<%= Math.min(100, metrics.memPct) %>%;background:linear-gradient(90deg,var(--brand),var(--brand2))"></div></div>
         </div>
       <% } else { %>
-        <div style="font-size:0.85rem;color:#a1a1aa">
-          <div style="display:flex;justify-content:space-between;margin-bottom:8px"><span>Визиты 7д</span><span style="color:#e2e8f0"><%= visits.week %></span></div>
-          <div style="display:flex;justify-content:space-between"><span>Визиты сегодня</span><span style="color:#e2e8f0"><%= visits.today %></span></div>
-          <p style="color:#6b6b7b;margin:12px 0 0;font-size:0.75rem">Статический сайт — CPU/RAM не отслеживаются.</p>
+        <div style="font-size:0.85rem;color:var(--muted)">
+          <div style="display:flex;justify-content:space-between;margin-bottom:8px"><span>Визиты 7д</span><span style="color:var(--ink)"><%= visits.week %></span></div>
+          <div style="display:flex;justify-content:space-between"><span>Визиты сегодня</span><span style="color:var(--ink)"><%= visits.today %></span></div>
+          <p style="color:var(--muted);margin:12px 0 0;font-size:0.75rem">Статический сайт — CPU/RAM не отслеживаются.</p>
         </div>
       <% } %>
     </div>
 
     <!-- Конфигурация -->
-    <div style="padding:18px;border:1px solid #1e1e2e;border-radius:12px;background:#13131c">
+    <div style="padding:18px;border:1px solid var(--line);border-radius:12px;background:var(--panel)">
       <h2 style="margin:0 0 12px;font-size:1rem">Конфигурация</h2>
-      <div style="font-size:0.85rem;color:#a1a1aa">
-        <div style="display:flex;justify-content:space-between;margin-bottom:8px"><span>Тип</span><span style="color:#e2e8f0"><%= activeSite.type %></span></div>
-        <div style="display:flex;justify-content:space-between;margin-bottom:8px"><span>Статус</span><span style="color:<%= activeSite.published ? '#4ade80' : '#a1a1aa' %>"><%= activeSite.published ? 'опубликован' : 'черновик' %></span></div>
+      <div style="font-size:0.85rem;color:var(--muted)">
+        <div style="display:flex;justify-content:space-between;margin-bottom:8px"><span>Тип</span><span style="color:var(--ink)"><%= activeSite.type %></span></div>
+        <div style="display:flex;justify-content:space-between;margin-bottom:8px"><span>Статус</span><span style="color:<%= activeSite.published ? 'var(--ok)' : 'var(--muted)' %>"><%= activeSite.published ? 'опубликован' : 'черновик' %></span></div>
         <% if (activeSite.lastDeployedAt) { %>
-        <div style="display:flex;justify-content:space-between;margin-bottom:8px"><span>Последний деплой</span><span style="color:#e2e8f0"><%= new Date(activeSite.lastDeployedAt).toLocaleString('ru-RU', {day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}) %></span></div>
+        <div style="display:flex;justify-content:space-between;margin-bottom:8px"><span>Последний деплой</span><span style="color:var(--ink)"><%= new Date(activeSite.lastDeployedAt).toLocaleString('ru-RU', {day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}) %></span></div>
         <% } %>
-        <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-top:1px solid #1e1e2e"><span>🔑 Env-переменные</span><span style="color:#6b6b7b">0 · <span title="Скоро" style="color:#a5b4fc;cursor:not-allowed">настроить</span></span></div>
-        <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-top:1px solid #1e1e2e"><span>🔄 Автодеплой из main</span><span title="Скоро" style="display:inline-block;width:34px;height:18px;border-radius:999px;background:#1f1f2a;position:relative;cursor:not-allowed"><span style="position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#4a4a5a"></span></span></div>
-        <div style="display:flex;justify-content:space-between;padding:10px 0;border-top:1px solid #1e1e2e"><span>🔒 Секреты</span><span style="color:#4ade80">Docker Secrets</span></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-top:1px solid var(--line)"><span>🔑 Env-переменные</span><span style="color:var(--muted)">0 · <span title="Скоро" style="color:var(--brand);cursor:not-allowed">настроить</span></span></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-top:1px solid var(--line)"><span>🔄 Автодеплой из main</span><span title="Скоро" style="display:inline-block;width:34px;height:18px;border-radius:999px;background:var(--line);position:relative;cursor:not-allowed"><span style="position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:var(--muted)"></span></span></div>
+        <div style="display:flex;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line)"><span>🔒 Секреты</span><span style="color:var(--ok)">Docker Secrets</span></div>
       </div>
     </div>
   </div>
 </div>
 
 <!-- Расход токенов -->
-<div style="padding:18px;border:1px solid #1e1e2e;border-radius:12px;background:#13131c">
+<div style="padding:18px;border:1px solid var(--line);border-radius:12px;background:var(--panel)">
   <div style="display:flex;justify-content:space-between;align-items:center">
     <div>
       <h2 style="margin:0 0 4px;font-size:1rem">Потрачено на ИИ</h2>
-      <p style="margin:0;color:#6b6b7b;font-size:0.8rem">За всё время по этому проекту</p>
+      <p style="margin:0;color:var(--muted);font-size:0.8rem">За всё время по этому проекту</p>
     </div>
-    <div style="font-size:1.6rem;font-weight:700;color:#e2e8f0"><%= tokenSpend.toFixed(2) %> ₽</div>
+    <div style="font-size:1.6rem;font-weight:700;color:var(--ink)"><%= tokenSpend.toFixed(2) %> ₽</div>
   </div>
 </div>
 

@@ -3,24 +3,24 @@
 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;flex-wrap:wrap;gap:12px">
   <div>
     <h1 style="margin:0 0 6px;font-size:1.6rem">Баланс и платежи</h1>
-    <p style="margin:0;color:#a1a1aa;font-size:0.9rem">Пополнение, история и текущий тариф.</p>
+    <p style="margin:0;color:var(--muted);font-size:0.9rem">Пополнение, история и текущий тариф.</p>
   </div>
-  <button type="button" id="openTopupBtn" style="padding:10px 20px;background:linear-gradient(135deg,#818cf8,#6366f1);color:#fff;border:none;border-radius:8px;font-weight:600;cursor:pointer;white-space:nowrap">+ Пополнить</button>
+  <button type="button" id="openTopupBtn" style="padding:10px 20px;background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;border:none;border-radius:8px;font-weight:600;cursor:pointer;white-space:nowrap">+ Пополнить</button>
 </div>
 
 <!-- Большая карточка баланса -->
-<div style="padding:24px;border:1px solid #1e1e2e;border-radius:14px;background:linear-gradient(135deg,rgba(129,140,248,.08),rgba(34,211,238,.04));margin-bottom:24px">
+<div style="padding:24px;border:1px solid var(--line);border-radius:14px;background:linear-gradient(135deg,rgba(129,140,248,.08),rgba(34,211,238,.04));margin-bottom:24px">
   <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:16px">
     <div>
-      <div style="font-size:0.85rem;color:#a1a1aa;margin-bottom:6px">Текущий баланс</div>
-      <div style="font-size:2.6rem;font-weight:800;line-height:1;color:#e2e8f0"><%= balance.toFixed(2) %> <span style="font-size:1.4rem;color:#a1a1aa">₽</span></div>
-      <div style="font-size:0.8rem;color:#6b6b7b;margin-top:8px">Используется для задач ИИ-агента и SEO-аудита</div>
+      <div style="font-size:0.85rem;color:var(--muted);margin-bottom:6px">Текущий баланс</div>
+      <div style="font-size:2.6rem;font-weight:800;line-height:1;color:var(--ink)"><%= balance.toFixed(2) %> <span style="font-size:1.4rem;color:var(--muted)">₽</span></div>
+      <div style="font-size:0.8rem;color:var(--muted);margin-top:8px">Используется для задач ИИ-агента и SEO-аудита</div>
     </div>
     <div style="text-align:right">
-      <div style="font-size:0.85rem;color:#a1a1aa;margin-bottom:6px">ИИ-кредиты</div>
-      <div style="font-size:1.4rem;font-weight:700;color:#a5b4fc"><%= credits.toLocaleString('ru-RU') %> / <%= creditsLimit.toLocaleString('ru-RU') %></div>
-      <div style="width:200px;height:5px;background:#1f1f2a;border-radius:999px;margin-top:8px;overflow:hidden;margin-left:auto">
-        <div style="height:100%;width:<%= Math.min(100, Math.round(credits / creditsLimit * 100)) %>%;background:linear-gradient(90deg,#818cf8,#6366f1)"></div>
+      <div style="font-size:0.85rem;color:var(--muted);margin-bottom:6px">ИИ-кредиты</div>
+      <div style="font-size:1.4rem;font-weight:700;color:var(--brand)"><%= credits.toLocaleString('ru-RU') %> / <%= creditsLimit.toLocaleString('ru-RU') %></div>
+      <div style="width:200px;height:5px;background:var(--line);border-radius:999px;margin-top:8px;overflow:hidden;margin-left:auto">
+        <div style="height:100%;width:<%= Math.min(100, Math.round(credits / creditsLimit * 100)) %>%;background:linear-gradient(90deg,var(--brand),var(--brand2))"></div>
       </div>
     </div>
   </div>
@@ -28,18 +28,18 @@
 
 <!-- 2 колонки: слева платежи, справа расход -->
 <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:24px">
-  <div style="padding:18px;border:1px solid #1e1e2e;border-radius:12px;background:#13131c">
+  <div style="padding:18px;border:1px solid var(--line);border-radius:12px;background:var(--panel)">
     <h2 style="margin:0 0 14px;font-size:1rem">История платежей</h2>
     <% if (!payments.length) { %>
-      <p style="color:#6b6b7b;margin:12px 0;font-size:0.85rem">Платежей пока нет.</p>
+      <p style="color:var(--muted);margin:12px 0;font-size:0.85rem">Платежей пока нет.</p>
     <% } else { %>
       <% payments.forEach(p => { %>
-        <div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #1e1e2e;font-size:0.85rem">
+        <div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line);font-size:0.85rem">
           <div>
-            <div style="color:#e2e8f0;font-weight:600"><%= Number(p.amountRub).toFixed(2) %> ₽</div>
-            <div style="color:#6b6b7b;font-size:0.75rem;margin-top:2px"><%= p.productType %> · <%= new Date(p.createdAt).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}) %></div>
+            <div style="color:var(--ink);font-weight:600"><%= Number(p.amountRub).toFixed(2) %> ₽</div>
+            <div style="color:var(--muted);font-size:0.75rem;margin-top:2px"><%= p.productType %> · <%= new Date(p.createdAt).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}) %></div>
           </div>
-          <% var _st = p.status === 'succeeded' ? 'color:#4ade80' : (p.status === 'failed' ? 'color:#fca5a5' : 'color:#a1a1aa'); %>
+          <% var _st = p.status === 'succeeded' ? 'color:var(--ok)' : (p.status === 'failed' ? 'color:#fca5a5' : 'color:var(--muted)'); %>
           <% var _lbl = p.status === 'succeeded' ? '✓ оплачен' : (p.status === 'failed' ? '✗ ошибка' : '⏳ ожидает'); %>
           <span style="<%= _st %>;font-size:0.8rem"><%= _lbl %></span>
         </div>
@@ -47,18 +47,18 @@
     <% } %>
   </div>
 
-  <div style="padding:18px;border:1px solid #1e1e2e;border-radius:12px;background:#13131c">
+  <div style="padding:18px;border:1px solid var(--line);border-radius:12px;background:var(--panel)">
     <h2 style="margin:0 0 14px;font-size:1rem">Расход на ИИ</h2>
     <% if (!tokenLogs.length) { %>
-      <p style="color:#6b6b7b;margin:12px 0;font-size:0.85rem">Задач пока не было.</p>
+      <p style="color:var(--muted);margin:12px 0;font-size:0.85rem">Задач пока не было.</p>
     <% } else { %>
       <% tokenLogs.forEach(t => { %>
-        <div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #1e1e2e;font-size:0.85rem">
+        <div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line);font-size:0.85rem">
           <div>
-            <div style="color:#e2e8f0"><%= t.model %> · <%= t.taskType %></div>
-            <div style="color:#6b6b7b;font-size:0.75rem;margin-top:2px"><%= t.promptTokens + t.outputTokens %> токенов · <%= new Date(t.createdAt).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}) %></div>
+            <div style="color:var(--ink)"><%= t.model %> · <%= t.taskType %></div>
+            <div style="color:var(--muted);font-size:0.75rem;margin-top:2px"><%= t.promptTokens + t.outputTokens %> токенов · <%= new Date(t.createdAt).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}) %></div>
           </div>
-          <span style="color:#e2e8f0;font-weight:600"><%= Number(t.costRub).toFixed(4) %> ₽</span>
+          <span style="color:var(--ink);font-weight:600"><%= Number(t.costRub).toFixed(4) %> ₽</span>
         </div>
       <% }) %>
     <% } %>
@@ -66,17 +66,17 @@
 </div>
 
 <!-- Тариф -->
-<div style="padding:18px;border:1px solid #1e1e2e;border-radius:12px;background:#13131c">
+<div style="padding:18px;border:1px solid var(--line);border-radius:12px;background:var(--panel)">
   <h2 style="margin:0 0 14px;font-size:1rem">Текущий тариф</h2>
   <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px">
     <div>
-      <div style="color:#e2e8f0;font-weight:700;font-size:1.1rem;text-transform:capitalize"><%= subscription ? subscription.plan : 'Free' %></div>
-      <div style="color:#6b6b7b;font-size:0.8rem;margin-top:4px">
+      <div style="color:var(--ink);font-weight:700;font-size:1.1rem;text-transform:capitalize"><%= subscription ? subscription.plan : 'Free' %></div>
+      <div style="color:var(--muted);font-size:0.8rem;margin-top:4px">
         <%= subscription && subscription.status === 'active' ? 'Активен' : 'Не активирован' %>
         <% if (subscription && subscription.expiresAt) { %> · до <%= new Date(subscription.expiresAt).toLocaleDateString('ru-RU') %><% } %>
       </div>
     </div>
-    <a href="/neobrain/plans" style="padding:9px 16px;border:1px solid #1e1e2e;border-radius:8px;color:#e2e8f0;text-decoration:none;font-size:0.85rem">Все тарифы →</a>
+    <a href="/neobrain/plans" style="padding:9px 16px;border:1px solid var(--line);border-radius:8px;color:var(--ink);text-decoration:none;font-size:0.85rem">Все тарифы →</a>
   </div>
 </div>
 
@@ -85,30 +85,30 @@
   <div class="modal-card" style="max-width:520px">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
       <h3 style="margin:0">Пополнить баланс</h3>
-      <button type="button" id="closeTopupBtn" style="background:none;border:none;color:#a1a1aa;font-size:1.4rem;cursor:pointer">✕</button>
+      <button type="button" id="closeTopupBtn" style="background:none;border:none;color:var(--muted);font-size:1.4rem;cursor:pointer">✕</button>
     </div>
-    <p style="margin:0 0 16px;color:#a1a1aa;font-size:0.85rem">Оплата через Robokassa. Зачислим на баланс сразу после подтверждения.</p>
+    <p style="margin:0 0 16px;color:var(--muted);font-size:0.85rem">Оплата через Robokassa. Зачислим на баланс сразу после подтверждения.</p>
     <div style="display:flex;flex-direction:column;gap:10px">
-      <button type="button" data-pay-product="subscription_starter" data-pay-period="month" style="padding:14px 18px;border:1px solid #1e1e2e;border-radius:10px;background:#18181f;color:#e2e8f0;text-align:left;cursor:pointer;font-size:0.95rem">
+      <button type="button" data-pay-product="subscription_starter" data-pay-period="month" style="padding:14px 18px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);text-align:left;cursor:pointer;font-size:0.95rem">
         <div style="display:flex;justify-content:space-between;align-items:center">
           <div>
             <div style="font-weight:700">Starter · подписка</div>
-            <div style="color:#6b6b7b;font-size:0.8rem;margin-top:2px">Расширенные лимиты, все модели</div>
+            <div style="color:var(--muted);font-size:0.8rem;margin-top:2px">Расширенные лимиты, все модели</div>
           </div>
-          <span style="font-weight:700;color:#a5b4fc">490 ₽</span>
+          <span style="font-weight:700;color:var(--brand)">490 ₽</span>
         </div>
       </button>
-      <button type="button" data-pay-product="subscription_pro" data-pay-period="month" style="padding:14px 18px;border:1px solid #1e1e2e;border-radius:10px;background:#18181f;color:#e2e8f0;text-align:left;cursor:pointer;font-size:0.95rem">
+      <button type="button" data-pay-product="subscription_pro" data-pay-period="month" style="padding:14px 18px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);text-align:left;cursor:pointer;font-size:0.95rem">
         <div style="display:flex;justify-content:space-between;align-items:center">
           <div>
             <div style="font-weight:700">Pro · подписка</div>
-            <div style="color:#6b6b7b;font-size:0.8rem;margin-top:2px">Максимум задач, приоритет</div>
+            <div style="color:var(--muted);font-size:0.8rem;margin-top:2px">Максимум задач, приоритет</div>
           </div>
-          <span style="font-weight:700;color:#a5b4fc">1490 ₽</span>
+          <span style="font-weight:700;color:var(--brand)">1490 ₽</span>
         </div>
       </button>
     </div>
-    <p data-pay-msg style="margin:12px 0 0;font-size:0.85rem;color:#a1a1aa;text-align:center"></p>
+    <p data-pay-msg style="margin:12px 0 0;font-size:0.85rem;color:var(--muted);text-align:center"></p>
   </div>
 </div>
 
