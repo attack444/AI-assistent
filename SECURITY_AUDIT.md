@@ -89,3 +89,44 @@
 
 Перед запуском: закрыть ВСЕ P0 + критичные P1 (С3, С9, С11, С27, С28, С29, С30).
 
+---
+
+# 🔍 Раунд 3 — новый код (2026-10-26)
+
+Второй проход **после** коммитов `d6c74f781` (ui-kit), `b7e42b71e` (upload). Раунд 2 (39 проблем) этот код не покрывал.
+
+## 📊 Сводка раунда 3
+
+| Уровень | Кол-во |
+|---------|--------|
+| 🔴 P0 | 0 |
+| 🟡 P1 | 2 |
+| 🟢 P2 | 4 |
+| ⚪ P3 | 1 |
+| **Итого** | **7** |
+
+## 🟡 P1 — Критично
+
+1. **Р3-1. XSS в toast** — `ui.js:19`: `toast.innerHTML = ...<span>${message}</span>`. Файл грузится глобально (`head.ejs:173`) на всех страницах. Вызовы с серверными данными: `projects.js:154,173,196,322,462` (`d.error`). Если сервер вернёт HTML — выполнится в браузере. Fix: `textContent` или `escapeHtml(message)`.
+2. **Р3-2. SVG разрешён в upload** — `projectUploadController.js`, `fileFilter` пускает `.svg`. URL `/p/<id>/images/*.svg` → stored XSS у любого, кто откроет ссылку. Fix: убрать `.svg` из whitelist.
+
+## 🟢 P2 — Желательно
+
+3. **Р3-3. MIME не проверяется** — `projectUploadController.js`, только `path.extname(file.originalname)`. Подделка `originalname` = любой файл с разрешённым расширением. Fix: magic-bytes (`file-type`).
+4. **Р3-4. Утечка ошибок в upload** — `projectUploadController.js:74`: `res.status(500).json({ error: e.message })`. Внутренние сообщения Prisma/fs уходят клиенту.
+5. **Р3-5. Нет квоты на upload** — 10 MB/файл, но нет лимита на кол-во/сумму. Забивание диска.
+6. **Р3-6. `head.ejs:173` — `<%= _site %>` без `typeof`** — та же болезнь, что `191a84a96` (EJS ReferenceError → 500). `_site` ставится `resolveSite.js:21` и вручную в 7 рендерах; если хоть один пропущен — 500. Fix: `typeof _site !== 'undefined' ? _site : 'neobrain'`.
+
+## ⚪ P3 — Мелочи
+
+7. **Р3-7. `console.error(e)` в upload без redaction** — `projectUploadController.js:73`. Prisma stack может содержать пути/креды. Fix: только `e.message`.
+
+## 📋 Не проверяли вообще (Раунд 4)
+
+- password reset flow (энтропия токена, expiry, single-use, Host-header)
+- OAuth VK/Yandex: `state`, `redirect_uri` whitelist
+- session revocation при logout/смене пароля
+- глобальный rate limit + body/header size limit
+- полный `npm audit --production`
+- restore drill бэкапов (бэкапы есть, восстановление — нет)
+- prompt injection / sandbox escape в LLM-агенте
