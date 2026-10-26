@@ -1,79 +1,22 @@
-<%- include('head', { title: title, user: user, site: 'neobrain', description: (typeof description !== 'undefined' ? description : undefined) }) %>
-<section class="hero nf-hero">
-  <h1>404</h1>
-  <p class="nf-lead">Страница не найдена — но NeoBrain поможет с главным. Что вас интересует?</p>
-
-  <!-- Поиск по разделам: фильтрует инлайн-список (без запросов к серверу). -->
-  <div class="nf-search">
-    <input type="search" id="nfSearch" class="nf-search-input" placeholder="Поиск: тарифы, примеры, SEO…"
-           aria-label="Поиск по разделам сайта" autocomplete="off">
-    <button type="button" class="btn nf-search-clear" id="nfSearchClear" hidden>Сбросить</button>
+<div class="hero-404" style="text-align: center; padding: 60px 20px; min-height: 60vh; display: flex; flex-direction: column; justify-content: center; align-items: center;">
+  <h1 style="font-size: 120px; margin: 0; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">404</h1>
+  <h2 style="font-size: 24px; margin: 10px 0;">Страница не найдена</h2>
+  <p style="color: #666; max-width: 500px; margin-bottom: 30px;">
+    Возможно, она была удалена или вы ошиблись в адресе. Давайте вернёмся на правильный путь.
+  </p>
+  
+  <div style="margin-bottom: 30px;">
+    <a href="/neobrain" class="btn" style="margin-right: 10px;">На главную</a>
+    <a href="/neobrain/chat" class="btn-ghost">Попробовать ИИ-агента</a>
   </div>
-  <ul class="nf-results" id="nfResults" role="list" aria-live="polite"></ul>
 
-  <div class="nf-cta">
-    <a class="btn btn-cta" href="/neobrain/chat" data-ym-goal="404_chat">🤖 Попробовать ИИ-агента бесплатно</a>
-    <a class="btn-ghost" href="/neobrain" data-ym-goal="404_home">На главную</a>
+  <div style="max-width: 400px; width: 100%;">
+    <p style="font-size: 14px; margin-bottom: 10px;">Популярные разделы:</p>
+    <div style="display: flex; gap: 15px; justify-content: center; flex-wrap: wrap;">
+      <a href="/neobrain/plans" style="color: #764ba2;">Тарифы</a>
+      <a href="/neobrain/seo-tools" style="color: #764ba2;">SEO-аудит</a>
+      <a href="/neobrain/learn" style="color: #764ba2;">Обучение</a>
+      <a href="/neobrain/blog" style="color: #764ba2;">Блог</a>
+    </div>
   </div>
-</section>
-
-<section class="nf-links" data-reveal>
-  <h2>Популярные разделы</h2>
-  <div class="nf-chips">
-    <a class="btn-ghost" href="/neobrain/plans" data-ym-goal="404_plans">💎 Тарифы</a>
-    <a class="btn-ghost" href="/neobrain/examples" data-ym-goal="404_examples">🖼️ Примеры сайтов</a>
-    <a class="btn-ghost" href="/neobrain/uslugi" data-ym-goal="404_uslugi">🔍 SEO-продвижение</a>
-    <a class="btn-ghost" href="/neobrain/seo-tools" data-ym-goal="404_seotools">🛠️ SEO-инструменты</a>
-    <a class="btn-ghost" href="/neobrain/learn" data-ym-goal="404_learn">🎓 Обучение</a>
-    <a class="btn-ghost" href="/neobrain/faq" data-ym-goal="404_faq">❓ Частые вопросы</a>
-  </div>
-</section>
-
-<!-- Инлайн-данные для поиска: разделы сайта. Экранируются при отрисовке. -->
-<script>window.__NB_404 = <%- JSON.stringify([
-  { t: 'Главная', s: '/neobrain' },
-  { t: 'ИИ-агент — правки кода и деплой', s: '/neobrain/chat' },
-  { t: 'Тарифы: Free, Starter, Pro', s: '/neobrain/plans' },
-  { t: 'Примеры сайтов, созданных ИИ', s: '/neobrain/examples' },
-  { t: 'SEO-продвижение под ключ', s: '/neobrain/uslugi' },
-  { t: 'SEO-аудит', s: '/neobrain/seo' },
-  { t: 'Бесплатные SEO-инструменты', s: '/neobrain/seo-tools' },
-  { t: 'Обучение и курсы', s: '/neobrain/learn' },
-  { t: 'Частые вопросы', s: '/neobrain/faq' },
-  { t: 'Гайд: первый APK', s: '/neobrain/guides/first-apk' }
-]) %>;</script>
-<script>
-  /* Поиск по разделам на странице 404: фильтруем __NB_404 по подстроке
-     (без учёта регистра) и рисуем список ссылок. Пустой запрос — список скрыт. */
-  (function () {
-    var input = document.getElementById('nfSearch');
-    var clearBtn = document.getElementById('nfSearchClear');
-    var results = document.getElementById('nfResults');
-    var pages = Array.isArray(window.__NB_404) ? window.__NB_404 : [];
-    if (!input || !results) return;
-
-    function esc(s) {
-      return String(s == null ? '' : s).replace(/[&<>"']/g, function (ch) {
-        return { '&': '\u0026amp;', '<': '\u003c', '>': '\u003e', '"': '\u0022', "'": '\u0027' }[ch];
-      });
-    }
-    function render() {
-      var q = input.value.trim().toLowerCase();
-      if (!q) { results.innerHTML = ''; results.hidden = true; if (clearBtn) clearBtn.hidden = true; return; }
-      if (clearBtn) clearBtn.hidden = false;
-      var hits = pages.filter(function (p) { return p.t.toLowerCase().indexOf(q) !== -1; }).slice(0, 8);
-      if (!hits.length) {
-        results.innerHTML = '<li class="nf-result nf-result-empty">Ничего не нашлось. <a href="/neobrain">Вернуться на главную</a></li>';
-      } else {
-        results.innerHTML = hits.map(function (p) {
-          return '<li class="nf-result"><a href="' + esc(p.s) + '" data-ym-goal="404_search">' + esc(p.t) + '</a></li>';
-        }).join('');
-      }
-      results.hidden = false;
-    }
-    input.addEventListener('input', render);
-    if (clearBtn) clearBtn.addEventListener('click', function () { input.value = ''; render(); input.focus(); });
-    render();
-  })();
-</script>
-<%- include('foot') %>
+</div>

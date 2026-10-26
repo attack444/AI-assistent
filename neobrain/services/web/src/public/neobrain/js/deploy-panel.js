@@ -440,8 +440,10 @@
         }
         _deployBtn.disabled = true;
         if (_deployStatus) { _deployStatus.textContent = "Ставлю деплой..."; _deployStatus.style.color = "#7fe1f4"; }
+        if (window.showDeployLog) window.showDeployLog("Инициализация деплоя...", "info");
         try {
           const res = await api("/api/projects/" + _projSel.value + "/deploy-local", { method: "POST" });
+          if (window.showDeployLog) window.showDeployLog("Сборка проекта запущена (Task ID: " + (res.task_id || "—") + ")", "success");
           if (_deployStatus) {
             _deployStatus.textContent = "✓ Деплой запущен (task: " + (res.task_id || "—") + ")";
             _deployStatus.style.color = "#7fe1f4";
@@ -449,6 +451,7 @@
           pollStatus(_projSel.value, _deployStatus);
         } catch (e) {
           if (_deployStatus) { _deployStatus.textContent = "⚠️ " + e.message; _deployStatus.style.color = "#ff8a80"; }
+          if (window.showDeployLog) window.showDeployLog("Ошибка деплоя: " + e.message, "error");
         } finally {
           _deployBtn.disabled = false;
         }

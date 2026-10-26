@@ -11,7 +11,7 @@
 </style>
 <aside class="site-sidebar">
   <div class="site-selector">
-    <label style="font-size:0.75rem;color:var(--muted);display:block;margin-bottom:6px">Сайт</label>
+    <label class="site-nav-label">Сайт</label>
     <select onchange="if(this.value) location.href='/s/'+this.value+'/<%= activePath %>'">
       <% sites.forEach(s => { %>
         <option value="<%= s.slug %>" <%= activeSite && s.id === activeSite.id ? "selected" : "" %>><%= s.name %></option>

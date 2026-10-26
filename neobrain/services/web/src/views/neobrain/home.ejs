@@ -1,15 +1,14 @@
 <%- include('../partials/head', { title: title, user: user, site: 'neobrain', description: (typeof description !== 'undefined' ? description : undefined) }) %>
 <section class="hero">
-  <h1>ИИ-агент правит сайт по описанию — и сразу выкладывает</h1>
-  <p class="lead">Опишите, что поменять: агент внесёт правку в код, соберёт и задеплоит за минуты.
-    Платите за действие, не за подписку.</p>
+  <h1>Устали платить программисту за каждую правку? Сделайте это за минуту.</h1>
+  <p class="lead">Опишите задачу по-русски. Нейросеть внесет правки в код, соберет и выложит ваш сайт. Без подписок и скрытых платежей.</p>
   <div class="cta">
-    <a class="btn" href="/neobrain/chat" data-ym-goal="demo_click">Попробовать бесплатно</a>
-    <a class="btn-ghost" href="#how-it-works">Посмотреть, как это работает</a>
+    <a class="btn" href="/neobrain/chat" data-ym-goal="demo_click">Попробовать бесплатно (100 ₽ на баланс)</a>
+    <a class="btn-ghost" href="/neobrain/seo-tools">Проверить сайт</a>
   </div>
   <p class="hint">0 ₽ за демо · <a href="/neobrain/plans">100 ₽ на баланс</a> после регистрации · без абонемента</p>
   <!-- Демо агента: «товар лицом» без скриншотов и видео (чистый CSS). -->
-  <div class="hero-demo" aria-hidden="true">
+  <div class="hero-demo" aria-hidden="true" style="animation: fadeInUp 1s ease-out 0.5s forwards; opacity: 0;">
     <div class="demo-bar"><span>🤖 NeoBrain · ИИ-агент</span><span class="demo-status">● онлайн</span></div>
     <div class="demo-body">
       <div class="demo-msg ai">Привет! Опишите задачу — например: «исправить заголовок H1 на главной и выложить».</div>
@@ -32,7 +31,7 @@
 
 
 <!-- Сценарии: отвечают на «что это и зачем мне» — выбираешь готовый путь, а не «пустой чат». -->
-<section class="how-block" id="scenarios" data-reveal>
+<section class="how-block" id="scenarios" data-reveal class="reveal">
   <h2>Начните с готового сценария — создайте сайт через ИИ-агента</h2>
   <p class="lead">Не нужно думать, «что спросить» — выберите, что хотите получить, и сделайте первый шаг.</p>
   <div class="how-grid">
@@ -40,7 +39,7 @@
       <span class="num">🛠️</span>
       <h3>Создать или поправить сайт</h3>
       <p>Опишите сайт или правку — агент сгенерирует/внесёт и задеплоит. Живой пример — <a href="https://utro.neobrain.site" target="_blank" rel="noopener">кофейня «Утро»</a>.</p>
-      <div class="cta" style="margin-top:12px"><a class="btn btn-sm" href="/neobrain/chat" data-ym-goal="register">Попробовать агента</a></div>
+      <p style="margin-top:12px"><a href="/neobrain/chat" data-ym-goal="register">Попробовать агента &rarr;</a></p>
     </div>
     <div class="how-step">
       <span class="num">🔍</span>
@@ -52,7 +51,7 @@
       <span class="num">🎓</span>
       <h3>Научиться (бесплатно)</h3>
       <p>Каталог Learn: веб, проекты, Capacitor, Expo, деплой. Начните с <a href="/neobrain/guides/first-apk">видео-гайда «первый APK»</a>.</p>
-      <div class="cta" style="margin-top:12px"><a class="btn btn-sm" href="/neobrain/learn">Открыть Learn</a></div>
+      <p style="margin-top:12px"><a href="/neobrain/learn">Открыть Learn &rarr;</a></p>
     </div>
   </div>
 </section>
@@ -69,7 +68,7 @@
      цифры без выдумок, только реальные задачи и результаты на NeoBrain. -->
 <h2 class="section-title" data-reveal id="cases">Кейсы: что реально сделали через NeoBrain</h2>
 <p class="lead" data-reveal style="text-align:center">Не обещания, а выполненные задачи с измеримым результатом.</p>
-<section class="cases-grid" data-reveal>
+<section class="cases-grid" data-reveal class="reveal">
   <div class="case-card featured">
     <span class="case-tag">🎮 Свой проект · студия</span>
     <h3 class="case-title">Океан 2048 — HTML5-игра от идеи до релиза</h3>
@@ -170,7 +169,7 @@
 
 <!-- Условия работы: снимают возражения по деньгам и формату. -->
 <h2 class="section-title" data-reveal id="terms">Что вы получаете</h2>
-<section class="trust-strip" data-reveal>
+<section class="trust-strip" data-reveal class="reveal">
   <div class="trust-item"><span class="t-num">100 ₽</span><span class="t-label">на баланс сразу после входа — попробовать бесплатно</span></div>
   <div class="trust-item"><span class="t-num">0 ₽</span><span class="t-label">пока агент не сделал работу — платите за действие</span></div>
   <div class="trust-item"><span class="t-num">1 аккаунт</span><span class="t-label">для игр, SaaS, SEO и обучения</span></div>
@@ -180,7 +179,7 @@
 <!-- Социальное доказательство: реальные отзывы из БД (SSR, Google видит). -->
 <% if (typeof reviews !== 'undefined' && reviews.length) { %>
 <h2 class="section-title" data-reveal id="reviews">Отзывы</h2>
-<section class="reviews-slider" data-reveal>
+<section class="reviews-slider" data-reveal class="reveal">
   <div class="reviews-grid">
     <% reviews.forEach((r) => { %>
       <div class="card review-card">
@@ -195,7 +194,7 @@
 
 <!-- FAQ: отвечает на типовые возражения и усиливает семантику (ТЗ 1.10). -->
 <h2 class="section-title" data-reveal id="faq">Вопросы и ответы</h2>
-<section class="faq" data-reveal>
+<section class="faq" data-reveal class="reveal">
   <details class="faq-item">
     <summary>Сколько стоит NeoBrain?</summary>
     <p class="faq-answer">Free — 0 ₽, Starter — 490 ₽/мес, Pro — 1490 ₽/мес. Платите за выполненные задачи, без абонемента «на всякий случай».</p>
@@ -230,8 +229,8 @@
   <h2>Опишите задачу — через минуту увидите результат</h2>
   <p>Демо бесплатно. 100 ₽ на баланс после регистрации. Платите за действие, без абонемента.</p>
   <div class="cta">
-    <a class="btn" href="/neobrain/chat" data-ym-goal="demo_click">Попробовать бесплатно</a>
-    <a class="btn-ghost" href="/neobrain/plans">Посмотреть тарифы</a>
+    <a class="btn" href="/neobrain/chat" data-ym-goal="demo_click">Попробовать бесплатно (100 ₽ на баланс)</a>
+    <a class="btn-ghost" href="/neobrain/seo-tools">Проверить сайт</a>
   </div>
 </section>
 
@@ -239,9 +238,9 @@
   "@context": "https://schema.org",
   "@type": "FAQPage",
   mainEntity: [
-    { "@type": "Question", name: "Сколько стоит NeoBrain?", acceptedAnswer: { "@type": "Answer", text: "Free — 0 ₽, Starter — 490 ₽/мес, Pro — 1490 ₽/мес. Платите за выполненные задачи." } },
+    { "@type": "Question", name: "Сколько стоит NeoBrain?", acceptedAnswer: { "@type": "Answer", text: "Старт — 0 ₽, Профи — 490 ₽, Агентство — 1490 ₽. Платите за выполненные задачи." } },
     { "@type": "Question", name: "Нужно ли уметь программировать?", acceptedAnswer: { "@type": "Answer", text: "Нет. Опишите задачу словами по-русски — ИИ-агент сам вносит правку в код и деплоит сайт." } },
-    { "@type": "Question", name: "Можно ли подключить свой домен?", acceptedAnswer: { "@type": "Answer", text: "Да, на тарифах Starter и Pro. Правки сразу публикуются на вашем домене." } },
+    { "@type": "Question", name: "Можно ли подключить свой домен?", acceptedAnswer: { "@type": "Answer", text: "Да, на платных тарифах. Правки сразу публикуются на вашем домене." } },
     { "@type": "Question", name: "Что входит в бесплатный SEO-аудит?", acceptedAnswer: { "@type": "Answer", text: "8 параметров: title, description, H1, Open Graph, UTM, скорость, robots.txt, sitemap.xml." } },
     { "@type": "Question", name: "Чем NeoBrain отличается от конструктора сайтов?", acceptedAnswer: { "@type": "Answer", text: "NeoBrain — не конструктор, а ИИ-агент: он пишет код и деплоит. Вы описываете задачу, а не кликаете блоки." } }
   ]

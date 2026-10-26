@@ -241,6 +241,8 @@ body, html { height: 100%; overflow: hidden; background: var(--bg); }
       </div>
     </div>
     <div class="ide-sidebar-header">
+      <button type="button" id="uploadImageBtn" class="btn btn-sm" style="margin-bottom: 8px; width: 100%; font-size: 0.75rem;">📷 Загрузить картинку</button>
+      <input type="file" id="imageUploadInput" accept="image/*" style="display: none;">
       <div class="ide-sidebar-title">
         <span>📁 История</span>
         <button type="button" id="ideRefreshHistoryBtn" style="background:none;border:none;color:#8892b0;cursor:pointer;font-size:1.2rem" title="Обновить историю">⟳</button>
@@ -248,7 +250,9 @@ body, html { height: 100%; overflow: hidden; background: var(--bg); }
       <button type="button" class="ide-new-chat-btn" id="ideNewChatBtn">+ Новый диалог</button>
     </div>
     <div class="ide-sidebar-list" id="ideSidebarList">
-      <div style="padding:20px;text-align:center;color:#8892b0;">Загрузка...</div>
+      <div class="skeleton" style="height:60px;margin:10px;"></div>
+      <div class="skeleton" style="height:60px;margin:10px;"></div>
+      <div class="skeleton" style="height:60px;margin:10px;"></div>
     </div>
   </aside>
 
@@ -262,8 +266,8 @@ body, html { height: 100%; overflow: hidden; background: var(--bg); }
           <span id="ideCurrentProjectBadge" style="display:none;font-size:0.75rem;background:rgba(127,225,244,0.15);color:#7fe1f4;padding:2px 8px;border-radius:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px"></span>
         </div>
         <span class="agent-topbar-actions">
-          <button type="button" class="agent-icon-btn" id="ideHistoryBtn" title="История диалогов" style="font-size:0.9rem;font-weight:600;padding:4px 10px">☰ История</button>
-          <a href="/neobrain/projects" class="agent-icon-btn" title="Мои проекты (домен, память, ошибки, откат)" style="text-decoration:none">📁</a>
+          <button type="button" class="agent-icon-btn" id="ideHistoryBtn" title="История диалогов">☰ История</button>
+          <a href="/neobrain/projects" class="agent-icon-btn" title="Мои сайты (домен, память, ошибки, откат)" style="text-decoration:none">📁</a>
           <button type="button" class="agent-icon-btn" id="deployPanelBtn" title="Деплой сайта и GitHub">🚀</button>
           <button type="button" class="agent-icon-btn" id="settingsBtn" title="Настройки чата">⚙</button>
         </span>
@@ -272,7 +276,12 @@ body, html { height: 100%; overflow: hidden; background: var(--bg); }
       <div class="agent-messages" id="agentMessages"></div>
       
       <div id="agentDropzone" class="agent-dropzone" hidden>📁 Отпустите файл</div>
-      <div class="agent-chips" id="agentChips" hidden></div>
+      <div class="agent-chips" id="agentChips">
+        <button type="button" class="agent-chip" data-prompt="Создай современный лендинг для кофейни. Используй темную тему, красивые шрифты и добавь кнопку 'Заказать'.">☕ Сделать лендинг</button>
+        <button type="button" class="agent-chip" data-prompt="Найди ошибки в коде на этой странице и исправь их. Проверь адаптивность для мобильных телефонов.">🐛 Исправить баги</button>
+        <button type="button" class="agent-chip" data-prompt="Добавь форму обратной связи в подвал сайта. Она должна отправлять данные на почту.">✉️ Добавить форму</button>
+        <button type="button" class="agent-chip" data-prompt="Проверь SEO этого сайта: title, description, заголовки H1-H3. Дай рекомендации и сразу внеси правки.">🔍 SEO-аудит</button>
+      </div>
       <div class="agent-attach-menu" id="attachMenu" hidden>
         <button type="button" class="btn-ghost" id="attachFileTrigger">📄 Файл</button>
         <button type="button" class="btn-ghost" id="attachProjectTrigger">📁 Проект</button>
@@ -287,7 +296,8 @@ body, html { height: 100%; overflow: hidden; background: var(--bg); }
       </details>
       <div style="display:none" id="aiOfflineBannerLegacy">
       </div>
-<form class="agent-input-row" id="agentForm">
+<button type="button" class="scroll-bottom-btn" id="scrollBottomBtn" title="Вниз">↓</button>
+      <form class="agent-input-row" id="agentForm">
         <button type="button" class="agent-icon-btn" id="attachBtn" title="Прикрепить">📎</button>
         <textarea id="instruction" rows="1" placeholder="Опишите задачу..." required></textarea>
         <button type="button" class="agent-icon-btn" id="diffToggleBtn" title="git diff" style="font-size:12px;font-weight:bold;font-family:monospace">diff</button>
@@ -324,12 +334,21 @@ body, html { height: 100%; overflow: hidden; background: var(--bg); }
     <div class="ide-preview-tabs">
       <button type="button" class="ide-preview-tab active" data-tab="preview">👁️ Превью</button>
       <button type="button" class="ide-preview-tab" data-tab="editor" id="ideEditorTab" hidden>📝 Редактор</button>
+      <button type="button" class="ide-preview-tab" data-tab="seo" id="ideSeoTab">🚀 SEO</button>
       <div style="margin-left:auto;display:flex;gap:4px;padding-right:8px">
         <button type="button" id="ideRefreshPreviewBtn" style="background:none;border:none;color:#8892b0;cursor:pointer;font-size:1.2rem" title="Обновить">⟳</button>
         <button type="button" id="ideOpenInNewTabBtn" style="background:none;border:none;color:#8892b0;cursor:pointer;font-size:1.2rem" title="В новой вкладке">↗</button>
       </div>
     </div>
     <div id="idePreviewProjectTitle" style="display:none;padding:10px 16px;background:rgba(255,255,255,0.03);border-bottom:1px solid #2a3142;font-size:0.85rem;font-weight:bold;color:#e2e8f0;justify-content:space-between;align-items:center"></div>
+    
+    <!-- Новый фейковый адресный бар -->
+    <div class="ide-preview-urlbar">
+      <span class="url-lock">🔒</span>
+      <span class="url-input">https://localhost:8080/preview</span>
+      <span style="font-size:0.9rem;cursor:pointer" title="Обновить">↻</span>
+    </div>
+
     <div class="ide-preview-content">
       <div id="ideEditorPane" hidden style="position:absolute;inset:0;display:flex;flex-direction:column;background:#0f1423;z-index:5">
         <div style="padding:8px 12px;border-bottom:1px solid #2a3142;display:flex;justify-content:space-between;align-items:center;background:#1a1f2e;gap:8px;flex-shrink:0">
@@ -347,6 +366,9 @@ body, html { height: 100%; overflow: hidden; background: var(--bg); }
         <div class="ide-empty-icon">👁️</div>
         <div class="ide-empty-title">Превью сайта</div>
         <div class="ide-empty-desc">Выберите проект через скрепку 📎, чтобы увидеть результат</div>
+      </div>
+      <div id="previewLoader" class="preview-loader" hidden>
+        <div class="preview-spinner"></div>
       </div>
       <iframe class="ide-preview-frame" id="idePreviewFrame" hidden style="width:100%;height:100%;border:none;background:#fff"></iframe>
     </div>
@@ -401,17 +423,17 @@ body, html { height: 100%; overflow: hidden; background: var(--bg); }
       <button type="button" class="ide-modal-close" onclick="document.getElementById('deployModal').hidden = true">✕</button>
     </div>
     <div class="ide-modal-body">
-      <div class="agent-deploy-title" style="margin-bottom:10px">🌐 Проект и деплой</div>
+      <div class="agent-deploy-title" style="margin-bottom:10px">🌐 Сайт и деплой</div>
       <label>Выберите проект
         <select id="deployProjectSelect"><option value="">Загрузка…</option></select>
       </label>
       <div id="deployNewProjectBlock" style="margin-top:10px;display:none">
         <label>Или создайте новый
-          <input id="deployNewProjectName" placeholder="Название проекта">
+          <input id="deployNewProjectName" placeholder="Название сайта">
         </label>
-        <button type="button" class="btn" id="deployCreateProjectBtn" style="margin-top:8px">+ Создать проект</button>
+        <button type="button" class="btn" id="deployCreateProjectBtn" style="margin-top:8px">+ Создать сайт</button>
       </div>
-      <button type="button" class="btn-ghost" id="deployToggleNewProjectBtn" style="margin-top:8px;font-size:0.8rem">+ Новый проект</button>
+      <button type="button" class="btn-ghost" id="deployToggleNewProjectBtn" style="margin-top:8px;font-size:0.8rem">+ Новый сайт</button>
       <div style="display:flex;gap:10px;margin-bottom:15px">
         <button type="button" class="btn" id="deployRunBtn" class="btn">🚀 Развернуть</button>
         <button type="button" class="btn-ghost" id="deployRefreshBtn" class="btn-ghost">⟳ Обновить</button>
@@ -474,3 +496,5 @@ window.CHAT_SETTINGS = {
 <script src="/static/neobrain/js/chat.js?v=24"></script>
 <script src="/static/neobrain/js/deploy-panel.js?v=24"></script>
 <%- include('../partials/foot', { _hideFooter: true }) %>
+</body>
+</html>

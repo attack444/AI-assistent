@@ -1,47 +1,47 @@
-<%- include('../partials/head', { title: 'Проекты', user: user, site: 'neobrain', _site: 'neobrain', _layout: 'app', activeSite: null, sites: sites || [], currentPath: '/neobrain/projects' }) %>
+<%- include('../partials/head', { title: 'Сайты', user: user, site: 'neobrain', _site: 'neobrain', _layout: 'app', activeSite: null, sites: sites || [], currentPath: '/neobrain/projects' }) %>
 
 <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:24px;flex-wrap:wrap;gap:16px">
   <div>
-    <h1 style="margin:0 0 6px;font-size:1.6rem">Проекты</h1>
+    <h1 style="margin:0 0 6px;font-size:1.6rem">Сайты</h1>
     <p style="margin:0;color:var(--muted);font-size:0.9rem">Все ваши сайты — управляйте, публикуйте, настраивайте домены.</p>
   </div>
-  <button type="button" id="openCreateModal" style="padding:10px 20px;background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;border:none;border-radius:8px;font-weight:600;cursor:pointer;white-space:nowrap">+ Новый проект</button>
+  <button type="button" id="openCreateModal" class="btn">+ Новый сайт</button>
 </div>
 
-<!-- Модалка создания проекта -->
+<!-- Модалка создания сайта -->
 <div id="createProjectModal" class="modal-overlay" hidden>
   <div class="modal-card" style="max-width:560px">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
-      <h3 style="margin:0">Создать новый проект</h3>
-      <button type="button" id="closeCreateModal" style="background:none;border:none;color:var(--muted);font-size:1.4rem;cursor:pointer">✕</button>
+      <h3 style="margin:0">Создать новый сайт</h3>
+      <button type="button" id="closeCreateModal" class="modal-close-btn">✕</button>
     </div>
-    <p style="margin:0 0 16px;color:var(--muted);font-size:0.85rem">Выберите тип — от этого зависит, как проект будет опубликован.</p>
+    <p style="margin:0 0 16px;color:var(--muted);font-size:0.85rem">Выберите тип — от этого зависит, как сайт будет опубликован.</p>
     <form class="project-create-card" id="projectForm">
-  <h3>➕ Создать новый проект</h3>
-  <p class="subtitle">Выберите тип проекта — от этого зависит, как он будет опубликован.</p>
+  <h3>➕ Создать новый сайт</h3>
+  <p class="subtitle">Выберите тип сайта — от этого зависит, как он будет опубликован.</p>
 
   <div class="project-type-selector">
     <label class="project-type-option active" data-type="static">
       <input type="radio" name="type" value="static" checked style="display:none">
       <div class="project-type-icon">🌐</div>
-      <div class="project-type-title">Website</div>
+      <div class="project-type-title">Статичный сайт</div>
       <div class="project-type-desc">Лендинг, визитка, портфолио. Мгновенная публикация, глобальный CDN.</div>
     </label>
     <label class="project-type-option" data-type="dynamic">
       <input type="radio" name="type" value="dynamic" style="display:none">
       <div class="project-type-icon">⚙️</div>
-      <div class="project-type-title">Web Application</div>
+      <div class="project-type-title">Сайт с сервером</div>
       <div class="project-type-desc">Магазин, CRM, API. С базой данных и серверной логикой.</div>
     </label>
   </div>
 
   <div class="project-fields">
-    <input name="name" placeholder="Название проекта (например, «Кофейня Утро»)" required>
+    <input name="name" placeholder="Название сайта (например, «Кофейня Утро»)" required>
     <input name="repoUrl" placeholder="GitHub-репозиторий (необязательно)">
     <input name="domain" placeholder="Свой домен (необязательно, например kofe.ru)">
   </div>
 
-  <button class="btn" type="submit">Создать проект →</button>
+  <button class="btn" type="submit">Создать сайт →</button>
 </form>
   </div>
 </div>
@@ -68,9 +68,10 @@
 <!-- Модалка "Домен" -->
 <div id="domainModal" class="modal-overlay" hidden>
   <div class="modal-card" style="max-width:560px">
-    <h3>🌐 Домен проекта</h3>
+    <h3>🌐 Домен сайта</h3>
     <div id="domainBody" style="margin-top:12px">
-      <p class="hint">Загрузка...</p>
+      <div class="skeleton" style="height:20px;width:60%;margin-bottom:8px;"></div>
+      <div class="skeleton" style="height:20px;width:40%;"></div>
     </div>
     <div style="text-align:right;margin-top:16px">
       <button class="btn-ghost" id="domainCloseBtn">Закрыть</button>
@@ -78,8 +79,8 @@
   </div>
 </div>
 
-<!-- Модалка "Память проекта" -->
-<!-- Модалка "Ошибки проекта" -->
+<!-- Модалка "Память сайта" -->
+<!-- Модалка "Ошибки сайта" -->
 <div id="errorsModal" class="modal-overlay" hidden>
   <div class="modal-card" style="max-width:600px">
     <h3>🚨 Ошибки на сайте</h3>
@@ -93,8 +94,8 @@
 
 <div id="memoryModal" class="modal-overlay" hidden>
   <div class="modal-card" style="max-width:600px">
-    <h3>🧠 Память проекта</h3>
-    <p class="hint">Факты и предпочтения, которые агент запомнил о вашем проекте.</p>
+    <h3>🧠 Память сайта</h3>
+    <p class="hint">Факты и предпочтения, которые агент запомнил о вашем сайте.</p>
     <div id="memoryList" style="max-height:400px;overflow-y:auto;margin:15px 0;text-align:left;padding-right:10px">
       <!-- Сюда будут рендериться факты -->
     </div>
