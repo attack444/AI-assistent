@@ -1720,3 +1720,2635 @@ a.how-step:hover h3{color:var(--brand)}
   .cards { gap: 12px !important; }
   .card { margin-bottom: 8px !important; }
 }
+
+/* =========================================
+   PREMIUM UI/UX POLISH (Added by AI)
+   ========================================= */
+
+/* 1. Плавные переходы для всех интерактивных элементов */
+a, button, .btn, .btn-ghost, input, textarea, .card {
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+
+/* 2. Кнопки при наведении (эффект поднятия) */
+.btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(var(--brand-rgb, 99, 102, 241), 0.3);
+}
+.btn:active {
+  transform: translateY(0);
+}
+.btn-ghost:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+/* 3. Карточки при наведении */
+.card:hover {
+  transform: translateY(-4px);
+  border-color: var(--brand);
+  box-shadow: 0 12px 30px rgba(0,0,0,0.2);
+}
+
+/* 4. Кастомный скроллбар (как на Mac) */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #444; border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: #666; }
+
+/* 5. Плавное появление контента (анимация при загрузке) */
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.hero > * {
+  animation: fadeInUp 0.8s ease-out forwards;
+}
+.hero > *:nth-child(1) { animation-delay: 0.1s; }
+.hero > *:nth-child(2) { animation-delay: 0.2s; }
+.hero > *:nth-child(3) { animation-delay: 0.3s; }
+
+/* 6. Скелетон-загрузка (вместо текста "Загрузка...") */
+.skeleton {
+  background: linear-gradient(90deg, var(--panel) 25%, var(--line) 50%, var(--panel) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite;
+  border-radius: 8px;
+  color: transparent !important;
+}
+@keyframes shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+/* =========================================
+   PREMIUM UI/UX POLISH (Added by AI)
+   ========================================= */
+
+/* 1. Плавные переходы для всех интерактивных элементов */
+a, button, .btn, .btn-ghost, input, textarea, .card {
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+
+/* 2. Кнопки при наведении (эффект поднятия) */
+.btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(var(--brand-rgb, 99, 102, 241), 0.3);
+}
+.btn:active {
+  transform: translateY(0);
+}
+.btn-ghost:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+/* 3. Карточки при наведении */
+.card:hover {
+  transform: translateY(-4px);
+  border-color: var(--brand);
+  box-shadow: 0 12px 30px rgba(0,0,0,0.2);
+}
+
+/* 4. Кастомный скроллбар (как на Mac) */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #444; border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: #666; }
+
+/* 5. Плавное появление контента (анимация при загрузке) */
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.hero > * {
+  animation: fadeInUp 0.8s ease-out forwards;
+}
+.hero > *:nth-child(1) { animation-delay: 0.1s; }
+.hero > *:nth-child(2) { animation-delay: 0.2s; }
+.hero > *:nth-child(3) { animation-delay: 0.3s; }
+
+/* 6. Скелетон-загрузка (вместо текста "Загрузка...") */
+.skeleton {
+  background: linear-gradient(90deg, var(--panel) 25%, var(--line) 50%, var(--panel) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite;
+  border-radius: 8px;
+  color: transparent !important;
+}
+@keyframes shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+/* =========================================
+   ADVANCED UI/UX (Glassmorphism & Modals)
+   ========================================= */
+
+/* Стеклянная шапка (работает при скролле) */
+header, .site-header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  backdrop-filter: blur(16px) !important;
+  -webkit-backdrop-filter: blur(16px) !important;
+  background: rgba(15, 15, 20, 0.7) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+/* Плавное открытие модалок */
+.modal-overlay {
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  backdrop-filter: blur(8px);
+}
+.modal-overlay:not([hidden]) {
+  opacity: 1;
+}
+.modal-card {
+  transform: scale(0.95) translateY(10px);
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.modal-overlay:not([hidden]) .modal-card {
+  transform: scale(1) translateY(0);
+}
+
+/* Контейнер для Toast-уведомлений */
+#toast-container {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  pointer-events: none;
+}
+
+/* Стили самого Toast */
+.toast {
+  background: var(--panel);
+  color: var(--ink);
+  padding: 16px 24px;
+  border-radius: 12px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+  border-left: 4px solid var(--brand);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-weight: 500;
+  transform: translateX(120%);
+  animation: slideInRight 0.4s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  pointer-events: auto;
+  max-width: 400px;
+}
+.toast.success { border-left-color: var(--ok, #10b981); }
+.toast.error { border-left-color: #ef4444; }
+.toast.hiding { animation: slideOutRight 0.3s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+
+@keyframes slideInRight {
+  to { transform: translateX(0); }
+}
+@keyframes slideOutRight {
+  to { transform: translateX(120%); opacity: 0; }
+}
+
+/* Адаптив для Toast-уведомлений на мобильных */
+@media (max-width: 600px) {
+  #toast-container {
+    bottom: 16px;
+    right: 16px;
+    left: 16px;
+  }
+  .toast {
+    max-width: 100%;
+    padding: 14px 18px;
+    font-size: 0.9rem;
+  }
+}
+
+/* =========================================
+   CHAT TYPING INDICATOR (Bouncing Dots)
+   ========================================= */
+.agent-typing {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.typing-dots {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+}
+.typing-dots span {
+  width: 6px;
+  height: 6px;
+  background-color: var(--brand, #667eea);
+  border-radius: 50%;
+  animation: bounce 1.4s infinite ease-in-out both;
+}
+.typing-dots span:nth-child(1) { animation-delay: -0.32s; }
+.typing-dots span:nth-child(2) { animation-delay: -0.16s; }
+.typing-dots span:nth-child(3) { animation-delay: 0s; }
+
+@keyframes bounce {
+  0%, 80%, 100% { transform: scale(0); opacity: 0.3; }
+  40% { transform: scale(1); opacity: 1; }
+}
+
+/* =========================================
+   PREMIUM CARDS & INPUTS
+   ========================================= */
+
+/* Эффект для карточек (тарифы, кейсы, фичи) */
+.card, .plan-card, .pricing-card {
+  position: relative;
+  background: linear-gradient(180deg, rgba(255,255,255,0.03) 0%, rgba(255,255,255,0) 100%), var(--panel) !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border-radius: 16px !important;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+
+/* Подсветка карточки при наведении */
+.card:hover, .plan-card:hover, .pricing-card:hover {
+  border-color: var(--brand) !important;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.2), 0 0 20px rgba(99, 102, 241, 0.15) !important;
+  transform: translateY(-4px) scale(1.01);
+  z-index: 10;
+}
+
+/* Красивые поля ввода (input, textarea) */
+input[type="text"], input[type="email"], input[type="password"], textarea, select {
+  background: rgba(0, 0, 0, 0.2) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  border-radius: 10px !important;
+  color: var(--ink) !important;
+  transition: all 0.2s ease !important;
+}
+
+/* Свечение при фокусе на поле ввода */
+input:focus, textarea:focus, select:focus {
+  border-color: var(--brand) !important;
+  box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.15) !important;
+  outline: none !important;
+  background: rgba(0, 0, 0, 0.4) !important;
+}
+
+/* Физический клик по кнопке (эффект нажатия) */
+button:active, .btn:active {
+  transform: scale(0.97) translateY(1px) !important;
+}
+
+/* =========================================
+   FEATURED PLAN (Магнит для глаз)
+   ========================================= */
+.card.featured {
+  border: 2px solid var(--brand) !important;
+  transform: scale(1.05) translateY(-5px);
+  box-shadow: 0 20px 40px rgba(99, 102, 241, 0.2) !important;
+  z-index: 2;
+  position: relative;
+  background: linear-gradient(180deg, rgba(99, 102, 241, 0.05) 0%, rgba(255,255,255,0) 100%), var(--panel) !important;
+}
+
+/* На мобильных не увеличиваем, чтобы не было разъездов */
+@media (max-width: 880px) {
+  .card.featured {
+    transform: scale(1) translateY(0);
+  }
+}
+
+/* =========================================
+   PREMIUM IDE / CHAT UI
+   ========================================= */
+
+/* 1. Плавающее поле ввода (Капсула) */
+.agent-input-row {
+  background: rgba(20, 20, 25, 0.85) !important;
+  backdrop-filter: blur(16px) !important;
+  -webkit-backdrop-filter: blur(16px) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  border-radius: 20px !important;
+  padding: 8px 12px !important;
+  margin: 16px auto !important;
+  max-width: 800px !important;
+  width: calc(100% - 32px) !important;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3), 0 0 0 1px rgba(255, 255, 255, 0.05) !important;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+  display: flex !important;
+  align-items: flex-end !important;
+  gap: 8px !important;
+}
+
+/* Свечение при фокусе на поле ввода */
+.agent-input-row:focus-within {
+  border-color: var(--brand) !important;
+  box-shadow: 0 10px 40px rgba(99, 102, 241, 0.2), 0 0 0 2px rgba(99, 102, 241, 0.3) !important;
+  transform: translateY(-2px);
+}
+
+/* Прозрачный textarea внутри капсулы */
+.agent-input-row textarea {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 10px !important;
+  font-size: 1rem !important;
+  color: var(--ink) !important;
+  resize: none !important;
+  max-height: 200px !important;
+  min-height: 44px !important;
+}
+
+/* Кнопки внутри поля (прикрепить, отправить) */
+.agent-input-row .agent-icon-btn,
+.agent-input-row .btn {
+  border-radius: 12px !important;
+  height: 44px !important;
+  width: 44px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex-shrink: 0 !important;
+}
+
+.agent-input-row .btn {
+  background: linear-gradient(135deg, var(--brand), var(--brand2)) !important;
+  border: none !important;
+}
+
+/* 2. Быстрые действия (Чипсы) */
+.agent-chips {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 8px !important;
+  padding: 0 16px !important;
+  max-width: 800px !important;
+  margin: 0 auto 16px !important;
+}
+
+.agent-chip {
+  background: rgba(255, 255, 255, 0.05) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  border-radius: 20px !important;
+  padding: 6px 16px !important;
+  font-size: 0.85rem !important;
+  color: var(--muted) !important;
+  cursor: pointer !important;
+  transition: all 0.2s ease !important;
+}
+
+.agent-chip:hover {
+  background: rgba(99, 102, 241, 0.15) !important;
+  border-color: var(--brand) !important;
+  color: var(--ink) !important;
+  transform: translateY(-2px);
+}
+
+/* 3. Область сообщений (красивый скролл и отступы) */
+.agent-messages {
+  padding: 24px 16px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 24px !important;
+  max-width: 800px !important;
+  margin: 0 auto !important;
+  width: 100% !important;
+  overflow-y: auto !important;
+  scrollbar-width: thin !important;
+  scrollbar-color: rgba(255,255,255,0.2) transparent !important;
+}
+
+/* Анимация появления нового сообщения */
+@keyframes messageSlideIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.agent-msg {
+  animation: messageSlideIn 0.3s ease-out forwards;
+  line-height: 1.6 !important;
+}
+
+/* =========================================
+   IDE PREVIEW PANEL (Как настоящий браузер)
+   ========================================= */
+.ide-preview {
+  background: var(--bg) !important;
+  border-left: 1px solid var(--line) !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+
+.ide-preview-tabs {
+  background: rgba(0, 0, 0, 0.2) !important;
+  border-bottom: 1px solid var(--line) !important;
+  padding: 8px 16px !important;
+  display: flex !important;
+  gap: 8px !important;
+}
+
+.ide-preview-tab {
+  background: transparent !important;
+  border: none !important;
+  color: var(--muted) !important;
+  font-size: 0.85rem !important;
+  padding: 6px 12px !important;
+  border-radius: 6px !important;
+  cursor: pointer !important;
+  transition: all 0.2s ease !important;
+}
+
+.ide-preview-tab:hover {
+  background: rgba(255, 255, 255, 0.05) !important;
+  color: var(--ink) !important;
+}
+
+.ide-preview-tab.active {
+  background: var(--panel) !important;
+  color: var(--ink) !important;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.2) !important;
+}
+
+.ide-preview-content {
+  flex: 1 !important;
+  position: relative !important;
+  background: #fff !important; /* Белый фон для превью сайта */
+  border-radius: 0 0 8px 0 !important;
+  overflow: hidden !important;
+}
+
+.ide-preview-empty {
+  color: #666 !important; /* Тёмный текст для белого фона */
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  height: 100% !important;
+  font-size: 1rem !important;
+}
+
+/* =========================================
+   CHAT MESSAGE BUBBLES (Пузыри сообщений)
+   ========================================= */
+
+/* Базовая настройка сообщения */
+.agent-msg {
+  display: flex !important;
+  flex-direction: column !important;
+  max-width: 85% !important;
+  padding: 16px 20px !important;
+  border-radius: 20px !important;
+  line-height: 1.6 !important;
+  font-size: 0.95rem !important;
+  position: relative !important;
+  word-wrap: break-word !important;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05) !important;
+}
+
+/* Сообщение Пользователя (Справа, Градиент) */
+.agent-msg-user {
+  align-self: flex-end !important;
+  background: linear-gradient(135deg, var(--brand), var(--brand2)) !important;
+  color: #ffffff !important;
+  border-bottom-right-radius: 4px !important;
+}
+
+/* Сообщение ИИ (Слева, Стекло) */
+.agent-msg-ai {
+  align-self: flex-start !important;
+  background: rgba(255, 255, 255, 0.03) !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  color: var(--ink) !important;
+  border-bottom-left-radius: 4px !important;
+  backdrop-filter: blur(10px) !important;
+}
+
+/* Добавляем иконку/аватарку ИИ перед текстом */
+.agent-msg-ai::before {
+  content: "🤖";
+  position: absolute;
+  left: -40px;
+  top: 12px;
+  width: 30px;
+  height: 30px;
+  background: rgba(255,255,255,0.1);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1rem;
+  border: 1px solid rgba(255,255,255,0.2);
+}
+
+/* Форматирование кода внутри ответов ИИ */
+.agent-msg pre {
+  background: #0d0d12 !important;
+  padding: 12px !important;
+  border-radius: 8px !important;
+  overflow-x: auto !important;
+  border: 1px solid #27272a !important;
+  margin-top: 8px !important;
+  margin-bottom: 8px !important;
+}
+.agent-msg code {
+  font-family: 'Fira Code', monospace !important;
+  font-size: 0.85rem !important;
+  color: #7fe1f4 !important;
+}
+.agent-msg p { margin: 0 0 8px 0 !important; }
+.agent-msg p:last-child { margin-bottom: 0 !important; }
+
+/* =========================================
+   FIXED DRAG & DROP OVERLAY
+   ========================================= */
+.agent-dropzone {
+  position: absolute !important;
+  inset: 10px !important;
+  background: rgba(15, 15, 20, 0.85) !important;
+  backdrop-filter: blur(12px) !important;
+  border: 2px dashed var(--brand) !important;
+  border-radius: 16px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  font-size: 1.5rem !important;
+  font-weight: 600 !important;
+  color: var(--brand) !important;
+  z-index: 1000 !important;
+  pointer-events: none !important; /* Пропускаем клики сквозь оверлей */
+  opacity: 0 !important;
+  transition: all 0.3s ease !important;
+}
+
+/* Класс, который JS будет добавлять при перетаскивании */
+.agent-dropzone.is-dragging {
+  opacity: 1 !important;
+}
+
+/* Убираем стандартный баг с hidden, чтобы работала анимация */
+.agent-dropzone[hidden] {
+  display: flex !important;
+  opacity: 0 !important;
+  visibility: hidden !important;
+}
+
+/* =========================================
+   IDE PANELS (Проводник и Превью)
+   ========================================= */
+/* Панель проводника */
+.ide-sidebar {
+  background: rgba(255, 255, 255, 0.02) !important;
+  border-right: 1px solid var(--line) !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+
+.ide-sidebar-header {
+  padding: 12px 16px !important;
+  font-size: 0.8rem !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.05em !important;
+  color: var(--muted) !important;
+  border-bottom: 1px solid var(--line) !important;
+}
+
+/* Красивая заглушка для пустого превью */
+.ide-preview-empty {
+  background: radial-gradient(circle at center, rgba(99, 102, 241, 0.05) 0%, transparent 70%) !important;
+}
+
+/* Шапка чата */
+.agent-chat-topbar {
+  background: rgba(0, 0, 0, 0.2) !important;
+  border-bottom: 1px solid var(--line) !important;
+  padding: 12px 16px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+}
+
+/* =========================================
+   FIXED DRAG & DROP OVERLAY (v2)
+   ========================================= */
+.agent-dropzone {
+  position: absolute !important;
+  inset: 0 !important; /* На весь контейнер */
+  background: rgba(15, 15, 20, 0.85) !important;
+  backdrop-filter: blur(12px) !important;
+  border: 2px dashed var(--brand) !important;
+  border-radius: 16px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  font-size: 1.5rem !important;
+  font-weight: 600 !important;
+  color: var(--brand) !important;
+  z-index: 1000 !important;
+  pointer-events: none !important; /* Клики проходят сквозь */
+  opacity: 0 !important;
+  visibility: hidden !important;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+
+/* Класс, который добавляет JS */
+.agent-dropzone.is-dragging {
+  opacity: 1 !important;
+  visibility: visible !important;
+  transform: scale(1) !important;
+}
+
+/* =========================================
+   EXPLORER EMPTY STATE
+   ========================================= */
+.ide-sidebar-empty {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  height: 100% !important;
+  color: var(--muted) !important;
+  text-align: center !important;
+  padding: 20px !important;
+}
+
+.ide-sidebar-empty svg {
+  width: 48px !important;
+  height: 48px !important;
+  margin-bottom: 16px !important;
+  opacity: 0.3 !important;
+}
+
+.ide-sidebar-empty p {
+  font-size: 0.9rem !important;
+  line-height: 1.5 !important;
+  margin: 0 !important;
+}
+
+.ide-sidebar-empty .btn {
+  margin-top: 16px !important;
+  padding: 8px 16px !important;
+  font-size: 0.85rem !important;
+}
+
+/* =========================================
+   PREMIUM CODE EDITOR & DIFF PANEL
+   ========================================= */
+/* Стили для текстовой области редактора (если это textarea) */
+#ideCodeEditor, #diffText {
+  background: #0d0d12 !important; /* Глубокий темный фон */
+  color: #e2e8f0 !important; /* Светло-серый текст */
+  font-family: 'Fira Code', 'Courier New', monospace !important;
+  font-size: 14px !important;
+  line-height: 1.6 !important;
+  border: none !important;
+  border-top: 1px solid #27272a !important;
+  padding: 16px !important;
+  width: 100% !important;
+  height: 100% !important;
+  resize: none !important;
+  outline: none !important;
+  tab-size: 2 !important;
+}
+
+/* Эффект свечения для панели diff */
+.agent-diff-panel {
+  background: rgba(13, 13, 18, 0.95) !important;
+  border: 1px solid #3f3f46 !important;
+  border-radius: 12px !important;
+  margin: 16px auto !important;
+  max-width: 800px !important;
+  box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.2) !important;
+  overflow: hidden !important;
+}
+
+.agent-diff-panel::before {
+  content: "Код: git diff";
+  display: block;
+  background: #18181b;
+  color: #a1a1aa;
+  font-size: 0.75rem;
+  padding: 6px 12px;
+  border-bottom: 1px solid #27272a;
+  font-family: sans-serif;
+}
+
+/* Скроллбар в редакторе (тонкий и темный) */
+#ideCodeEditor::-webkit-scrollbar,
+#diffText::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+#ideCodeEditor::-webkit-scrollbar-thumb,
+#diffText::-webkit-scrollbar-thumb {
+  background: #3f3f46;
+  border-radius: 5px;
+  border: 2px solid #0d0d12;
+}
+
+/* =========================================
+   PREVIEW URL BAR (Фейковый браузер)
+   ========================================= */
+.ide-preview-urlbar {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  background: rgba(0, 0, 0, 0.2) !important;
+  border-bottom: 1px solid var(--line) !important;
+  padding: 8px 16px !important;
+  font-family: sans-serif !important;
+  font-size: 0.8rem !important;
+  color: var(--muted) !important;
+}
+
+.ide-preview-urlbar .url-lock {
+  font-size: 0.75rem !important;
+  color: var(--ok) !important;
+}
+
+.ide-preview-urlbar .url-input {
+  flex: 1 !important;
+  background: rgba(255, 255, 255, 0.05) !important;
+  border-radius: 6px !important;
+  padding: 4px 10px !important;
+  color: var(--ink) !important;
+  border: 1px solid transparent !important;
+  transition: border 0.2s !important;
+}
+
+.ide-preview-urlbar .url-input:hover {
+  border-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+/* =========================================
+   PREMIUM DEPLOY MODAL & INPUTS
+   ========================================= */
+.ide-modal-overlay {
+  background: rgba(0, 0, 0, 0.6) !important;
+  backdrop-filter: blur(8px) !important;
+}
+
+.ide-modal-card {
+  background: rgba(20, 20, 25, 0.95) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  border-radius: 16px !important;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5) !important;
+  padding: 28px !important;
+  max-width: 500px !important;
+  width: 90% !important;
+}
+
+.agent-deploy-title {
+  font-size: 1.1rem !important;
+  font-weight: 600 !important;
+  color: var(--ink) !important;
+  margin-bottom: 16px !important;
+  border-bottom: 1px solid var(--line) !important;
+  padding-bottom: 8px !important;
+}
+
+.agent-deploy-form input, .agent-deploy-form select {
+  background: rgba(0, 0, 0, 0.3) !important;
+  border: 1px solid var(--line) !important;
+  border-radius: 8px !important;
+  color: var(--ink) !important;
+  padding: 12px !important;
+  font-size: 0.9rem !important;
+}
+
+.agent-deploy-form input:focus, .agent-deploy-form select:focus {
+  border-color: var(--brand) !important;
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2) !important;
+  outline: none !important;
+}
+
+/* =========================================
+   PREMIUM ATTACHMENT MENU (Меню скрепки)
+   ========================================= */
+.agent-attach-menu {
+  background: rgba(20, 20, 25, 0.95) !important;
+  backdrop-filter: blur(16px) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4) !important;
+  padding: 8px !important;
+  min-width: 200px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 4px !important;
+  z-index: 1000 !important;
+}
+
+.agent-attach-menu button {
+  background: transparent !important;
+  border: none !important;
+  color: var(--ink) !important;
+  padding: 10px 12px !important;
+  border-radius: 8px !important;
+  text-align: left !important;
+  cursor: pointer !important;
+  font-size: 0.9rem !important;
+  transition: background 0.2s !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+}
+
+.agent-attach-menu button:hover {
+  background: rgba(99, 102, 241, 0.15) !important;
+  color: var(--brand) !important;
+}
+
+/* =========================================
+   SMART SEND BUTTON (Loading State)
+   ========================================= */
+.btn.loading {
+  pointer-events: none !important;
+  opacity: 0.7 !important;
+  position: relative !important;
+  color: transparent !important;
+}
+
+.btn.loading::after {
+  content: "";
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  top: 50%;
+  left: 50%;
+  margin-top: -8px;
+  margin-left: -8px;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: btnSpin 0.8s linear infinite;
+}
+
+@keyframes btnSpin {
+  to { transform: rotate(360deg); }
+}
+
+/* =========================================
+   MOBILE IDE RESPONSIVENESS (Адаптив Рабочей среды)
+   ========================================= */
+@media (max-width: 900px) {
+  /* 1. Скрываем проводник на мобилках */
+  .ide-sidebar {
+    display: none !important;
+  }
+
+  /* 2. Основной контейнер делаем колонкой */
+  body, html {
+    overflow: auto !important;
+  }
+  
+  /* 3. Чат занимает всю ширину и 80% высоты экрана */
+  .agent-chat {
+    width: 100% !important;
+    height: 80vh !important;
+    border-right: none !important;
+    border-bottom: 1px solid var(--line) !important;
+  }
+
+  /* 4. Превью прячем вниз (сворачиваем) */
+  .ide-preview {
+    width: 100% !important;
+    height: 60vh !important;
+    position: relative !important;
+    border-left: none !important;
+    display: none !important; /* Скрываем по умолчанию, чтобы не мешала */
+  }
+
+  /* 5. Верхняя панель чата на мобилке */
+  .agent-chat-topbar {
+    padding: 10px !important;
+  }
+  .agent-topbar-actions .agent-icon-btn {
+    padding: 6px 8px !important;
+    font-size: 0.8rem !important;
+  }
+
+  /* 6. Поле ввода прилипает к низу */
+  .agent-input-row {
+    width: 95% !important;
+    margin: 10px auto !important;
+    border-radius: 16px !important;
+  }
+
+  /* 7. Чипсы быстрых действий скроллятся горизонтально */
+  .agent-chips {
+    overflow-x: auto !important;
+    flex-wrap: nowrap !important;
+    padding-bottom: 8px !important;
+    -webkit-overflow-scrolling: touch;
+  }
+  .agent-chip {
+    white-space: nowrap !important;
+  }
+  
+  /* 8. Сообщения становятся шире */
+  .agent-msg {
+    max-width: 95% !important;
+  }
+  .agent-msg-ai::before {
+    display: none !important; /* Убираем робота, чтобы не есть место на телефоне */
+  }
+}
+
+/* =========================================
+   MOBILE COMPACT MODE (Максимальная компактность)
+   ========================================= */
+@media (max-width: 900px) {
+  /* Верхняя панель чата (делаем ниже) */
+  .agent-chat-topbar {
+    padding: 8px 12px !important;
+  }
+  .agent-topbar-title {
+    font-size: 0.95rem !important;
+  }
+  
+  /* Поле ввода (уменьшаем отступы и радиус) */
+  .agent-input-row {
+    width: calc(100% - 20px) !important;
+    margin: 8px auto !important;
+    padding: 4px 8px !important;
+    border-radius: 14px !important;
+  }
+  
+  /* Кнопки внутри поля ввода */
+  .agent-input-row .agent-icon-btn,
+  .agent-input-row .btn {
+    height: 36px !important;
+    width: 36px !important;
+    border-radius: 10px !important;
+    font-size: 0.9rem !important;
+  }
+  
+  /* Текст в поле ввода */
+  .agent-input-row textarea {
+    padding: 8px !important;
+    font-size: 0.9rem !important;
+    min-height: 36px !important;
+  }
+
+  /* Чипсы (быстрые действия) */
+  .agent-chips {
+    padding: 0 8px !important;
+    gap: 6px !important;
+    margin-bottom: 8px !important;
+  }
+  .agent-chip {
+    padding: 4px 12px !important;
+    font-size: 0.8rem !important;
+  }
+
+  /* Сообщения (уменьшаем отступы) */
+  .agent-messages {
+    padding: 12px 8px !important;
+    gap: 16px !important;
+  }
+  .agent-msg {
+    padding: 12px 16px !important;
+    font-size: 0.9rem !important;
+    border-radius: 16px !important;
+  }
+
+  /* Модалки (на телефоне они на весь экран снизу) */
+  .ide-modal-card {
+    width: 100% !important;
+    max-width: 100% !important;
+    border-radius: 20px 20px 0 0 !important;
+    position: fixed !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    margin: 0 !important;
+    padding: 20px !important;
+    transform: translateY(0);
+    animation: slideUpModal 0.3s ease-out;
+  }
+
+  @keyframes slideUpModal {
+    from { transform: translateY(100%); }
+    to { transform: translateY(0); }
+  }
+}
+
+/* =========================================
+   SCROLL TO BOTTOM BUTTON
+   ========================================= */
+.scroll-bottom-btn {
+  position: absolute !important;
+  bottom: 100px !important; /* Над полем ввода */
+  right: 50% !important;
+  transform: translateX(50%) translateY(20px) !important;
+  background: var(--panel) !important;
+  border: 1px solid var(--line) !important;
+  color: var(--ink) !important;
+  width: 40px !important;
+  height: 40px !important;
+  border-radius: 50% !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  font-size: 1.2rem !important;
+  cursor: pointer !important;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.3) !important;
+  opacity: 0 !important;
+  visibility: hidden !important;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+  z-index: 100 !important;
+}
+.scroll-bottom-btn.show {
+  opacity: 1 !important;
+  visibility: visible !important;
+  transform: translateX(50%) translateY(0) !important;
+}
+.scroll-bottom-btn:hover {
+  background: var(--brand) !important;
+  color: #fff !important;
+}
+
+/* =========================================
+   PREMIUM CODE BLOCKS (Как в GitHub/MacOS)
+   ========================================= */
+.code-block-wrapper {
+  background: #0d0d12 !important;
+  border: 1px solid #27272a !important;
+  border-radius: 10px !important;
+  margin: 12px 0 !important;
+  overflow: hidden !important;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2) !important;
+}
+
+.code-block-header {
+  display: flex !important;
+  justify-content: space-between !important;
+  align-items: center !important;
+  background: #18181b !important;
+  padding: 8px 16px !important;
+  border-bottom: 1px solid #27272a !important;
+  font-family: sans-serif !important;
+  font-size: 0.75rem !important;
+  color: #a1a1aa !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.05em !important;
+}
+
+.copy-code-btn {
+  background: transparent !important;
+  border: none !important;
+  color: #a1a1aa !important;
+  cursor: pointer !important;
+  font-size: 0.75rem !important;
+  padding: 4px 8px !important;
+  border-radius: 4px !important;
+  transition: all 0.2s ease !important;
+}
+
+.copy-code-btn:hover {
+  background: rgba(255, 255, 255, 0.1) !important;
+  color: #fff !important;
+}
+
+/* Убираем двойные отступы внутри обертки */
+.code-block-wrapper pre {
+  margin: 0 !important;
+  border: none !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+}
+
+/* =========================================
+   PREMIUM TOPBAR & SETTINGS UI
+   ========================================= */
+
+/* Кнопки в топбаре (История, Настройки, Деплой) */
+.agent-topbar-actions .agent-icon-btn {
+  background: rgba(255, 255, 255, 0.05) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  border-radius: 8px !important;
+  padding: 6px 12px !important;
+  color: var(--muted) !important;
+  font-size: 0.85rem !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  transition: all 0.2s ease !important;
+}
+
+.agent-topbar-actions .agent-icon-btn:hover {
+  background: rgba(99, 102, 241, 0.15) !important;
+  border-color: var(--brand) !important;
+  color: var(--ink) !important;
+  transform: translateY(-1px);
+}
+
+/* Внутренности модалки настроек */
+.ide-modal-body {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 16px !important;
+  margin-top: 16px !important;
+}
+
+.ide-modal-body label {
+  font-size: 0.85rem !important;
+  color: var(--muted) !important;
+  margin-bottom: 6px !important;
+  display: block !important;
+}
+
+.ide-modal-body select, 
+.ide-modal-body input[type="text"],
+.ide-modal-body input[type="number"] {
+  width: 100% !important;
+  padding: 12px 14px !important;
+  background: rgba(0, 0, 0, 0.3) !important;
+  border: 1px solid var(--line) !important;
+  border-radius: 10px !important;
+  color: var(--ink) !important;
+  font-size: 0.9rem !important;
+  transition: all 0.2s ease !important;
+}
+
+.ide-modal-body select:focus, 
+.ide-modal-body input:focus {
+  border-color: var(--brand) !important;
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15) !important;
+  outline: none !important;
+}
+
+/* Красивый переключатель (Switch) для чекбоксов */
+.ide-modal-body input[type="checkbox"] {
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  width: 44px !important;
+  height: 24px !important;
+  background: rgba(255, 255, 255, 0.1) !important;
+  border-radius: 12px !important;
+  position: relative !important;
+  cursor: pointer !important;
+  transition: background 0.3s ease !important;
+  vertical-align: middle !important;
+  margin-left: 8px !important;
+}
+
+.ide-modal-body input[type="checkbox"]::after {
+  content: "" !important;
+  position: absolute !important;
+  top: 2px !important;
+  left: 2px !important;
+  width: 20px !important;
+  height: 20px !important;
+  background: #fff !important;
+  border-radius: 50% !important;
+  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.2) !important;
+}
+
+.ide-modal-body input[type="checkbox"]:checked {
+  background: var(--brand) !important;
+}
+
+.ide-modal-body input[type="checkbox"]:checked::after {
+  transform: translateX(20px) !important;
+}
+
+/* =========================================
+   GLOBAL DESIGN SYSTEM OVERRIDES
+   ========================================= */
+
+/* 1. ВСЕ модалки на сайте (включая страницу Проектов и Дашборд) */
+.modal-card, .ide-modal-card {
+  background: rgba(20, 20, 25, 0.95) !important;
+  backdrop-filter: blur(16px) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  border-radius: 16px !important;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6) !important;
+  padding: 24px !important;
+}
+
+.modal-overlay {
+  background: rgba(0, 0, 0, 0.6) !important;
+  backdrop-filter: blur(8px) !important;
+}
+
+/* 2. ВСЕ кнопки (включая те, что с инлайн-стилями) */
+button, .btn, .btn-ghost {
+  font-family: inherit !important;
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+
+/* Если на кнопке есть инлайн-стили, они перебьются этим */
+.btn {
+  border-radius: 10px !important;
+  padding: 10px 20px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.01em !important;
+}
+
+.btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+}
+
+/* 3. Глобальный стиль для полей ввода (чтобы везде были одинаковые) */
+input[type="text"], input[type="email"], input[type="password"], input[type="number"], textarea, select {
+  border-radius: 10px !important;
+  padding: 12px 14px !important;
+  border: 1px solid var(--line) !important;
+  background: rgba(0, 0, 0, 0.2) !important;
+  color: var(--ink) !important;
+}
+
+input:focus, textarea:focus, select:focus {
+  border-color: var(--brand) !important;
+  box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.15) !important;
+  outline: none !important;
+}
+
+/* 4. Кодовые блоки во всех статьях и уроках (Learn, Blog) */
+pre, code {
+  font-family: 'Fira Code', 'Courier New', monospace !important;
+  border-radius: 8px !important;
+}
+pre {
+  background: #0d0d12 !important;
+  padding: 16px !important;
+  border: 1px solid #27272a !important;
+}
+
+/* =========================================
+   DASHBOARD & PROJECTS COMPONENTS
+   ========================================= */
+
+/* Кнопка закрытия модалки (крестик) */
+.modal-close-btn {
+  background: rgba(255, 255, 255, 0.05) !important;
+  border: none !important;
+  color: var(--muted) !important;
+  font-size: 1.2rem !important;
+  width: 32px !important;
+  height: 32px !important;
+  border-radius: 50% !important;
+  cursor: pointer !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  transition: all 0.2s !important;
+}
+.modal-close-btn:hover {
+  background: rgba(239, 68, 68, 0.2) !important;
+  color: #ef4444 !important;
+  transform: rotate(90deg);
+}
+
+/* Карточки KPI на дашборде */
+.kpi-card {
+  padding: 20px !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border-radius: 16px !important;
+  background: rgba(255, 255, 255, 0.02) !important;
+  backdrop-filter: blur(10px) !important;
+  transition: all 0.3s ease !important;
+}
+.kpi-card:hover {
+  border-color: var(--brand) !important;
+  background: rgba(255, 255, 255, 0.04) !important;
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(0,0,0,0.2) !important;
+}
+
+/* Бейджи статусов (Работает / Черновик) */
+.badge {
+  font-size: 0.7rem !important;
+  padding: 4px 10px !important;
+  border-radius: 999px !important;
+  font-weight: 600 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+}
+.badge-success {
+  background: rgba(34, 197, 94, 0.15) !important;
+  color: #22c55e !important;
+  border: 1px solid rgba(34, 197, 94, 0.2) !important;
+}
+.badge-draft {
+  background: rgba(161, 161, 170, 0.15) !important;
+  color: #a1a1aa !important;
+  border: 1px solid rgba(161, 161, 170, 0.2) !important;
+}
+
+/* Онбординг-баннер на дашборде */
+.onboarding-banner {
+  background: linear-gradient(135deg, var(--brand), var(--brand2)) !important;
+  color: #fff !important;
+  padding: 40px 20px !important;
+  border-radius: 16px !important;
+  margin-bottom: 30px !important;
+  text-align: center !important;
+  box-shadow: 0 10px 30px rgba(99, 102, 241, 0.2) !important;
+}
+.btn-white {
+  background: #fff !important;
+  color: var(--brand) !important;
+  padding: 14px 32px !important;
+  border-radius: 10px !important;
+  font-weight: bold !important;
+  font-size: 1.1rem !important;
+  text-decoration: none !important;
+  display: inline-block !important;
+}
+.btn-white:hover {
+  transform: translateY(-2px) !important;
+  box-shadow: 0 8px 20px rgba(0,0,0,0.2) !important;
+}
+
+/* =========================================
+   PREMIUM SIDEBAR (Левое меню как в Notion)
+   ========================================= */
+.app-sidebar, .ide-sidebar {
+  background: rgba(10, 10, 15, 0.6) !important;
+  backdrop-filter: blur(20px) !important;
+  border-right: 1px solid rgba(255, 255, 255, 0.05) !important;
+}
+
+.app-nav-item {
+  display: flex !important;
+  align-items: center !important;
+  gap: 12px !important;
+  padding: 10px 14px !important;
+  border-radius: 8px !important;
+  color: var(--muted) !important;
+  text-decoration: none !important;
+  font-size: 0.9rem !important;
+  transition: all 0.2s ease !important;
+  margin-bottom: 4px !important;
+  position: relative !important;
+}
+
+.app-nav-item:hover {
+  background: rgba(255, 255, 255, 0.05) !important;
+  color: var(--ink) !important;
+}
+
+/* Активный пункт меню (градиентная полоска слева) */
+.app-nav-item.active {
+  background: rgba(99, 102, 241, 0.1) !important;
+  color: var(--brand) !important;
+  font-weight: 600 !important;
+}
+
+.app-nav-item.active::before {
+  content: "" !important;
+  position: absolute !important;
+  left: 0 !important;
+  top: 20% !important;
+  height: 60% !important;
+  width: 3px !important;
+  background: linear-gradient(180deg, var(--brand), var(--brand2)) !important;
+  border-radius: 0 4px 4px 0 !important;
+}
+
+/* Иконки в сайдбаре */
+.app-nav-icon {
+  width: 24px !important;
+  height: 24px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  font-size: 1.1rem !important;
+  opacity: 0.7 !important;
+}
+
+.app-nav-item.active .app-nav-icon {
+  opacity: 1 !important;
+}
+
+/* Заголовки секций в сайдбаре */
+.app-nav-label {
+  font-size: 0.7rem !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.1em !important;
+  color: rgba(255, 255, 255, 0.3) !important;
+  padding: 16px 14px 8px !important;
+  font-weight: 700 !important;
+}
+
+/* =========================================
+   REVEAL ON SCROLL (Плавное появление карточек)
+   ========================================= */
+.reveal {
+  opacity: 0 !important;
+  transform: translateY(30px) !important;
+  transition: opacity 0.8s cubic-bezier(0.4, 0, 0.2, 1), transform 0.8s cubic-bezier(0.4, 0, 0.2, 1) !important;
+  will-change: opacity, transform !important;
+}
+
+.reveal.is-visible {
+  opacity: 1 !important;
+  transform: translateY(0) !important;
+}
+
+/* Для пользователей, которые предпочитают уменьшенную анимацию (a11y) */
+@media (prefers-reduced-motion: reduce) {
+  .reveal {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+}
+
+/* =========================================
+   SMOOTH TAB SWITCHING (Плавное переключение вкладок)
+   ========================================= */
+.ide-preview-content > div {
+  transition: opacity 0.3s ease, transform 0.3s ease !important;
+}
+
+.ide-preview-content > div[hidden] {
+  display: none !important;
+}
+
+/* Анимация появления контента вкладки */
+@keyframes tabFadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.ide-preview-tab-content.active {
+  animation: tabFadeIn 0.3s ease-out forwards;
+}
+
+/* Красивое подчеркивание активной вкладки */
+.ide-preview-tab {
+  position: relative !important;
+  overflow: hidden !important;
+}
+
+.ide-preview-tab::after {
+  content: "" !important;
+  position: absolute !important;
+  bottom: 0 !important;
+  left: 50% !important;
+  width: 0 !important;
+  height: 2px !important;
+  background: var(--brand) !important;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+  transform: translateX(-50%) !important;
+}
+
+.ide-preview-tab.active::after {
+  width: 100% !important;
+}
+
+/* =========================================
+   SMOOTH PANE SWITCHING (Плавное переключение панелей)
+   ========================================= */
+@keyframes paneFadeIn {
+  from { 
+    opacity: 0; 
+    transform: scale(0.98) translateY(5px); 
+  }
+  to { 
+    opacity: 1; 
+    transform: scale(1) translateY(0); 
+  }
+}
+
+/* Класс, который запускает анимацию */
+.fade-in-pane {
+  animation: paneFadeIn 0.35s cubic-bezier(0.4, 0, 0.2, 1) forwards !important;
+}
+
+/* =========================================
+   PREMIUM TOOLTIPS
+   ========================================= */
+[data-tooltip] {
+  position: relative !important;
+}
+
+[data-tooltip]::before {
+  content: attr(data-tooltip) !important;
+  position: absolute !important;
+  bottom: -36px !important;
+  left: 50% !important;
+  transform: translateX(-50%) scale(0.9) translateY(-10px) !important;
+  background: rgba(20, 20, 25, 0.95) !important;
+  backdrop-filter: blur(10px) !important;
+  color: #fff !important;
+  padding: 6px 12px !important;
+  border-radius: 8px !important;
+  font-size: 0.75rem !important;
+  font-weight: 500 !important;
+  white-space: nowrap !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.4) !important;
+  z-index: 9999 !important;
+}
+
+[data-tooltip]:hover::before {
+  opacity: 1 !important;
+  transform: translateX(-50%) scale(1) translateY(0) !important;
+  bottom: -40px !important;
+}
+
+/* Для кнопок справа в топбаре (чтобы тултип не улетал за экран) */
+.agent-topbar-actions [data-tooltip]::before {
+  left: auto !important;
+  right: 0 !important;
+  transform: translateY(-10px) scale(0.9) !important;
+}
+.agent-topbar-actions [data-tooltip]:hover::before {
+  transform: translateY(0) scale(1) !important;
+}
+
+/* =========================================
+   IFRAME LOADER (Спиннер загрузки превью)
+   ========================================= */
+.preview-loader {
+  position: absolute !important;
+  inset: 0 !important;
+  background: rgba(13, 13, 18, 0.8) !important;
+  backdrop-filter: blur(4px) !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  z-index: 10 !important;
+}
+
+.preview-spinner {
+  width: 32px !important;
+  height: 32px !important;
+  border: 3px solid rgba(99, 102, 241, 0.2) !important;
+  border-top-color: var(--brand) !important;
+  border-radius: 50% !important;
+  animation: spin 0.8s linear infinite !important;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* =========================================
+   SMOOTH THEME TRANSITION (Плавная смена темы)
+   ========================================= */
+body, 
+header, 
+.app-sidebar, 
+.card, 
+.kpi-card, 
+.agent-chat, 
+.agent-input-row,
+.modal-card {
+  transition: background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease !important;
+}
+
+/* =========================================
+   PREMIUM PUBLIC NAVBAR
+   ========================================= */
+.site-nav, .site-header {
+  background: rgba(10, 10, 15, 0.7) !important;
+  backdrop-filter: blur(16px) !important;
+  -webkit-backdrop-filter: blur(16px) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05) !important;
+  padding: 12px 24px !important;
+}
+
+/* Ссылки в навигации */
+.site-nav a {
+  color: var(--muted) !important;
+  text-decoration: none !important;
+  font-size: 0.9rem !important;
+  font-weight: 500 !important;
+  padding: 8px 12px !important;
+  border-radius: 8px !important;
+  transition: all 0.2s ease !important;
+  position: relative !important;
+}
+
+.site-nav a:hover {
+  color: var(--ink) !important;
+  background: rgba(255, 255, 255, 0.05) !important;
+}
+
+/* Активная ссылка (если JS добавляет класс active или current) */
+.site-nav a.active, 
+.site-nav a[aria-current="page"] {
+  color: var(--brand) !important;
+  font-weight: 600 !important;
+}
+
+.site-nav a.active::after, 
+.site-nav a[aria-current="page"]::after {
+  content: "" !important;
+  position: absolute !important;
+  bottom: 4px !important;
+  left: 12px !important;
+  right: 12px !important;
+  height: 2px !important;
+  background: linear-gradient(90deg, var(--brand), var(--brand2)) !important;
+  border-radius: 2px !important;
+}
+
+/* Кнопки переключения темы (кружки) */
+.theme-switcher button, 
+.theme-dot {
+  width: 20px !important;
+  height: 20px !important;
+  border-radius: 50% !important;
+  border: 2px solid transparent !important;
+  cursor: pointer !important;
+  transition: transform 0.2s ease, border-color 0.2s ease !important;
+}
+
+.theme-switcher button:hover, 
+.theme-dot:hover {
+  transform: scale(1.15) !important;
+  border-color: #fff !important;
+}
+
+/* Аватарка пользователя */
+.user-avatar {
+  width: 32px !important;
+  height: 32px !important;
+  border-radius: 50% !important;
+  background: linear-gradient(135deg, var(--brand), var(--brand2)) !important;
+  color: #fff !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  font-weight: 700 !important;
+  font-size: 0.9rem !important;
+  box-shadow: 0 0 0 2px rgba(255,255,255,0.1) !important;
+  transition: all 0.2s ease !important;
+}
+.user-avatar:hover {
+  box-shadow: 0 0 0 3px var(--brand) !important;
+  transform: scale(1.05) !important;
+}
+
+/* =========================================
+   PREMIUM SITE SIDEBAR (Меню конкретного сайта)
+   ========================================= */
+.site-sidebar {
+  background: rgba(10, 10, 15, 0.4) !important;
+  backdrop-filter: blur(16px) !important;
+  border-right: 1px solid rgba(255, 255, 255, 0.05) !important;
+  padding: 20px 12px !important;
+  height: 100% !important;
+}
+
+.site-nav-label {
+  font-size: 0.7rem !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.1em !important;
+  color: rgba(255, 255, 255, 0.3) !important;
+  margin-bottom: 8px !important;
+  display: block !important;
+  font-weight: 700 !important;
+  padding-left: 12px !important;
+}
+
+/* Ссылки (Обзор, Аналитика, IDE) */
+.site-nav-item {
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  padding: 10px 14px !important;
+  border-radius: 8px !important;
+  color: var(--muted) !important;
+  text-decoration: none !important;
+  font-size: 0.9rem !important;
+  font-weight: 500 !important;
+  transition: all 0.2s ease !important;
+  margin-bottom: 4px !important;
+  position: relative !important;
+}
+
+.site-nav-item:hover {
+  background: rgba(255, 255, 255, 0.05) !important;
+  color: var(--ink) !important;
+}
+
+/* Активная ссылка */
+.site-nav-item.active {
+  background: rgba(99, 102, 241, 0.1) !important;
+  color: var(--brand) !important;
+  font-weight: 600 !important;
+}
+
+.site-nav-item.active::before {
+  content: "" !important;
+  position: absolute !important;
+  left: 0 !important;
+  top: 20% !important;
+  height: 60% !important;
+  width: 3px !important;
+  background: linear-gradient(180deg, var(--brand), var(--brand2)) !important;
+  border-radius: 0 4px 4px 0 !important;
+}
+
+/* Селектор сайта (выпадающий список) */
+.site-selector select {
+  width: 100% !important;
+  background: rgba(0, 0, 0, 0.2) !important;
+  border: 1px solid var(--line) !important;
+  border-radius: 8px !important;
+  padding: 10px !important;
+  color: var(--ink) !important;
+  font-size: 0.85rem !important;
+  margin-bottom: 16px !important;
+  cursor: pointer !important;
+}
+
+.site-selector select:focus {
+  border-color: var(--brand) !important;
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15) !important;
+  outline: none !important;
+}
+
+/* =========================================
+   PREMIUM SELECT DROPDOWNS (Кастомные селекты)
+   ========================================= */
+select {
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 12px center !important;
+  background-size: 12px !important;
+  padding-right: 36px !important;
+  cursor: pointer !important;
+}
+
+select:focus {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236366f1' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E") !important;
+}
+
+/* Стилизация опций (работает в некоторых браузерах) */
+select option {
+  background: #1a1a1f !important;
+  color: var(--ink) !important;
+  padding: 8px !important;
+}
+
+/* =========================================
+   PREMIUM SEGMENTED CONTROL (Переключатель тарифов)
+   ========================================= */
+.plans-toggle {
+  display: inline-flex !important;
+  background: rgba(0, 0, 0, 0.3) !important;
+  padding: 4px !important;
+  border-radius: 12px !important;
+  border: 1px solid var(--line) !important;
+  margin-bottom: 24px !important;
+}
+
+.plans-toggle-btn {
+  padding: 8px 20px !important;
+  border: none !important;
+  background: transparent !important;
+  color: var(--muted) !important;
+  font-size: 0.9rem !important;
+  font-weight: 600 !important;
+  border-radius: 8px !important;
+  cursor: pointer !important;
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1) !important;
+  position: relative !important;
+}
+
+.plans-toggle-btn.is-active {
+  background: var(--brand) !important;
+  color: #fff !important;
+  box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3) !important;
+}
+
+.plans-toggle-btn:not(.is-active):hover {
+  color: var(--ink) !important;
+}
+
+/* Бейдж скидки "−20%" */
+.plans-toggle-badge {
+  background: rgba(34, 197, 94, 0.2) !important;
+  color: #22c55e !important;
+  font-size: 0.7rem !important;
+  padding: 2px 6px !important;
+  border-radius: 4px !important;
+  margin-left: 4px !important;
+  font-weight: 700 !important;
+}
+
+/* =========================================
+   PREMIUM COMPARISON TABLE (Таблица тарифов)
+   ========================================= */
+.plans-table-wrap {
+  background: rgba(255, 255, 255, 0.02) !important;
+  border: 1px solid var(--line) !important;
+  border-radius: 16px !important;
+  padding: 8px !important;
+  overflow: hidden !important;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.2) !important;
+}
+
+.plans-table {
+  width: 100% !important;
+  border-collapse: separate !important;
+  border-spacing: 0 !important;
+}
+
+.plans-table th, 
+.plans-table td {
+  padding: 16px !important;
+  text-align: center !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05) !important;
+  font-size: 0.9rem !important;
+}
+
+/* Заголовки таблицы */
+.plans-table th {
+  background: rgba(0, 0, 0, 0.2) !important;
+  color: var(--muted) !important;
+  font-weight: 600 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.05em !important;
+  font-size: 0.75rem !important;
+  border-bottom: 2px solid rgba(255, 255, 255, 0.1) !important;
+}
+
+/* Название функции (первая колонка) */
+.plans-table td:first-child {
+  text-align: left !important;
+  color: var(--ink) !important;
+  font-weight: 500 !important;
+}
+
+/* Зебра (чередование строк) */
+.plans-table tr:nth-child(even) td {
+  background: rgba(255, 255, 255, 0.01) !important;
+}
+
+/* Выделяем колонку "Профи" (класс .plans-col-hot) */
+.plans-table .plans-col-hot {
+  background: rgba(99, 102, 241, 0.05) !important;
+  border-left: 1px solid rgba(99, 102, 241, 0.2) !important;
+  border-right: 1px solid rgba(99, 102, 241, 0.2) !important;
+}
+
+.plans-table th.plans-col-hot {
+  background: rgba(99, 102, 241, 0.15) !important;
+  color: var(--brand) !important;
+  border-top-left-radius: 12px !important;
+  border-top-right-radius: 12px !important;
+}
+
+/* Красивый бейдж "Популярный" */
+.plans-popular {
+  background: linear-gradient(135deg, var(--brand), var(--brand2)) !important;
+  color: #fff !important;
+  font-size: 0.65rem !important;
+  padding: 4px 10px !important;
+  border-radius: 999px !important;
+  font-weight: 700 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.05em !important;
+  box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3) !important;
+}
+
+.plans-popular-mini {
+  font-size: 0.6rem !important;
+  padding: 2px 6px !important;
+  vertical-align: middle !important;
+  margin-left: 4px !important;
+}
+
+/* =========================================
+   PAYMENT BUTTON LOADING STATE
+   ========================================= */
+.btn.pay-loading {
+  pointer-events: none !important;
+  opacity: 0.7 !important;
+  position: relative !important;
+  color: transparent !important;
+}
+
+.btn.pay-loading::after {
+  content: "" !important;
+  position: absolute !important;
+  width: 18px !important;
+  height: 18px !important;
+  top: 50% !important;
+  left: 50% !important;
+  margin-top: -9px !important;
+  margin-left: -9px !important;
+  border: 2px solid rgba(255, 255, 255, 0.3) !important;
+  border-top-color: #fff !important;
+  border-radius: 50% !important;
+  animation: btnSpin 0.8s linear infinite !important;
+}
+
+@keyframes btnSpin {
+  to { transform: rotate(360deg); }
+}
+
+/* =========================================
+   PREMIUM CUSTOM CHECKBOX (Галочка согласия)
+   ========================================= */
+input[type="checkbox"] {
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  width: 20px !important;
+  height: 20px !important;
+  border: 2px solid var(--line) !important;
+  border-radius: 6px !important;
+  background: rgba(0, 0, 0, 0.2) !important;
+  cursor: pointer !important;
+  position: relative !important;
+  vertical-align: middle !important;
+  margin-right: 8px !important;
+  transition: all 0.2s ease !important;
+  flex-shrink: 0 !important;
+}
+
+/* При наведении */
+input[type="checkbox"]:hover {
+  border-color: var(--brand) !important;
+}
+
+/* Состояние "выбрано" (галочка) */
+input[type="checkbox"]:checked {
+  background: var(--brand) !important;
+  border-color: var(--brand) !important;
+}
+
+/* Сама галочка (белая птичка) */
+input[type="checkbox"]:checked::after {
+  content: "" !important;
+  position: absolute !important;
+  left: 5px !important;
+  top: 1px !important;
+  width: 6px !important;
+  height: 12px !important;
+  border: solid white !important;
+  border-width: 0 2px 2px 0 !important;
+  transform: rotate(45deg) !important;
+  display: block !important;
+}
+
+/* Фокус (для клавиатуры) */
+input[type="checkbox"]:focus-visible {
+  outline: none !important;
+  box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.2) !important;
+}
+
+/* =========================================
+   PREMIUM CUSTOM CHECKBOX (Галочка согласия)
+   ========================================= */
+input[type="checkbox"] {
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  width: 20px !important;
+  height: 20px !important;
+  border: 2px solid var(--line) !important;
+  border-radius: 6px !important;
+  background: rgba(0, 0, 0, 0.2) !important;
+  cursor: pointer !important;
+  position: relative !important;
+  vertical-align: middle !important;
+  margin-right: 8px !important;
+  transition: all 0.2s ease !important;
+  flex-shrink: 0 !important;
+}
+
+/* При наведении */
+input[type="checkbox"]:hover {
+  border-color: var(--brand) !important;
+}
+
+/* Состояние "выбрано" (галочка) */
+input[type="checkbox"]:checked {
+  background: var(--brand) !important;
+  border-color: var(--brand) !important;
+}
+
+/* Сама галочка (белая птичка) */
+input[type="checkbox"]:checked::after {
+  content: "" !important;
+  position: absolute !important;
+  left: 5px !important;
+  top: 1px !important;
+  width: 6px !important;
+  height: 12px !important;
+  border: solid white !important;
+  border-width: 0 2px 2px 0 !important;
+  transform: rotate(45deg) !important;
+  display: block !important;
+}
+
+/* Фокус (для клавиатуры) */
+input[type="checkbox"]:focus-visible {
+  outline: none !important;
+  box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.2) !important;
+}
+
+/* =========================================
+   SMOOTH SCROLL (Плавная прокрутка)
+   ========================================= */
+html {
+  scroll-behavior: smooth !important;
+}
+
+/* =========================================
+   DASHBOARD & TABLE CLEANUP
+   ========================================= */
+.cta-margin-bottom { margin-bottom: 8px !important; }
+.th-left { text-align: left !important; }
+.td-left { text-align: left !important; }
+
+/* Дашборд: заголовки и сетка */
+.dashboard-header {
+  display: flex !important;
+  justify-content: space-between !important;
+  align-items: flex-start !important;
+  margin-bottom: 24px !important;
+  flex-wrap: wrap !important;
+  gap: 16px !important;
+}
+
+.kpi-grid {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)) !important;
+  gap: 16px !important;
+  margin-bottom: 24px !important;
+}
+
+.kpi-header {
+  display: flex !important;
+  justify-content: space-between !important;
+  align-items: center !important;
+  margin-bottom: 10px !important;
+}
+
+.kpi-label {
+  color: var(--muted) !important;
+  font-size: 0.8rem !important;
+}
+
+.kpi-icon {
+  color: var(--muted) !important;
+  font-size: 1rem !important;
+}
+
+.kpi-sub {
+  color: var(--muted) !important;
+  font-size: 0.75rem !important;
+  margin-top: 8px !important;
+}
+
+/* Онбординг-баннер */
+.onboarding-title {
+  margin: 0 0 10px !important;
+  font-size: 1.8rem !important;
+  color: #fff !important;
+}
+
+.onboarding-subtitle {
+  font-size: 1.1rem !important;
+  margin: 0 0 24px !important;
+  opacity: 0.9 !important;
+  color: #fff !important;
+}
+
+/* =========================================
+   SEND BUTTON PULSE (Пульсация при вводе)
+   ========================================= */
+@keyframes pulseGlow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(99, 102, 241, 0.4); }
+  50% { box-shadow: 0 0 0 8px rgba(99, 102, 241, 0); }
+}
+
+.agent-input-row .btn:not(:disabled):not(.loading) {
+  animation: pulseGlow 2s infinite;
+}
+
+.agent-input-row .btn:disabled,
+.agent-input-row .btn.loading {
+  animation: none;
+}
+
+/* =========================================
+   CONSENT LABEL STYLES
+   ========================================= */
+.consent-label {
+  display: flex !important;
+  align-items: flex-start !important;
+  gap: 8px !important;
+  font-size: 0.85rem !important;
+  margin: 10px 0 !important;
+  cursor: pointer !important;
+  color: var(--muted) !important;
+}
+.consent-label a {
+  color: var(--ink) !important;
+  text-decoration: underline !important;
+}
+.consent-label input[type="checkbox"] {
+  margin-top: 2px !important; /* Чтобы галочка была ровно по тексту */
+}
+
+/* =========================================
+   PAGE TRANSITION (Плавное появление страниц)
+   ========================================= */
+main:not(.ide-main), .site-wrapper, body > .container {
+  animation: pageFadeIn 0.4s ease-out forwards !important;
+}
+
+@keyframes pageFadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* =========================================
+   TOP LOADING BAR (Полоса загрузки)
+   ========================================= */
+#top-loading-bar {
+  position: fixed !important;
+  top: 0 !important;
+  left: 0 !important;
+  width: 0% !important;
+  height: 3px !important;
+  background: linear-gradient(90deg, var(--brand), var(--brand2)) !important;
+  z-index: 99999 !important;
+  transition: width 0.3s ease, opacity 0.3s ease !important;
+  opacity: 0 !important;
+  box-shadow: 0 0 10px rgba(99, 102, 241, 0.5) !important;
+}
+
+#top-loading-bar.loading {
+  opacity: 1 !important;
+}
+
+#top-loading-bar.done {
+  opacity: 0 !important;
+  transition: width 0.2s ease, opacity 0.4s ease !important;
+}
+
+/* =========================================
+   404 PAGE ANIMATION (Левитация цифр)
+   ========================================= */
+@keyframes float404 {
+  0%, 100% { transform: translateY(0) scale(1); filter: drop-shadow(0 10px 20px rgba(99, 102, 241, 0.2)); }
+  50% { transform: translateY(-15px) scale(1.02); filter: drop-shadow(0 20px 30px rgba(99, 102, 241, 0.4)); }
+}
+
+.hero-404 h1 {
+  animation: float404 4s ease-in-out infinite !important;
+  display: inline-block !important;
+}
+
+/* Анимация для текста под 404 */
+.hero-404 h2 {
+  animation: fadeInUp 0.8s ease-out 0.2s forwards !important;
+  opacity: 0;
+}
+
+.hero-404 p {
+  animation: fadeInUp 0.8s ease-out 0.4s forwards !important;
+  opacity: 0;
+}
+
+.hero-404 .btn, .hero-404 .btn-ghost {
+  animation: fadeInUp 0.8s ease-out 0.6s forwards !important;
+  opacity: 0;
+}
+
+/* =========================================
+   MEGA UI/UX PATCH (Premium Overhaul)
+   ========================================= */
+
+/* Глобальный скроллбар */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.4); }
+
+/* Плавные переходы всего */
+a, button, .btn, .card, input, select, textarea, .kpi-card, .site-nav-item, .app-nav-item {
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+
+/* Стеклянные шапки и модалки */
+header, .site-header, .modal-card, .ide-modal-card {
+  background: rgba(20, 20, 25, 0.85) !important;
+  backdrop-filter: blur(16px) !important;
+  -webkit-backdrop-filter: blur(16px) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+}
+
+/* Кнопки (эффект поднятия) */
+.btn:hover, button:hover:not(:disabled) {
+  transform: translateY(-2px) !important;
+  box-shadow: 0 8px 20px rgba(99, 102, 241, 0.3) !important;
+}
+
+/* Фокус на полях */
+input:focus, textarea:focus, select:focus {
+  border-color: var(--brand) !important;
+  box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.15) !important;
+  outline: none !important;
+}
+
+/* Карточки */
+.card, .kpi-card {
+  border-radius: 16px !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  background: linear-gradient(180deg, rgba(255,255,255,0.03) 0%, rgba(255,255,255,0) 100%), var(--panel) !important;
+}
+.card:hover, .kpi-card:hover {
+  border-color: var(--brand) !important;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.2) !important;
+}
+
+/* Кастомные Select */
+select {
+  appearance: none !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 12px center !important;
+  padding-right: 36px !important;
+}
+
+/* Кастомный Checkbox */
+input[type="checkbox"] {
+  appearance: none !important;
+  width: 20px !important; height: 20px !important;
+  border: 2px solid var(--line) !important;
+  border-radius: 6px !important;
+  background: rgba(0,0,0,0.2) !important;
+  cursor: pointer !important;
+  position: relative !important;
+}
+input[type="checkbox"]:checked {
+  background: var(--brand) !important;
+  border-color: var(--brand) !important;
+}
+input[type="checkbox"]:checked::after {
+  content: "" !important; position: absolute !important;
+  left: 5px !important; top: 1px !important;
+  width: 6px !important; height: 12px !important;
+  border: solid white !important; border-width: 0 2px 2px 0 !important;
+  transform: rotate(45deg) !important;
+}
+
+/* Премиальные Тултипы */
+[data-tooltip] { position: relative !important; }
+[data-tooltip]::before {
+  content: attr(data-tooltip) !important;
+  position: absolute !important; bottom: -36px !important; left: 50% !important;
+  transform: translateX(-50%) scale(0.9) !important;
+  background: rgba(20, 20, 25, 0.95) !important;
+  color: #fff !important; padding: 6px 12px !important; border-radius: 8px !important;
+  font-size: 0.75rem !important; white-space: nowrap !important;
+  opacity: 0 !important; pointer-events: none !important;
+  transition: all 0.2s ease !important;
+  border: 1px solid rgba(255,255,255,0.1) !important;
+  z-index: 9999 !important;
+}
+[data-tooltip]:hover::before { opacity: 1 !important; transform: translateX(-50%) scale(1) !important; bottom: -40px !important; }
+
+/* Анимации */
+
+@keyframes float404 { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-15px); } }
+@keyframes pulseGlow { 0%,100% { box-shadow: 0 0 0 0 rgba(99,102,241,0.4); } 50% { box-shadow: 0 0 0 8px rgba(99,102,241,0); } }
+
+main, .site-wrapper { animation: pageFadeIn 0.4s ease-out forwards !important; }
+.hero-404 h1 { animation: float404 4s ease-in-out infinite !important; display: inline-block !important; }
+
+/* Кнопка Отправить (Пульсация) */
+.agent-input-row.has-text .btn:not(:disabled):not(.loading) { animation: pulseGlow 2s infinite; }
+
+/* Код */
+.code-block-wrapper { background: #0d0d12 !important; border: 1px solid #27272a !important; border-radius: 10px !important; margin: 12px 0 !important; overflow: hidden !important; }
+.code-block-header { display: flex !important; justify-content: space-between !important; background: #18181b !important; padding: 8px 16px !important; border-bottom: 1px solid #27272a !important; font-size: 0.75rem !important; color: #a1a1aa !important; }
+.copy-code-btn { background: transparent !important; border: none !important; color: #a1a1aa !important; cursor: pointer !important; }
+.copy-code-btn:hover { color: #fff !important; }
+
+/* Скелетоны */
+.skeleton { background: linear-gradient(90deg, var(--panel) 25%, var(--line) 50%, var(--panel) 75%) !important; background-size: 200% 100% !important; animation: shimmer 1.5s infinite !important; border-radius: 8px !important; color: transparent !important; }
+@keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+/* Top Loading Bar */
+#top-loading-bar { position: fixed !important; top: 0 !important; left: 0 !important; width: 0%; height: 3px !important; background: linear-gradient(90deg, var(--brand), var(--brand2)) !important; z-index: 99999 !important; transition: width 0.3s ease, opacity 0.3s ease !important; opacity: 0 !important; box-shadow: 0 0 10px rgba(99,102,241,0.5) !important; }
+#top-loading-bar.loading { opacity: 1 !important; }
+#top-loading-bar.done { opacity: 0 !important; transition: width 0.2s ease, opacity 0.4s ease !important; }
+
+/* =========================================
+   MEGA PATCH 2: Micro-interactions
+   ========================================= */
+
+/* 1. Эффект Ripple (Волна при клике) */
+.ripple {
+  position: relative !important;
+  overflow: hidden !important;
+  transform: translateZ(0) !important; /* Фикс для Safari */
+}
+
+.ripple-wave {
+  position: absolute !important;
+  border-radius: 50% !important;
+  background: rgba(255, 255, 255, 0.4) !important;
+  transform: scale(0) !important;
+  animation: rippleAnim 0.6s linear !important;
+  pointer-events: none !important;
+}
+
+@keyframes rippleAnim {
+  to { transform: scale(4); opacity: 0; }
+}
+
+/* 2. Глобальное нажатие на кнопки (вдавливание) */
+button:active, .btn:active, .btn-ghost:active {
+  transform: scale(0.97) translateY(1px) !important;
+}
+
+/* 3. Плавная загрузка картинок (Blur-up) */
+img.lazy-img {
+  opacity: 0 !important;
+  filter: blur(10px) !important;
+  transition: opacity 0.5s ease, filter 0.5s ease !important;
+}
+
+img.lazy-img.loaded {
+  opacity: 1 !important;
+  filter: blur(0) !important;
+}
+
+/* 4. Глубокие и мягкие тени для карточек */
+.card, .kpi-card, .modal-card {
+  box-shadow: 
+    0 4px 6px -1px rgba(0, 0, 0, 0.1),
+    0 2px 4px -1px rgba(0, 0, 0, 0.06),
+    0 10px 25px -3px rgba(0, 0, 0, 0.2) !important;
+}
+.card:hover, .kpi-card:hover {
+  box-shadow: 
+    0 20px 25px -5px rgba(0, 0, 0, 0.2),
+    0 10px 10px -5px rgba(0, 0, 0, 0.1),
+    0 0 30px rgba(99, 102, 241, 0.15) !important;
+}
+
+/* 5. Обновленный Toast с прогресс-баром */
+.toast {
+  position: relative !important;
+  overflow: hidden !important;
+}
+
+.toast-progress {
+  position: absolute !important;
+  bottom: 0 !important;
+  left: 0 !important;
+  height: 3px !important;
+  background: var(--brand) !important;
+  width: 100% !important;
+  animation: toastProgress 4s linear forwards !important;
+}
+
+@keyframes toastProgress {
+  from { width: 100%; }
+  to { width: 0%; }
+}
+
+/* =========================================
+   MEGA PATCH 3: Magic Glow & Shake
+   ========================================= */
+
+/* 1. Магическое свечение за курсором на фоне */
+body {
+  position: relative !important;
+}
+
+body::before {
+  content: "" !important;
+  position: fixed !important;
+  top: 0 !important;
+  left: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  pointer-events: none !important;
+  z-index: -1 !important;
+  background: radial-gradient(
+    600px circle at var(--mouse-x, 50%) var(--mouse-y, 50%),
+    rgba(99, 102, 241, 0.08),
+    transparent 40%
+  ) !important;
+  transition: background 0.1s ease !important;
+}
+
+/* 2. Анимация ошибки (Shake) */
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  10%, 30%, 50%, 70%, 90% { transform: translateX(-5px); }
+  20%, 40%, 60%, 80% { transform: translateX(5px); }
+}
+
+.input-error {
+  border-color: #ef4444 !important;
+  animation: shake 0.4s ease-in-out !important;
+}
+
+/* 3. Кнопка "Глаз" для пароля */
+.password-wrapper {
+  position: relative !important;
+  display: flex !important;
+  align-items: center !important;
+}
+
+.password-toggle {
+  position: absolute !important;
+  right: 12px !important;
+  background: transparent !important;
+  border: none !important;
+  color: var(--muted) !important;
+  cursor: pointer !important;
+  font-size: 1.1rem !important;
+  padding: 4px !important;
+  transition: color 0.2s !important;
+}
+
+.password-toggle:hover {
+  color: var(--ink) !important;
+}
+
+/* =========================================
+   TEMPLATE GALLERY (Шаблоны в чате)
+   ========================================= */
+.template-gallery {
+  display: grid !important;
+  grid-template-columns: repeat(2, 1fr) !important;
+  gap: 16px !important;
+  margin-top: 24px !important;
+  width: 100% !important;
+  max-width: 700px !important;
+}
+
+.template-card {
+  background: rgba(255, 255, 255, 0.03) !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border-radius: 16px !important;
+  padding: 24px 20px !important;
+  cursor: pointer !important;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+  text-align: left !important;
+  position: relative !important;
+  overflow: hidden !important;
+}
+
+.template-card:hover {
+  background: rgba(99, 102, 241, 0.1) !important;
+  border-color: var(--brand) !important;
+  transform: translateY(-4px) !important;
+  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.3) !important;
+}
+
+.template-icon {
+  font-size: 2rem !important;
+  margin-bottom: 12px !important;
+}
+
+.template-card h3 {
+  margin: 0 0 6px 0 !important;
+  font-size: 1.1rem !important;
+  color: var(--ink) !important;
+}
+
+.template-card p {
+  margin: 0 !important;
+  font-size: 0.85rem !important;
+  color: var(--muted) !important;
+}
+
+@media (max-width: 600px) {
+  .template-gallery {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+/* =========================================
+   IDE SEO PANEL
+   ========================================= */
+.ide-seo-pane {
+  padding: 24px !important;
+  background: var(--bg) !important;
+  height: 100% !important;
+  overflow-y: auto !important;
+  color: var(--ink) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 16px !important;
+}
+
+.seo-header h3 {
+  margin: 0 0 8px 0 !important;
+  font-size: 1.2rem !important;
+}
+
+.seo-header p {
+  margin: 0 0 16px 0 !important;
+  color: var(--muted) !important;
+  font-size: 0.85rem !important;
+}
+
+.seo-field {
+  background: rgba(255, 255, 255, 0.02) !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border-radius: 12px !important;
+  padding: 16px !important;
+}
+
+.seo-field label {
+  display: block !important;
+  font-size: 0.75rem !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.05em !important;
+  color: var(--brand) !important;
+  margin-bottom: 8px !important;
+  font-weight: 700 !important;
+}
+
+.seo-value {
+  font-family: 'Fira Code', monospace !important;
+  font-size: 0.95rem !important;
+  line-height: 1.5 !important;
+  color: #e2e8f0 !important;
+  margin-bottom: 12px !important;
+  word-break: break-word !important;
+}
+
+.seo-fix-btn {
+  background: rgba(99, 102, 241, 0.15) !important;
+  border: 1px solid var(--brand) !important;
+  color: var(--brand) !important;
+  padding: 6px 12px !important;
+  border-radius: 6px !important;
+  font-size: 0.8rem !important;
+  font-weight: 600 !important;
+  cursor: pointer !important;
+  transition: all 0.2s !important;
+}
+
+.seo-fix-btn:hover {
+  background: var(--brand) !important;
+  color: #fff !important;
+}
+
+/* =========================================
+   SEO INPUTS & SAVE BUTTONS
+   ========================================= */
+.seo-input {
+  width: 100% !important;
+  background: rgba(0, 0, 0, 0.2) !important;
+  border: 1px solid var(--line) !important;
+  border-radius: 8px !important;
+  padding: 10px 12px !important;
+  color: var(--ink) !important;
+  font-size: 0.9rem !important;
+  font-family: 'Fira Code', monospace !important;
+}
+.seo-input:focus {
+  border-color: var(--brand) !important;
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15) !important;
+  outline: none !important;
+}
+.seo-save-btn {
+  background: rgba(34, 197, 94, 0.15) !important;
+  border: 1px solid #22c55e !important;
+  color: #22c55e !important;
+  padding: 6px 12px !important;
+  border-radius: 6px !important;
+  font-size: 0.8rem !important;
+  font-weight: 600 !important;
+  cursor: pointer !important;
+  transition: all 0.2s !important;
+}
+.seo-save-btn:hover {
+  background: #22c55e !important;
+  color: #fff !important;
+}
+
+
+/* =========================================
+   FIX: IDE main element must always be visible
+   ========================================= */
+main.ide-main {
+  opacity: 1 !important;
+  transform: none !important;
+  animation: none !important;
+  display: flex !important;
+}

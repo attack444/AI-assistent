@@ -82,18 +82,34 @@
     // renderTemplates() при загрузке (с fallback-кнопками, если API недоступен).
         const WELCOME_HTML =
       '<div class="agent-welcome-hero" id="agentWelcome">' +
-        '<h1 class="agent-welcome-title">Создайте сайт за 5 минут</h1>' +
-        '<p class="agent-welcome-subtitle">Опишите, какой сайт вам нужен — я напишу код и опубликую его на поддомене.</p>' +
-        // Контекстная подсказка: зависит от того, есть ли у пользователя проекты
-        '<div id="agentOnboardingHint" class="agent-onboarding-hint"></div>' +
-        // 3 шага: понятный путь
-        '<div class="agent-steps">' +
-          '<div class="agent-step"><span class="agent-step-num">1</span><div class="agent-step-text"><b>Создайте проект</b><br>Нажмите 🚀 в шапке или кнопку ниже</div></div>' +
-          '<div class="agent-step"><span class="agent-step-num">2</span><div class="agent-step-text"><b>Опишите сайт</b><br>«Лендинг для кофейни» — я сгенерирую код</div></div>' +
-          '<div class="agent-step"><span class="agent-step-num">3</span><div class="agent-step-text"><b>Опубликуйте</b><br>Одна кнопка — сайт на поддомене с SSL</div></div>' +
+        '<div class="agent-welcome-icon">✨</div>' +
+        '<h1 class="agent-welcome-title">Что создадим сегодня?</h1>' +
+        '<p class="agent-welcome-subtitle">Выберите шаблон или опишите задачу своими словами. Нейросеть сгенерирует код, превью и поможет задеплоить сайт.</p>' +
+        
+        '<div class="template-gallery">' +
+          '<div class="template-card" data-prompt="Создай современный лендинг для IT-услуг. Темная тема, неоновые акценты, блок с тарифами и формой заявки.">' +
+            '<div class="template-icon">🚀</div>' +
+            '<h3>Лендинг услуг</h3>' +
+            '<p>Для фрилансеров и агентств</p>' +
+          '</div>' +
+          '<div class="template-card" data-prompt="Создай визитку для кофейни. Теплые тона, аппетитные фото (используй unsplash), меню и карта проезда.">' +
+            '<div class="template-icon">☕</div>' +
+            '<h3>Визитка</h3>' +
+            '<p>Для кафе и ресторанов</p>' +
+          '</div>' +
+          '<div class="template-card" data-prompt="Создай интернет-магазин одежды. Каталог товаров, корзина, минималистичный дизайн, белый фон.">' +
+            '<div class="template-icon">🛍️</div>' +
+            '<h3>Магазин</h3>' +
+            '<p>Для продажи товаров</p>' +
+          '</div>' +
+          '<div class="template-card" data-prompt="Создай личный блог разработчика. Покажи статьи, навыки, ссылки на GitHub и форму подписки.">' +
+            '<div class="template-icon">👨‍💻</div>' +
+            '<h3>Портфолио</h3>' +
+            '<p>Для специалистов</p>' +
+          '</div>' +
         '</div>' +
-        '<div class="agent-starters" id="agentStarters"></div>' +
-        '<p class="agent-welcome-hint">💡 Уже есть проект? Выберите его через скрепку «📎» — правки кода пойдут в его папку.</p>' +
+        
+        '<p class="agent-welcome-hint">💡 Уже есть готовый код? Прикрепите ZIP через скрепку «📎».</p>' +
       "</div>";
 
     // Запасные кнопки на случай, если API с шаблонами вдруг недоступен:
@@ -539,7 +555,7 @@
       const runBtn = document.getElementById("runBtn");
       const stopBtn = document.getElementById("stopBtn");
       runBtn.disabled = true;
-      runBtn.hidden = true;
+      runBtn.classList.add("loading");
       stopBtn.hidden = false;
       activeAbort = new AbortController();
 
@@ -562,7 +578,7 @@
       const aiMsg = addMsg("ai", "");
       const answerEl = document.createElement("div");
       answerEl.className = "agent-answer";
-      answerEl.innerHTML = '<span class="agent-typing">Печатает<span class="agent-caret">▍</span></span>';
+      answerEl.innerHTML = '<span class="agent-typing"><span class="typing-text">ИИ печатает</span><span class="typing-dots"><span></span><span></span><span></span></span></span>';
       const copyBtn = makeCopyBtn();
       const metaDiv = document.createElement("div");
       metaDiv.className = "agent-msg-meta";
@@ -570,8 +586,8 @@
 
       // Эскалация "думает" -> "ещё думает" через 2 сек, если модель молчит.
       const slowTimer = setTimeout(() => {
-        const typing = aiMsg.querySelector(".agent-typing");
-        if (typing) typing.firstChild.textContent = "Ещё думаю, иногда занимает до 10 сек";
+        const typingText = aiMsg.querySelector(".typing-text");
+        if (typingText) typingText.textContent = "Анализирую код (это может занять до 10 сек)";
       }, 2000);
 
       if (instructionEl) {
@@ -602,6 +618,7 @@
             aiMsg.appendChild(metaDiv);
             clearTimeout(slowTimer);
             runBtn.disabled = false;
+            runBtn.classList.remove("loading");
             runBtn.hidden = false;
             stopBtn.hidden = true;
             return;
@@ -611,6 +628,7 @@
             aiMsg.appendChild(metaDiv);
             clearTimeout(slowTimer);
             runBtn.disabled = false;
+            runBtn.classList.remove("loading");
             runBtn.hidden = false;
             stopBtn.hidden = true;
             // Автоматически открываем панель настроек
@@ -639,6 +657,11 @@
               metaDiv.textContent = ""; // Очищаем статус инструмента
               fullText += event.delta;
               answerEl.innerHTML = window.renderAgentAnswer(fullText);
+              
+              // Авто-обновление IDE после генерации
+              if (window.loadProjectPreview && window.__ideActiveProjectId) {
+                window.loadProjectPreview(window.__ideActiveProjectId, true);
+              }
               if (window.Prism) Prism.highlightAllUnder(answerEl);
               enhanceCodeBlocks(answerEl);
               // Умный автоскролл: скроллим только если пользователь внизу
@@ -728,6 +751,7 @@
       }
 
       runBtn.disabled = false;
+            runBtn.classList.remove("loading");
       runBtn.hidden = false;
       stopBtn.hidden = true;
       activeAbort = null;
@@ -828,12 +852,12 @@
       });
       if (res.ok) {
         const d = await res.json();
-        alert("✅ Контекст сохранён. Резюме: " + (d.summary || "готово"));
+        showToast("Контекст сохранён. Резюме: " + (d.summary || "готово"), "success");
       } else {
-        alert("⚠️ Не удалось сохранить контекст");
+        showToast("Не удалось сохранить контекст", "error");
       }
     } catch (e) {
-      alert("Ошибка: " + e.message);
+      showToast("Ошибка: " + e.message, "error");
     }
   }
 
@@ -869,28 +893,26 @@
     // Drag & Drop для файлов
     const chatContainer = document.querySelector('.agent-chat');
     const dropzone = document.getElementById('agentDropzone');
-    
     if (chatContainer && dropzone) {
       let dragCounter = 0;
-      
+      dropzone.removeAttribute('hidden'); // Убираем атрибут, теперь управляем через CSS
       chatContainer.addEventListener('dragenter', (e) => {
         e.preventDefault();
         dragCounter++;
-        dropzone.hidden = false;
+        dropzone.classList.add('is-dragging');
       });
-      
       chatContainer.addEventListener('dragleave', (e) => {
-        e.preventDefault();
         dragCounter--;
-        if (dragCounter === 0) dropzone.hidden = true;
+        if (dragCounter <= 0) {
+          dragCounter = 0;
+          dropzone.classList.remove('is-dragging');
+        }
       });
-      
       chatContainer.addEventListener('dragover', (e) => e.preventDefault());
-      
       chatContainer.addEventListener('drop', (e) => {
         e.preventDefault();
         dragCounter = 0;
-        dropzone.hidden = true;
+        dropzone.classList.remove('is-dragging');
         
         const file = e.dataTransfer.files[0];
         if (!file) return;
@@ -907,3 +929,208 @@
       });
     }
 
+
+// =========================================
+// Quick Actions (Быстрые действия)
+// =========================================
+document.addEventListener("DOMContentLoaded", () => {
+  const chips = document.querySelectorAll(".agent-chip");
+  const instructionEl = document.getElementById("instruction");
+
+  if (chips.length && instructionEl) {
+    chips.forEach(chip => {
+      chip.addEventListener("click", () => {
+        const prompt = chip.getAttribute("data-prompt");
+        if (prompt) {
+          instructionEl.value = prompt;
+          instructionEl.focus();
+          // Триггерим событие input, чтобы поле могло изменить высоту (если нужно)
+          instructionEl.dispatchEvent(new Event('input'));
+        }
+      });
+    });
+  }
+});
+
+// =========================================
+// AUTO-RESIZE TEXTAREA (Как в ChatGPT)
+// =========================================
+document.addEventListener("DOMContentLoaded", () => {
+  const instructionEl = document.getElementById("instruction");
+  if (instructionEl) {
+    instructionEl.addEventListener("input", function() {
+      this.style.height = "auto";
+      this.style.height = (this.scrollHeight) + "px";
+    });
+    // Сброс высоты после отправки
+    const form = document.getElementById("agentForm");
+    if (form) {
+      form.addEventListener("submit", () => {
+        setTimeout(() => {
+          instructionEl.style.height = "auto";
+        }, 100);
+      });
+    }
+  }
+});
+
+// =========================================
+// SCROLL TO BOTTOM LOGIC
+// =========================================
+document.addEventListener("DOMContentLoaded", () => {
+  const messagesContainer = document.getElementById("agentMessages");
+  const scrollBtn = document.getElementById("scrollBottomBtn");
+  
+  if (messagesContainer && scrollBtn) {
+    messagesContainer.addEventListener("scroll", () => {
+      // Если прокрутили вверх больше чем на 200px
+      if (messagesContainer.scrollTop < messagesContainer.scrollHeight - messagesContainer.clientHeight - 200) {
+        scrollBtn.classList.add("show");
+      } else {
+        scrollBtn.classList.remove("show");
+      }
+    });
+
+    scrollBtn.addEventListener("click", () => {
+      messagesContainer.scrollTo({
+        top: messagesContainer.scrollHeight,
+        behavior: "smooth"
+      });
+    });
+  }
+});
+
+// =========================================
+// CODE BLOCK ENHANCER (Улучшитель кода)
+// =========================================
+function enhanceCodeBlocks() {
+  // Ищем все блоки кода в сообщениях ИИ, которые еще не обернуты
+  document.querySelectorAll('.agent-msg-ai pre').forEach(pre => {
+    if (pre.parentElement.classList.contains('code-block-wrapper')) return;
+
+    const code = pre.querySelector('code');
+    if (!code) return;
+
+    // Создаем обертку
+    const wrapper = document.createElement('div');
+    wrapper.className = 'code-block-wrapper';
+    
+    // Создаем шапку (определяем язык)
+    const header = document.createElement('div');
+    header.className = 'code-block-header';
+    
+    // Пытаемся угадать язык по классам (например, language-js)
+    const langClass = Array.from(code.classList).find(c => c.startsWith('language-'));
+    const lang = langClass ? langClass.replace('language-', '').toUpperCase() : 'КОД';
+
+    header.innerHTML = `<span>${lang}</span><button class="copy-code-btn">Копировать</button>`;
+    
+    // Вставляем обертку перед pre
+    pre.parentNode.insertBefore(wrapper, pre);
+    wrapper.appendChild(header);
+    wrapper.appendChild(pre);
+
+    // Добавляем логику копирования
+    const copyBtn = header.querySelector('.copy-code-btn');
+    copyBtn.addEventListener('click', () => {
+      navigator.clipboard.writeText(code.innerText).then(() => {
+        copyBtn.textContent = 'Скопировано!';
+        if (window.showToast) showToast('Код скопирован в буфер обмена', 'success');
+        setTimeout(() => { copyBtn.textContent = 'Копировать'; }, 2000);
+      }).catch(err => {
+        if (window.showToast) showToast('Ошибка копирования', 'error');
+      });
+    });
+  });
+}
+
+// Наблюдатель за изменениями в чате
+document.addEventListener("DOMContentLoaded", () => {
+  const messagesEl = document.getElementById("agentMessages");
+  if (messagesEl) {
+    // Запускаем один раз при загрузке (для истории)
+    enhanceCodeBlocks();
+
+    // Следим за новыми сообщениями
+    const observer = new MutationObserver((mutations) => {
+      let shouldEnhance = false;
+      mutations.forEach((mutation) => {
+        if (mutation.addedNodes.length > 0) shouldEnhance = true;
+      });
+      if (shouldEnhance) {
+        // Небольшая задержка, чтобы Markdown успел отрендериться
+        setTimeout(enhanceCodeBlocks, 100);
+      }
+    });
+
+    observer.observe(messagesEl, { childList: true, subtree: true });
+  }
+});
+
+// =========================================
+// SMOOTH MESSAGE APPEARANCE
+// =========================================
+document.addEventListener("DOMContentLoaded", () => {
+  const messagesEl = document.getElementById("agentMessages");
+  if (!messagesEl) return;
+
+  // Наблюдаем за добавлением новых сообщений
+  const observer = new MutationObserver((mutations) => {
+    mutations.forEach((mutation) => {
+      mutation.addedNodes.forEach((node) => {
+        if (node.nodeType === 1 && node.classList && node.classList.contains("agent-msg")) {
+          // Добавляем класс для анимации
+          node.style.animation = "none";
+          node.offsetHeight; // Форсируем reflow
+          node.style.animation = "messageSlideIn 0.3s ease-out forwards";
+        }
+      });
+    });
+  });
+
+  observer.observe(messagesEl, { childList: true });
+});
+
+// =========================================
+// SMART SEND BUTTON PULSE
+// =========================================
+document.addEventListener("DOMContentLoaded", () => {
+  const instructionEl = document.getElementById("instruction");
+  const formEl = document.getElementById("agentForm");
+  
+  if (instructionEl && formEl) {
+    instructionEl.addEventListener("input", () => {
+      if (instructionEl.value.trim().length > 0) {
+        formEl.classList.add("has-text");
+      } else {
+        formEl.classList.remove("has-text");
+      }
+    });
+    
+    // Сброс при отправке
+    formEl.addEventListener("submit", () => {
+      formEl.classList.remove("has-text");
+    });
+  }
+});
+
+// =========================================
+// TEMPLATE GALLERY CLICKS
+// =========================================
+document.addEventListener("DOMContentLoaded", () => {
+  const templateCards = document.querySelectorAll(".template-card");
+  const instructionEl = document.getElementById("instruction");
+  
+  if (templateCards.length && instructionEl) {
+    templateCards.forEach(card => {
+      card.addEventListener("click", () => {
+        const prompt = card.getAttribute("data-prompt");
+        if (prompt) {
+          instructionEl.value = prompt;
+          instructionEl.focus();
+          instructionEl.dispatchEvent(new Event('input')); // Триггерим авто-растягивание
+        }
+      });
+    });
+  }
+});

@@ -59,17 +59,36 @@ async function loadProjects() {
   const box = document.getElementById("projectList");
   if (!projects || projects.length === 0) {
     box.innerHTML = `
-      <div class="card" style="text-align:center;padding:40px 24px;grid-column:1/-1">
-        <div style="font-size:3rem;margin-bottom:12px">🚀</div>
-        <h2 style="margin:0 0 8px;font-size:1.4rem">У вас пока нет сайтов</h2>
-        <p class="lead" style="margin:0 auto 24px;max-width:500px;font-size:1rem">
-          Начните с ИИ-агента: опишите идею словами — он напишет код и опубликует сайт за 5 минут.
+      <div class="card" style="text-align:center;padding:48px 24px;grid-column:1/-1;background:linear-gradient(180deg,var(--panel) 0%,rgba(0,0,0,0) 100%);border:1px dashed var(--brand);">
+        <div style="font-size:3.5rem;margin-bottom:16px">✨</div>
+        <h2 style="margin:0 0 12px;font-size:1.6rem">Добро пожаловать в NeoBrain</h2>
+        <p class="lead" style="margin:0 auto 32px;max-width:600px;font-size:1rem">
+          Здесь будут ваши проекты. Создание первого сайта занимает всего 3 шага.
         </p>
-        <div class="cta" style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap">
-          <a class="btn" href="/neobrain/chat" style="padding:14px 28px;font-size:1rem">🤖 Создать первый сайт</a>
-          <a class="btn-ghost" href="/neobrain/examples">Примеры</a>
+        
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:20px;max-width:800px;margin:0 auto 32px;text-align:left;">
+          <div style="padding:16px;background:var(--bg);border-radius:8px;border:1px solid var(--line);">
+            <div style="font-size:1.2rem;font-weight:bold;color:var(--brand);margin-bottom:8px;">Шаг 1</div>
+            <div style="font-weight:600;margin-bottom:4px;">Придумайте идею</div>
+            <div style="color:var(--muted);font-size:0.85rem;">Расскажите, какой сайт вам нужен. Это может быть лендинг, визитка или магазин.</div>
+          </div>
+          <div style="padding:16px;background:var(--bg);border-radius:8px;border:1px solid var(--line);">
+            <div style="font-size:1.2rem;font-weight:bold;color:var(--brand);margin-bottom:8px;">Шаг 2</div>
+            <div style="font-weight:600;margin-bottom:4px;">Создайте сайт</div>
+            <div style="color:var(--muted);font-size:0.85rem;">Нажмите кнопку ниже. Агент задаст пару вопросов и приступит к работе.</div>
+          </div>
+          <div style="padding:16px;background:var(--bg);border-radius:8px;border:1px solid var(--line);">
+            <div style="font-size:1.2rem;font-weight:bold;color:var(--brand);margin-bottom:8px;">Шаг 3</div>
+            <div style="font-weight:600;margin-bottom:4px;">Получите результат</div>
+            <div style="color:var(--muted);font-size:0.85rem;">Через 5 минут ваш сайт будет готов к публикации на нашем хостинге.</div>
+          </div>
         </div>
-        <p class="hint" style="margin-top:20px">Уже есть готовый сайт? Загрузите ZIP прямо в чате или через кнопку «📦 Загрузить ZIP».</p>
+
+        <div class="cta" style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap">
+          <button type="button" class="btn" onclick="document.getElementById('openCreateModal').click()" style="padding:14px 32px;font-size:1.1rem">🚀 Создать первый сайт</button>
+          <a class="btn-ghost" href="/neobrain/examples" style="padding:14px 24px">Посмотреть примеры</a>
+        </div>
+        <p class="hint" style="margin-top:24px">Уже есть готовый сайт? Загрузите ZIP прямо в чате.</p>
       </div>`;
     stopPolling();
     return;
@@ -132,7 +151,7 @@ async function loadProjects() {
       const res = await nbFetch(endpoint, { method: "POST" });
       const d = await res.json();
       if (!res.ok) {
-        alert(d.error || "не удалось поставить деплой в очередь");
+        showToast(d.error || "Не удалось поставить деплой в очередь", "error");
         b.disabled = false;
         return;
       }
@@ -151,14 +170,14 @@ async function loadProjects() {
         const res = await nbFetch(`/api/projects/${id}/publish`, { method: "POST" });
         const d = await res.json().catch(() => ({}));
         if (!res.ok) {
-          alert(d.error || "не удалось опубликовать");
+          showToast(d.error || "Не удалось опубликовать", "error");
           b.disabled = false;
           return;
         }
         // Подождём 2 сек (worker создаёт поддомен + cron применяет nginx)
         setTimeout(loadProjects, 2000);
       } catch (e) {
-        alert("Ошибка сети: " + e.message);
+        showToast("Ошибка сети: " + e.message, "error");
         b.disabled = false;
       }
     })
@@ -174,13 +193,13 @@ async function loadProjects() {
         const res = await nbFetch(`/api/projects/${id}/unpublish`, { method: "POST" });
         const d = await res.json().catch(() => ({}));
         if (!res.ok) {
-          alert(d.error || "не удалось снять с публикации");
+          showToast(d.error || "Не удалось снять с публикации", "error");
           b.disabled = false;
           return;
         }
         setTimeout(loadProjects, 2000);
       } catch (e) {
-        alert("Ошибка сети: " + e.message);
+        showToast("Ошибка сети: " + e.message, "error");
         b.disabled = false;
       }
     })
@@ -300,7 +319,7 @@ async function loadProjects() {
           if (!r.ok) {
             subBtn.disabled = false;
             subBtn.textContent = "Подключить поддомен";
-            alert(rd.error || "Ошибка подключения");
+            showToast(rd.error || "Ошибка подключения", "error");
             return;
           }
           // Обновляем модалку — ждём, пока cron применит (до 1 минуты)
@@ -310,7 +329,7 @@ async function loadProjects() {
         } catch (err) {
           subBtn.disabled = false;
           subBtn.textContent = "Подключить поддомен";
-          alert("Ошибка: " + err.message);
+          showToast("Ошибка: " + err.message, "error");
         }
       });
     }
@@ -420,7 +439,7 @@ async function loadProjects() {
             if (delRes.ok) {
               delBtn.closest("div[style*='border-bottom']").remove();
             } else {
-              alert("Ошибка удаления");
+              showToast("Ошибка удаления", "error");
               delBtn.disabled = false;
             }
           });
@@ -440,11 +459,11 @@ async function loadProjects() {
         const res = await nbFetch(`/api/projects/${b.dataset.id}/rollback`, { method: "POST" });
         const d = await res.json();
         if (!res.ok) {
-          alert(d.error || "не удалось откатить проект");
+          showToast(d.error || "Не удалось откатить проект", "error");
           b.disabled = false;
           return;
         }
-        alert("✅ " + (d.message || "Откат выполнен"));
+        showToast(d.message || "Откат выполнен", "success");
         loadProjects();
         startPolling(); // если запустился редеплой
       } catch (err) {

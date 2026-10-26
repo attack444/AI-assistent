@@ -20,6 +20,12 @@
       location.href = data.paymentUrl;
     } catch (e) {
       if (msg) msg.textContent = e.message || "Не удалось начать оплату";
+      // Возвращаем кнопку в исходное состояние
+      const loadingBtn = document.querySelector(".btn.pay-loading");
+      if (loadingBtn) {
+        loadingBtn.classList.remove("pay-loading");
+        loadingBtn.disabled = false;
+      }
     }
   }
 

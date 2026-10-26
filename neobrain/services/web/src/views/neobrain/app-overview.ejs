@@ -1,46 +1,55 @@
 <%- include('../partials/head', { title: title, user: user, site: 'neobrain', _site: 'neobrain', _layout: 'app', activeSite: activeSite, sites: sites, currentPath: currentPath }) %>
 
-<div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:24px;flex-wrap:wrap;gap:16px">
+<% if (typeof projectCount !== 'undefined' && projectCount === 0) { %>
+<div class="onboarding-banner">
+  <h2 class="onboarding-title">Добро пожаловать в NeoBrain! 🚀</h2>
+  <p class="onboarding-subtitle">Вам начислено 100 ₽ на баланс для тестов. Давайте создадим ваш первый сайт с помощью ИИ!</p>
+  <a href="/neobrain/chat" class="btn btn-white">Начать работу в чате</a>
+</div>
+<% } %>
+
+
+<div class="dashboard-header">
   <div>
     <h1 style="margin:0 0 6px;font-size:1.6rem">Хорошего дня, <%= user.displayName || user.email.split("@")[0] %></h1>
-    <p style="margin:0;color:var(--muted);font-size:0.9rem">Все проекты, метрики и инструменты — под контролем.</p>
+    <p style="margin:0;color:var(--muted);font-size:0.9rem">Все сайты, метрики и инструменты — под контролем.</p>
   </div>
-  <a href="/neobrain/projects" style="display:inline-block;padding:10px 20px;background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;border-radius:8px;text-decoration:none;font-weight:600;white-space:nowrap">+ Новый проект</a>
+  <a href="/neobrain/projects" class="btn">+ Новый сайт</a>
 </div>
 
 <!-- 4 KPI -->
-<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-bottom:24px">
-  <div style="padding:20px;border:1px solid var(--line);border-radius:12px;background:var(--panel)">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
-      <span style="color:var(--muted);font-size:0.8rem">Активные проекты</span>
-      <span style="color:var(--muted)">⊞</span>
+<div class="kpi-grid">
+  <div class="kpi-card">
+    <div class="kpi-header">
+      <span class="kpi-label">Активные сайты</span>
+      <span class="kpi-icon">⊞</span>
     </div>
     <div style="font-size:2rem;font-weight:700;color:var(--ink);line-height:1"><%= projectCount %></div>
-    <div style="color:var(--muted);font-size:0.75rem;margin-top:8px"><%= publishedCount %> опубликовано</div>
+    <div class="kpi-sub"><%= publishedCount %> опубликовано</div>
   </div>
-  <div style="padding:20px;border:1px solid var(--line);border-radius:12px;background:var(--panel)">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
-      <span style="color:var(--muted);font-size:0.8rem">Посетители (7д)</span>
-      <span style="color:var(--muted)">👁</span>
+  <div class="kpi-card">
+    <div class="kpi-header">
+      <span class="kpi-label">Посетители (7д)</span>
+      <span class="kpi-icon">👁</span>
     </div>
     <div style="font-size:2rem;font-weight:700;color:var(--ink);line-height:1"><%= weeklyVisitors.toLocaleString('ru-RU') %></div>
-    <div style="color:var(--muted);font-size:0.75rem;margin-top:8px">по всем проектам</div>
+    <div class="kpi-sub">по всем сайтам</div>
   </div>
-  <div style="padding:20px;border:1px solid var(--line);border-radius:12px;background:var(--panel)">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
-      <span style="color:var(--muted);font-size:0.8rem">Развёртывания</span>
-      <span style="color:var(--muted)">🚀</span>
+  <div class="kpi-card">
+    <div class="kpi-header">
+      <span class="kpi-label">Развёртывания</span>
+      <span class="kpi-icon">🚀</span>
     </div>
     <div style="font-size:2rem;font-weight:700;color:var(--ink);line-height:1"><%= deployCount %></div>
-    <div style="color:var(--muted);font-size:0.75rem;margin-top:8px">за всё время</div>
+    <div class="kpi-sub">за всё время</div>
   </div>
-  <div style="padding:20px;border:1px solid var(--line);border-radius:12px;background:var(--panel)">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
-      <span style="color:var(--muted);font-size:0.8rem">Доступность</span>
-      <span style="color:var(--muted)">↗</span>
+  <div class="kpi-card">
+    <div class="kpi-header">
+      <span class="kpi-label">Доступность</span>
+      <span class="kpi-icon">↗</span>
     </div>
     <div style="font-size:2rem;font-weight:700;color:var(--ok);line-height:1">100%</div>
-    <div style="color:var(--muted);font-size:0.75rem;margin-top:8px">все системы в норме</div>
+    <div class="kpi-sub">все системы в норме</div>
   </div>
 </div>
 
@@ -48,7 +57,7 @@
 <div style="padding:20px;border:1px solid var(--line);border-radius:12px;background:var(--panel);margin-bottom:24px">
   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
     <h2 style="margin:0;font-size:1.1rem">Ваши проекты</h2>
-    <a href="/neobrain/projects" style="color:var(--brand);font-size:0.85rem;text-decoration:none">Все проекты →</a>
+    <a href="/neobrain/projects" style="color:var(--brand);font-size:0.85rem;text-decoration:none">Все сайты →</a>
   </div>
   <% if (!projects.length) { %>
     <p style="color:var(--muted);margin:16px 0">Пока нет проектов. <a href="/neobrain/projects" style="color:var(--brand)">Создайте первый →</a></p>
@@ -61,9 +70,9 @@
             <div style="display:flex;align-items:center;gap:8px;margin-bottom:2px">
               <span style="color:var(--ink);font-weight:600"><%= p.name %></span>
               <% if (p.published) { %>
-                <span style="font-size:0.7rem;padding:2px 8px;border-radius:999px;background:rgba(34,197,94,.12);color:var(--ok);font-weight:600">Работает</span>
+                <span class="badge badge-success">Работает</span>
               <% } else { %>
-                <span style="font-size:0.7rem;padding:2px 8px;border-radius:999px;background:rgba(161,161,170,.12);color:var(--muted);font-weight:600">Черновик</span>
+                <span class="badge badge-draft">Черновик</span>
               <% } %>
             </div>
             <div style="color:var(--muted);font-size:0.8rem"><%= p.slug ? p.slug + '.neobrain.site' : 'без домена' %> · <%= p.type %></div>
@@ -76,7 +85,7 @@
 </div>
 
 <!-- Последние события -->
-<div style="padding:20px;border:1px solid var(--line);border-radius:12px;background:var(--panel)">
+<div class="kpi-card">
   <h2 style="margin:0 0 16px;font-size:1.1rem">Последние события</h2>
   <% const events = []; %>
   <% recentDeploys.forEach(function(d) { events.push({ type: 'deploy', at: d.createdAt, text: (d.status === 'success' ? '🚀 ' : '❌ ') + 'Деплой ' + (d.project ? d.project.name : '') + ' · ' + d.status }); }); %>

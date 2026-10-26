@@ -144,16 +144,26 @@ function initPreviewTabs() {
       tabs.forEach(t => t.classList.remove("active"));
       tab.classList.add("active");
       if (tab.dataset.tab === "preview") {
-        if (editorPane) editorPane.hidden = true;
+        if (editorPane) {
+          editorPane.hidden = true;
+          editorPane.classList.remove("fade-in-pane");
+        }
         if (frame && frame.src && frame.src !== "about:blank") {
-          frame.style.display = "block"; frame.hidden = false;
-          empty.style.display = "none"; empty.hidden = true;
+          frame.style.display = "block"; 
+          frame.hidden = false;
+          empty.style.display = "none"; 
+          empty.hidden = true;
+          
+          // Триггерим анимацию
+          frame.classList.remove("fade-in-pane");
+          void frame.offsetWidth; // Форсируем reflow
+          frame.classList.add("fade-in-pane");
         } else {
           frame.style.display = "none"; frame.hidden = true;
           empty.style.display = "flex"; empty.hidden = false;
         }
       } else if (tab.dataset.tab === "editor") {
-        if (editorPane) editorPane.hidden = false;
+        if (editorPane) { editorPane.hidden = false; editorPane.classList.remove("fade-in-pane"); void editorPane.offsetWidth; editorPane.classList.add("fade-in-pane"); }
         frame.style.display = "none"; frame.hidden = true;
         empty.style.display = "none"; empty.hidden = true;
         setTimeout(() => { if (window.__ideFile && window.__ideFile.cm) window.__ideFile.cm.refresh(); }, 30);
@@ -219,6 +229,7 @@ function initPreviewTabs() {
 let currentPreviewProjectId = null;
 
 async function loadProjectPreview(projectId, forceReload = false) {
+  window.__ideActiveProjectId = projectId; // Запоминаем активный проект
   if (currentPreviewProjectId === projectId && !forceReload) return;
   currentPreviewProjectId = projectId;
   const frame = document.getElementById("idePreviewFrame");
@@ -301,7 +312,7 @@ async function loadProjectPreview(projectId, forceReload = false) {
             // Скрыть превью/empty, показать редактор
             if (previewFrame) { previewFrame.style.display = "none"; previewFrame.hidden = true; }
             if (previewEmpty) { previewEmpty.style.display = "none"; previewEmpty.hidden = true; }
-            if (editorPane) editorPane.hidden = false;
+            if (editorPane) { editorPane.hidden = false; editorPane.classList.remove("fade-in-pane"); void editorPane.offsetWidth; editorPane.classList.add("fade-in-pane"); }
             if (editorTab) { editorTab.hidden = false; }
             document.querySelectorAll(".ide-preview-tab").forEach(t => t.classList.remove("active"));
             if (editorTab) editorTab.classList.add("active");
@@ -361,3 +372,251 @@ async function loadProjectPreview(projectId, forceReload = false) {
     }
   });
 })();
+
+// =========================================
+// IFRAME LOADER LOGIC
+// =========================================
+document.addEventListener("DOMContentLoaded", () => {
+  const frame = document.getElementById("idePreviewFrame");
+  const loader = document.getElementById("previewLoader");
+
+  if (frame && loader) {
+    // При начале загрузки показываем спиннер
+    frame.addEventListener("load", () => {
+      loader.hidden = true;
+    });
+    
+    // Если src меняется (через кнопку обновления), показываем спиннер
+    const observer = new MutationObserver((mutations) => {
+      mutations.forEach((mutation) => {
+        if (mutation.attributeName === "src" && frame.src !== "about:blank") {
+          loader.hidden = false;
+        }
+      });
+    });
+    observer.observe(frame, { attributes: true });
+  }
+});
+
+
+// =========================================
+// SEO PANEL LOGIC
+// =========================================
+document.addEventListener("DOMContentLoaded", () => {
+  const seoTab = document.getElementById("ideSeoTab");
+  
+  if (seoTab) {
+    seoTab.addEventListener("click", async () => {
+      // Скрываем другие панели
+      const editorPane = document.getElementById("ideEditorPane");
+      const frame = document.getElementById("idePreviewFrame");
+      const empty = document.getElementById("idePreviewEmpty");
+      const seoPane = document.getElementById("ideSeoPane");
+      
+      if (editorPane) editorPane.hidden = true;
+      if (frame) frame.hidden = true;
+      if (empty) empty.hidden = true;
+      if (seoPane) seoPane.hidden = false;
+      
+      // Загружаем SEO данные
+      await loadSeoData();
+    });
+  }
+});
+
+async function loadSeoData() {
+  const projectId = window.__ideActiveProjectId;
+  const titleEl = document.getElementById("seoTitle");
+  const descEl = document.getElementById("seoDesc");
+  const h1El = document.getElementById("seoH1");
+  
+  if (!projectId) {
+    titleEl.textContent = "Проект не выбран";
+    descEl.textContent = "-";
+    h1El.textContent = "-";
+    return;
+  }
+
+  titleEl.textContent = "Анализ...";
+  descEl.textContent = "Анализ...";
+  h1El.textContent = "Анализ...";
+
+  try {
+    // Получаем список файлов
+    const res = await fetch(`/api/projects/${projectId}/files`);
+    const data = await res.json();
+    
+    // Ищем index.html
+    const htmlFile = data.tree.find(f => f.path.endsWith('.html') || f.path.endsWith('.htm'));
+    
+    if (!htmlFile) {
+      titleEl.textContent = "HTML файл не найден";
+      descEl.textContent = "Создайте index.html";
+      h1El.textContent = "-";
+      return;
+    }
+
+    // Получаем контент файла
+    const fileRes = await fetch(`/api/projects/${projectId}/file?path=${encodeURIComponent(htmlFile.path)}`);
+    const fileData = await fileRes.json();
+    
+    // Парсим HTML через DOMParser
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(fileData.content, "text/html");
+    
+    const title = doc.querySelector('title')?.innerText || "Не задан";
+    const desc = doc.querySelector('meta[name="description"]')?.content || "Не задан";
+    const h1s = Array.from(doc.querySelectorAll('h1')).map(h => h.innerText);
+    const h1Text = h1s.length ? h1s.join(' | ') : "Не задан";
+
+    titleEl.textContent = title;
+    descEl.textContent = desc;
+    h1El.textContent = h1Text;
+    
+  } catch (e) {
+    console.error(e);
+    titleEl.textContent = "Ошибка загрузки";
+  }
+}
+
+// Функция для отправки промпта в чат (вызывается из кнопки)
+window.askAiToFixSeo = function(field) {
+  const instructionEl = document.getElementById("instruction");
+  if (!instructionEl) return;
+
+  let prompt = "";
+  if (field === 'title') {
+    prompt = "Улучши SEO Title для этого сайта. Сделай его цепляющим (до 60 символов) и внеси изменения в код.";
+  } else if (field === 'description') {
+    prompt = "Улучши SEO Description для этого сайта. Сделай его продающим (до 160 символов) и внеси изменения в код.";
+  } else if (field === 'h1') {
+    prompt = "Проверь заголовок H1. Если его нет или он неинформативный — создай и внеси изменения в код.";
+  }
+
+  instructionEl.value = prompt;
+  instructionEl.focus();
+  instructionEl.dispatchEvent(new Event('input')); // Триггерим авто-растягивание
+};
+
+// =========================================
+// SAVE SEO FIELD (Обновление HTML-файла)
+// =========================================
+window.saveSeoField = async function(field, evt) {
+  const projectId = window.__ideActiveProjectId;
+  if (!projectId) return alert("Проект не выбран");
+
+  const btn = evt ? evt.target : document.querySelector('.seo-save-btn');
+  if (!btn) return;
+  
+  const originalText = btn.textContent;
+  btn.textContent = "⏳";
+  btn.disabled = true;
+
+  try {
+    const res = await fetch(`/api/projects/${projectId}/files`);
+    const data = await res.json();
+    const htmlFile = data.tree.find(f => f.path.endsWith('.html') || f.path.endsWith('.htm'));
+    if (!htmlFile) throw new Error("HTML файл не найден");
+
+    const fileRes = await fetch(`/api/projects/${projectId}/file?path=${encodeURIComponent(htmlFile.path)}`);
+    const fileData = await fileRes.json();
+    
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(fileData.content, "text/html");
+
+    if (field === 'title') {
+      const val = document.getElementById("seoTitleInput").value;
+      let titleEl = doc.querySelector('title');
+      if (!titleEl) { titleEl = doc.createElement('title'); doc.head.appendChild(titleEl); }
+      titleEl.textContent = val;
+    } 
+    else if (field === 'description') {
+      const val = document.getElementById("seoDescInput").value;
+      let metaEl = doc.querySelector('meta[name="description"]');
+      if (!metaEl) { metaEl = doc.createElement('meta'); metaEl.setAttribute('name', 'description'); doc.head.appendChild(metaEl); }
+      metaEl.setAttribute('content', val);
+    }
+    else if (field === 'h1') {
+      const val = document.getElementById("seoH1Input").value;
+      let h1El = doc.querySelector('h1');
+      if (!h1El) { h1El = doc.createElement('h1'); doc.body.prepend(h1El); }
+      h1El.textContent = val;
+    }
+
+    const newHtml = "<!DOCTYPE html>" + String.fromCharCode(10) + doc.documentElement.outerHTML;
+    const saveRes = await fetch(`/api/projects/${projectId}/file`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ path: htmlFile.path, content: newHtml }),
+    });
+    
+    if (!saveRes.ok) throw new Error("Ошибка сохранения");
+    
+    if (window.loadProjectPreview) window.loadProjectPreview(projectId, true);
+    
+    btn.textContent = "✅ Сохранено";
+    setTimeout(() => { btn.textContent = originalText; btn.disabled = false; }, 2000);
+  } catch (e) {
+    alert("Ошибка: " + e.message);
+    btn.textContent = "❌ Ошибка";
+    setTimeout(() => { btn.textContent = originalText; btn.disabled = false; }, 2000);
+  }
+};
+
+// =========================================
+// IMAGE UPLOAD (Медиа-библиотека)
+// =========================================
+document.addEventListener("DOMContentLoaded", () => {
+  const uploadBtn = document.getElementById("uploadImageBtn");
+  const fileInput = document.getElementById("imageUploadInput");
+
+  if (uploadBtn && fileInput) {
+    uploadBtn.addEventListener("click", () => fileInput.click());
+
+    fileInput.addEventListener("change", async () => {
+      const file = fileInput.files[0];
+      if (!file) return;
+
+      const projectId = window.__ideActiveProjectId;
+      if (!projectId) return alert("Сначала выберите проект!");
+
+      const originalText = uploadBtn.textContent;
+      uploadBtn.textContent = "⏳ Загрузка...";
+      uploadBtn.disabled = true;
+
+      const formData = new FormData();
+      formData.append("image", file);
+
+      try {
+        const res = await fetch(`/api/projects/${projectId}/upload-image`, {
+          method: "POST",
+          body: formData,
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Ошибка загрузки");
+
+        // Вставляем тег <img> в редактор (если он открыт)
+        if (window.__ideFile && window.__ideFile.cm) {
+          const cm = window.__ideFile.cm;
+          const cursor = cm.getCursor();
+          const imgTag = `<img src="${data.url}" alt="${file.name.replace(/\.[^/.]+$/, "")}" />`;
+          cm.replaceRange(imgTag, cursor);
+          alert("Картинка загружена и вставлена в код!");
+        } else {
+          alert("Картинка загружена! Файл доступен по пути: " + data.path);
+        }
+
+        uploadBtn.textContent = "✅ Загружено";
+        setTimeout(() => { uploadBtn.textContent = originalText; uploadBtn.disabled = false; }, 2000);
+
+        // Обновляем превью, если нужно
+        if (window.loadProjectPreview) window.loadProjectPreview(projectId, true);
+
+      } catch (e) {
+        alert("Ошибка: " + e.message);
+        uploadBtn.textContent = "❌ Ошибка";
+        setTimeout(() => { uploadBtn.textContent = originalText; uploadBtn.disabled = false; }, 2000);
+      }
+    });
+  }
+});

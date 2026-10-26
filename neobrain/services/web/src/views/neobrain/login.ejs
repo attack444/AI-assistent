@@ -42,25 +42,25 @@
 
     /* Стили для auth-panel (чтобы не зависеть от глобального CSS) */
     .auth-panel { background: #18181b; border: 1px solid #27272a; border-radius: 16px; padding: 24px; }
-    .auth-tabs { display: flex; gap: 8px; margin-bottom: 16px; background: #111113; padding: 4px; border-radius: 10px; }
+    .auth-tabs { display: flex; gap: 8px; margin-bottom: 16px; background: rgba(255,255,255,0.03); padding: 4px; border-radius: 10px; }
     .auth-tab { flex: 1; padding: 10px; border: none; background: transparent; color: #a1a1aa; font-size: 0.95rem; font-weight: 600; border-radius: 8px; cursor: pointer; transition: .2s; }
-    .auth-tab.is-active { background: #818cf8; color: #fff; }
+    .auth-tab.is-active { background: var(--brand); color: #fff; box-shadow: 0 4px 12px rgba(99,102,241,0.3); }
     .auth-form { display: flex; flex-direction: column; gap: 12px; }
-    .auth-form input[type="email"], .auth-form input[type="password"], .auth-form input[type="text"] { width: 100%; padding: 12px 14px; background: #111113; border: 1px solid #27272a; border-radius: 8px; color: #fafafa; font-size: 0.95rem; box-sizing: border-box; }
-    .auth-form input:focus { outline: none; border-color: #818cf8; }
-    .btn { padding: 12px; background: #818cf8; color: #fff; border: none; border-radius: 8px; font-size: 1rem; font-weight: 600; cursor: pointer; transition: .2s; }
-    .btn:hover { background: #6366f1; }
+    .auth-form input[type="email"], .auth-form input[type="password"], .auth-form input[type="text"] { width: 100%; padding: 12px 14px; background: rgba(0,0,0,0.2); border: 1px solid var(--line); border-radius: 8px; color: var(--ink); font-size: 0.95rem; box-sizing: border-box; transition: all 0.2s ease; }
+    .auth-form input:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 4px rgba(99,102,241,0.15); }
+    .btn { padding: 12px; background: var(--brand); color: #fff; border: none; border-radius: 8px; font-size: 1rem; font-weight: 600; cursor: pointer; transition: all 0.25s ease; }
+    .btn:hover { background: #4f46e5; transform: translateY(-2px); box-shadow: 0 8px 20px rgba(99,102,241,0.3); }
     .auth-social { margin-bottom: 16px; display: flex; flex-direction: column; gap: 10px; }
     .ya-btn { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; padding: 12px; background: #fc3f1d; color: #fff; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; }
     .vk-id-widget { display: flex; justify-content: center; }
     .auth-or { text-align: center; color: #71717a; font-size: 0.85rem; margin: 16px 0; }
     .auth-alt { margin-top: 12px; font-size: 0.85rem; text-align: center; }
-    .auth-alt a { color: #818cf8; text-decoration: none; }
+    .auth-alt a { color: var(--brand); text-decoration: none; font-weight: 600; }
     .msg { font-size: 0.85rem; text-align: center; margin: 8px 0 0; }
     .msg.error { color: #ef4444; }
     .msg.ok { color: #22c55e; }
     .auth-legal { font-size: 0.75rem; color: #71717a; text-align: center; margin-top: 20px; line-height: 1.4; }
-    .auth-legal a { color: #818cf8; text-decoration: underline; }
+    .auth-legal a { color: var(--brand); text-decoration: underline; }
     .consent-label { font-size: 0.85rem; color: #a1a1aa; }
   </style>
 </head>
