@@ -109,21 +109,9 @@ pages.get("/", ah(async (req, res) => {
 }));
 // Лендинг «ИИ-агент для правок сайта» — публичный, для SEO-трафика из поиска.
 // Гость попадает на splash; на /neobrain/ai-agent — расширенный лендинг (home.ejs).
-pages.get("/ai-agent", ah(async (req, res) => {
-  const reviews = await getApprovedReviews("uslugi", 10);
-  const reviewSchemaObj = reviewSchema({
-    reviews,
-    itemName: "NeoBrain — ИИ-агент для правок сайта, деплой и SEO-аудит",
-    itemUrl: "https://neobrain.site/neobrain/ai-agent",
-  });
-  res.render("neobrain/home", {
-    title: "ИИ-агент для правок сайта — правки и деплой за минуты | NeoBrain",
-    description: "Опишите задачу по-русски: ИИ-агент внесёт правку в код, соберёт и выложит сайт за минуты. 100 ₽ на баланс после входа, без абонемента.",
-    user: req.user,
-    reviews,
-    reviewSchemaJson: reviewSchemaObj ? JSON.stringify(reviewSchemaObj) : null,
-  });
-}));
+pages.get("/ai-agent", (req, res) => {
+  res.redirect(301, "/neobrain");
+});
 // Страница 2 по ТЗ — конверсионный лендинг ИИ-агента под семантику
 // «ии для правок сайта», «ии-агент для сайта», «нейросеть для правок кода».
 pages.get("/agent", (req, res) => res.render("neobrain/agent", {
@@ -167,7 +155,7 @@ pages.get("/plans", ah(async (req, res) => {
   // (см. plans.ejs), иначе конфликт двух Product с разными рейтингами.
   res.render("neobrain/plans", {
     title: "Тарифы NeoBrain",
-    description: "Тарифы NeoBrain: Free, Starter, Pro. Оплата за действие, без подписки «на всякий случай».",
+    description: "Тарифы NeoBrain: Старт (0 ₽), Профи (490 ₽), Агентство (1490 ₽). Оплата за действие, без скрытых подписок.",
     user: req.user,
     reviews,
   });
@@ -237,12 +225,9 @@ pages.get("/vk-app", ah(vkAppC.page));
 // Кабинет: для старых аккаунтов (созданных до реф-программы) довыдаём реф-код
 // и ссылку здесь же — чтобы блок «Приведи друга» был у всех, а не только у
 // новых пользователей. ensureReferral обновляет user в БД и возвращает его.
-pages.get("/cabinet", requireAuth, ah(async (req, res) => {
-  const user = await referral.ensureReferral(req.user, `${req.protocol}://${req.get("host")}`);
-  // projectCount — для onboarding hero (новый юзер vs опытный).
-  const projectCount = await prisma.project.count({ where: { ownerId: user.id } });
-  res.render("neobrain/cabinet", { title: "Кабинет", user, projectCount });
-}));
+pages.get("/cabinet", requireAuth, (req, res) => {
+  res.redirect(301, "/dashboard");
+});
 // Голый /dashboard → редирект на /s/<последний-проект>/dashboard.
 // «Обзор» (глобальный dashboard) — скрин 4. Все проекты и KPI на одном экране.
 // /s/<slug>/dashboard — это «Хостинг» для конкретного сайта (скрин 1), другой роут.
