@@ -64,4 +64,11 @@ router.get("/projects/:id/files", requireAuth, ah(projFilesC.listFiles));
 router.get("/projects/:id/file", requireAuth, ah(projFilesC.readFile));
 router.put("/projects/:id/file", requireAuth, validate(projFilesC.writeSchema), ah(projFilesC.writeFile));
 
+
+
+
+// Загрузка изображений для проектов
+const projectUploadC = require("../../controllers/projectUploadController");
+router.post("/projects/:id/upload-image", requireAuth, projectUploadC.uploadMiddleware, ah(projectUploadC.handleUpload));
+
 module.exports = router;
