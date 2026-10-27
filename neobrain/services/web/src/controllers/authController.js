@@ -4,6 +4,7 @@
 //  Восстановление пароля — см. forgotPassword/resetPassword внизу файла.
 // =============================================================================
 const crypto = require("crypto");
+const config = require("../config");
 const bcrypt = require("bcryptjs");
 const { z } = require("zod");
 const prisma = require("../db");
@@ -68,7 +69,7 @@ async function register(req, res) {
   // пригласившему и начисляем ему бонус. Базу URL берём из запроса, чтобы
   // персональная ссылка вела на тот же домен, где человек регистрируется.
   const refData = await referral.referralDataForCreate(
-    `${req.protocol}://${req.get("host")}`
+    `${config.baseUrl}`
   );
   const referrer = await referral.findReferrer(ref);
 
@@ -167,7 +168,7 @@ async function logout(req, res) {
 async function me(req, res) {
   if (!req.user) return res.status(401).json({ error: "нужен вход" });
   // Довыдаём реф-ссылку, если её ещё нет (старые аккаунты / OAuth).
-  const user = await referral.ensureReferral(req.user, `${req.protocol}://${req.get("host")}`);
+  const user = await referral.ensureReferral(req.user, `${config.baseUrl}`);
   res.json({ user: publicUser(user) });
 }
 
