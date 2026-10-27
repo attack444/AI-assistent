@@ -19,6 +19,7 @@ function runPythonSandboxed(code) {
     "--memory", "128m",
     "--cpus", "0.5",
     "--pids-limit", "16",
+    "--user", "nobody",
     "python:3-alpine",
     "python3", "-I", "-S", "-"
   ], {
@@ -97,8 +98,7 @@ function checkOne(check, files) {
     if (!code) return { ok: false, message: hint || `Нужен файл ${codePath}` };
     if (code.length > 20000) return { ok: false, message: "Слишком длинная программа для проверки" };
     const expected = String(check.value || "").trim();
-    try {
-      const run = runPythonSandboxed(code);
+    const run = runPythonSandboxed(code);
       if (run.error) {
         const timedOut = run.error.code === "ETIMEDOUT" || run.error.errno === "ETIMEDOUT";
         return { ok: false, message: hint || (timedOut ? "Программа работала дольше 5 секунд — есть бесконечный цикл?" : "Python не запустился на сервере") };
@@ -112,7 +112,6 @@ function checkOne(check, files) {
         ok,
         message: hint || (ok ? "Вывод программы верный" : `Ожидался вывод «${expected}», получили «${out.slice(0, 80)}»`),
       };
-    }
   }
 
   return { ok: false, message: `Неизвестный тип проверки: ${ctype}` };
