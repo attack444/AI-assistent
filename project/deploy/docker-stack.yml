@@ -23,8 +23,8 @@ services:
       # --- Инфраструктура ---
       WEB_PORT: 8080
       NODE_ENV: production
-      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/neobrain?schema=public
-      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/1
+      DATABASE_URL: postgresql://${POSTGRES_USER:?POSTGRES_USER required}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD required}@db:5432/neobrain?schema=public
+      REDIS_URL: redis://:${REDIS_PASSWORD:?REDIS_PASSWORD required}@redis:6379/1
       LLM_GATEWAY_URL: http://gateway:8090
       COOKIE_DOMAIN: ${NEOBRAIN_COOKIE_DOMAIN:-}
       HOSTS_GAMES: ${HOSTS_GAMES:-5mb2.ru,www.5mb2.ru,5mb2.local}
@@ -185,8 +185,8 @@ services:
   worker:
     image: deploy-neobrain-worker:latest
     environment:
-      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/neobrain?schema=public
-      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/1
+      DATABASE_URL: postgresql://${POSTGRES_USER:?POSTGRES_USER required}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD required}@db:5432/neobrain?schema=public
+      REDIS_URL: redis://:${REDIS_PASSWORD:?REDIS_PASSWORD required}@redis:6379/1
       LLM_GATEWAY_URL: http://gateway:8090
       SITES_ROOT: /data/sites
       DEPLOY_SANDBOX_MODE: ${DEPLOY_SANDBOX_MODE:-container}
