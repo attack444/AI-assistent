@@ -1,14 +1,14 @@
 <header class="app-topbar">
   <button type="button" class="app-burger" id="appBurger" aria-label="Открыть меню">☰</button>
   <div class="app-crumbs">
-    <a href="/neobrain/projects" class="app-crumbs-link">⊞ Проекты</a>
+    <a href="/neobrain/projects" class="app-crumbs-link">🌐 Сайты</a>
     <% if (typeof activeSite !== 'undefined' && activeSite) { %>
       <span class="app-crumbs-sep">/</span>
       <span class="app-crumbs-current"><%= activeSite.name %></span>
       <% if (activeSite.published) { %><span class="app-env-badge">Production</span><% } %>
     <% } else { %>
       <span class="app-crumbs-sep">/</span>
-      <span class="app-crumbs-current">Обзор</span>
+      <span class="app-crumbs-current">Все сайты</span>
     <% } %>
   </div>
 

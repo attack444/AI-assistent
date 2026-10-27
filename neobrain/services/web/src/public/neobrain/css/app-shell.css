@@ -277,3 +277,27 @@
 [data-theme="nb-light"] .app-ws {
   background: var(--badge-bg) !important;
 }
+/* ---- Навигация 2026-10-27: счётчик сайтов и сворачиваемая админка ---- */
+.app-nav-count {
+  margin-left: auto;
+  min-width: 20px;
+  text-align: center;
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--badge-bg);
+  color: var(--muted);
+}
+.app-nav-admin summary {
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.app-nav-admin summary::-webkit-details-marker { display: none; }
+.app-nav-admin summary:hover { color: var(--ink) !important; }
+.app-nav-admin[open] summary { color: var(--ink) !important; }
+.app-nav-admin .app-nav-item { padding-left: 14px; }
