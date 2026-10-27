@@ -37,18 +37,30 @@ function runMobileTests(deviceLabel: string) {
       await page.locator('#registerForm input[name="displayName"]').fill(`E2E ${deviceLabel}`);
       await page.locator('#registerForm input[name="email"]').fill(email);
       await page.locator('#registerForm input[name="password"]').fill("MobilePass123!");
+      if (await page.locator('#registerForm input[name="consent"]').count()) {
+        await page.check('#registerForm input[name="consent"]');
+      }
       await page.locator('#registerForm button[type="submit"]').click();
-      await page.waitForURL(/\/neobrain\/cabinet/, { timeout: 20_000 });
-      await expect(page.locator("h1")).toContainText("Личный кабинет");
+      await page.waitForURL(/\/neobrain\/(dashboard|cabinet)/, { timeout: 20_000 });
+      await expect(page.locator("#logoutBtn")).toBeVisible();
     });
 
     test("SEO-инструменты и форма чата доступны на телефоне", async ({ page }) => {
       await page.goto("/neobrain/seo-tools");
+      // Инструменты свёрнуты в <details>, чтобы не отвлекать от аудита.
+      await page.locator("summary:has-text(\"Дополнительные инструменты\")").click();
       await page.locator("#utmBase").fill("https://example.com");
       await page.locator("#utmSource").fill("mob");
       await page.locator("#utmBtn").click();
       await expect(page.locator("#utmOut")).toContainText("utm_source=mob");
       await expectNoHorizontalScroll(page);
+
+      // IDE доступен только после входа — логинимся сидовым админом.
+      await page.goto("/neobrain/login");
+      await page.fill('#loginForm input[name="email"]', "slavasundukov887@yandex.ru");
+      await page.fill('#loginForm input[name="password"]', "password123");
+      await page.click('#loginForm button[type="submit"]');
+      await page.waitForURL(/\/neobrain\/(dashboard|chat)/, { timeout: 20_000 });
 
       await page.goto("/neobrain/chat");
       await expect(page.locator("#instruction")).toBeVisible();
