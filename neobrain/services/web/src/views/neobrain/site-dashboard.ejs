@@ -75,7 +75,10 @@
   <div style="padding:18px;border:1px solid var(--line);border-radius:12px;background:var(--panel)">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
       <h2 style="margin:0;font-size:1rem">Развёртывания</h2>
-      <span style="color:var(--muted);font-size:0.8rem">Всего: <%= deployTotal %></span>
+      <div style="display:flex;align-items:center;gap:10px">
+        <span style="color:var(--muted);font-size:0.8rem">Всего: <%= deployTotal %></span>
+        <button type="button" id="rollbackBtn" class="btn-ghost" style="padding:5px 10px;font-size:0.75rem" title="Вернуть предыдущую версию из git">↩ Откатить</button>
+      </div>
     </div>
     <% if (!recentDeploys.length) { %>
       <p style="color:var(--muted);margin:12px 0">Пока нет деплоев. Нажмите «Открыть в IDE» → «Опубликовать».</p>
@@ -117,7 +120,8 @@
       <% if (!activeSite.domain && !activeSite.slug) { %>
         <p style="color:var(--muted);margin:0 0 12px;font-size:0.85rem">Домен не задан</p>
       <% } %>
-      <button type="button" disabled title="Скоро" style="margin-top:10px;width:100%;padding:8px;background:transparent;border:1px dashed var(--line);border-radius:8px;color:var(--muted);font-size:0.8rem;cursor:not-allowed">+ Добавить домен · скоро</button>
+      <button type="button" id="addDomainBtn" style="margin-top:10px;width:100%;padding:9px;background:var(--panel);border:1px solid var(--line);border-radius:8px;color:var(--ink);font-size:0.85rem;cursor:pointer">+ Добавить домен</button>
+      <div id="domainMsg" style="margin-top:8px;font-size:0.8rem;color:var(--muted)"></div>
       <p style="color:var(--muted);margin:8px 0 0;font-size:0.7rem">SSL выпускается автоматически (Let's Encrypt)</p>
     </div>
 
@@ -169,5 +173,94 @@
     <div style="font-size:1.6rem;font-weight:700;color:var(--ink)"><%= tokenSpend.toFixed(2) %> ₽</div>
   </div>
 </div>
+
+<!-- Модалка домена -->
+<div id="domainModal" class="modal-overlay" hidden>
+  <div class="modal-card" style="max-width:520px">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+      <h3 style="margin:0">Домен сайта</h3>
+      <button type="button" id="domainClose" style="background:none;border:none;color:var(--muted);font-size:1.3rem;cursor:pointer">✕</button>
+    </div>
+    <p style="margin:0 0 12px;color:var(--muted);font-size:0.85rem">Свой домен: добавьте A-запись на IP сервера. Поддомен выдаётся сразу.</p>
+    <label class="small">Свой домен</label>
+    <input id="domainInput" placeholder="kofe.ru" style="width:100%;margin:4px 0 8px">
+    <button type="button" id="domainSave" class="btn" style="width:100%">Сохранить домен</button>
+    <div style="text-align:center;color:var(--muted);font-size:0.8rem;margin:10px 0">или</div>
+    <button type="button" id="domainSub" class="btn-ghost" style="width:100%">Выдать поддомен *.neobrain.site</button>
+    <p id="domainModalMsg" style="margin:10px 0 0;font-size:0.85rem;color:var(--muted);text-align:center"></p>
+  </div>
+</div>
+
+<script>
+(function () {
+  var pid = "<%= activeSite.id %>";
+  var modal = document.getElementById("domainModal");
+  var msg = document.getElementById("domainModalMsg");
+  var openBtn = document.getElementById("addDomainBtn");
+  var closeBtn = document.getElementById("domainClose");
+  var saveBtn = document.getElementById("domainSave");
+  var subBtn = document.getElementById("domainSub");
+  var input = document.getElementById("domainInput");
+
+  function open() { modal.hidden = false; msg.textContent = ""; input.focus(); }
+  function close() { modal.hidden = true; }
+  if (openBtn) openBtn.addEventListener("click", open);
+  if (closeBtn) closeBtn.addEventListener("click", close);
+  if (modal) modal.addEventListener("click", function (e) { if (e.target === modal) close(); });
+
+  async function saveCustom() {
+    var domain = input.value.trim();
+    if (!domain) { msg.textContent = "Введите домен"; return; }
+    saveBtn.disabled = true; msg.textContent = "Проверяю домен…";
+    try {
+      var res = await nbFetch("/api/projects/" + pid + "/domain", {
+        method: "POST",
+        body: JSON.stringify({ type: "custom", domain: domain }),
+      });
+      var d = await res.json();
+      if (!res.ok) throw new Error(d.error || "Не удалось добавить домен");
+      msg.textContent = "Домен добавлен. Проверьте DNS и подождите выпуск SSL.";
+      setTimeout(function () { location.reload(); }, 1200);
+    } catch (e) {
+      msg.textContent = e.message || "Ошибка";
+    } finally { saveBtn.disabled = false; }
+  }
+
+  async function saveSub() {
+    subBtn.disabled = true; msg.textContent = "Выдаю поддомен…";
+    try {
+      var res = await nbFetch("/api/projects/" + pid + "/domain", {
+        method: "POST",
+        body: JSON.stringify({ type: "subdomain" }),
+      });
+      var d = await res.json();
+      if (!res.ok) throw new Error(d.error || "Не удалось выдать поддомен");
+      msg.textContent = "Поддомен: " + (d.host || d.slug) + ".neobrain.site";
+      setTimeout(function () { location.reload(); }, 1200);
+    } catch (e) {
+      msg.textContent = e.message || "Ошибка";
+    } finally { subBtn.disabled = false; }
+  }
+
+  if (saveBtn) saveBtn.addEventListener("click", saveCustom);
+  if (subBtn) subBtn.addEventListener("click", saveSub);
+
+  var rb = document.getElementById("rollbackBtn");
+  if (rb) rb.addEventListener("click", async function () {
+    if (!confirm("Вернуть предыдущую версию сайта?")) return;
+    rb.disabled = true;
+    try {
+      var res = await nbFetch("/api/projects/" + pid + "/rollback", { method: "POST" });
+      var d = await res.json();
+      if (!res.ok) throw new Error(d.error || "Не удалось откатить");
+      rb.textContent = "↩ Откатываю…";
+      setTimeout(function () { location.reload(); }, 1200);
+    } catch (e) {
+      alert(e.message || "Ошибка отката");
+      rb.disabled = false;
+    }
+  });
+})();
+</script>
 
 <%- include('../partials/foot') %>

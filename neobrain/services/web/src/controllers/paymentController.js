@@ -18,6 +18,7 @@ const PRODUCT_LABELS = {
   subscription_pro_year: "Подписка NeoBrain Pro (12 месяцев)",
   education_support: "Добровольная поддержка образовательного проекта NeoBrain Learn",
   asset_source: "Исходный код игры 5MB2 GAMES",
+  balance_topup: "Пополнение баланса NeoBrain",
 };
 
 // Годовая оплата: 12 месяцев со скидкой 20% (разовый платёж, без автопродления).
@@ -30,6 +31,7 @@ const createSchema = z.object({
     "subscription_pro",
     "education_support",
     "asset_source",
+    "balance_topup",
   ]),
   amountRub: z.coerce.number().positive().max(500000).optional(),
   gameSlug: z.string().min(1).max(80).optional(),
@@ -80,6 +82,15 @@ function resolveProduct(product, body) {
     if (!body.gameSlug) return { error: "Укажите игру (gameSlug)" };
     meta.gameSlug = body.gameSlug;
     paymentObject = "intellectual_activity";
+  } else if (product === "balance_topup") {
+    const allowed = [500, 2000, 10000];
+    const pick = Number(body.amountRub);
+    if (!allowed.includes(pick)) return { error: "Выберите пакет пополнения: 500, 2 000 или 10 000 ₽" };
+    const bonusPct = pick === 500 ? 0.05 : pick === 2000 ? 0.10 : 0.15;
+    amountRub = pick;
+    meta.topup = true;
+    meta.bonusRub = Math.round(pick * bonusPct);
+    paymentObject = "service";
   }
 
   // Год: 12 × цена со скидкой 20%, разовый платёж без автопродления.
@@ -102,7 +113,9 @@ function resolveProduct(product, body) {
         ? "education_support"
         : product === "asset_source"
           ? "asset_source"
-          : "subscription",
+          : product === "balance_topup"
+            ? "balance_topup"
+            : "subscription",
     meta,
     paymentObject,
     recurring,
@@ -236,6 +249,16 @@ async function fulfillPayment(payment) {
   } else if (payment.productType === "education_support") {
     await sendAdminAlert(
       `📚 Добровольный платёж за обучение: ${userLabel} — ${payment.amountRub} ₽ (InvId ${payment.invId}). Спасибо за поддержку NeoBrain Learn!`
+    );
+  } else if (payment.productType === "balance_topup") {
+    const bonus = Number(meta.bonusRub || 0);
+    const total = Number(payment.amountRub) + bonus;
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { balanceRub: { increment: total } },
+    });
+    await sendAdminAlert(
+      `💳 Пополнение: ${userLabel} +${payment.amountRub} ₽ (бонус ${bonus} ₽, InvId ${payment.invId})`
     );
   } else if (payment.productType === "asset_source") {
     await sendAdminAlert(
