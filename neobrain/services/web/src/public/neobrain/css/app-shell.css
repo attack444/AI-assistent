@@ -224,3 +224,56 @@
 .ide-sidebar .ide-drawer-close:hover {
   background: var(--badge-bg, #1f1f2a) !important;
 }
+
+/* =============================================================================
+   FIX 2026-10-27: app-shell и публичная шапка должны следовать теме.
+   В style.css есть «premium»-правила с жёстко тёмными фонами
+   (rgba(10,10,15,.6), rgba(20,20,25,.85)) и !important. В светлой теме
+   (data-theme="nb-light") они оставляли тёмный сайдбар/топбар, а текст был
+   тёмным — контраст падал до 1.1:1 (пункты меню почти не читались).
+   Здесь возвращаем поверхности к переменным темы.
+   ============================================================================= */
+[data-theme="nb-light"] .app-sidebar,
+[data-theme="nb-light"] .ide-sidebar {
+  background: var(--panel) !important;
+  border-right: 1px solid var(--line) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+[data-theme="nb-light"] .app-topbar,
+[data-theme="nb-light"] header,
+[data-theme="nb-light"] .site-header {
+  background: var(--panel) !important;
+  border-bottom: 1px solid var(--line) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+[data-theme="nb-light"] .app-nav-label {
+  color: var(--muted) !important;
+}
+
+[data-theme="nb-light"] .app-nav-item:hover {
+  background: var(--badge-bg) !important;
+}
+
+[data-theme="nb-light"] .app-nav-item.active {
+  background: color-mix(in srgb, var(--brand) 10%, transparent) !important;
+  color: var(--brand) !important;
+}
+
+[data-theme="nb-light"] .agent-input-row {
+  background: color-mix(in srgb, var(--panel) 92%, transparent) !important;
+  border-color: var(--line) !important;
+}
+
+[data-theme="nb-light"] .modal-card,
+[data-theme="nb-light"] .ide-modal-card {
+  background: var(--panel) !important;
+  border-color: var(--line) !important;
+}
+
+[data-theme="nb-light"] .app-ws {
+  background: var(--badge-bg) !important;
+}

@@ -7,7 +7,7 @@
    из них две были почти одинаковыми тёмными. */
 :root{
   --bg:#09090b; --panel:#18181b; --ink:#fafafa; --muted:#a1a1aa;
-  --brand:#818cf8; --brand2:#6366f1; --ok:#4ade80; --line:#27272a;
+  --brand:#818cf8; --brand2:#6366f1; --ok:#4ade80;--danger:#fca5a5; --line:#27272a;
   --input-bg:#111113; --badge-bg:rgba(129,140,248,.16); --overlay:rgba(0,0,0,.6);
   --radius:10px;
   --glow-1:rgba(129,140,248,.30); --glow-2:rgba(99,102,241,.22);
@@ -16,7 +16,7 @@
 }
 [data-theme="nb-light"]{
   --bg:#f8fafc; --panel:#ffffff; --ink:#0f172a; --muted:#64748b;
-  --brand:#4f46e5; --brand2:#06b6d4; --ok:#16a34a; --line:#e2e8f0;
+  --brand:#4f46e5; --brand2:#06b6d4; --ok:#16a34a;--danger:#b91c1c; --line:#e2e8f0;
   --input-bg:#ffffff; --badge-bg:#eef2ff; --overlay:rgba(15,23,42,.55);
   --glow-1:rgba(79,70,229,.14); --glow-2:rgba(6,182,212,.12);
   --grid-line:rgba(15,23,42,.07); --hero-glow:rgba(79,70,229,.14);
@@ -4371,4 +4371,123 @@ main.ide-main {
   transform: none !important;
   animation: none !important;
   display: flex !important;
+}
+
+/* =============================================================================
+   FIX 2026-10-27: светлая тема не должна оставлять тёмные панели.
+   В «premium»-правилах ниже по файлу поверхности заданы жёстко тёмными
+   (rgba(10,10,15,.6), rgba(20,20,25,.85)) с !important. В nb-light это давало
+   тёмный сайдбар/шапку при тёмном тексте — контраст 1.1–2.5:1.
+   ============================================================================= */
+[data-theme="nb-light"] .app-sidebar,
+[data-theme="nb-light"] .ide-sidebar,
+[data-theme="nb-light"] .app-topbar,
+[data-theme="nb-light"] header,
+[data-theme="nb-light"] .topbar,
+[data-theme="nb-light"] .site-header,
+[data-theme="nb-light"] .site-nav {
+  background: var(--panel) !important;
+  border-color: var(--line) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+[data-theme="nb-light"] .app-nav-label,
+[data-theme="nb-light"] .site-nav-label {
+  color: var(--muted) !important;
+}
+
+[data-theme="nb-light"] .app-nav-item:hover,
+[data-theme="nb-light"] .site-nav a:hover {
+  background: var(--badge-bg) !important;
+}
+
+[data-theme="nb-light"] .app-nav-item.active {
+  background: color-mix(in srgb, var(--brand) 10%, transparent) !important;
+  color: var(--brand) !important;
+}
+
+[data-theme="nb-light"] .agent-input-row {
+  background: color-mix(in srgb, var(--panel) 92%, transparent) !important;
+  border-color: var(--line) !important;
+}
+
+[data-theme="nb-light"] .modal-card,
+[data-theme="nb-light"] .ide-modal-card {
+  background: var(--panel) !important;
+  border-color: var(--line) !important;
+}
+
+[data-theme="nb-light"] .app-ws {
+  background: var(--badge-bg) !important;
+}
+/* FIX 2026-10-27 (light): точечные компоненты, которые остались тёмными */
+[data-theme="nb-light"] .badge-draft {
+  background: #f4f4f5 !important;
+  color: #52525b !important;
+}
+[data-theme="nb-light"] .plans-toggle {
+  background: var(--badge-bg) !important;
+}
+[data-theme="nb-light"] .plans-toggle-btn {
+  color: var(--muted) !important;
+}
+[data-theme="nb-light"] .plans-toggle-badge {
+  background: color-mix(in srgb, #16a34a 14%, transparent) !important;
+  color: #15803d !important;
+}
+[data-theme="nb-light"] .plans-table th {
+  background: var(--badge-bg) !important;
+  color: var(--ink) !important;
+  border-bottom-color: var(--line) !important;
+}
+[data-theme="nb-light"] .plans-table td {
+  border-bottom-color: var(--line) !important;
+}
+[data-theme="nb-light"] .plans-table tr:nth-child(even) td {
+  background: color-mix(in srgb, var(--badge-bg) 40%, transparent) !important;
+}
+[data-theme="nb-light"] .agent-attach-menu {
+  background: var(--panel) !important;
+  border-color: var(--line) !important;
+}
+[data-theme="nb-light"] .btn-danger {
+  color: var(--danger) !important;
+}
+/* FIX 2026-10-27 (light, часть 2): IDE и активные состояния */
+[data-theme="nb-light"] .plans-toggle-btn.is-active {
+  color: #fff !important;
+}
+[data-theme="nb-light"] .app-balance-hint {
+  color: #475569 !important;
+}
+[data-theme="nb-light"] .ide-profile-balance {
+  color: #15803d !important;
+}
+[data-theme="nb-light"] .agent-chat-topbar {
+  background: var(--badge-bg) !important;
+}
+[data-theme="nb-light"] .agent-icon-btn {
+  background: var(--panel) !important;
+  border-color: var(--line) !important;
+  color: var(--ink) !important;
+}
+[data-theme="nb-light"] .agent-icon-btn:hover {
+  border-color: var(--brand) !important;
+  color: var(--brand) !important;
+}
+[data-theme="nb-light"] .ide-preview-tabs {
+  background: var(--panel) !important;
+}
+[data-theme="nb-light"] .ide-preview-tab {
+  color: var(--muted) !important;
+}
+[data-theme="nb-light"] .ide-preview-tab.active {
+  color: var(--brand) !important;
+}
+[data-theme="nb-light"] .ide-sidebar,
+[data-theme="nb-light"] .ide-explorer,
+[data-theme="nb-light"] .ide-preview {
+  background: var(--panel) !important;
+  border-color: var(--line) !important;
 }
