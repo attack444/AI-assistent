@@ -83,13 +83,13 @@ function resolveProduct(product, body) {
     meta.gameSlug = body.gameSlug;
     paymentObject = "intellectual_activity";
   } else if (product === "balance_topup") {
-    const allowed = [500, 2000, 10000];
-    const pick = Number(body.amountRub);
-    if (!allowed.includes(pick)) return { error: "Выберите пакет пополнения: 500, 2 000 или 10 000 ₽" };
-    const bonusPct = pick === 500 ? 0.05 : pick === 2000 ? 0.10 : 0.15;
+    // Любая сумма: 100…50 000 ₽. Никаких бонусов и подписок — 1:1 на баланс.
+    const pick = Math.round(Number(body.amountRub));
+    if (!Number.isFinite(pick) || pick < 100 || pick > 50000) {
+      return { error: "Сумма пополнения — от 100 до 50 000 ₽" };
+    }
     amountRub = pick;
     meta.topup = true;
-    meta.bonusRub = Math.round(pick * bonusPct);
     paymentObject = "service";
   }
 
@@ -251,14 +251,12 @@ async function fulfillPayment(payment) {
       `📚 Добровольный платёж за обучение: ${userLabel} — ${payment.amountRub} ₽ (InvId ${payment.invId}). Спасибо за поддержку NeoBrain Learn!`
     );
   } else if (payment.productType === "balance_topup") {
-    const bonus = Number(meta.bonusRub || 0);
-    const total = Number(payment.amountRub) + bonus;
     await prisma.user.update({
       where: { id: user.id },
-      data: { balanceRub: { increment: total } },
+      data: { balanceRub: { increment: Number(payment.amountRub) } },
     });
     await sendAdminAlert(
-      `💳 Пополнение: ${userLabel} +${payment.amountRub} ₽ (бонус ${bonus} ₽, InvId ${payment.invId})`
+      `💳 Пополнение: ${userLabel} +${payment.amountRub} ₽ (InvId ${payment.invId})`
     );
   } else if (payment.productType === "asset_source") {
     await sendAdminAlert(

@@ -139,14 +139,27 @@ pages.get("/blog/:slug", (req, res) => {
   });
 });
 pages.get("/plans", ah(async (req, res) => {
-  const reviews = await getApprovedReviews("uslugi", 10);
-  // reviewSchemaJson НЕ передаём: на /plans свой Product с AggregateOffer + aggregateRating
-  // (см. plans.ejs), иначе конфликт двух Product с разными рейтингами.
+  // Реальная средняя стоимость задачи: TokenLog за 30 дней (costRub уже
+  // включает наценку 1.5 из llm-gateway). Никаких «средних по рынку».
+  let avgTaskCostRub = 0;
+  let avgTasksCount = 0;
+  try {
+    const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+    const agg = await prisma.tokenLog.aggregate({
+      where: { createdAt: { gte: since }, costRub: { gt: 0 } },
+      _avg: { costRub: true },
+      _count: { _all: true },
+    });
+    avgTaskCostRub = Number(agg._avg.costRub || 0);
+    avgTasksCount = agg._count._all || 0;
+  } catch (e) { /* без статистики показываем формулу */ }
+
   res.render("neobrain/plans", {
-    title: "Тарифы NeoBrain",
-    description: "Тарифы NeoBrain: Старт (0 ₽), Профи (490 ₽), Агентство (1490 ₽). Оплата за действие, без скрытых подписок.",
+    title: "Тарифы NeoBrain — оплата по факту и хостинг",
+    description: "Оплата токенов агента по факту (токены × 1.5) и фиксированные тарифы хостинга: 0, 490, 1490 ₽/мес.",
     user: req.user,
-    reviews,
+    avgTaskCostRub,
+    avgTasksCount,
   });
 }));
 pages.get("/uslugi", ah(async (req, res) => {

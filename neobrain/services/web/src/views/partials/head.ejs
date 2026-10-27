@@ -163,6 +163,32 @@
     })();
   </script>
   <% } %>
+  <% if (typeof _site !== 'undefined' && _site === 'neobrain') { %>
+  <!-- Google Analytics 4: грузим только после согласия на cookies (152-ФЗ),
+       как и Метрику. __gaInit вызывается из cookie-consent.ejs. -->
+  <script type="text/javascript">
+    (function () {
+      var GA_ID = "G-J8TP6DKHX7";
+      function initGA() {
+        if (window.__gaReady) return;
+        window.__gaReady = true;
+        var s = document.createElement("script");
+        s.async = true;
+        s.src = "https://www.googletagmanager.com/gtag/js?id=" + GA_ID;
+        document.head.appendChild(s);
+        window.dataLayer = window.dataLayer || [];
+        window.gtag = function () { dataLayer.push(arguments); };
+        gtag("js", new Date());
+        gtag("config", GA_ID, { anonymize_ip: true });
+      }
+      try {
+        var v = localStorage.getItem("nb_consent_v1_neobrain") || localStorage.getItem("nb_consent_v1");
+        if (v === "accepted") initGA();
+      } catch (e) {}
+      window.__gaInit = initGA;
+    })();
+  </script>
+  <% } %>
   <% if (typeof reviewSchemaJson !== 'undefined' && reviewSchemaJson) { %>
   <script type="application/ld+json"><%- reviewSchemaJson %></script>
   <% } %>

@@ -1,233 +1,157 @@
 <%- include('../partials/head', { title: title, user: user, site: 'neobrain', description: (typeof description !== 'undefined' ? description : undefined) }) %>
 <%- include('../partials/breadcrumbs', { breadcrumbs: [{ label: 'Главная', href: '/neobrain' }, { label: 'Тарифы' }] }) %>
-<h1>Тарифы ИИ-агента и чата</h1>
-<p class="lead">Выберите объём задач в месяц. Платите только за выполненные задачи: баланс тратится,
-   когда агент реально что-то сделал. Профи/Агентство — подписка на 30 дней с автопродлением
-   (рекуррентный платёж Robokassa, отключается в поддержке).</p>
-<p class="hint">Это тарифы для <a href="/neobrain/chat">ИИ-агента</a> (правки кода, деплой из Studio) —
-   не путать с ручным <a href="/neobrain/uslugi">SEO-продвижением</a>: у него отдельное ценообразование по брифу.</p>
 
+<h1>Тарифы</h1>
+<p class="lead">Платите за токены агента по факту и фиксированно за хостинг. Без обязательных подписок
+   и скрытых платежей: стоимость задачи видна до запуска.</p>
 
-
-<!-- Переключатель «Месяц / Год −20%» (yearly toggle). -->
-<section class="plans-toggle-wrap" data-reveal>
-  <div class="plans-toggle" role="group" aria-label="Период оплаты">
-    <button type="button" class="plans-toggle-btn is-active" data-period="month" aria-pressed="true">За месяц</button>
-    <button type="button" class="plans-toggle-btn" data-period="year" aria-pressed="false">За год <span class="plans-toggle-badge">−20%</span></button>
-  </div>
-  <p class="plans-toggle-hint">Год — это 12 месяцев по цене <b>9,6</b>: вы платите сразу за год со скидкой 20% и не думаете об автопродлении.</p>
-</section>
-
-<section class="cards" data-reveal class="reveal">
-  <div class="card">
-    <h3>Старт</h3>
-    <p class="price">0 ₽</p>
-    <ul>
-      <li>100 ₽ на баланс — попробовать бесплатно</li>
-      <li>До 50 задач в месяц</li>
-      <li>Быстрые ответы для типовых правок</li>
-    </ul>
-    <% if (!user) { %><a class="btn" href="/neobrain/login" data-ym-goal="register">Начать бесплатно</a><% } %>
-  </div>
-  <div class="card featured" id="starter-card">
-    <span class="plans-popular">Популярный</span>
-    <h3>Профи</h3>
-    <p class="price"><span data-plan-price-month>490 ₽</span><span data-plan-price-year hidden>4 704 ₽</span> <span class="plans-period-label">/ <span data-plan-period>месяц</span></span></p>
-    <p class="plans-per-month" data-plan-per-month hidden>≈ 392 ₽/мес при оплате за год</p>
-    <ul>
-      <li>Пополняемый баланс — без лишних движений</li>
-      <li>До 200 задач в месяц</li>
-      <li>Повторные вопросы решаются мгновенно (и бесплатно)</li>
-    </ul>
-    <% if (user) { %>
-      <button type="button" class="btn primary" data-pay-product="subscription_starter" data-pay-period="month" data-ym-goal="pay_start">Оплатить 490 ₽</button>
-    <% } else { %>
-      <a class="btn" href="/neobrain/login?next=/neobrain/plans" data-ym-goal="pay_start">Войти и оплатить</a>
-    <% } %>
-  </div>
-  <div class="card" id="pro-card">
-    <h3>Агентство</h3>
-    <p class="price"><span data-plan-price-month>1490 ₽</span><span data-plan-price-year hidden>14 304 ₽</span> <span class="plans-period-label">/ <span data-plan-period>месяц</span></span></p>
-    <p class="plans-per-month" data-plan-per-month hidden>≈ 1192 ₽/мес при оплате за год</p>
-    <ul>
-      <li>Более мощный ИИ — для сложных и многошаговых задач</li>
-      <li>До 1000 задач в месяц</li>
-      <li>Полный деплой сайтов из git, правки в Studio</li>
-    </ul>
-    <% if (user) { %>
-      <button type="button" class="btn primary" data-pay-product="subscription_pro" data-pay-period="month" data-ym-goal="pay_start">Оплатить 1490 ₽</button>
-    <% } else { %>
-      <a class="btn" href="/neobrain/login?next=/neobrain/plans" data-ym-goal="pay_start">Войти и оплатить</a>
-    <% } %>
-  </div>
-</section>
-<p class="hint msg" data-pay-msg>
-  Оплата картой через Robokassa. Условия — в <a href="/neobrain/oferta">оферте</a> и
-  <a href="/neobrain/refund">правилах возврата</a>. Вопросы:
-  <a href="mailto:hello@5mb2.ru">hello@5mb2.ru</a>
-</p>
-
-<!-- Соцдоказательство: отзывы клиентов (SSR, Google видит без JS) -->
-<% if (typeof reviews !== 'undefined' && reviews.length) { %>
-<section class="reviews-block-ssr how-block" data-reveal>
-  <h2>Что говорят клиенты</h2>
-  <p class="lead">Реальные отзывы тех, кто уже пользуется NeoBrain.</p>
-  <div class="reviews-slider">
-    <div class="reviews-grid">
-    <% reviews.slice(0, 3).forEach((r) => { %>
-      <div class="card review-card">
-        <p class="review-stars"><%= '★'.repeat(r.rating) + '☆'.repeat(5 - r.rating) %></p>
-        <p><%= r.text %></p>
-        <p class="muted tiny">— <%= r.name %>, <%= new Date(r.createdAt).toLocaleDateString('ru-RU') %></p>
-      </div>
-    <% }) %>
-  </div>
-  </div>
-  <p class="hint"><a href="/neobrain/uslugi#reviewForm">Оставить свой отзыв</a> · <a href="/neobrain/uslugi">Все отзывы</a></p>
-</section>
-<% } %>
-
-<!-- Калькулятор стоимости: сколько задач вы решаете → какой тариф выгоднее. -->
-<section class="plans-calc how-block" data-reveal>
-  <h2>Калькулятор: какой тариф выгоднее</h2>
-  <p class="lead">Оцените, сколько задач вы будете ставить агенту в месяц, — и мы подскажем, какой тариф окупится лучше.</p>
-  <div class="plans-calc-body">
-    <label for="plansCalcTasks">Задач в месяц</label>
-    <input type="range" id="plansCalcTasks" min="5" max="2000" step="5" value="60">
-    <div class="plans-calc-val"><span id="plansCalcVal">60</span> задач/мес</div>
-    <div class="plans-calc-result" id="plansCalcResult"></div>
-  </div>
-  <p class="hint">Расчёт ориентировочный: для типовых правок (текст, блок, кнопка). Сложные многошаговые
-    задачи стоят дороже — цену видно до старта в чате.</p>
-</section>
-
-<!-- Таблица сравнения тарифов. -->
-<section class="plans-compare how-block" data-reveal>
-  <h2>Сравнение тарифов</h2>
-  <div class="plans-table-wrap">
-    <table class="plans-table">
-      <thead>
-        <tr>
-          <th scope="col">Возможность</th>
-          <th scope="col">Старт</th>
-          <th scope="col" class="plans-col-hot">Профи <span class="plans-popular plans-popular-mini">популярный</span></th>
-          <th scope="col">Агентство</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td>Баланс на старте</td>
-          <td>100 ₽</td>
-          <td class="plans-col-hot">пополняемый</td>
-          <td>пополняемый</td>
-        </tr>
-        <tr>
-          <td>Задач в месяц</td>
-          <td>до 50</td>
-          <td class="plans-col-hot">до 200</td>
-          <td>до 1000</td>
-        </tr>
-        <tr>
-          <td>Повторные вопросы</td>
-          <td>по тарифу</td>
-          <td class="plans-col-hot">мгновенно, бесплатно</td>
-          <td>мгновенно, бесплатно</td>
-        </tr>
-        <tr>
-          <td>Модель ИИ</td>
-          <td>быстрая</td>
-          <td class="plans-col-hot">сбалансированная</td>
-          <td>мощная</td>
-        </tr>
-        <tr>
-          <td>Деплой сайтов из git</td>
-          <td>—</td>
-          <td class="plans-col-hot">в тарифе</td>
-          <td>в тарифе</td>
-        </tr>
-        <tr>
-          <td>Годовая скидка 20%</td>
-          <td>—</td>
-          <td class="plans-col-hot">✓</td>
-          <td>✓</td>
-        </tr>
-      </tbody>
-    </table>
-  </div>
-</section>
-
-<!-- Кейсы (ТЗ: блок кейсов в первый экран на тарифах) — что реально делают на тарифах. -->
-
-
-<!-- Подсказка по выбору тарифа — снижает барьер «какой брать?». -->
+<!-- Реальная статистика: считается по TokenLog за 30 дней -->
 <section class="how-block" data-reveal>
-  <h2>Какой тариф выбрать</h2>
-  <div class="how-grid">
-    <div class="how-step">
-      <span class="num">Старт</span>
-      <h3>Пробую — до 50 задач/мес</h3>
-      <p>Типовые правки и первые ответы агента. 100 ₽ на баланс — попробовать бесплатно.</p>
-    </div>
-    <div class="how-step">
-      <span class="num">Профи</span>
-      <h3>Работаю регулярно — до 200 задач</h3>
-      <p>Повторные вопросы решаются мгновенно и бесплатно. Хватит для регулярных правок сайта.</p>
-    </div>
-    <div class="how-step">
-      <span class="num">Агентство</span>
-      <h3>Сложные задачи — до 1000 задач</h3>
-      <p>Мощный ИИ для многошаговых правок и полный деплой сайтов из git.</p>
-    </div>
-  </div>
-  <p class="lead" style="font-size:15px">Не уверены? Спросите агента прямо в
-    <a href="/neobrain/chat">чате</a> или посмотрите <a href="/neobrain/faq">частые вопросы</a>.</p>
-</section>
-
-<!-- Путь новичка: явная воронка «Старт → Профи → Агентство» снимает вопрос «с чего начать» (§3.3). -->
-
-
-<!-- Экономика: сравниваем с разработчиком — снимает главное возражение «это дорого/непонятно». -->
-<section class="how-block" data-reveal>
-  <h2>Сколько это в пересчёте на разработчика</h2>
-  <p class="lead">Типовая мелкая правка сайта (текст, блок, кнопка, заголовок) у фрилансера — от 1 000 ₽
-    и ожидание «когда возьмётся». У агента — рубли за задачу и минуты до выкладки на прод.</p>
-  <div class="cards" style="margin-top:18px">
+  <h2>Сколько стоит задача</h2>
+  <p class="lead">Цена = стоимость токенов × 50 % (комиссия платформы). Наценка уже включена в сумму,
+     которую вы видите в редакторе.</p>
+  <div class="cards">
     <div class="card">
-      <h3>💻 Фрилансер / студия</h3>
+      <h3>Оплата по факту</h3>
+      <p class="price">1 задача</p>
       <ul>
-        <li>Правка текста — от 1 000 ₽</li>
-        <li>Новая секция/блок — от 3 000 ₽</li>
-        <li>Срок — «созвон, бриф, завтра-послезавтра»</li>
-        <li>Деплой — часто отдельной оплатой</li>
+        <li>Оценка до запуска — в редакторе</li>
+        <li>Списание после выполнения</li>
+        <li>Повторные запросы из кэша — бесплатно</li>
+        <li>Минимум списания — 0,01 ₽</li>
       </ul>
+      <a class="btn" href="/neobrain/balance">Пополнить баланс</a>
+    </div>
+    <div class="card">
+      <h3>Средняя правка</h3>
+      <% if (typeof avgTaskCostRub !== 'undefined' && avgTaskCostRub > 0) { %>
+        <p class="price"><%= Number(avgTaskCostRub).toFixed(2) %> ₽</p>
+        <p class="hint">по <%= avgTasksCount %> задачам за 30 дней</p>
+      <% } else { %>
+        <p class="price">—</p>
+        <p class="hint">Пока нет статистики: цена зависит от задачи, её видно до запуска.</p>
+      <% } %>
+      <p class="hint">Типовая правка текста/блока — дешевле, многошаговая — дороже.</p>
     </div>
     <div class="card featured">
-      <h3>🤖 NeoBrain ИИ-агент</h3>
+      <h3>100 ₽ на старт</h3>
+      <p class="price">0 ₽</p>
       <ul>
-        <li>Типовая правка — от 1–2 ₽ (токены)</li>
-        <li>Сложная задача — видите цену ДО старта</li>
-        <li>Срок — минуты, правка сразу на проде</li>
-        <li>Деплой из git — встроен в тариф</li>
+        <li>После регистрации — сразу на баланс</li>
+        <li>Хватит на первые правки</li>
+        <li>Без карты и подписки</li>
       </ul>
-      <div class="cta" style="margin-top:12px">
-        <a class="btn btn-sm" href="/neobrain/chat" data-ym-goal="pay_start">Попробовать на балансе</a>
-      </div>
+      <a class="btn" href="/neobrain/login?next=/neobrain/plans">Начать бесплатно</a>
     </div>
   </div>
-  <p class="hint" style="margin-top:12px">Именно поэтому подписка и кажется «дорогой» только на первый взгляд:
-    одна правка у разработчика окупает месяц Профи. Остальное — бесплатные SEO-инструменты и обучение.</p>
 </section>
-<script src="/static/neobrain/js/plans.js?v=1"></script>
-<script src="/static/neobrain/js/payment.js?v=1"></script>
-<!-- Schema.org Агентствоduct + AggregateOffer для тарифов — Google покажет цены в выдаче. -->
+
+<!-- Калькулятор: реальная средняя стоимость -->
+<section class="plans-calc how-block" data-reveal>
+  <h2>Калькулятор</h2>
+  <p class="lead">Оцените месячный расход на агента. Считаем по реальной средней стоимости задачи,
+     без «средних по рынку».</p>
+  <div class="plans-calc-body">
+    <label for="plansCalcTasks">Задач в месяц</label>
+    <input type="range" id="plansCalcTasks" min="5" max="500" step="5" value="40">
+    <div class="plans-calc-val"><span id="plansCalcVal">40</span> задач/мес</div>
+    <div class="plans-calc-result" id="plansCalcResult">Считаю…</div>
+  </div>
+  <p class="hint">Если статистики мало, показываем формулу: стоимость токенов × 1.5. Точную смету
+     задача получает в редакторе до запуска.</p>
+</section>
+
+<!-- Хостинг: фиксированные тарифы -->
+<section class="how-block" data-reveal id="hosting">
+  <h2>Хостинг</h2>
+  <p class="lead">Фиксированная цена в месяц. Домен, SSL и бэкапы включены в тариф.</p>
+  <div class="cards">
+    <div class="card">
+      <h3>Старт</h3>
+      <p class="price">0 ₽<span class="hint"> / мес</span></p>
+      <ul>
+        <li>1 статический сайт</li>
+        <li>Поддомен <code>*.neobrain.site</code></li>
+        <li>SSL, 1 ГБ, бэкап раз в неделю</li>
+      </ul>
+      <a class="btn-ghost" href="/neobrain/projects">Создать сайт</a>
+    </div>
+    <div class="card featured">
+      <span class="plans-popular">Популярный</span>
+      <h3>Профи</h3>
+      <p class="price">490 ₽<span class="hint"> / мес</span></p>
+      <ul>
+        <li>5 сайтов, свой домен</li>
+        <li>Node/Docker, staging</li>
+        <li>Ежедневные бэкапы, 10 ГБ</li>
+      </ul>
+      <button type="button" class="btn" data-open-support>Подключить</button>
+    </div>
+    <div class="card">
+      <h3>Агентство</h3>
+      <p class="price">1 490 ₽<span class="hint"> / мес</span></p>
+      <ul>
+        <li>25 сайтов, поддомены клиентов</li>
+        <li>Роли, white-label, API</li>
+        <li>Приоритетная поддержка, 50 ГБ</li>
+      </ul>
+      <button type="button" class="btn-ghost" data-open-support>Обсудить</button>
+    </div>
+  </div>
+  <p class="hint">Подключение хостинга — через поддержку: проведём оплату и настроим домен.</p>
+</section>
+
+<!-- FAQ -->
+<section class="how-block" data-reveal>
+  <h2>Вопросы по оплате</h2>
+  <div class="faq-list">
+    <details class="faq-item"><summary>Как считается стоимость задачи?</summary>
+      <div class="faq-answer">Стоимость токенов у провайдера × 1.5 (комиссия 50 %). Сумма показывается до запуска и списывается после выполнения.</div>
+    </details>
+    <details class="faq-item"><summary>Можно пополнить любую сумму?</summary>
+      <div class="faq-answer">Да, от 100 до 50 000 ₽ за платёж. Деньги не сгорают, бонусов и обязательных подписок нет.</div>
+    </details>
+    <details class="faq-item"><summary>Что будет, если баланс закончится?</summary>
+      <div class="faq-answer">Агент не запустится, но сайты продолжат работать. Пополните баланс — и продолжите.</div>
+    </details>
+  </div>
+</section>
+
+<script>
+(function () {
+  var range = document.getElementById("plansCalcTasks");
+  var val = document.getElementById("plansCalcVal");
+  var out = document.getElementById("plansCalcResult");
+  if (!range || !val || !out) return;
+  var avg = <%= typeof avgTaskCostRub !== 'undefined' && avgTaskCostRub > 0 ? Number(avgTaskCostRub).toFixed(2) : 0 %>;
+  function fmt(n) { return Number(n).toLocaleString("ru-RU", { maximumFractionDigits: 0 }); }
+  function update() {
+    var n = Number(range.value);
+    val.textContent = String(n);
+    if (avg > 0) {
+      out.innerHTML = "<b>" + fmt(n * avg) + " ₽/мес</b> на токены агента<br><span class='hint'>по средней " + avg + " ₽ за задачу</span>";
+    } else {
+      out.innerHTML = "<b>Считаем по формуле:</b> токены × 1.5.<br><span class='hint'>Точную цену задача получит в редакторе до запуска.</span>";
+    }
+  }
+  range.addEventListener("input", update);
+  update();
+  document.querySelectorAll("[data-open-support]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var t = document.getElementById("supportToggle");
+      if (t) t.click();
+      else window.location.href = "/neobrain/faq";
+    });
+  });
+})();
+</script>
+
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
-  "@type": "Агентствоduct",
-  "name": "NeoBrain — тарифы ИИ-агента",
-  "description": "Тарифы NeoBrain: Старт (0 ₽), Профи (490 ₽/мес), Агентство (1490 ₽/мес). Оплата за выполненные задачи без абонемента «на всякий случай».",
-  "brand": { "@type": "Organization", "name": "NeoBrain" },
-  "url": "https://neobrain.site/neobrain/plans",
+  "@type": "Product",
+  "name": "NeoBrain — хостинг и ИИ-агент",
+  "description": "Оплата токенов агента по факту и фиксированные тарифы хостинга.",
   "offers": {
     "@type": "AggregateOffer",
     "priceCurrency": "RUB",
@@ -235,46 +159,11 @@
     "highPrice": "1490",
     "offerCount": "3",
     "offers": [
-      {
-        "@type": "Offer",
-        "name": "Старт",
-        "description": "100 ₽ на баланс, до 50 задач в месяц, бесплатно",
-        "price": "0",
-        "priceCurrency": "RUB",
-        "availability": "https://schema.org/InStock",
-        "url": "https://neobrain.site/neobrain/plans"
-      },
-      {
-        "@type": "Offer",
-        "name": "Профи",
-        "description": "До 200 задач в месяц, пополняемый баланс, свой домен",
-        "price": "490",
-        "priceCurrency": "RUB",
-        "availability": "https://schema.org/InStock",
-        "url": "https://neobrain.site/neobrain/plans"
-      },
-      {
-        "@type": "Offer",
-        "name": "Агентство",
-        "description": "До 1000 задач в месяц, мощный ИИ, деплой из git",
-        "price": "1490",
-        "priceCurrency": "RUB",
-        "availability": "https://schema.org/InStock",
-        "url": "https://neobrain.site/neobrain/plans"
-      }
+      { "@type": "Offer", "name": "Хостинг Старт", "price": "0", "priceCurrency": "RUB" },
+      { "@type": "Offer", "name": "Хостинг Профи", "price": "490", "priceCurrency": "RUB" },
+      { "@type": "Offer", "name": "Хостинг Агентство", "price": "1490", "priceCurrency": "RUB" }
     ]
-  }<% if (typeof reviews !== 'undefined' && reviews.length) {
-    var _sum = reviews.reduce(function (s, r) { return s + (Number(r.rating) || 0); }, 0);
-    var _avg = Math.round((_sum / reviews.length) * 10) / 10;
-  %>,
-  "aggregateRating": {
-    "@type": "AggregateRating",
-    "ratingValue": "<%= _avg %>",
-    "reviewCount": "<%= reviews.length %>",
-    "bestRating": "5",
-    "worstRating": "1"
   }
-  <% } %>
 }
 </script>
 

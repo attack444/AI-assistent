@@ -58,8 +58,9 @@
     document.body.classList.remove("cc-visible");
     // Согласие дано → активируем Яндекс.Метрику (сниппет в head.ejs ждёт
     // window.__ymInit). Если Метрика не подключена, вызов безопасен (no-op).
-    if (value === "accepted" && typeof window.__ymInit === "function") {
-      try { window.__ymInit(); } catch (e) {}
+    if (value === "accepted") {
+      try { if (typeof window.__ymInit === "function") window.__ymInit(); } catch (e) {}
+      try { if (typeof window.__gaInit === "function") window.__gaInit(); } catch (e) {}
     }
   }
   var accept = document.getElementById("ccAccept");
