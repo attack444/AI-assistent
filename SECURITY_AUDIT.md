@@ -276,3 +276,5 @@
 - **С13 (Analytics Pollution)** — ✅ Закрыто (добавлена проверка Origin/Referer в `projectAnalyticsController.js`).
 
 - **С31 (Robokassa callback)** — ✅ Закрыто (подпись проверяется, сумма сверяется, idempotency в fulfillPayment есть).
+
+- **С20 (Docker root)** — ✅ Закрыто (Добавлен `USER node` в Dockerfile, `user: node` в compose, контейнер работает от non-root).
