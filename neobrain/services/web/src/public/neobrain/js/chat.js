@@ -522,6 +522,31 @@
       } catch (e) { /* не блокируем чат */ }
     }
 
+    // Публикация сайта из IDE: draft → live (очередь deploy).
+    const publishBtn = document.getElementById("publishBtn");
+    if (publishBtn) publishBtn.addEventListener("click", async () => {
+      const pid = window.attachedProjectId || attachedProjectId;
+      if (!pid) {
+        addMsg("ai", "⚠️ Сначала выберите или создайте проект — публиковать пока нечего.");
+        return;
+      }
+      const old = publishBtn.textContent;
+      publishBtn.disabled = true;
+      publishBtn.textContent = "Публикую…";
+      try {
+        const res = await nbFetch("/api/projects/" + pid + "/publish", { method: "POST" });
+        const d = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(d.error || "Не удалось опубликовать");
+        if (d.already) addMsg("ai", "✅ Сайт уже опубликован.");
+        else addMsg("ai", "🚀 Публикация запущена. Ссылка на сайт появится через несколько секунд — её можно открыть на странице «Мои сайты».");
+      } catch (e) {
+        addMsg("ai", "⚠️ " + (e.message || "Ошибка публикации"));
+      } finally {
+        publishBtn.disabled = false;
+        publishBtn.textContent = old;
+      }
+    });
+
     projectSelectEl.addEventListener("change", () => {
       const opt = projectSelectEl.selectedOptions[0];
       if (!opt || !opt.value) return;

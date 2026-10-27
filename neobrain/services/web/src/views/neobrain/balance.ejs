@@ -16,10 +16,10 @@
       <div style="font-size:2.6rem;font-weight:800;line-height:1;color:var(--ink)"><%= balance.toFixed(2) %> <span style="font-size:1.4rem;color:var(--muted)">₽</span></div>
       <div style="font-size:0.8rem;color:var(--muted);margin-top:8px">Используется для задач ИИ-агента и SEO-аудита</div>
     </div>
-    <div style="text-align:right">
-      <div style="font-size:0.85rem;color:var(--muted);margin-bottom:6px">Хватит примерно на</div>
-      <div style="font-size:1.4rem;font-weight:700;color:var(--brand)"><%= Math.max(0, Math.floor(balance / 70)) %> правок</div>
-      <div style="font-size:0.75rem;color:var(--muted);margin-top:6px">средняя правка ≈ 70 ₽</div>
+    <div style="text-align:right;max-width:340px">
+      <div style="font-size:0.85rem;color:var(--muted);margin-bottom:6px">Как расходуется</div>
+      <div style="font-size:0.95rem;color:var(--ink);font-weight:600">Оплата по факту</div>
+      <div style="font-size:0.78rem;color:var(--muted);margin-top:6px">Списываем стоимость токенов × 1.5 после каждой задачи. Точная сумма — в редакторе до запуска.</div>
     </div>
   </div>
 </div>

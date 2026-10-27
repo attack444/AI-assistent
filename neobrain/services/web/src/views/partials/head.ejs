@@ -163,12 +163,13 @@
     })();
   </script>
   <% } %>
-  <% if (typeof _site !== 'undefined' && _site === 'neobrain') { %>
+  <% var _gaId = (typeof _site !== 'undefined' && _site === 'games') ? 'G-9ZMXY6PZTE' : 'G-J8TP6DKHX7'; %>
+  <% if (_gaId) { %>
   <!-- Google Analytics 4: грузим только после согласия на cookies (152-ФЗ),
        как и Метрику. __gaInit вызывается из cookie-consent.ejs. -->
   <script type="text/javascript">
     (function () {
-      var GA_ID = "G-J8TP6DKHX7";
+      var GA_ID = "<%= _gaId %>";
       function initGA() {
         if (window.__gaReady) return;
         window.__gaReady = true;
@@ -182,7 +183,7 @@
         gtag("config", GA_ID, { anonymize_ip: true });
       }
       try {
-        var v = localStorage.getItem("nb_consent_v1_neobrain") || localStorage.getItem("nb_consent_v1");
+        var v = localStorage.getItem("nb_consent_v1_<%= _site %>") || localStorage.getItem("nb_consent_v1");
         if (v === "accepted") initGA();
       } catch (e) {}
       window.__gaInit = initGA;

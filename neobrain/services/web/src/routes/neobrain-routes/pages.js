@@ -141,18 +141,29 @@ pages.get("/blog/:slug", (req, res) => {
 pages.get("/plans", ah(async (req, res) => {
   // Реальная средняя стоимость задачи: TokenLog за 30 дней (costRub уже
   // включает наценку 1.5 из llm-gateway). Никаких «средних по рынку».
+  // Считаем медиану (устойчива к выбросам) и показываем её только при
+  // достаточной выборке. Иначе — формула, без «средних с потолка».
   let avgTaskCostRub = 0;
   let avgTasksCount = 0;
+  let statsReliable = false;
   try {
     const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
-    const agg = await prisma.tokenLog.aggregate({
+    const rows = await prisma.tokenLog.findMany({
       where: { createdAt: { gte: since }, costRub: { gt: 0 } },
-      _avg: { costRub: true },
-      _count: { _all: true },
+      select: { costRub: true },
+      orderBy: { createdAt: "desc" },
+      take: 1000,
     });
-    avgTaskCostRub = Number(agg._avg.costRub || 0);
-    avgTasksCount = agg._count._all || 0;
-  } catch (e) { /* без статистики показываем формулу */ }
+    avgTasksCount = rows.length;
+    if (rows.length >= 100) {
+      const sorted = rows.map((r) => Number(r.costRub)).filter((n) => n > 0).sort((a, b) => a - b);
+      if (sorted.length) {
+        const mid = Math.floor(sorted.length / 2);
+        avgTaskCostRub = sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+        statsReliable = true;
+      }
+    }
+  } catch (e) { /* без статистики — только формула */ }
 
   res.render("neobrain/plans", {
     title: "Тарифы NeoBrain — оплата по факту и хостинг",
@@ -160,6 +171,7 @@ pages.get("/plans", ah(async (req, res) => {
     user: req.user,
     avgTaskCostRub,
     avgTasksCount,
+    statsReliable,
   });
 }));
 pages.get("/uslugi", ah(async (req, res) => {

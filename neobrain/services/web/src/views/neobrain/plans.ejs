@@ -24,12 +24,12 @@
     </div>
     <div class="card">
       <h3>Средняя правка</h3>
-      <% if (typeof avgTaskCostRub !== 'undefined' && avgTaskCostRub > 0) { %>
+      <% if (typeof statsReliable !== 'undefined' && statsReliable) { %>
         <p class="price"><%= Number(avgTaskCostRub).toFixed(2) %> ₽</p>
-        <p class="hint">по <%= avgTasksCount %> задачам за 30 дней</p>
+        <p class="hint">медиана по <%= avgTasksCount %> задачам за 30 дней</p>
       <% } else { %>
         <p class="price">—</p>
-        <p class="hint">Пока нет статистики: цена зависит от задачи, её видно до запуска.</p>
+        <p class="hint">Мало данных для честной средней: цена зависит от задачи, её видно до запуска.</p>
       <% } %>
       <p class="hint">Типовая правка текста/блока — дешевле, многошаговая — дороже.</p>
     </div>
@@ -49,8 +49,7 @@
 <!-- Калькулятор: реальная средняя стоимость -->
 <section class="plans-calc how-block" data-reveal>
   <h2>Калькулятор</h2>
-  <p class="lead">Оцените месячный расход на агента. Считаем по реальной средней стоимости задачи,
-     без «средних по рынку».</p>
+  <p class="lead">Оцените месячный расход на агента. Показываем расчёт только когда статистики достаточно для честной медианы.</p>
   <div class="plans-calc-body">
     <label for="plansCalcTasks">Задач в месяц</label>
     <input type="range" id="plansCalcTasks" min="5" max="500" step="5" value="40">
@@ -123,7 +122,7 @@
   var val = document.getElementById("plansCalcVal");
   var out = document.getElementById("plansCalcResult");
   if (!range || !val || !out) return;
-  var avg = <%= typeof avgTaskCostRub !== 'undefined' && avgTaskCostRub > 0 ? Number(avgTaskCostRub).toFixed(2) : 0 %>;
+  var avg = <%= typeof statsReliable !== 'undefined' && statsReliable ? Number(avgTaskCostRub).toFixed(2) : 0 %>;
   function fmt(n) { return Number(n).toLocaleString("ru-RU", { maximumFractionDigits: 0 }); }
   function update() {
     var n = Number(range.value);
