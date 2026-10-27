@@ -245,6 +245,16 @@ document.addEventListener("DOMContentLoaded", () => {
   const rippleElements = document.querySelectorAll("button, .btn, .btn-ghost, .agent-chip, .app-nav-item, .site-nav-item");
   
   rippleElements.forEach(el => {
+    // .ripple форсит position:relative !important и transform — это ломает
+    // абсолютно/фиксированно позиционированные элементы (крестик drawer'а,
+    // кнопка «вниз» в чате уезжали за экран). Им ripple не нужен: они и так
+    // являются containing block для волны.
+    // Исключаем по классу ДО getComputedStyle: на момент выполнения стили
+    // могут быть ещё не применены, и position окажется static.
+    if (el.matches(".scroll-bottom-btn, .app-sidebar-close, .ide-drawer-close, .modal-close, .ide-modal-close")) return;
+    const pos = getComputedStyle(el).position;
+    if (pos === "absolute" || pos === "fixed") return;
+    if (el.hasAttribute("data-no-ripple")) return;
     el.classList.add("ripple");
     el.addEventListener("click", function(e) {
       const rect = this.getBoundingClientRect();

@@ -3228,7 +3228,7 @@ pre {
 /* =========================================
    PREMIUM TOOLTIPS
    ========================================= */
-[data-tooltip] {
+[data-tooltip]:not(.scroll-bottom-btn):not(.app-sidebar-close):not(.ide-drawer-close):not(.ide-modal-close) {
   position: relative !important;
 }
 
@@ -3554,8 +3554,25 @@ select option {
   border: 1px solid var(--line) !important;
   border-radius: 16px !important;
   padding: 8px !important;
-  overflow: hidden !important;
+  /* На мобилке таблица шире экрана (min-width:560px) — её нужно скроллить,
+     а не обрезать. overflow:hidden здесь резал правые колонки тарифов. */
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  -webkit-overflow-scrolling: touch;
   box-shadow: 0 10px 30px rgba(0,0,0,0.2) !important;
+}
+
+/* Доступно скринридерам, не видно на экране */
+.sr-only {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
 }
 
 .plans-table {
@@ -4011,7 +4028,7 @@ input[type="checkbox"]:checked::after {
 }
 
 /* Премиальные Тултипы */
-[data-tooltip] { position: relative !important; }
+[data-tooltip]:not(.scroll-bottom-btn):not(.app-sidebar-close):not(.ide-drawer-close):not(.ide-modal-close) { position: relative !important; }
 [data-tooltip]::before {
   content: attr(data-tooltip) !important;
   position: absolute !important; bottom: -36px !important; left: 50% !important;

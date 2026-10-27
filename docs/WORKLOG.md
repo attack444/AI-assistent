@@ -135,6 +135,13 @@
 
 ## 📅 История сессий
 
+### 2026-10-27 — UI-полировка мобилки и IDE
+- **Ripple ломал позиционирование:** `.ripple { position: relative !important }` навешивался на все кнопки, из-за чего крестик drawer'а и кнопка «вниз» в чате уезжали за экран. Теперь ripple не ставится на `position:absolute/fixed` (и на известные кнопки-иконки).
+- **`[data-tooltip] { position: relative !important }`** перебивал `position:absolute` у `.scroll-bottom-btn` — кнопка «вниз» была на x=-177. Для позиционированных кнопок правило исключено.
+- **Таблица тарифов:** `.plans-table-wrap` на мобиле резался `overflow:hidden !important` — правая колонка была недоступна. Теперь `overflow-x:auto`, таблица скроллится.
+- **Мелочи:** крестик drawer'а 40×40; `<h1>` на странице входа (a11y); подпись проекта в IDE 12px; превью «Кофейни Утро» локальное (внешний Unsplash с сервера недоступен и вешал `networkidle`).
+- Кэш: `style.css?v=42`, `ui.js?v=4`, `app-shell.css?v=3`.
+
 ### 2026-10-27 — Изоляция проверок Learn в worker + ротация Redis
 - **Проверки Python вынесены в worker.** Очередь `learn-check`: web кладёт `{code}`,
   worker запускает `docker run --network none --memory 128m --cpus 0.5 --user nobody`

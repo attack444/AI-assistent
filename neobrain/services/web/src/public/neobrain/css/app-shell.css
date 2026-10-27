@@ -68,7 +68,7 @@
 
 /* ---- Мобилка: sidebar = drawer, бургер в topbar ---- */
 .app-burger { display: none; background: transparent; border: 0; color: var(--muted); font-size: 1.3rem; cursor: pointer; padding: 4px 8px; margin-right: 8px; }
-.app-sidebar-close { display: none; position: absolute; top: 8px; right: 8px; background: transparent; border: 0; color: var(--muted); font-size: 1.2rem; cursor: pointer; padding: 4px 8px; border-radius: 6px; z-index: 201; }
+.app-sidebar-close { display: none; position: absolute; top: 8px; right: 8px; background: transparent; border: 0; color: var(--muted); font-size: 1.2rem; cursor: pointer; padding: 0; border-radius: 6px; z-index: 201; width: 40px; height: 40px; align-items: center; justify-content: center; line-height: 1; }
 .app-sidebar-close:hover { background: var(--badge-bg); color: var(--ink); }
 
 @media (max-width: 900px) {
@@ -81,7 +81,7 @@
     background: var(--panel);
   }
   .app-sidebar.open { transform: translateX(0); }
-  .app-sidebar-close { display: block; }
+  .app-sidebar-close { display: flex; }
   .app-burger { display: inline-flex; }
   .app-main { padding: 16px; }
   .app-search { display: none; }
