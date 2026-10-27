@@ -48,6 +48,8 @@ services:
       dockerfile: services/web/Dockerfile
     container_name: neobrain-web
     user: node
+    group_add:
+      - "999" # доступ к docker.sock
     restart: unless-stopped
     mem_limit: 512m
     mem_reservation: 128m
@@ -110,6 +112,7 @@ services:
       # neobrain-worker передаёт демону Docker в `docker run -v` — у named
       # volume нет предсказуемого host-пути без docker volume inspect.
       - ${DEPLOY_SITES_HOST_DIR:-/opt/neobrain/deployed-sites}:/data/sites
+      - /var/run/docker.sock:/var/run/docker.sock
       # Обложки игр / APK-билды, загруженные админом через CMS (multer).
       - neobrain_uploads:/data/uploads
       # Внутренние настройки ИИ-чата (llm-settings.json) — переживают пересборку.

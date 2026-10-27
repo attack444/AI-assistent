@@ -33,7 +33,7 @@ ENV NODE_ENV=production
 
 # git — нужен utils/diff.js (агент в diff-режиме, execFile("git", ...)) и чтение
 # файлов проекта для IDE (controllers/projectFilesController.js).
-RUN apk add --no-cache git python3
+RUN apk add --no-cache git python3 docker-cli
 
 # Готовые node_modules из build-стадии (включая prisma CLI для migrate deploy).
 COPY --from=build /app/node_modules ./node_modules
