@@ -325,20 +325,9 @@
     };
 
 
-    // ВРЕМЕННАЯ БЛОКИРОВКА ИИ (нет баланса)
+    // ИИ доступен: баланс и лимиты проверяет сервер и возвращает понятную ошибку.
     const aiBanner = document.getElementById("aiOfflineBanner");
-    const runBtnOffline = document.getElementById("runBtn");
-    const instrOffline = document.getElementById("instruction");
-    if (aiBanner) aiBanner.style.display = "block";
-    if (runBtnOffline) {
-      runBtnOffline.disabled = true;
-      runBtnOffline.style.opacity = "0.5";
-      runBtnOffline.title = "ИИ временно недоступен";
-    }
-    if (instrOffline) {
-      instrOffline.disabled = true;
-      instrOffline.placeholder = "ИИ временно недоступен (техработы)...";
-    }
+    if (aiBanner) aiBanner.style.display = "none";
 
     function initChat() {
       if (dialogHistory.length) renderHistory();
@@ -349,7 +338,7 @@
         safeYmGoal("agent_chat_start");
         tmrGoal("agent_chat_start");
       }
-      loadTaskToRepeat();
+      loadTaskToRepeat().then(applyUrlContext).catch(() => applyUrlContext());
       if (!instructionEl.value) instructionEl.focus();
     }
 
@@ -505,6 +494,33 @@
         projectSelectEl.innerHTML = '<option value="">Не вошли в аккаунт — доступно после регистрации</option>';
       }
     });
+
+    // Контекст из URL: онбординг передаёт проект и текст задачи.
+    async function applyUrlContext() {
+      const qp = new URLSearchParams(location.search);
+      const prompt = qp.get("prompt");
+      const projectId = qp.get("project");
+      if (prompt) {
+        instructionEl.value = prompt;
+        instructionEl.style.height = "auto";
+        instructionEl.style.height = Math.min(instructionEl.scrollHeight, 200) + "px";
+      }
+      if (!projectId) return;
+      try {
+        const res = await nbFetch("/api/projects");
+        if (!res.ok) return;
+        const { projects } = await res.json();
+        const proj = (projects || []).find((x) => x.id === projectId);
+        if (!proj) return;
+        attachedProjectId = proj.id;
+        window.attachedProjectId = proj.id;
+        attachedProjectName = proj.name;
+        projectSelectEl.innerHTML =
+          '<option value="">Выберите проект…</option>' +
+          (projects || []).map((x) => '<option value="' + x.id + '"' + (x.id === proj.id ? " selected" : "") + ">" + escapeHtml(x.name) + "</option>").join("");
+        renderChips();
+      } catch (e) { /* не блокируем чат */ }
+    }
 
     projectSelectEl.addEventListener("change", () => {
       const opt = projectSelectEl.selectedOptions[0];

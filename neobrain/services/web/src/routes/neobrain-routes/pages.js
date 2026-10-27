@@ -16,7 +16,7 @@ pages.use((req, res, next) => {
 // индекс поисковиков — это приватная зона. head.ejs читает res.locals.noindex
 // и отдаёт <meta name="robots" content="noindex, nofollow">.
 pages.use((req, res, next) => {
-  const priv = ["/login", "/forgot-password", "/reset-password", "/cabinet", "/projects", "/reports", "/seo", "/integrations", "/dashboard", "/s"];
+  const priv = ["/login", "/forgot-password", "/reset-password", "/cabinet", "/projects", "/reports", "/seo", "/integrations", "/dashboard", "/onboarding", "/s"];
   if (priv.some((p) => req.path === p || req.path.startsWith(p + "/"))) {
     res.locals.noindex = true;
   }
@@ -226,6 +226,17 @@ pages.get("/vk-app", ah(vkAppC.page));
 pages.get("/cabinet", requireAuth, (req, res) => {
   res.redirect(301, "/dashboard");
 });
+// Онбординг: 3 шага до первого сайта (создаёт проект и открывает IDE).
+pages.get("/onboarding", requireAuth, (req, res) =>
+  res.render("neobrain/onboarding", {
+    title: "Создание первого сайта",
+    user: req.user,
+    currentPath: "/neobrain/onboarding",
+    activeSite: null,
+    sites: [],
+  })
+);
+
 // Голый /dashboard → редирект на /s/<последний-проект>/dashboard.
 // «Обзор» (глобальный dashboard) — скрин 4. Все проекты и KPI на одном экране.
 // /s/<slug>/dashboard — это «Хостинг» для конкретного сайта (скрин 1), другой роут.

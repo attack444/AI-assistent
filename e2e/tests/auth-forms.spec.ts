@@ -64,7 +64,7 @@ test.describe("auth-forms", () => {
       await page.check('#registerForm input[name="consent"]');
     }
     await page.locator('#registerForm button[type="submit"]').click();
-    await page.waitForURL(/\/neobrain\/(dashboard|cabinet)/, { timeout: 15_000 });
+    await page.waitForURL(/\/neobrain\/(onboarding|dashboard|cabinet)/, { timeout: 15_000 });
 
     // Выход
     await page.locator("#logoutBtn").click();
@@ -75,7 +75,7 @@ test.describe("auth-forms", () => {
     await page.locator('#loginForm input[name="email"]').fill(email);
     await page.locator('#loginForm input[name="password"]').fill(password);
     await page.locator('#loginForm button[type="submit"]').click();
-    await page.waitForURL(/\/neobrain\/(dashboard|cabinet)/, { timeout: 15_000 });
+    await page.waitForURL(/\/neobrain\/(onboarding|dashboard|cabinet)/, { timeout: 15_000 });
     await expect(page.locator("#logoutBtn")).toBeVisible();
   });
 });

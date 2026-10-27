@@ -41,7 +41,7 @@ function runMobileTests(deviceLabel: string) {
         await page.check('#registerForm input[name="consent"]');
       }
       await page.locator('#registerForm button[type="submit"]').click();
-      await page.waitForURL(/\/neobrain\/(dashboard|cabinet)/, { timeout: 20_000 });
+      await page.waitForURL(/\/neobrain\/(onboarding|dashboard|cabinet)/, { timeout: 20_000 });
       await expect(page.locator("#logoutBtn")).toBeVisible();
     });
 
@@ -60,7 +60,7 @@ function runMobileTests(deviceLabel: string) {
       await page.fill('#loginForm input[name="email"]', "slavasundukov887@yandex.ru");
       await page.fill('#loginForm input[name="password"]', "password123");
       await page.click('#loginForm button[type="submit"]');
-      await page.waitForURL(/\/neobrain\/(dashboard|chat)/, { timeout: 20_000 });
+      await page.waitForURL(/\/neobrain\/(onboarding|dashboard|chat)/, { timeout: 20_000 });
 
       await page.goto("/neobrain/chat");
       await expect(page.locator("#instruction")).toBeVisible();
