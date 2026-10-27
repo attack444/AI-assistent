@@ -17,6 +17,7 @@ const codeValidator = require("./codeValidator");
 const { fetchPublic } = require("./ssrf");
 const { slugify } = require("./slugify");
 const { notifyTaskDone } = require("./notify-webhook");
+const { runPythonInSandbox } = require("./pythonSandbox");
 
 const prisma = new PrismaClient();
 const connection = new IORedis(process.env.REDIS_URL || "redis://127.0.0.1:6379", {
@@ -1242,7 +1243,20 @@ new Worker(
   { connection, concurrency: 1 }
 ).on("failed", (job, err) => console.error("[deploy] упала", job?.id, err.message));
 
-console.log("[worker] запущен, слушаю очереди: seo-audit, game-release, deploy");
+// ---------------------------------------------------------------------------
+//  4) LEARN-CHECK: запуск Python-кода ученика в docker-песочнице.
+//     Раньше это делал web, но у него нет /var/run/docker.sock — проверки
+//     падали. Здесь есть сокет и образ python:3-alpine, изоляция полная:
+//     --network none, лимиты CPU/RAM/PID, пользователь nobody.
+// ---------------------------------------------------------------------------
+new Worker("learn-check", async (job) => {
+  const code = String((job.data && job.data.code) || "");
+  if (!code) throw new Error("пустой код");
+  if (code.length > 20000) throw new Error("слишком длинная программа");
+  return runPythonInSandbox(code);
+}, { connection });
+
+console.log("[worker] запущен, слушаю очереди: seo-audit, game-release, deploy, learn-check");
 
 // Вспомогательная функция обращения к LLM-gateway (если задаче нужна модель).
 async function callGateway(taskType, messages) {

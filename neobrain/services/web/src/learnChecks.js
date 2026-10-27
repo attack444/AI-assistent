@@ -122,7 +122,22 @@ function normalizeFiles(files) {
   return map;
 }
 
-function checkOne(check, files) {
+// Код Python может исполняться удалённо (worker + docker --network none),
+// если вызывающий передал pythonRunner. Если воркер недоступен/упал —
+// откатываемся на локальный запуск, чтобы урок не сломался.
+async function runPythonFor(code, opts) {
+  if (opts && typeof opts.pythonRunner === "function") {
+    try {
+      const remote = await opts.pythonRunner(code);
+      if (remote && typeof remote === "object") return remote;
+    } catch (e) {
+      /* fallback ниже */
+    }
+  }
+  return runPythonSandboxed(code);
+}
+
+async function checkOne(check, files, opts = {}) {
   const ctype = String(check.type || "").trim();
   const filePath = String(check.path || "").trim().replace(/^\/+/, "");
   const hint = check.hint || check.message || "";
@@ -176,7 +191,7 @@ function checkOne(check, files) {
     const expected = String(check.value || "").trim();
     let run;
     try {
-      run = runPythonSandboxed(code);
+      run = await runPythonFor(code, opts);
     } catch (e) {
       return { ok: false, message: hint || `Python не запустился на сервере: ${e.message}` };
     }
@@ -201,14 +216,14 @@ function checkOne(check, files) {
   return { ok: false, message: `Неизвестный тип проверки: ${ctype}` };
 }
 
-function runChecks(checks, filesInput) {
+async function runChecks(checks, filesInput, opts = {}) {
   const files = normalizeFiles(filesInput);
   const results = [];
   let passed = true;
   for (let i = 0; i < (checks || []).length; i++) {
     const check = checks[i];
     if (!check || typeof check !== "object") continue;
-    const { ok, message } = checkOne(check, files);
+    const { ok, message } = await checkOne(check, files, opts);
     results.push({
       index: i,
       type: check.type,

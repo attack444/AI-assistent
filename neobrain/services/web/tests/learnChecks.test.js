@@ -2,8 +2,8 @@
 const { runChecks } = require("../src/learnChecks");
 
 describe("learnChecks", () => {
-  test("file_contains проходит при совпадении", () => {
-    const r = runChecks(
+  test("file_contains проходит при совпадении", async () => {
+    const r = await runChecks(
       [{ type: "file_contains", path: "index.html", value: "<h1" }],
       [{ path: "index.html", content: "<h1>Hi</h1>" }]
     );
@@ -11,46 +11,46 @@ describe("learnChecks", () => {
     expect(r.results[0].ok).toBe(true);
   });
 
-  test("file_contains падает без фрагмента", () => {
-    const r = runChecks(
+  test("file_contains падает без фрагмента", async () => {
+    const r = await runChecks(
       [{ type: "file_contains", path: "a.js", value: "foo" }],
       [{ path: "a.js", content: "bar" }]
     );
     expect(r.passed).toBe(false);
   });
 
-  test("file_exists", () => {
-    const r = runChecks([{ type: "file_exists", path: "style.css" }], [{ path: "style.css", content: "" }]);
+  test("file_exists", async () => {
+    const r = await runChecks([{ type: "file_exists", path: "style.css" }], [{ path: "style.css", content: "" }]);
     expect(r.passed).toBe(true);
   });
 
-  test("file_matches regex", () => {
-    const r = runChecks(
+  test("file_matches regex", async () => {
+    const r = await runChecks(
       [{ type: "file_matches", path: "main.js", pattern: "addEventListener" }],
       [{ path: "main.js", content: "btn.addEventListener('click', fn);" }]
     );
     expect(r.passed).toBe(true);
   });
 
-  test("python_stdout (если python3 доступен)", () => {
+  test("python_stdout (если python3 доступен)", async () => {
     const { spawnSync } = require("child_process");
     const py = spawnSync("python3", ["--version"]);
     if (py.status !== 0) return;
 
-    const r = runChecks(
+    const r = await runChecks(
       [{ type: "python_stdout", path: "main.py", value: "42" }],
       [{ path: "main.py", content: "print(42)" }]
     );
     expect(r.passed).toBe(true);
   });
 
-  test("python_stdout: секреты процесса не видны ученическому коду", () => {
+  test("python_stdout: секреты процесса не видны ученическому коду", async () => {
     const { spawnSync } = require("child_process");
     if (spawnSync("python3", ["--version"]).status !== 0) return;
 
     process.env.NB_SECRET_PROBE = "leakme";
     try {
-      const r = runChecks(
+      const r = await runChecks(
         [{ type: "python_stdout", path: "main.py", value: "clean" }],
         [{ path: "main.py", content: 'import os\nprint("clean" if "NB_SECRET_PROBE" not in os.environ else "LEAK")' }]
       );
@@ -60,11 +60,11 @@ describe("learnChecks", () => {
     }
   });
 
-  test("python_stdout: бесконечный цикл прерывается по таймауту", () => {
+  test("python_stdout: бесконечный цикл прерывается по таймауту", async () => {
     const { spawnSync } = require("child_process");
     if (spawnSync("python3", ["--version"]).status !== 0) return;
 
-    const r = runChecks(
+    const r = await runChecks(
       [{ type: "python_stdout", path: "main.py", value: "x" }],
       [{ path: "main.py", content: "while True:\n    pass" }]
     );

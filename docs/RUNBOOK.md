@@ -129,13 +129,19 @@ curl -s https://neobrain.site/neobrain/login | grep -o 'common.js[^"]*'
 Ротация Redis:
 
 ```bash
-cp /opt/ai-helper/project/.env /opt/ai-helper/project/.env.bak-$(date +%Y%m%d-%H%M)
-NEW=$(openssl rand -hex 32)
-sed -i "s/^REDIS_PASSWORD=.*/REDIS_PASSWORD=$NEW/" /opt/ai-helper/project/.env
-sed -i "s#^REDIS_URL=.*#REDIS_URL=redis://:$NEW@redis:6379/1#" /opt/ai-helper/project/.env
-# пересоздать redis с новым requirepass (compose-файл проекта) и передеплоить стек
-bash /opt/ai-helper/project/deploy/redeploy-neobrain.sh
+bash /opt/ai-helper/project/deploy/rotate-redis.sh
 ```
+
+Скрипт делает всё сам: бэкап `.env` (оба файла), новый `openssl rand -hex 32`,
+пересоздание redis, **переподключение к overlay-сети с алиасом `redis`**,
+redeploy стека и проверки (PING, login, отсутствие NOAUTH). При ошибке —
+автоматический откат на старый пароль.
+
+Важно: `docker compose up --force-recreate redis` подключает контейнер только
+к `deploy_ai-net` — swarm-сервисам нужен алиас `redis` в `neobrain_swarm_enc`.
+Без этого web/worker получают `getaddrinfo ENOTFOUND redis`, а после
+переподключения старый процесс ioredis может не переехать — **перезапустите
+web** (`docker service update --force neobrain_web`).
 
 После ротации активные сессии в Redis могут сброситься — это ожидаемо.
 

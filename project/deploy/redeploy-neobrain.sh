@@ -29,4 +29,5 @@ docker stack deploy -c docker-stack.yml neobrain --with-registry-auth
 # stack deploy не пересоздаёт задачи, если тег образа не изменился, — форсим,
 # иначе новый код в том же теге просто не доедет до контейнеров.
 docker service update --force --image deploy-neobrain-web:latest neobrain_web >/dev/null
+docker service update --force --image deploy-neobrain-worker:latest neobrain_worker >/dev/null
 echo "[redeploy] ok"

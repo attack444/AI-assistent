@@ -135,6 +135,21 @@
 
 ## 📅 История сессий
 
+### 2026-10-27 — Изоляция проверок Learn в worker + ротация Redis
+- **Проверки Python вынесены в worker.** Очередь `learn-check`: web кладёт `{code}`,
+  worker запускает `docker run --network none --memory 128m --cpus 0.5 --user nobody`
+  и возвращает `{status, stdout, stderr}`. `runChecks` стал async и принимает
+  `pythonRunner`; при недоступности очереди — локальный fallback, чтобы урок не падал.
+  Проверено: ответ 0.6–0.7 с, `while True` — таймаут 6.5 с, контейнеры/каталоги не остаются.
+- **REDIS_PASSWORD ротирован.** `project/deploy/rotate-redis.sh`: бэкап env →
+  новый пароль → пересоздание redis → переподключение к `neobrain_swarm_enc`
+  с алиасом `redis` → redeploy → проверки. Нюанс: compose подключает redis только
+  к `deploy_ai-net`, без алиаса в swarm web/worker получают `ENOTFOUND redis`.
+  После переподключения понадобился рестарт web (старый ioredis не переехал).
+- **Проверено:** Jest 95/95; login 200; `/` 200; worker `learn-check` 629 мс;
+  в логах web/worker/gateway — 0 `NOAUTH/ENOTFOUND`.
+- `docs/RUNBOOK.md` дополнен процедурой ротации и ловушкой с сетью.
+
 ### 2026-10-27 — Порядок: лендинг на `/`, вход, IDE, документация
 - **Вход/регистрация не работали вообще:** `splash.ejs` подключал только `auth.js`, а `nbFetch/tmrGoal/safeYmGoal` живут в `common.js` → submit падал в `catch` с «Сервер недоступен». Добавлен `common.js`, проверено: `POST /api/auth/login` → 200, редирект в кабинет.
 - **Главная:** `/` теперь лендинг (`home.ejs`), вход/регистрация — `/neobrain/login` (splash-шаблон, noindex); `/neobrain` → 301 `/`; `/neobrain/ai-agent` → `/`.

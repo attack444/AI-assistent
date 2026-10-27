@@ -3,6 +3,7 @@ const { z } = require("zod");
 const prisma = require("../db");
 const llm = require("../llm");
 const { runChecks } = require("../learnChecks");
+const { runLearnPython } = require("../queue");
 const learnGamification = require("../learnGamification");
 const { recordEvent } = require("../utils/analytics");
 const { markdownToHtml } = require("../utils/markdown");
@@ -292,7 +293,9 @@ async function checkLesson(req, res) {
   if (!pair) return res.status(404).json({ ok: false, error: "Урок не найден" });
 
   const checks = pair.lesson.checks || [];
-  const result = runChecks(checks, files);
+  // Python-код исполняется в worker (docker --network none); если очередь
+  // недоступна — runChecks сам откатится на локальный запуск.
+  const result = await runChecks(checks, files, { pythonRunner: runLearnPython });
 
   let gamification = null;
   if (result.passed && req.user) {

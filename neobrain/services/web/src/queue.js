@@ -6,6 +6,7 @@
 //    seo-audit    — пакетный SEO-аудит списка URL
 //    game-release — публикация релиза игры (рендер, инвалидация кэша)
 //    deploy       — автодеплой проекта клиента
+//    learn-check  — изолированный запуск Python-кода ученика (worker + docker)
 // =============================================================================
 const { Queue, QueueEvents } = require("bullmq");
 const IORedis = require("ioredis");
@@ -18,7 +19,14 @@ const queues = {
   seoAudit: new Queue("seo-audit", { connection }),
   gameRelease: new Queue("game-release", { connection }),
   deploy: new Queue("deploy", { connection }),
+  learnCheck: new Queue("learn-check", { connection }),
 };
+
+// Отдельное соединение для событий: QueueEvents блокирует соединение, и
+// делить его с Queue нельзя (иначе встают add/getJob).
+const learnCheckEvents = new QueueEvents("learn-check", {
+  connection: new IORedis(config.redisUrl, { maxRetriesPerRequest: null }),
+});
 
 // Хелпер: добавить задачу и вернуть её id (его отдаём клиенту как task_id).
 async function addJob(queueName, data) {
@@ -53,4 +61,20 @@ async function getJobStatus(queueName, jobId) {
   };
 }
 
-module.exports = { queues, addJob, getJobStatus, connection, QueueEvents };
+// Выполнить код ученика в worker-песочнице и дождаться результата.
+// null = воркер недоступен/таймаут — вызывающий откатится на локальный запуск.
+async function runLearnPython(code, timeoutMs = 15000) {
+  try {
+    const job = await queues.learnCheck.add("learn-check", { code }, {
+      attempts: 1,
+      removeOnComplete: true,
+      removeOnFail: 100,
+    });
+    return await job.waitUntilFinished(learnCheckEvents, timeoutMs);
+  } catch (e) {
+    console.error("[learn-check] worker недоступен, локальный fallback:", e.message);
+    return null;
+  }
+}
+
+module.exports = { queues, addJob, getJobStatus, runLearnPython, connection, QueueEvents };
