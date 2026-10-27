@@ -278,3 +278,5 @@
 - **С31 (Robokassa callback)** — ✅ Закрыто (подпись проверяется, сумма сверяется, idempotency в fulfillPayment есть).
 
 - **С20 (Docker root)** — ✅ Закрыто (Добавлен `USER node` в Dockerfile, `user: node` в compose, контейнер работает от non-root).
+
+- **С16 (SSRF через repoUrl)** — ✅ Закрыто (добавлена проверка на локальные IP и 169.254.169.254 в Zod-схемах).

@@ -17,7 +17,7 @@ const domainService = require("../domainService");
 
 const createSchema = z.object({
   name: z.string().min(1).max(120),
-  repoUrl: z.string().url().optional().or(z.literal("")),
+  repoUrl: repoUrlSchema.optional().or(z.literal("")),
   domain: z.string().max(200).optional().or(z.literal("")),
   type: z.enum(["static", "dynamic"]).default("static"),
 });

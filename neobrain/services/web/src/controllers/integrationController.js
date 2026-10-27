@@ -25,13 +25,24 @@ const agentC = require("./agentController");
 const { sha256 } = require("./apiKeyController");
 
 // --- Схемы валидации ---
+const repoUrlSchema = z.string().url("нужен корректный git-URL").refine((url) => {
+  try {
+    const u = new URL(url);
+    const host = u.hostname.toLowerCase();
+    if (host === "localhost" || host === "127.0.0.1" || host === "[::1]" || host.startsWith("169.254.") || host.startsWith("10.") || host.startsWith("192.168.") || /^172\.(1[6-9]|2[0-9]|3[0-1])\./.test(host)) {
+      return false;
+    }
+    return true;
+  } catch { return false; }
+}, { message: "URL не должен указывать на внутренние ресурсы" });
+
 const auditSchema = z.object({
   urls: z.array(z.string().url()).min(1, "нужен хотя бы один URL").max(200),
   projectId: z.string().uuid().optional(),
 });
 const deploySchema = z.object({
   name: z.string().min(1).max(120),
-  repoUrl: z.string().url("нужен корректный git-URL"),
+  repoUrl: repoUrlSchema,
   domain: z.string().max(200).optional(),
 });
 const fixSchema = z.object({
