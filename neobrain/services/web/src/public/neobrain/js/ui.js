@@ -16,7 +16,8 @@ window.showToast = function(message, type = 'success') {
   toast.className = `toast ${type}`;
   
   const icon = type === 'success' ? '✅' : (type === 'error' ? '❌' : 'ℹ️');
-  toast.innerHTML = `<span style="font-size:1.2rem">${icon}</span> <span>${message}</span>`;
+  toast.innerHTML = `<span style="font-size:1.2rem">${icon}</span> <span></span>`;
+  toast.querySelector("span:last-child").textContent = message;
 
   container.appendChild(toast);
 
