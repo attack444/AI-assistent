@@ -16,7 +16,7 @@
         <span class="hint"> · <%= p.readingTime %> мин</span>
       </p>
       <h3 style="margin:4px 0 6px"><a href="/neobrain/blog/<%= p.slug %>"><%= p.title %></a></h3>
-      <p><%- String(p.description).slice(0, 140) %>…</p>
+      <p><%= String(p.description).slice(0, 140) %>…</p>
       <p class="card-more"><a href="/neobrain/blog/<%= p.slug %>">Читать статью →</a></p>
     </article>
   <% }) %>
