@@ -4,30 +4,106 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 
-// Есть ли возможность отрезать сеть через user+network namespace (недоступно
-// в Docker с дефолтным seccomp — тогда работаем без него).
+// Запуск ученического Python в песочнице.
+// Приоритет — Docker: --network none, лимиты, чужой пользователь. Но web-сервис
+// в проде запускается БЕЗ /var/run/docker.sock (docker-операции делегируются
+// worker'у, см. projectController), поэтому при недоступном Docker честно
+// откатываемся на локальный python3 с пустым окружением и ulimit — иначе все
+// проверки python_stdout падали с «Python не запустился на сервере».
+let dockerAvailable = null;
+function hasDocker() {
+  if (dockerAvailable !== null) return dockerAvailable;
+  try {
+    if (!fs.existsSync("/var/run/docker.sock")) {
+      dockerAvailable = false;
+      return dockerAvailable;
+    }
+  } catch {
+    dockerAvailable = false;
+    return dockerAvailable;
+  }
+  const probe = spawnSync("docker", ["info", "--format", "{{.ServerVersion}}"], { timeout: 2000 });
+  dockerAvailable = !probe.error && probe.status === 0;
+  return dockerAvailable;
+}
 
-// Запуск ученического Python в изолированном подпроцессе:
-// пустое окружение (никаких секретов процесса), python -I -S, лимиты
-// CPU/памяти/файлов/процессов через ulimit, без сети (если доступен unshare).
-function runPythonSandboxed(code) {
-  // Запускаем в изолированном контейнере, передаем код через stdin.
-  // --network none — нет доступа к сети.
-  return spawnSync("docker", [
-    "run", "--rm",
-    "--network", "none",
-    "--memory", "128m",
-    "--cpus", "0.5",
-    "--pids-limit", "16",
-    "--user", "nobody",
-    "python:3-alpine",
-    "python3", "-I", "-S", "-"
-  ], {
+// Docker-вариант. ВАЖНО: нельзя запускать `docker run -i` через spawnSync:
+// при таймауте Node убивает только CLI, а контейнер продолжает жить и держит
+// унаследованный stdin/stdout-пайп — spawnSync ждёт EOF и зависает навсегда
+// (проверка с `while True` вешала HTTP-запрос). Поэтому код кладём в
+// одноразовый каталог, контейнер стартуем detached, ждём `docker wait`
+// с таймаутом и в любом случае убираем контейнер.
+function runPythonInDocker(code) {
+  const name = "nb-learn-" + process.pid + "-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8);
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "nb-learn-"));
+  try {
+    fs.writeFileSync(path.join(dir, "main.py"), code);
+    // /work монтируется read-only; каталог должен быть читаем для nobody.
+    fs.chmodSync(dir, 0o755);
+    fs.chmodSync(path.join(dir, "main.py"), 0o644);
+    const start = spawnSync("docker", [
+      "run", "-d", "--name", name,
+      "--network", "none",
+      "--memory", "128m",
+      "--cpus", "0.5",
+      "--pids-limit", "16",
+      "--user", "nobody",
+      "-v", dir + ":/work:ro",
+      "-w", "/work",
+      "python:3-alpine",
+      "python3", "-I", "-S", "main.py",
+    ], { encoding: "utf8", timeout: 5000, maxBuffer: 64 * 1024 });
+    if (start.error || start.status !== 0) {
+      const err = start.error || new Error((start.stderr || "docker run failed").trim().slice(0, 200));
+      return { error: err, status: null, stdout: "", stderr: start.stderr || "" };
+    }
+
+    const wait = spawnSync("docker", ["wait", name], { encoding: "utf8", timeout: 6000, maxBuffer: 64 * 1024 });
+    const timedOut = !!(wait.error && (wait.error.code === "ETIMEDOUT" || wait.error.errno === "ETIMEDOUT"));
+    if (timedOut) {
+      const err = new Error("ETIMEDOUT");
+      err.code = "ETIMEDOUT";
+      return { error: err, status: null, stdout: "", stderr: "" };
+    }
+    if (wait.error || wait.status !== 0) {
+      return { error: wait.error || new Error("docker wait failed"), status: null, stdout: "", stderr: "" };
+    }
+
+    const logs = spawnSync("docker", ["logs", name], { encoding: "utf8", timeout: 3000, maxBuffer: 64 * 1024 });
+    const exitCode = Number.parseInt(String(wait.stdout || "").trim(), 10);
+    return {
+      error: null,
+      status: Number.isFinite(exitCode) ? exitCode : 1,
+      stdout: logs.stdout || "",
+      stderr: logs.stderr || "",
+    };
+  } finally {
+    spawnSync("docker", ["rm", "-f", name], { timeout: 5000, stdio: "ignore" });
+    try {
+      fs.rmSync(dir, { recursive: true, force: true });
+    } catch {
+      /* временный каталог уберёт ОС */
+    }
+  }
+}
+
+// Локальный fallback: пустое окружение (секреты процесса не видны), лимиты
+// CPU/памяти/файлов/процессов через ulimit, жёсткий таймаут. Сеть здесь не
+// отрезать (unshare в Docker с дефолтным seccomp недоступен), поэтому
+// основной путь — Docker.
+function runPythonLocal(code) {
+  const limits = "ulimit -t 5 -v 262144 -f 1024 -u 16 -c 0";
+  return spawnSync("sh", ["-c", limits + "; exec python3 -I -S -"], {
     input: code,
+    env: { PATH: "/usr/local/bin:/usr/bin:/bin", LANG: "C.UTF-8" },
     encoding: "utf8",
     timeout: 5000,
     maxBuffer: 64 * 1024,
   });
+}
+
+function runPythonSandboxed(code) {
+  return hasDocker() ? runPythonInDocker(code) : runPythonLocal(code);
 }
 
 function normalizeFiles(files) {
@@ -98,20 +174,28 @@ function checkOne(check, files) {
     if (!code) return { ok: false, message: hint || `Нужен файл ${codePath}` };
     if (code.length > 20000) return { ok: false, message: "Слишком длинная программа для проверки" };
     const expected = String(check.value || "").trim();
-    const run = runPythonSandboxed(code);
-      if (run.error) {
-        const timedOut = run.error.code === "ETIMEDOUT" || run.error.errno === "ETIMEDOUT";
-        return { ok: false, message: hint || (timedOut ? "Программа работала дольше 5 секунд — есть бесконечный цикл?" : "Python не запустился на сервере") };
-      }
-      const out = (run.stdout || "").trim();
-      if (run.status !== 0) {
-        return { ok: false, message: hint || `Ошибка: ${(run.stderr || "").slice(0, 200)}` };
-      }
-      const ok = out === expected || out.includes(expected);
+    let run;
+    try {
+      run = runPythonSandboxed(code);
+    } catch (e) {
+      return { ok: false, message: hint || `Python не запустился на сервере: ${e.message}` };
+    }
+    if (run.error) {
+      const timedOut = run.error.code === "ETIMEDOUT" || run.error.errno === "ETIMEDOUT";
       return {
-        ok,
-        message: hint || (ok ? "Вывод программы верный" : `Ожидался вывод «${expected}», получили «${out.slice(0, 80)}»`),
+        ok: false,
+        message: hint || (timedOut ? "Программа работала дольше 5 секунд — есть бесконечный цикл?" : "Python не запустился на сервере"),
       };
+    }
+    const out = (run.stdout || "").trim();
+    if (run.status !== 0) {
+      return { ok: false, message: hint || `Ошибка: ${(run.stderr || "").slice(0, 200)}` };
+    }
+    const ok = out === expected || out.includes(expected);
+    return {
+      ok,
+      message: hint || (ok ? "Вывод программы верный" : `Ожидался вывод «${expected}», получили «${out.slice(0, 80)}»`),
+    };
   }
 
   return { ok: false, message: `Неизвестный тип проверки: ${ctype}` };

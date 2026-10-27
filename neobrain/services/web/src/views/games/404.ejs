@@ -45,7 +45,7 @@
 <% } %>
 
 <!-- Инлайн-данные для поиска: названия и ссылки игр. Экранируются при отрисовке. -->
-<script>window.__GAMES_404 = <%- JSON.stringify((games || []).map(function (g) { return { t: g.title, s: g.slug }; })) %>;</script>
+<script>window.__GAMES_404 = <%- JSON.stringify((typeof games !== 'undefined' && Array.isArray(games) ? games : []).map(function (g) { return { t: g.title, s: g.slug }; })) %>;</script>
 <script src="/static/games/js/anim.js?v=7"></script>
 <script>
   /* Поиск по играм на странице 404: фильтруем __GAMES_404 по подстроке
@@ -59,7 +59,7 @@
 
     function esc(s) {
       return String(s == null ? '' : s).replace(/[&<>"']/g, function (ch) {
-        return { '&': '&', '<': '<', '>': '>', '"': '"', "'": ''' }[ch];
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
       });
     }
     function render() {

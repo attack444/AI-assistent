@@ -1,6 +1,6 @@
 # NeoBrain — WORKLOG (журнал работ)
 
-**Обновлён:** 2026-10-21
+**Обновлён:** 2026-10-27
 **Как пользоваться:** в начале сессии — «Сейчас в работе» + «Что осталось». В конце — обнови статусы + добавь в «Историю». Коммит: `docs(worklog): <что>`. **Не коммитить рутинные проверки** — только реальные сдвиги.
 
 ---
@@ -134,6 +134,15 @@
 ---
 
 ## 📅 История сессий
+
+### 2026-10-27 — Прод-инцидент: пустые креды БД/Redis + зависание проверок Learn
+- **Симптом:** `5mb2.ru` и `/games/*` → 500; в логах `User was denied access on the database`, `NOAUTH Authentication required`, `ReferenceError: games is not defined` на 404.
+- **Причина 1:** `docker stack deploy` запускали без экспорта `project/.env` → `${POSTGRES_USER}/${POSTGRES_PASSWORD}/${REDIS_PASSWORD}` подставились пустыми, сервисы перезапустились с `postgresql://:@db...`.
+- **Фикс 1:** `project/deploy/redeploy-neobrain.sh` — построчно грузит `.env`, fail-closed на пустые креды, затем `docker stack deploy`. Стек передеплоен, 5mb2 → 200.
+- **Причина 2:** `learnChecks` (фикс C17) запускал `docker run -i` из web-контейнера, где нет docker.sock → все `python_stdout` падали; а там, где docker есть, `spawnSync` зависал на таймауте (контейнер держал унаследованный пайп) — `while True` вешал HTTP-запрос.
+- **Фикс 2:** `learnChecks.js` — `-i` + detached-запуск с `docker wait` и `docker rm -f`; fallback на локальный `python3` с ulimit/пустым env, когда docker недоступен.
+- **Причина 3:** `games/404.ejs` использовал `games` без `typeof` (500 при недоступном каталоге) и содержал битую карту HTML-энтити в `esc()` (`'''` → SyntaxError, поиск на 404 не работал).
+- **Проверено:** Jest 95/95; `/games/nonexistent` → 404 с каталогом; python-проверка (успех/таймаут) в контейнере; ключевые страницы 200.
 
 ### 2026-10-24 — Рефакторинг роутов (модульная структура) — ФИНАЛ
 - **Что было:** `routes/neobrain.js` = 625 строк, всё в одном файле (pages + 9 групп API).
