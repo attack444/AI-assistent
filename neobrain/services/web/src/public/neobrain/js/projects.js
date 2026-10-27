@@ -756,6 +756,14 @@ function openDeploysModal(projectId, projectName, deploys) {
   modal.addEventListener("click", function(e) {
     if (e.target === modal) modal.hidden = true;
   });
+  // Переход с дашборда по «+ Новый сайт»: сразу открываем создание.
+  try {
+    if (new URLSearchParams(location.search).get("new") === "1") {
+      modal.hidden = false;
+      var nameInput = modal.querySelector('input[name="name"]');
+      if (nameInput) setTimeout(function () { nameInput.focus(); }, 50);
+    }
+  } catch (e) { /* ignore */ }
 })();
 
 
@@ -780,12 +788,12 @@ function openDeploysModal(projectId, projectName, deploys) {
     ".proj-more { position: relative; }",
     ".proj-more-summary { list-style: none; cursor: pointer; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; color: var(--muted); font-size: 1.1rem; line-height: 1; }",
     ".proj-more-summary::-webkit-details-marker { display: none; }",
-    ".proj-more-summary:hover { background: #1a1a26; color: var(--ink); }",
-    ".proj-more[open] .proj-more-summary { background: #1a1a26; }",
+    ".proj-more-summary:hover { background: var(--badge-bg); color: var(--ink); }",
+    ".proj-more[open] .proj-more-summary { background: var(--badge-bg); }",
     ".proj-more-menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 50; min-width: 220px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 6px; display: flex; flex-direction: column; gap: 2px; box-shadow: 0 12px 40px rgba(0,0,0,.5); }",
     ".proj-more-menu > * { display: block; width: 100%; padding: 8px 12px; border: 0; background: transparent; color: var(--ink); font-size: 0.85rem; text-align: left; border-radius: 6px; cursor: pointer; text-decoration: none; }",
     ".proj-more-menu > *:hover { background: var(--line); }",
-    ".proj-more-menu .btn-danger { color: #fca5a5; }",
+    ".proj-more-menu .btn-danger { color: var(--danger, #b91c1c); }",
     ".proj-more-menu .btn-danger:hover { background: rgba(239,68,68,.1); }"
   ].join("\n");
   document.head.appendChild(st);

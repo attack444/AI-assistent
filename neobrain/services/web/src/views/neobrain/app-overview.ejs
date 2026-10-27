@@ -14,7 +14,7 @@
     <h1 style="margin:0 0 6px;font-size:1.6rem">Хорошего дня, <%= user.displayName || user.email.split("@")[0] %></h1>
     <p style="margin:0;color:var(--muted);font-size:0.9rem">Все сайты, метрики и инструменты — под контролем.</p>
   </div>
-  <a href="/neobrain/projects" class="btn">+ Новый сайт</a>
+  <a href="/neobrain/projects?new=1" class="btn">+ Новый сайт</a>
 </div>
 
 <!-- 4 KPI -->
@@ -84,20 +84,27 @@
   <% } %>
 </div>
 
-<!-- Последние события -->
+<!-- Последние деплои: только реальные события, без промптов чата -->
 <div class="kpi-card">
-  <h2 style="margin:0 0 16px;font-size:1.1rem">Последние события</h2>
-  <% const events = []; %>
-  <% recentDeploys.forEach(function(d) { events.push({ type: 'deploy', at: d.createdAt, text: (d.status === 'success' ? '🚀 ' : '❌ ') + 'Деплой ' + (d.project ? d.project.name : '') + ' · ' + d.status }); }); %>
-  <% recentTasks.forEach(function(t) { events.push({ type: 'task', at: t.createdAt, text: '💬 ' + (t.instruction ? t.instruction.slice(0, 60) : 'Задача агенту') + (t.instruction && t.instruction.length > 60 ? '…' : '') }); }); %>
-  <% events.sort(function(a, b) { return new Date(b.at) - new Date(a.at); }); %>
-  <% if (!events.length) { %>
-    <p style="color:var(--muted);margin:0">Пока нет активности. Создайте сайт в <a href="/neobrain/chat" style="color:var(--brand)">Рабочей среде →</a></p>
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:12px;flex-wrap:wrap">
+    <h2 style="margin:0;font-size:1.1rem">Последние деплои</h2>
+    <a href="/neobrain/projects" style="color:var(--brand);font-size:0.85rem">Все сайты →</a>
+  </div>
+  <% if (!recentDeploys || !recentDeploys.length) { %>
+    <p style="color:var(--muted);margin:0 0 14px">Пока нет деплоев. Создайте сайт и опубликуйте его — здесь появится история.</p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <a href="/neobrain/projects?new=1" class="btn">+ Создать сайт</a>
+      <a href="/neobrain/chat" class="btn-ghost">Открыть ИИ-агента</a>
+    </div>
   <% } else { %>
-    <% events.slice(0, 6).forEach(function(e) { %>
-      <div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line);font-size:0.9rem">
-        <span style="color:var(--ink)"><%= e.text %></span>
-        <span style="color:var(--muted);font-size:0.8rem;white-space:nowrap;margin-left:12px"><%= new Date(e.at).toLocaleString('ru-RU') %></span>
+    <% recentDeploys.slice(0, 6).forEach(function(d) { %>
+      <div style="display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:0.9rem">
+        <span style="color:var(--ink)">
+          <%= d.status === 'success' ? '✅' : '❌' %>
+          <%= d.project ? d.project.name : 'Сайт' %>
+          <span style="color:var(--muted)">· <%= d.status === 'success' ? 'задеплоен' : 'ошибка деплоя' %></span>
+        </span>
+        <span style="color:var(--muted);font-size:0.8rem;white-space:nowrap"><%= new Date(d.createdAt).toLocaleString('ru-RU') %></span>
       </div>
     <% }) %>
   <% } %>
