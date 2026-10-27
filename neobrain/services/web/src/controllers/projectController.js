@@ -15,6 +15,17 @@ const { recordEvent } = require("../utils/analytics");
 const gitUtils = require("../utils/git");
 const domainService = require("../domainService");
 
+const repoUrlSchema = z.string().url("нужен корректный git-URL").refine((url) => {
+  try {
+    const u = new URL(url);
+    const host = u.hostname.toLowerCase();
+    if (host === "localhost" || host === "127.0.0.1" || host === "[::1]" || host.startsWith("169.254.") || host.startsWith("10.") || host.startsWith("192.168.") || /^172\.(1[6-9]|2[0-9]|3[0-1])\./.test(host)) {
+      return false;
+    }
+    return true;
+  } catch { return false; }
+}, { message: "URL не должен указывать на внутренние ресурсы" });
+
 const createSchema = z.object({
   name: z.string().min(1).max(120),
   repoUrl: repoUrlSchema.optional().or(z.literal("")),
