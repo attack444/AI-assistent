@@ -182,3 +182,47 @@
 - Полный `npm audit` (нет lockfile — ENOLOCK)
 - Prompt injection / sandbox escape в LLM-агенте
 - CSRF для мутирующих `/api/*` — расширить С9 из Раунда 2
+---
+
+# 🔍 Раунд 5 — LLM-агент, OAuth, cookie domain (2026-10-27)
+
+Четвёртый проход. Зоны из «Раунд 5» Раунда 4: Yandex OAuth, cookieDomain, LLM-агент (prompt injection, sandbox), lockfile, бэкапы.
+
+## 📊 Сводка раунда 5
+
+| Уровень | Кол-во |
+|---------|--------|
+| 🔴 P0 | 0 |
+| 🟡 P1 | 0 |
+| 🟢 P2 | 2 |
+| ⚪ P3 | 2 |
+| **Итого** | **4** |
+
+## ✅ Что сделано правильно (агентский слой — редкость)
+
+- **IDOR в агенте нет:** `resolveOwnedRepoDir(projectId, userId)` сверяет `ownerId` через `prisma.project.findFirst` (`agentController.js:78-82`). Угадать чужой `projectId` бесполезно.
+- **runCommand безопасен:** `execFile` без shell, whitelist первой команды (npm/git/ls/cat/…), запрет `..` и абсолютных путей в аргументах, `cwd` через `safePath`, timeout 30с, maxBuffer 1MB, env фильтрован без секретов (`agentTools.js:306-360`)
+- **safePath везде:** readFile, writeFile, listFiles, editFile, testSite — все через `safePath` (`agentTools.js:17-19`)
+- **Yandex OAuth:** `state` = `crypto.randomBytes(16)`, Redis single-use с TTL, `consumeState` проверяет (`yandex-oauth.js:63-89`); `redirect_uri` из `config.yandex.redirectUri`, не из запроса
+- **COOKIE_DOMAIN по умолчанию undefined** (`config.js:24`) → сессия host-only cookie → subdomain-fixation неприменим
+- **Lockfile есть** (`neobrain/package-lock.json`) — прошлый ENOLOCK был из-за запуска `npm audit` из корня репо
+- **Бэкапы:** `pg_dumpall` + sites + env, cron 03:00, ротация 7 дней; `docs/CURRENT_STATE.md:69` описывает restore через `psql`, `docs/ARCHITECTURE_VISION.md:56` — «Backup + restore-тест (1:1)»
+
+## 🟢 P2 — Желательно
+
+1. **Р5-1. Prompt injection через `history` без Zod-схемы** — `agentController.js:171-172`: `messages.push(...history.slice(-internal.maxHistoryMessages))`. `history` из `req.body` не валидируется схемой на роутах `/agent/*` (`api-agent.js` — только `requireAuth`, без `validate`). Юзер может прислать `{role: "system", content: "…"}` в `history` → переопределить system prompt. Fix: Zod-схема `history: z.array(z.object({role: z.enum(["user","assistant"]), content: z.string()}))` — **запретить `role: "system"`**.
+2. **Р5-2. Prompt injection через `instruction` / `attachments`** — базовая природа LLM-чата: юзерский текст идёт в `messages` после system prompt. Агент может быть переубеждён выполнить нежелательное (например, `run_command rm`). Защита частично есть (whitelist, safePath), но полного барьера нет. Fix: (а) подтверждение пользователем destructive-команд (`rm`, `mv`, `git push`); (б) отдельный «reviewer» LLM-вызов перед `runTool` на destructive-tools.
+
+## ⚪ P3 — Мелочи
+
+3. **Р5-3. `HOME: process.env.HOME` в env runCommand** — `agentTools.js:353`. Если HOME=`/root`, `npm`/`git` пишут в `/root/.npm`, `/root/.gitconfig`, `/root/.cache`. Уже частично закрыто (`npm_config_cache: /tmp/.npm`), но `git`/`pip` пишут в HOME. Fix: `HOME: "/tmp"` безусловно.
+4. **Р5-4. Потенциальный байпас whitelist через `git -c`** — `agentTools.js:331`: аргументы проверяются только на `..` и `/`, но не на опасные флаги. `git -c alias.foo='!sh -c "…"' foo` может выполнить произвольную команду через shell git. Аналогично `npm exec`/`npx` с произвольным пакетом. **Требует проверки** (не подтверждено эксплуатацией). Fix: (а) whitelist флагов для каждой команды; (б) запрет `-c` у git; (в) запрет `npx`/`npm exec` без явного пакета.
+
+## 📋 Осталось непроверенным (Раунд 6)
+
+- Restore drill: реально ли восстанавливали БД из бэкапа (описание есть, факта — нет)
+- `5mb2.ru` (games-слой) — отдельный аудит: игры часто пишут кастомный JS, где XSS проще
+- `project/web` (панель `/console`, Next.js) — в аудите Раунда 2 почти не отражён
+- `project/mcp_server.py` — MCP-сервер, доступ к нему
+- Полный `npm audit` по `neobrain/package-lock.json` (запускать из `neobrain/`)
+- Robokassa: закрыт ли С31 из Раунда 2 (проверка подписи callback)
