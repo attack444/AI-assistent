@@ -41,6 +41,8 @@ COPY prisma ./prisma
 COPY services/web/src ./src
 COPY scripts ./scripts
 
+RUN chown -R node:node /app
+USER node
 EXPOSE 8080
 # Миграции применяются командой из docker-compose перед стартом.
 CMD ["node", "src/index.js"]

@@ -47,6 +47,7 @@ services:
       context: ../../neobrain
       dockerfile: services/web/Dockerfile
     container_name: neobrain-web
+    user: node
     restart: unless-stopped
     mem_limit: 512m
     mem_reservation: 128m
