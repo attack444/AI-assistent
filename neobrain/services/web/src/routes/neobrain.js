@@ -38,6 +38,8 @@ api.use(require("./neobrain-routes/api-integrations"));
 api.use(require("./neobrain-routes/api-learn"));
 // Прочее: leads, reviews, reports, subscription, payments, support, faq, track.
 api.use(require("./neobrain-routes/api-misc"));
+// Поиск по кабинету и уведомления (топбар).
+api.use(require("./neobrain-routes/api-ux"));
 
 
 

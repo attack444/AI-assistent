@@ -45,11 +45,11 @@
   </div>
   <div class="kpi-card">
     <div class="kpi-header">
-      <span class="kpi-label">Доступность</span>
-      <span class="kpi-icon">↗</span>
+      <span class="kpi-label">Баланс</span>
+      <span class="kpi-icon">💳</span>
     </div>
-    <div style="font-size:2rem;font-weight:700;color:var(--ok);line-height:1">100%</div>
-    <div class="kpi-sub">все системы в норме</div>
+    <div style="font-size:2rem;font-weight:700;color:var(--ink);line-height:1"><%= Number(user.balanceRub || 0).toLocaleString('ru-RU', { maximumFractionDigits: 0 }) %> ₽</div>
+    <div class="kpi-sub"><a href="/neobrain/balance" style="color:var(--brand)">Пополнить →</a></div>
   </div>
 </div>
 

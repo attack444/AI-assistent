@@ -56,6 +56,8 @@ NeoBrain — рабочее место для сайтов клиентов:
 | [PRODUCT.md](PRODUCT.md) | Видение продукта, принципы, что упрощаем |
 | [UI.md](UI.md) | Правила вёрстки и чек-лист UI-правок |
 | [SITE_STRUCTURE.md](SITE_STRUCTURE.md) | Целевая карта сайта, навигация, монетизация |
+| [PRICING.md](PRICING.md) | За что платит клиент: токены, хостинг, add-ons |
+| [UI_AUDIT.md](UI_AUDIT.md) | Мёртвые элементы и заглушки: что нашли и починили |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Архитектура: сервисы, сети, данные |
 | [CURRENT_STATE.md](CURRENT_STATE.md) | Снимок: пользователи, проекты, cron, бэкапы |
 | [WORKLOG.md](WORKLOG.md) | Журнал работ: что и когда сделано |

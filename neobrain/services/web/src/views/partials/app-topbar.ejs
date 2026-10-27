@@ -15,14 +15,15 @@
   <div class="app-topbar-actions">
     <div class="app-search">
       <span class="app-search-icon">⌕</span>
-      <input type="text" placeholder="Найти в Neobrain... (⌘K)" readonly>
+      <input type="text" id="appSearchInput" placeholder="Найти в NeoBrain… (⌘K)" autocomplete="off">
     </div>
     <div class="theme-switch" id="themeSwitch" role="group" aria-label="Выбор темы оформления"></div>
-    <button type="button" class="app-icon-btn" title="Уведомления">🔔</button>
+    <button type="button" class="app-icon-btn" id="appNotifBtn" title="Уведомления" aria-label="Уведомления">🔔</button>
     <!-- Выход: common.js (foot) ловит #logoutBtn на любой странице. Без этой
          кнопки из кабинета/IDE нельзя было выйти — был только публичный топбар. -->
     <button type="button" class="app-icon-btn" id="logoutBtn" title="Выйти">⎋</button>
-    <div class="app-avatar-mini"><%= user && user.displayName ? user.displayName[0].toUpperCase() : (user && user.email ? user.email[0].toUpperCase() : 'U') %></div>
+    <button type="button" class="app-avatar-mini" id="appAvatarBtn" aria-label="Меню аккаунта"><%= user && user.displayName ? user.displayName[0].toUpperCase() : (user && user.email ? user.email[0].toUpperCase() : 'U') %></button>
   </div>
 </header>
 <script src="/static/neobrain/js/app-shell.js?v=1"></script>
+<script src="/static/neobrain/js/app-user-menu.js?v=1"></script>
