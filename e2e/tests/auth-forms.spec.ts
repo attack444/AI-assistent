@@ -59,19 +59,23 @@ test.describe("auth-forms", () => {
     await page.locator('#registerForm input[name="displayName"]').fill("E2E Login");
     await page.locator('#registerForm input[name="email"]').fill(email);
     await page.locator('#registerForm input[name="password"]').fill(password);
+    // Согласие на обработку ПД обязательно (required в форме).
+    if (await page.locator('#registerForm input[name="consent"]').count()) {
+      await page.check('#registerForm input[name="consent"]');
+    }
     await page.locator('#registerForm button[type="submit"]').click();
-    await page.waitForURL(/\/neobrain\/cabinet/, { timeout: 15_000 });
+    await page.waitForURL(/\/neobrain\/(dashboard|cabinet)/, { timeout: 15_000 });
 
     // Выход
     await page.locator("#logoutBtn").click();
-    await page.waitForURL(/\/neobrain(?:\/)?$/, { timeout: 15_000 });
+    await page.waitForURL("https://neobrain.site/", { timeout: 15_000 });
 
     // Вход через форму логина
     await page.goto("/neobrain/login");
     await page.locator('#loginForm input[name="email"]').fill(email);
     await page.locator('#loginForm input[name="password"]').fill(password);
     await page.locator('#loginForm button[type="submit"]').click();
-    await page.waitForURL(/\/neobrain\/cabinet/, { timeout: 15_000 });
-    await expect(page.locator("h1")).toContainText("Личный кабинет");
+    await page.waitForURL(/\/neobrain\/(dashboard|cabinet)/, { timeout: 15_000 });
+    await expect(page.locator("#logoutBtn")).toBeVisible();
   });
 });

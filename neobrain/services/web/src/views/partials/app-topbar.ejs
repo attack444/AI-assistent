@@ -19,6 +19,9 @@
     </div>
     <div class="theme-switch" id="themeSwitch" role="group" aria-label="Выбор темы оформления"></div>
     <button type="button" class="app-icon-btn" title="Уведомления">🔔</button>
+    <!-- Выход: common.js (foot) ловит #logoutBtn на любой странице. Без этой
+         кнопки из кабинета/IDE нельзя было выйти — был только публичный топбар. -->
+    <button type="button" class="app-icon-btn" id="logoutBtn" title="Выйти">⎋</button>
     <div class="app-avatar-mini"><%= user && user.displayName ? user.displayName[0].toUpperCase() : (user && user.email ? user.email[0].toUpperCase() : 'U') %></div>
   </div>
 </header>

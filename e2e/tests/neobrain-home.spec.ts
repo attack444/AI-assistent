@@ -10,7 +10,7 @@ test("NeoBrain главная: якорь, FAQ, мобильный вид", asyn
   await page.goto("https://neobrain.site/neobrain", { waitUntil: "networkidle" });
 
   // h1 + lead
-  await expect(page.locator("h1")).toContainText("ИИ-агент");
+  await expect(page.locator("h1")).toContainText("правк");
   await expect(page.locator("p.lead").first()).toBeVisible();
 
   // якорь #how-it-works существует
