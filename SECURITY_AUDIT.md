@@ -130,3 +130,55 @@
 - полный `npm audit --production`
 - restore drill бэкапов (бэкапы есть, восстановление — нет)
 - prompt injection / sandbox escape в LLM-агенте
+---
+
+# 🔍 Раунд 4 — аутентификация, сессии, cookie (2026-10-27)
+
+Третий проход. Зоны из «не проверяли вообще» в Раунде 3: password reset, OAuth, session revocation, rate limit, cookie flags.
+
+## 📊 Сводка раунда 4
+
+| Уровень | Кол-во |
+|---------|--------|
+| 🔴 P0 | 0 |
+| 🟡 P1 | 2 |
+| 🟢 P2 | 3 |
+| ⚪ P3 | 1 |
+| **Итого** | **6** |
+
+## ✅ Что сделано правильно (фиксируем, чтобы не перепроверять)
+
+- **Reset token:** `crypto.randomBytes(32)`, sha256-хэш в БД, TTL 1 час, single-use (`usedAt`), `revokeAllSessions` после сброса (`authController.js:210-268`)
+- **Change password:** `revokeAllSessions` + новая сессия текущему устройству (`authController.js:274-289`)
+- **Session cookie:** `httpOnly: true`, `sameSite: "lax"`, `secure` при `NODE_ENV=production`, случайный 32-байтный токен, TTL из конфига (`middleware/auth.js:22-55`)
+- **revokeAllSessions** чистит и Redis, и БД (`middleware/auth.js:71-76`) — сессия не живёт после отзыва
+- **logout** вызывает `destroySession` → чистит Redis + БД + cookie (`middleware/auth.js:58-65`)
+- **Session fixation неприменима:** `createSession` всегда генерирует новый токен (`crypto.randomBytes(32)`), а не переиспользует cookie
+- **Password hashing:** `bcryptjs`, cost 10 (`authController.js:63,130`)
+- **Rate limit на auth:** login 10/60, register 10/60, forgot 5/3600, reset 10/3600 (`api-auth.js:9-24`)
+- **OAuth VK:** VK Mini Apps — подпись MD5 `checkString+appSecret` (`vk-app.js:49`), классического redirect-OAuth нет, `state` неприменим
+
+## 🟡 P1 — Критично
+
+1. **Р4-1. Host-header injection в reset-ссылке** — `authController.js:217`: `${req.protocol}://${req.get("host")}/neobrain/reset-password?token=${rawToken}`. Атакующий запрашивает сброс с `Host: evil.com` → письмо содержит `https://evil.com/reset-password?token=...` → клик жертвы → токен уходит атакующему. Fix: брать origin из `APP_URL`/`BASE_URL` env, не из `req.get("host")`.
+
+2. **Р4-2. Host-header injection в реф-ссылке** — `authController.js:170` (`me()`) и `pages.js:229` (бывший `/cabinet`): `referral.ensureReferral(req.user, ${req.protocol}://${req.get("host")})`. Аналогично — реф-ссылка может вести на чужой домен. Тот же fix (общий `APP_URL`).
+
+## 🟢 P2 — Желательно
+
+3. **Р4-3. Rate limit покрывает 33 из 154 роутов** — уточнение к С11 из Раунда 2. Мутирующие `/api/projects/*`, `/api/payments/*` без лимита. Fix: глобальный `rateLimit` в `app.js` + точечные на критичных.
+4. **Р4-4. `secure: config.nodeEnv === "production"` — если Б3 (NODE_ENV=development в проде) не закрыт, cookie без Secure** — связь с Б3. Fix: `secure: true` безусловно (или явный env `COOKIE_SECURE=true`).
+5. **Р4-5. `nb_game_ref` с `httpOnly: false`** — `games.js:364`. Cookie не секрет (реф-код), но флаг выставлен неправильно, комментарий в коде сам себе противоречит («читается только сервером, но пусть будет прозрачно»). Fix: `httpOnly: true` (сервер и так читает).
+
+## ⚪ P3 — Мелочи
+
+6. **Р4-6. `ip: req.ip` в prisma.session без trust proxy** — `middleware/auth.js:35`. За прокси может быть IP прокси, а не клиента. Fix: `app.set("trust proxy", 1)` + `X-Forwarded-For`.
+
+## 📋 Осталось непроверенным (Раунд 5)
+
+- Yandex OAuth (`yandex-oauth.js`) — есть ли `state`, проверка `redirect_uri` (в grep не попал)
+- `CookieDomain` = `.neobrain.site`? Если да — любой поддомен может ставить `nb_sess` → session fixation с поддомена (требует проверки конфига)
+- Restore drill бэкапов (бэкапы есть, восстановление — нет)
+- Полный `npm audit` (нет lockfile — ENOLOCK)
+- Prompt injection / sandbox escape в LLM-агенте
+- CSRF для мутирующих `/api/*` — расширить С9 из Раунда 2
