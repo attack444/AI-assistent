@@ -1,88 +1,91 @@
-# NeoBrain — текущее состояние (карта платформы)
+# NeoBrain — текущее состояние (снимок)
 
-**Обновлено:** 2026-10-21
+**Обновлено:** 2026-10-27. Подробности и история — в [WORKLOG.md](WORKLOG.md).
 
-## 🎯 Что это
+## Что это
 
-Гибридная платформа (Vercel + Railway): ИИ-агент пишет код → платформа публикует.
-Два типа проектов: **Website** (статика, Nginx) и **Web Application** (Docker-контейнер).
+Платформа для работы над сайтами клиентов: ИИ-агент в IDE + SEO-аудит +
+хостинг/деплой. Публичный вход — лендинг `/`, вход/регистрация —
+`/neobrain/login`. `5mb2.ru` — игровая студия на том же бэкенде.
 
-## 👥 Пользователи
+## Пользователи (прод)
 
-| Email | Роль | Проекты | Зачем |
-|-------|------|---------|-------|
-| slavasundukov887@yandex.ru | **admin** | 0 | Основной (Яндекс). Пароль: password123 (тест) |
-| slavasundukov887@gmail.com | client | 0 | Второй (регистрация) |
-| demo@neobrain.site | client | 4 | Витрина (демо-сайты) |
+| Email | Роль | Зачем |
+|---|---|---|
+| slavasundukov887@yandex.ru | **admin** | основной аккаунт (пароль тестовый, см. e2e) |
+| slavasundukov887@gmail.com | client | второй аккаунт |
+| demo@neobrain.site | client | витрина демо-сайтов |
 
-## 📦 Проекты (все на demo@neobrain.site)
+## Демо-проекты (demo@neobrain.site)
 
-| Название | Тип | URL | Статус |
-|----------|-----|-----|--------|
-| Барбершоп «Классика» | static | barbershop-klassika.neobrain.site | live |
-| Кофейня «Утро» | static | kofeinia-utro-sait-vizitka.neobrain.site | live |
-| Пекарня «Зерно» | static | pekarnia-zerno.neobrain.site | live |
-| Фитнес-клуб «Импульс» | static | fitnes-klub-impul-s.neobrain.site | live |
+| Название | Тип | URL |
+|---|---|---|
+| Барбершоп «Классика» | static | barbershop-klassika.neobrain.site |
+| Кофейня «Утро» | static | kofeinia-utro-sait-vizitka.neobrain.site |
+| Пекарня «Зерно» | static | pekarnia-zerno.neobrain.site |
+| Фитнес-клуб «Импульс» | static | fitnes-klub-impul-s.neobrain.site |
 
-## 🗺️ Страницы (пользовательские)
+## Страницы
 
 | URL | Что | Кому |
-|-----|-----|------|
-| https://neobrain.site/neobrain | Главная | Все |
-| https://neobrain.site/neobrain/chat | ИИ-агент | Все |
-| https://neobrain.site/neobrain/projects | Мои проекты | Авториз. |
-| https://neobrain.site/neobrain/cabinet | Кабинет | Авториз. |
-| https://neobrain.site/neobrain/admin | Админка | admin |
-| https://status.neobrain.site | Мониторинг | Все |
+|---|---|---|
+| `/` | Лендинг продукта | все |
+| `/neobrain/login` | Вход и регистрация | гости |
+| `/neobrain/dashboard` | Кабинет | после входа |
+| `/neobrain/chat` | IDE + ИИ-агент | после входа |
+| `/neobrain/projects` | Сайты, деплой, домены | после входа |
+| `/neobrain/seo`, `/neobrain/seo-tools` | SEO | все |
+| `/neobrain/learn` | Обучение | все |
+| `/neobrain/admin` | Админка | admin |
+| `/neobrain` | 301 на `/` | — |
+| 5mb2.ru | игровая студия | все |
 
-## 🔧 Серверные команды
+## Проверки
 
-    docker ps                          # контейнеры
-    docker logs neobrain-web --tail 50 # логи web
-    docker logs neobrain-worker --tail 50
-    docker exec ai-helper-db psql -U aihelper -d neobrain
-    python3 neobrain/scripts/audit-all.py
+| Что | Как | Статус |
+|---|---|---|
+| Jest (web API) | `cd neobrain/services/web && npx jest --runInBand` | 95/95 |
+| Playwright e2e | `cd e2e && npx playwright test` (живой прод) | запускать вручную |
+| UI-метрики | `node neobrain/scripts/ui-audit.js` | см. UI.md |
 
-## 🔄 Cron (автоматика)
+Тестам нужны тестовая БД (`127.0.0.1:5433`) и Redis (`127.0.0.1:6379/15`) —
+см. `docs/RUNBOOK.md`.
+
+## Инфраструктура
+
+| Компонент | Где |
+|---|---|
+| web / worker / gateway | Docker Swarm stack `neobrain`, образы `deploy-neobrain-*:latest` |
+| PostgreSQL | контейнер `ai-helper-db`, доступ через `neobrain-pgbouncer` |
+| Redis | контейнер `ai-helper-redis` (алиас `redis` в overlay-сети) |
+| Деплой | `project/deploy/redeploy-neobrain.sh` (грузит `.env`, force-update) |
+| Бэкапы | `/var/backups/neobrain/` + Cloudflare R2 (`rclone r2:neobrain-backups`) |
+
+## Cron (автоматика)
 
 | Расписание | Что | Лог |
-|-----------|-----|-----|
-| * * * * * | process-pending-domains (nginx + SSL) | /var/log/ai-helper/domains.log |
-| */2 * * * * | metrics.py (CPU/RAM → Redis) | /var/log/ai-helper/metrics.log |
-| */5 * * * * | circuit-breaker | /var/log/ai-helper/circuit-breaker.log |
-| */5 * * * * | sync-uptime-monitors | /var/log/ai-helper/uptime-sync.log |
-| 0 3 * * * | backup_neobrain (локальный) | /var/log/ai-helper/backup_neobrain.log |
-| 0 4 * * * | backup-offsite (Cloudflare R2) | /var/log/ai-helper/backup-offsite.log |
+|---|---|---|
+| каждую минуту | process-pending-domains | `/var/log/ai-helper/domains.log` |
+| */2 мин | metrics.py | `/var/log/ai-helper/metrics.log` |
+| */5 мин | circuit-breaker, sync-uptime-monitors | `/var/log/ai-helper/*.log` |
+| 03:00 | backup_neobrain | `/var/log/ai-helper/backup_neobrain.log` |
+| 04:00 | backup-offsite | `/var/log/ai-helper/backup-offsite.log` |
 
-## 💾 Бэкапы (3 уровня)
-
-| Уровень | Что | Куда | Когда |
-|---------|-----|------|-------|
-| 1 | Работающая БД | Postgres | — |
-| 2 | Локальный дамп | /var/backups/neobrain/ | 3:00 + каждые 30 мин |
-| 3 | Offsite | Cloudflare R2 neobrain-backups | 4:00 |
-
-Восстановление из R2:
-
-    rclone copy r2:neobrain-backups/db/db_XXX.sql.gz /var/backups/neobrain/
-    gunzip /var/backups/neobrain/db_XXX.sql.gz
-    docker exec -i ai-helper-db psql -U aihelper -d neobrain < /var/backups/neobrain/db_XXX.sql
-
-## 📁 Ключевые файлы
+## Ключевые файлы
 
 | Файл | Что |
-|------|-----|
-| neobrain/services/web/src/ | Web (Express, контроллеры, routes) |
-| neobrain/services/worker/src/ | Worker (BullMQ) |
-| neobrain/scripts/audit-all.py | Аудит кода (7 проверок) |
-| e2e/tests/ | Playwright (31 passed) |
-| docs/ARCHITECTURE.md | Архитектура |
-| PROJECT_RULES.md | Критичные правила |
+|---|---|
+| `neobrain/services/web/src/` | web: Express, роуты, контроллеры, EJS |
+| `neobrain/services/worker/src/index.js` | BullMQ-воркеры |
+| `neobrain/services/llm-gateway/` | прокси к LLM |
+| `neobrain/prisma/schema.prisma` | схема БД |
+| `project/deploy/docker-stack.yml` | прод-стек |
+| `e2e/tests/` | Playwright |
 
-## ⚠️ Правила
+## Правила
 
-1. Перед миграцией БД — всегда pg_dump.
-2. Никогда не передавать боевой DATABASE_URL в --shadow-database-url.
-3. 5mb2.ru не трогать без разрешения.
-4. .env не source — только grep.
-5. После правки — rebuild + grep в контейнере.
+1. Перед миграцией БД — `pg_dump`.
+2. Боевой `DATABASE_URL` не передавать в `--shadow-database-url`.
+3. `.env` не `source` — только построчное чтение.
+4. После правки — rebuild + force-update, затем проверка страниц.
+5. 5mb2.ru не ломать: он на том же web-сервисе.

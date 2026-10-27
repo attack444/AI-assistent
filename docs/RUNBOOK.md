@@ -1,0 +1,158 @@
+# RUNBOOK — деплой, откат, инциденты
+
+Сервер: `ssh root@77.91.94.29 -p 2222` → `/opt/ai-helper` (ветка `main` = прод).
+Прод-стек: Docker Swarm `neobrain` (web/worker/gateway) + compose-контейнеры
+`ai-helper-db`, `ai-helper-redis`, `neobrain-pgbouncer`.
+
+## 1. Деплой кода
+
+Swarm **не пересоздаёт задачи, если тег образа не изменился**. Поэтому после
+`docker build ... :latest` обязателен `docker service update --force` — он уже
+внутри `redeploy-neobrain.sh` и `deploy-stack.sh`. Если деплоите руками, не
+забудьте про force, иначе «задеплоили, а ничего не изменилось».
+
+```bash
+cd /opt/ai-helper/neobrain
+
+# web (чаще всего)
+docker build -t deploy-neobrain-web:latest -f services/web/Dockerfile .
+
+# worker / gateway — если меняли их
+docker build -t deploy-neobrain-worker:latest -f services/worker/Dockerfile .
+docker build -t deploy-neobrain-gateway:latest -f services/llm-gateway/Dockerfile services/llm-gateway
+
+# деплой + force-update web
+bash /opt/ai-helper/project/deploy/redeploy-neobrain.sh
+```
+
+Проверка после деплоя (все должны быть 200, `/neobrain` — 301):
+
+```bash
+for u in / /neobrain /neobrain/login /neobrain/plans /neobrain/seo-tools; do
+  printf "%s " "$(curl -s -o /dev/null -w '%{http_code}' https://neobrain.site$u)"; echo "$u";
+done
+curl -s -o /dev/null -w "5mb2=%{http_code}\n" https://5mb2.ru/
+curl -s -o /dev/null -w "404=%{http_code}\n" https://5mb2.ru/games/no-such-page
+docker stack services neobrain
+docker logs --since 5m $(docker ps -q -f name=neobrain_web) 2>&1 | grep -iE "error|ReferenceError|NOAUTH|denied" | head
+```
+
+### Кэш статики
+
+`style.css` и `ui.js` подключены с `?v=N` в `views/partials/head.ejs` (и в
+`splash.ejs` для style.css). После правки этих файлов **увеличьте N**, иначе
+браузеры клиентов останутся на старой версии.
+
+### Миграции БД
+
+Перед миграцией — дамп. `docker compose ... run --rm web npx prisma migrate deploy`
+(или `npx prisma migrate deploy --schema=prisma/schema.prisma` внутри контейнера).
+Никогда не передавать боевой `DATABASE_URL` в `--shadow-database-url`.
+
+## 2. Откат
+
+| Что | Команда |
+|---|---|
+| Спека сервиса (env/образ) | `docker service rollback neobrain_web` |
+| Код | `git revert <sha> && пересобрать образ && redeploy` |
+| Полный стек | `git checkout <sha>` + `deploy-stack.sh` |
+
+Помните: `docker service rollback` откатывает **спеку**, а не содержимое
+`:latest`-образа.
+
+## 3. Типовые инциденты
+
+### 3.1. 5mb2.ru или /games/* → 500, в логах `User was denied access on the database` / `NOAUTH Authentication required`
+
+Причина: `docker stack deploy` запустили без экспорта `project/.env` —
+`${POSTGRES_USER}/${POSTGRES_PASSWORD}/${REDIS_PASSWORD}` подставились пустыми.
+
+Проверка:
+
+```bash
+docker exec $(docker ps -q -f name=neobrain_web) node -e 'const u=new URL(process.env.DATABASE_URL);console.log(u.username, u.password.length);'
+```
+
+Лечение: `bash /opt/ai-helper/project/deploy/redeploy-neobrain.sh`
+(скрипт грузит `.env` построчно и падает, если креды пустые). В
+`docker-stack.yml` теперь `${VAR:?...}` — деплой без env не пройдёт.
+
+### 3.2. Вход/регистрация: «Сервер недоступен. Проверьте соединение»
+
+Форма шлёт запрос через `nbFetch()` из `common.js`. Если на странице входа
+подключён только `auth.js`, будет `ReferenceError` и это сообщение.
+
+```bash
+curl -s https://neobrain.site/neobrain/login | grep -o 'common.js[^"]*'
+```
+
+Должно быть. Также проверьте куку `csrf` и что `POST /api/auth/login` отвечает
+200 (не 403).
+
+### 3.3. IDE `/neobrain/chat` схлопнут в полоску / drawer не открывается
+
+Причина: у внешнего `<main class="container">` остаётся `transform` от
+анимации `pageFadeIn`. `transform` делает элемент containing block для
+`position: fixed`, и `.ide-layout` считается от 56-пиксельного main.
+
+Правило: **на `<main>` не должно быть transform/animation с transform**;
+`pageFadeIn` меняет только opacity. В `chat.ejs` есть страховка
+`main.container { animation:none; transform:none }`.
+
+Проверка: Playwright — `.ide-layout` должен быть `top:68px, height:832px`
+при 1440×900, `.ide-sidebar` — 320×832.
+
+### 3.4. 500 на 404-странице 5mb2
+
+`games/404.ejs` обращается к `games`. Если каталог не отдался (БД), шаблон
+падал. Сейчас `games` проверяется через `typeof ... Array.isArray`, поэтому
+404 рендерится без каталога. Если снова 500 — смотрите лог `ReferenceError`
+и проверяйте, какие переменные шаблон ждёт.
+
+### 3.5. Страница `/neobrain/examples` грузится долго
+
+Внешние картинки Unsplash ждут ответа, `networkidle` не наступает. Для
+проверок используйте `domcontentloaded`. Долгосрочно — локальные превью.
+
+## 4. Секреты и ротация
+
+| Секрет | Где лежит | Кто читает |
+|---|---|---|
+| `POSTGRES_*` | `/opt/ai-helper/project/.env` | интерполяция stack + pgbouncer |
+| `REDIS_PASSWORD` / `REDIS_URL` | `/opt/ai-helper/project/.env` | web/worker/gateway |
+| `SESSION_SECRET` | `NEOBRAIN_SESSION_SECRET` в `.env` | cookie-сессии |
+| `GATEWAY_AUTH_TOKEN` | `.env` + docker secret | web ↔ gateway |
+
+Правило: `.env` не `source`-ить (значения с пробелами), только построчный
+`read`/`grep`. В git секретов нет.
+
+Ротация Redis:
+
+```bash
+cp /opt/ai-helper/project/.env /opt/ai-helper/project/.env.bak-$(date +%Y%m%d-%H%M)
+NEW=$(openssl rand -hex 32)
+sed -i "s/^REDIS_PASSWORD=.*/REDIS_PASSWORD=$NEW/" /opt/ai-helper/project/.env
+sed -i "s#^REDIS_URL=.*#REDIS_URL=redis://:$NEW@redis:6379/1#" /opt/ai-helper/project/.env
+# пересоздать redis с новым requirepass (compose-файл проекта) и передеплоить стек
+bash /opt/ai-helper/project/deploy/redeploy-neobrain.sh
+```
+
+После ротации активные сессии в Redis могут сброситься — это ожидаемо.
+
+## 5. Логи и диагностика
+
+```bash
+docker stack services neobrain
+docker service logs neobrain_web --tail 100
+docker logs --since 1h $(docker ps -q -f name=neobrain_worker)
+docker exec ai-helper-db psql -U aihelper -d neobrain -c "select count(*) from \"User\";"
+docker exec neobrain-pgbouncer sh -c 'psql -h 127.0.0.1 -U aihelper -d neobrain -c "select 1"' 2>/dev/null || true
+```
+
+Тесты:
+
+```bash
+cd /opt/ai-helper/neobrain/services/web
+TEST_DATABASE_URL="postgresql://neobrain:neobrain@127.0.0.1:5433/neobrain_test?schema=public" \
+TEST_REDIS_URL="redis://127.0.0.1:6379/15" npx jest --runInBand --forceExit
+```

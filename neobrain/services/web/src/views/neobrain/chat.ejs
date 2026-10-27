@@ -1,12 +1,17 @@
 <%- include('../partials/head', { title: title, user: user, site: 'neobrain', description: (typeof description !== 'undefined' ? description : undefined) }) %>
 
 <style id="ide-layout-styles">
+/* Внешний <main class="container"> (head.ejs) не должен иметь transform:
+   transform превращает его в containing block для position:fixed, и весь
+   .ide-layout схлопывался в 2px. */
+main.container { animation: none !important; transform: none !important; min-height: 0 !important; }
 /* ==========================================================================
    ГЛОБАЛЬНЫЙ FULL-SCREEN LAYOUT (IDE) - ИСПОЛЬЗУЕМ ПЕРЕМЕННЫЕ САЙТА
    ========================================================================== */
 body, html { height: 100%; overflow: hidden; background: var(--bg); }
 .ide-layout {
-  position: fixed !important; top: 60px !important; left: 0 !important; right: 0 !important; bottom: 0 !important;
+  position: fixed !important; top: 68px !important; left: 0 !important; right: 0 !important; bottom: 0 !important;
+  margin: 0 !important; height: auto !important;
   display: grid !important; grid-template-columns: 400px 280px minmax(0, 1fr) !important;
   gap: 12px !important; padding: 12px !important; box-sizing: border-box !important;
   z-index: 100 !important; background: var(--bg) !important;
@@ -17,7 +22,7 @@ body, html { height: 100%; overflow: hidden; background: var(--bg); }
        Скрыта по умолчанию, открывается кнопкой «История» в топбаре чата. */
     .ide-sidebar {
       position: fixed !important;
-      top: 60px !important; left: 0 !important; bottom: 0 !important;
+      top: 68px !important; left: 0 !important; bottom: 0 !important;
       width: 320px !important;
       z-index: 200 !important;
       background: var(--panel) !important;
@@ -79,6 +84,7 @@ body, html { height: 100%; overflow: hidden; background: var(--bg); }
 .agent-topbar-actions { flex-shrink: 0 !important; gap: 6px !important; display: flex; }
 .agent-icon-btn { width: 32px !important; height: 32px !important; flex-shrink: 0 !important; display: flex !important; align-items: center !important; justify-content: center !important; border-radius: 8px !important; background: var(--badge-bg); border: 1px solid var(--line); color: var(--muted); cursor: pointer; transition: all 0.15s; }
 .agent-icon-btn:hover { color: var(--brand); border-color: var(--brand); background: var(--panel); }
+.agent-icon-btn--wide { width: auto !important; padding: 0 10px !important; gap: 6px; font-size: 0.78rem !important; white-space: nowrap; }
 .agent-messages { flex: 1 1 0 !important; min-height: 0 !important; overflow-y: auto !important; padding: 20px !important; display: flex; flex-direction: column; gap: 16px; }
 
 /* СТАТУС-БАР */
@@ -130,7 +136,7 @@ body, html { height: 100%; overflow: hidden; background: var(--bg); }
 /* АДАПТИВ (МОБИЛКА) */
 @media (max-width: 1024px) {
   body, html { overflow: auto !important; }
-  .ide-layout { position: fixed !important; top: 0 !important; left: 0 !important; right: 0 !important; bottom: 64px !important; grid-template-columns: 1fr !important; height: auto !important; overflow-y: auto !important; padding: 8px !important; z-index: 1000 !important; background: var(--bg) !important; }
+  .ide-layout { position: fixed !important; top: 68px !important; left: 0 !important; right: 0 !important; bottom: 56px !important; grid-template-columns: 1fr !important; height: auto !important; overflow-y: auto !important; padding: 8px !important; z-index: 1000 !important; background: var(--bg) !important; }
   .ide-layout > * { display: none !important; }
   .ide-layout > .ide-main { display: flex !important; height: 100% !important; }
   .ide-layout.show-sidebar > .ide-sidebar { display: flex !important; height: 100% !important; }
@@ -257,7 +263,7 @@ body, html { height: 100%; overflow: hidden; background: var(--bg); }
   </aside>
 
   <!-- ЦЕНТР -->
-  <main class="ide-main">
+  <div class="ide-main">
     <div class="agent-chat">
       <div class="agent-chat-topbar">
         <div style="display:flex;align-items:center;gap:8px;overflow:hidden;flex:1;min-width:0">
@@ -266,7 +272,7 @@ body, html { height: 100%; overflow: hidden; background: var(--bg); }
           <span id="ideCurrentProjectBadge" style="display:none;font-size:0.75rem;background:rgba(127,225,244,0.15);color:#7fe1f4;padding:2px 8px;border-radius:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px"></span>
         </div>
         <span class="agent-topbar-actions">
-          <button type="button" class="agent-icon-btn" id="ideHistoryBtn" title="История диалогов">☰ История</button>
+          <button type="button" class="agent-icon-btn agent-icon-btn--wide" id="ideHistoryBtn" title="История диалогов">☰ История</button>
           <a href="/neobrain/projects" class="agent-icon-btn" title="Мои сайты (домен, память, ошибки, откат)" style="text-decoration:none">📁</a>
           <button type="button" class="agent-icon-btn" id="deployPanelBtn" title="Деплой сайта и GitHub">🚀</button>
           <button type="button" class="agent-icon-btn" id="settingsBtn" title="Настройки чата">⚙</button>
@@ -314,7 +320,7 @@ body, html { height: 100%; overflow: hidden; background: var(--bg); }
         <div class="ide-status-item" style="margin-left:auto" title="Стоимость"><span id="statusCost" style="color:#ffd700">0 ₽</span></div>
       </div>
     </div>
-  </main>
+  </div>
 
   <!-- ПРОВОДНИК (2-я колонка) -->
   <aside class="ide-explorer">

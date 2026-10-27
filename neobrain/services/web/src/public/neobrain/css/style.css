@@ -3871,8 +3871,11 @@ main:not(.ide-main), .site-wrapper, body > .container {
 }
 
 @keyframes pageFadeIn {
-  from { opacity: 0; transform: translateY(10px); }
-  to { opacity: 1; transform: translateY(0); }
+  /* Только opacity: transform на <main> делает его containing block для
+     position:fixed-потомков, из-за чего .ide-layout на /neobrain/chat
+     схлопывался в 2px (и drawer уезжал за экран). */
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 /* =========================================

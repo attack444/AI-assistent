@@ -195,35 +195,10 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
-  // 2. Top Loading Bar
-  const bar = document.createElement("div");
-  bar.id = "top-loading-bar";
-  document.body.appendChild(bar);
-  
-  document.body.addEventListener("click", (e) => {
-    const link = e.target.closest("a");
-    if (link && link.hostname === window.location.hostname && !link.hash && link.target !== "_blank" && !link.href.startsWith("mailto:")) {
-      bar.classList.add("loading");
-      bar.style.width = "30%";
-      setTimeout(() => bar.style.width = "80%", 100);
-      setTimeout(() => { bar.classList.remove("loading"); bar.classList.add("done"); bar.style.width = "0%"; }, 2000);
-    }
-  });
-
-  // 3. Глобальные модалки (Esc + Click Outside)
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" || e.key === "Esc") {
-      document.querySelectorAll(".modal-overlay, .ide-modal-overlay").forEach(modal => {
-        if (!modal.hasAttribute("hidden")) modal.hidden = true;
-      });
-    }
-  });
-
-  document.body.addEventListener("click", (e) => {
-    if (e.target.classList.contains("modal-overlay") || e.target.classList.contains("ide-modal-overlay")) {
-      e.target.hidden = true;
-    }
-  });
+  // 2-3. Top Loading Bar и Esc/click-outside уже навешены в блоке выше.
+  // Здесь раньше создавался ВТОРОЙ #top-loading-bar (дубль id) и повторно
+  // вешались те же обработчики — убрано, чтобы не было двух полос и двойных
+  // срабатываний.
 
   // 4. Анимированные счетчики KPI
   const counters = document.querySelectorAll(".kpi-card > div[style*='font-size:2rem'], .kpi-value");

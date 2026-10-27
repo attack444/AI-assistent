@@ -77,40 +77,29 @@ function requireBalanceIfPaid(req, res, next) {
 //   - гость → splash.ejs (лого, анимация, вход/регистрация)
 //   - залогиненный → редирект на /neobrain (лендинг)
 pages.get("/", ah(async (req, res) => {
-  // /neobrain — ЛЕНДИНГ (home.ejs, SEO). / — SPLASH (форма входа). Не дубли.
-  if (req.originalUrl === "/neobrain" || req.originalUrl === "/neobrain/") {
-    const reviews = await getApprovedReviews("uslugi", 10);
-    const reviewSchemaObj = reviewSchema({
-      reviews,
-      itemName: "NeoBrain — ИИ-агент для правок сайта, деплой и SEO-аудит",
-      itemUrl: "https://neobrain.site/neobrain",
-    });
-    return res.render("neobrain/home", {
-      title: "ИИ-агент для правок сайта — правки и деплой за минуты | NeoBrain",
-      description: "Опишите задачу по-русски: ИИ-агент внесёт правку в код, соберёт и выложит сайт за минуты. 100 ₽ на баланс после входа, без абонемента.",
-      user: req.user,
-      reviews,
-      reviewSchemaJson: reviewSchemaObj ? JSON.stringify(reviewSchemaObj) : null,
-    });
-  }
+  // Главная — лендинг продукта (2026-10-27): гость сразу понимает, что это за
+  // инструмент, а вход/регистрация живут на /neobrain/login.
+  // /neobrain — старый адрес лендинга: 301 на /, чтобы не плодить дубль.
+  if (req.baseUrl === "/neobrain") return res.redirect(301, "/");
   if (req.user) return res.redirect(302, "/neobrain/dashboard");
-  const ref = typeof req.query.ref === "string" ? req.query.ref.trim().toUpperCase().slice(0, 32) : "";
-  res.render("neobrain/splash", {
-    title: "NeoBrain — ИИ-агент для сайтов",
-    description: "Опишите задачу словами — ИИ-агент напишет код, соберёт сайт и опубликует за минуты.",
-    user: null,
-    site: "neobrain",
-    ref: ref || (req.cookies && req.cookies.nb_ref ? req.cookies.nb_ref : ""),
-    vkConfigured: require("../../vk-oauth").oauthConfigured(),
-    vkPublic: require("../../vk-oauth").getPublicConfig(),
-    yandexConfigured: require("../../yandex-oauth").oauthConfigured(),
-    yandexPublic: require("../../yandex-oauth").getPublicConfig(),
+  const reviews = await getApprovedReviews("uslugi", 10);
+  const reviewSchemaObj = reviewSchema({
+    reviews,
+    itemName: "NeoBrain — ИИ-агент для правок сайта, деплой и SEO-аудит",
+    itemUrl: "https://neobrain.site/",
+  });
+  return res.render("neobrain/home", {
+    title: "ИИ-агент для правок сайта — правки и деплой за минуты | NeoBrain",
+    description: "Опишите задачу по-русски: ИИ-агент внесёт правку в код, соберёт и выложит сайт за минуты. 100 ₽ на баланс после входа, без абонемента.",
+    user: req.user,
+    reviews,
+    reviewSchemaJson: reviewSchemaObj ? JSON.stringify(reviewSchemaObj) : null,
   });
 }));
 // Лендинг «ИИ-агент для правок сайта» — публичный, для SEO-трафика из поиска.
 // Гость попадает на splash; на /neobrain/ai-agent — расширенный лендинг (home.ejs).
 pages.get("/ai-agent", (req, res) => {
-  res.redirect(301, "/neobrain");
+  res.redirect(301, "/");
 });
 // Страница 2 по ТЗ — конверсионный лендинг ИИ-агента под семантику
 // «ии для правок сайта», «ии-агент для сайта», «нейросеть для правок кода».
@@ -190,19 +179,28 @@ pages.get("/examples", (req, res) => res.render("neobrain/examples", {
 pages.get("/login", (req, res) => {
   const fromGames = req.query.from === "games";
   if (fromGames) return res.redirect(301, "/games/login");
-  // Реф-код — в куку, чтобы пережил переход и регистрацию на splash.
+  if (req.user) return res.redirect(302, "/neobrain/dashboard");
+  // Реф-код — в куку, чтобы пережил регистрацию.
   const ref = typeof req.query.ref === "string" ? req.query.ref.trim().toUpperCase().slice(0, 32) : "";
-  if (ref && !req.user) {
+  if (ref) {
     res.cookie("nb_ref", ref, {
       httpOnly: true, sameSite: "lax", secure: req.secure,
       maxAge: 7 * 24 * 60 * 60 * 1000,
     });
   }
-  const params = new URLSearchParams();
-  if (req.query.next) params.set("next", String(req.query.next));
-  if (ref) params.set("ref", ref);
-  const qs = params.toString();
-  res.redirect(302, "/" + (qs ? "?" + qs : ""));
+  // Вход и регистрация — отдельная страница (splash-шаблон), а не главная.
+  // next сохраняется в query: auth.js читает его после успешного входа.
+  res.render("neobrain/splash", {
+    title: "Вход в NeoBrain",
+    description: "Вход и регистрация в NeoBrain: ИИ-агент для правок сайта, деплой и SEO.",
+    user: null,
+    site: "neobrain",
+    ref: ref || (req.cookies && req.cookies.nb_ref ? req.cookies.nb_ref : ""),
+    vkConfigured: require("../../vk-oauth").oauthConfigured(),
+    vkPublic: require("../../vk-oauth").getPublicConfig(),
+    yandexConfigured: require("../../yandex-oauth").oauthConfigured(),
+    yandexPublic: require("../../yandex-oauth").getPublicConfig(),
+  });
 });
 // Восстановление пароля — раньше отсутствовало полностью.
 pages.get("/forgot-password", (req, res) =>

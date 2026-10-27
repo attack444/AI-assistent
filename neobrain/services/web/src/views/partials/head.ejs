@@ -106,7 +106,7 @@
   <!-- Стили встроены: нет блокирующего запроса, первый экран рисуется сразу. -->
   <style><%- criticalCss[_site] %></style>
   <% } else { %>
-  <link rel="stylesheet" href="/static/<%= _site %>/css/style.css?v=39">
+  <link rel="stylesheet" href="/static/<%= _site %>/css/style.css?v=40">
   <% } %>
 
   <!-- VK Pixel / Top.Mail.Ru — ретаргетинг на оба сайта экосистемы. Рендерится
@@ -170,7 +170,7 @@
   <% if (typeof _layout !== 'undefined' && _layout === 'app') { %>
   <link rel="stylesheet" href="/static/neobrain/css/app-shell.css?v=2">
   <% } %>
-  <script src="/static/<%= _site %>/js/ui.js?v=1"></script>
+  <script src="/static/<%= _site %>/js/ui.js?v=2"></script>
 </head>
 <%
   // app-shell вычисляется ДО body: от него зависят класс body, наличие topbar/footer.
@@ -211,7 +211,7 @@
           <a href="/games/about" class="<%= navActive(_cp, '/games/about') %>">🏢 О студии</a>
         <% } else { %>
           <% var _seoActive = (_cp.indexOf('/neobrain/uslugi') === 0 || _cp.indexOf('/neobrain/seo-tools') === 0 || _cp.indexOf('/neobrain/seo') === 0); %>
-          <a href="/neobrain" class="<%= navActive(_cp, '/neobrain') %>">🏠 Главная</a>
+          <a href="/" class="<%= navActive(_cp, '/') %>">🏠 Главная</a>
           <a href="/neobrain/chat" class="<%= navActive(_cp, '/neobrain/chat') %>">🤖 ИИ-агент</a>
           <a href="/neobrain/projects" class="<%= navActive(_cp, '/neobrain/projects') %>">🚀 Деплой</a>
           <a href="/neobrain/examples" class="<%= navActive(_cp, '/neobrain/examples') %>">🖼️ Примеры</a>

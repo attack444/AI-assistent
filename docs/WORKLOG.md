@@ -135,6 +135,15 @@
 
 ## 📅 История сессий
 
+### 2026-10-27 — Порядок: лендинг на `/`, вход, IDE, документация
+- **Вход/регистрация не работали вообще:** `splash.ejs` подключал только `auth.js`, а `nbFetch/tmrGoal/safeYmGoal` живут в `common.js` → submit падал в `catch` с «Сервер недоступен». Добавлен `common.js`, проверено: `POST /api/auth/login` → 200, редирект в кабинет.
+- **Главная:** `/` теперь лендинг (`home.ejs`), вход/регистрация — `/neobrain/login` (splash-шаблон, noindex); `/neobrain` → 301 `/`; `/neobrain/ai-agent` → `/`.
+- **IDE схлопывался в 2px:** у внешнего `main.container` оставался `transform` от `pageFadeIn` → он становился containing block для `position:fixed`, и `.ide-layout` считался от 56px. Убрал transform из keyframes, добавил страховку в `chat.ejs`, заменил вложенный `<main class="ide-main">` на `<div>`. Теперь 1440×900: layout 68..900, высота 832, панели 400/280/1fr.
+- **Мелочи:** кнопка «История» больше не обрезается (100×32 вместо 32×32); убран второй `#top-loading-bar` из `ui.js`; `?v=` для style.css/ui.js поднят до 40/2.
+- **Деплой:** `docker stack deploy` не пересоздаёт задачи при том же теге — в `redeploy-neobrain.sh` и `deploy-stack.sh` добавлен `docker service update --force`.
+- **Документация наведена в порядок:** `docs/README.md` — единая точка входа; добавлены `RUNBOOK.md` (деплой/откат/инциденты/ротация), `PRODUCT.md` (видение), `UI.md` (правила вёрстки), обновлён `CURRENT_STATE.md`; устаревшее (STATUS.md, FRONTEND_REPORT, CONTENT_*, 5MB2-план, BUSINESS_ROADMAP, ARCHITECTURE_VISION, PRODUCT_OVERVIEW) перенесено в `docs/archive/`; корневой `README.md` переписан.
+- **Проверено:** Jest 95/95; `/` 200 (862 слова, H1, canonical `/`), `/neobrain` 301, `/neobrain/login` 200 с `#loginForm` и `common.js`; 5mb2 200, 404 — 404; логи без ошибок.
+
 ### 2026-10-27 — Прод-инцидент: пустые креды БД/Redis + зависание проверок Learn
 - **Симптом:** `5mb2.ru` и `/games/*` → 500; в логах `User was denied access on the database`, `NOAUTH Authentication required`, `ReferenceError: games is not defined` на 404.
 - **Причина 1:** `docker stack deploy` запускали без экспорта `project/.env` → `${POSTGRES_USER}/${POSTGRES_PASSWORD}/${REDIS_PASSWORD}` подставились пустыми, сервисы перезапустились с `postgresql://:@db...`.
