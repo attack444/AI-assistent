@@ -55,6 +55,7 @@ NeoBrain — рабочее место для сайтов клиентов:
 | [RUNBOOK.md](RUNBOOK.md) | Деплой, откат, типовые инциденты, ротация секретов |
 | [PRODUCT.md](PRODUCT.md) | Видение продукта, принципы, что упрощаем |
 | [UI.md](UI.md) | Правила вёрстки и чек-лист UI-правок |
+| [SITE_STRUCTURE.md](SITE_STRUCTURE.md) | Целевая карта сайта, навигация, монетизация |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Архитектура: сервисы, сети, данные |
 | [CURRENT_STATE.md](CURRENT_STATE.md) | Снимок: пользователи, проекты, cron, бэкапы |
 | [WORKLOG.md](WORKLOG.md) | Журнал работ: что и когда сделано |
