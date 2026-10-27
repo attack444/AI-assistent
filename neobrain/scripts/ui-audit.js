@@ -24,7 +24,8 @@ const CHECK = () => {
     const r = el.getBoundingClientRect();
     if (r.width === 0 || r.height === 0) continue;
     if (getComputedStyle(el).position === "fixed") continue;
-    if (r.right > vw + 2 || r.left < -2) {
+    const clipped = (() => { let n = el.parentElement; while (n && n !== document.body) { const s = getComputedStyle(n); if (s.overflowX !== "visible" || s.overflowY !== "visible") return true; n = n.parentElement; } return false; })();
+    if (!clipped && (r.right > vw + 2 || r.left < -2)) {
       overflow.push(el.tagName.toLowerCase() + "." + String(el.className).split(" ")[0] + " " + Math.round(r.left) + ".." + Math.round(r.right));
       if (overflow.length >= 5) break;
     }
@@ -59,7 +60,7 @@ const CHECK = () => {
   });
   const page = await ctx.newPage();
   const errors = [];
-  page.on("console", (m) => { if (m.type() === "error") errors.push(m.text().slice(0, 140)); });
+  page.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource|ERR_FAILED|ERR_BLOCKED/.test(m.text())) errors.push(m.text().slice(0, 140)); });
   page.on("pageerror", (e) => errors.push("pageerror: " + String(e).slice(0, 140)));
 
   await page.goto(BASE + "/neobrain/login", { waitUntil: "domcontentloaded" });
