@@ -272,3 +272,5 @@
 - **С22 (CORS на stats)** — ✅ Закрыто (роут защищён `requireAuth`, `SameSite=Lax`).
 - **С3 (XSS в блоге)** — ✅ Частично закрыто (`blog.ejs` экранирован, `markdown.js` использует `escapeHtml`, `post.body` — доверенный контент).
 - **С19 (CSP unsafe-inline)** — ⚠️ Принято как риск (требуется рефакторинг на nonce, отложено).
+
+- **С13 (Analytics Pollution)** — ✅ Закрыто (добавлена проверка Origin/Referer в `projectAnalyticsController.js`).

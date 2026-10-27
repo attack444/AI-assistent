@@ -29,14 +29,35 @@ async function track(req, res) {
 
   const { projectId, path, referrer, sessionId } = parsed.data;
 
-  // Проверяем, что проект существует и опубликован (иначе не пишем)
+  // Проверяем, что проект существует и опубликован
+  let project;
   try {
-    const project = await prisma.project.findUnique({
+    project = await prisma.project.findUnique({
       where: { id: projectId },
-      select: { id: true, published: true },
+      select: { id: true, published: true, slug: true, domain: true },
     });
     if (!project || !project.published) return res.status(204).end();
   } catch { return res.status(204).end(); }
+
+  // Проверка Origin (защита от накрутки статистики)
+  const origin = req.get("origin") || req.get("referer");
+  if (origin) {
+    try {
+      const host = new URL(origin).hostname;
+      const allowedHosts = [\`\${project.slug}.neobrain.site\`, "neobrain.site", "5mb2.ru", "www.5mb2.ru"];
+      if (project.domain) allowedHosts.push(project.domain);
+      
+      // Разрешаем localhost для разработки
+      const isLocal = host === "localhost" || host === "127.0.0.1";
+      
+      if (!isLocal && !allowedHosts.includes(host)) {
+        return res.status(204).end();
+      }
+    } catch { return res.status(204).end(); }
+  } else {
+    // Если Origin вообще нет (curl, боты) — блокируем
+    return res.status(204).end();
+  }
 
   const today = new Date();
   today.setUTCHours(0, 0, 0, 0);
