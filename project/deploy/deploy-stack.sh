@@ -70,7 +70,12 @@ deploy_stack() {
   log "[2/4] docker stack deploy"
   cd "$DEPLOY_DIR"
   docker stack deploy -c docker-stack.yml "$STACK_NAME" --with-registry-auth
-  log "✅ Stack отправлен в Swarm"
+  # stack deploy не видит изменения содержимого образа при том же теге —
+  # без force-update новый код может не доехать до контейнеров.
+  for svc in web gateway worker; do
+    docker service update --force --image "deploy-neobrain-$svc:latest" "${STACK_NAME}_$svc" >/dev/null
+  done
+  log "✅ Stack отправлен в Swarm (force-update образов)"
 }
 
 # --- 4. Ожидание готовности ---
