@@ -44,7 +44,7 @@ async function track(req, res) {
   if (origin) {
     try {
       const host = new URL(origin).hostname;
-      const allowedHosts = [\`\${project.slug}.neobrain.site\`, "neobrain.site", "5mb2.ru", "www.5mb2.ru"];
+      const allowedHosts = [`${project.slug}.neobrain.site`, "neobrain.site", "5mb2.ru", "www.5mb2.ru"];
       if (project.domain) allowedHosts.push(project.domain);
       
       // Разрешаем localhost для разработки
