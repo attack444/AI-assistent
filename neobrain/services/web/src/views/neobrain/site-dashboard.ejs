@@ -187,6 +187,8 @@
     <button type="button" id="domainSave" class="btn" style="width:100%">Сохранить домен</button>
     <div style="text-align:center;color:var(--muted);font-size:0.8rem;margin:10px 0">или</div>
     <button type="button" id="domainSub" class="btn-ghost" style="width:100%">Выдать поддомен *.neobrain.site</button>
+    <button type="button" id="domainCheck" class="btn-ghost" style="width:100%;margin-top:8px">Проверить домен и SSL</button>
+    <div id="domainCheckResult" style="margin-top:10px;font-size:0.82rem;line-height:1.5"></div>
     <p id="domainModalMsg" style="margin:10px 0 0;font-size:0.85rem;color:var(--muted);text-align:center"></p>
   </div>
 </div>
@@ -244,6 +246,26 @@
 
   if (saveBtn) saveBtn.addEventListener("click", saveCustom);
   if (subBtn) subBtn.addEventListener("click", saveSub);
+
+  var checkBtn = document.getElementById("domainCheck");
+  var checkOut = document.getElementById("domainCheckResult");
+  if (checkBtn) checkBtn.addEventListener("click", async function () {
+    checkBtn.disabled = true;
+    if (checkOut) checkOut.innerHTML = "Проверяю DNS и HTTPS…";
+    try {
+      var res = await nbFetch("/api/projects/" + pid + "/domain-status");
+      var d = await res.json();
+      if (!res.ok) throw new Error(d.error || "Не удалось проверить домен");
+      var lines = [];
+      lines.push("Домен: <b>" + (d.host || "—") + "</b>");
+      if (d.expectedIp) lines.push("IP сервера: " + d.expectedIp);
+      lines.push(d.dnsOk ? ("DNS: " + (d.ips || []).join(", ") + (d.pointsToUs === false ? " — <span style='color:var(--danger)'>не указывает на сервер</span>" : " — ок")) : ("DNS: <span style='color:var(--danger)'>не найден</span> " + (d.dnsError || "")));
+      lines.push(d.sslOk ? ("HTTPS: ок (код " + d.httpsStatus + ")") : ("HTTPS: <span style='color:var(--danger)'>" + (d.sslError || "нет ответа") + "</span>"));
+      if (checkOut) checkOut.innerHTML = lines.join("<br>");
+    } catch (e) {
+      if (checkOut) checkOut.innerHTML = "<span style='color:var(--danger)'>" + (e.message || "Ошибка") + "</span>";
+    } finally { checkBtn.disabled = false; }
+  });
 
   var rb = document.getElementById("rollbackBtn");
   if (rb) rb.addEventListener("click", async function () {

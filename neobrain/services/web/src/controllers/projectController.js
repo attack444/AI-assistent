@@ -2,6 +2,7 @@
 //  Проекты клиента: список и создание. Плюс постановка автодеплоя в очередь.
 // =============================================================================
 const path = require("path");
+const dns = require("dns").promises;
 const fs = require("fs/promises");
 const { z } = require("zod");
 const multer = require("multer");
@@ -525,8 +526,58 @@ async function deleteMemory(req, res) {
   res.json({ ok: true });
 }
 
+// Проверка домена: DNS A-запись, указывает ли на наш сервер, отвечает ли HTTPS.
+// Мягкая: всегда 200 + понятные поля, чтобы UI показал статус без падений.
+async function domainStatus(req, res) {
+  const project = await prisma.project.findFirst({
+    where: { id: req.params.id, ownerId: req.user.id },
+    select: { id: true, domain: true, slug: true },
+  });
+  if (!project) return res.status(404).json({ ok: false, error: "проект не найден" });
+
+  const host = project.domain || (project.slug ? project.slug + ".neobrain.site" : null);
+  if (!host) return res.json({ ok: true, host: null, dnsOk: false, error: "домен не задан" });
+
+  const expectedIp = process.env.SERVER_IP || null;
+  let ips = [];
+  let dnsError = null;
+  try {
+    ips = await dns.resolve4(host);
+  } catch (e) {
+    dnsError = e.code || e.message;
+  }
+
+  let httpsOk = false, httpsStatus = 0, sslOk = false, sslError = null;
+  try {
+    const r = await fetch("https://" + host + "/", {
+      method: "HEAD",
+      redirect: "manual",
+      signal: AbortSignal.timeout(8000),
+    });
+    httpsStatus = r.status;
+    httpsOk = r.status > 0 && r.status < 500;
+    sslOk = true;
+  } catch (e) {
+    sslError = (e.cause && e.cause.code) || e.code || e.message;
+  }
+
+  res.json({
+    ok: true,
+    host,
+    expectedIp,
+    ips,
+    dnsOk: ips.length > 0,
+    pointsToUs: expectedIp ? ips.includes(expectedIp) : null,
+    dnsError,
+    httpsOk,
+    httpsStatus,
+    sslOk,
+    sslError,
+  });
+}
+
 module.exports = {
   getMetrics,
   getVisits,
-  getDeploys, list, create, deploy, createSchema, deployZip, deployLocal, status, remove, rollback, listMemory, deleteMemory, getDomain, setDomain,
+  getDeploys, list, create, deploy, createSchema, deployZip, deployLocal, status, remove, rollback, listMemory, deleteMemory, getDomain, setDomain, domainStatus,
   publish, unpublish };

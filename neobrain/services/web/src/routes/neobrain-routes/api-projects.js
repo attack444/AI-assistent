@@ -53,6 +53,7 @@ router.get("/projects/:id/deploys", requireAuth, ah(projC.getDeploys));
 // site-<id> снимает worker (задача action:"delete").
 router.post("/projects/:id/rollback", requireAuth, ah(projC.rollback));
 router.get("/projects/:id/domain", requireAuth, ah(projC.getDomain));
+router.get("/projects/:id/domain-status", requireAuth, ah(projC.domainStatus));
 router.post("/projects/:id/domain", requireAuth, ah(projC.setDomain));
 router.get("/projects/:id/memory", requireAuth, ah(projC.listMemory));
 router.delete("/projects/:id/memory/:memId", requireAuth, ah(projC.deleteMemory));
