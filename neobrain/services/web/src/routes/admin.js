@@ -71,6 +71,15 @@ router.get("/api/admin/billing", ...onlyAdmin, ah(adminC.billing));
 router.get("/api/admin/analytics", ...onlyAdmin, ah(analyticsC.stats));
 router.get("/api/admin/resources", ...onlyAdmin, ah(adminC.resources));
 router.get("/api/admin/queues", ...onlyAdmin, ah(adminC.queuesStatus));
+router.get("/api/admin/uptime-check", ...onlyAdmin, ah(async (req, res) => {
+  const { checkSites } = require("../uptimeWatchdog");
+  const results = await checkSites();
+  res.json({ ok: true, results });
+}));
+router.get("/api/admin/digest", ...onlyAdmin, ah(async (req, res) => {
+  const { runDigest } = require("../dailyDigest");
+  res.json(await runDigest({ send: req.query.send === "1" }));
+}));
 
 // --- API CMS (изменяющее — под CSRF) ---
 router.get("/api/admin/games", ...onlyAdmin, ah(cms.listGames));

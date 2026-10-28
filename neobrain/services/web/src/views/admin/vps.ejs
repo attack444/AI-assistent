@@ -18,6 +18,37 @@
 </section>
 <div id="queueFailed" class="hint"></div>
 
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 8px">
+  <button type="button" class="btn" id="uptimeBtn">Проверить сайты</button>
+  <button type="button" class="btn-ghost" id="digestBtn">Сводка за 24 ч</button>
+</div>
+<pre id="opsOut" class="hint" style="white-space:pre-wrap;margin:0"></pre>
+
+<script>
+  async function opsGet(url, btn, label) {
+    const out = document.getElementById("opsOut");
+    const old = btn.textContent;
+    btn.disabled = true; btn.textContent = "…";
+    try {
+      const r = await fetch(url);
+      const d = await r.json();
+      if (url.includes("uptime")) {
+        const bad = (d.results || []).filter((x) => !x.ok);
+        out.textContent = bad.length
+          ? "Недоступны: " + bad.map((x) => `${x.host} (${x.status || x.error})`).join(", ")
+          : "Все опубликованные сайты отвечают (" + (d.results || []).length + ").";
+      } else {
+        out.textContent = d.text || "Нет данных";
+      }
+    } catch (e) { out.textContent = "Ошибка запроса"; }
+    btn.disabled = false; btn.textContent = old;
+  }
+  const ub = document.getElementById("uptimeBtn");
+  const db = document.getElementById("digestBtn");
+  if (ub) ub.addEventListener("click", () => opsGet("/api/admin/uptime-check", ub));
+  if (db) db.addEventListener("click", () => opsGet("/api/admin/digest", db));
+</script>
+
 <script>
   async function loadQueues() {
     try {
