@@ -4515,3 +4515,30 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea {
   .agent-icon-btn--wide { padding: 0 8px !important; font-size: 0.72rem !important; }
   .agent-input-row { padding: 8px 10px !important; }
 }
+
+/* Cookie-баннер (перенесено из <style> в body) */
+.cc-banner{position:fixed;left:0;right:0;bottom:0;z-index:9999;display:flex;gap:16px;align-items:center;justify-content:space-between;background:#fff;color:#1f2430;border-top:1px solid rgba(15,23,42,.14);border-radius:0;padding:12px 20px;box-shadow:0 -6px 24px rgba(0,0,0,.16);font-size:14px;line-height:1.4;flex-wrap:wrap}
+  .cc-banner-content{display:flex;gap:16px;align-items:center;justify-content:space-between;width:100%;max-width:1180px;margin:0 auto;flex-wrap:wrap}
+  body.cc-visible{padding-bottom:96px}
+  @media (max-width:640px){.cc-banner{padding:10px 14px;font-size:13px}body.cc-visible{padding-bottom:132px}.cc-banner-actions{width:100%}.cc-btn{flex:1 1 auto}}
+  .cc-banner[hidden]{display:none}
+  .cc-banner-text{flex:1 1 280px;min-width:220px}
+  .cc-banner-text a{color:#4f46e5;text-decoration:underline}
+  .cc-banner-actions{display:flex;gap:10px;flex-wrap:wrap}
+  .cc-btn{cursor:pointer;border:none;border-radius:8px;padding:8px 18px;font-size:14px;font-weight:600;transition:opacity .15s}
+  .cc-btn:focus-visible{outline:2px solid #4f46e5;outline-offset:2px}
+  .cc-btn-primary{background:#4f46e5;color:#fff}
+  .cc-btn-primary:hover{opacity:.9}
+  .cc-btn-ghost{background:transparent;color:#5b6472;border:1px solid rgba(15,23,42,.18)}
+  .cc-btn-ghost:hover{background:rgba(15,23,42,.05)}
+  @media (prefers-color-scheme: dark){.cc-banner{background:#0f172a;color:#e2e8f0;border-color:rgba(148,163,184,.2)}.cc-banner-text a{color:#818cf8}.cc-btn-ghost{color:#94a3b8;border-color:rgba(148,163,184,.3)}}
+
+/* Справочный центр */
+.help-search { margin: 0 0 24px; }
+  .help-search input { width: 100%; max-width: 560px; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); font-size: 0.95rem; }
+  .help-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+  .help-card { display: block; padding: 14px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); text-decoration: none; }
+  .help-card:hover { border-color: var(--brand); }
+  .help-card-title { display: block; color: var(--ink); font-weight: 600; margin-bottom: 4px; }
+  .help-card-summary { display: block; color: var(--muted); font-size: 0.82rem; line-height: 1.45; }
+  .help-cat[hidden] { display: none; }

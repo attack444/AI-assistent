@@ -47,9 +47,9 @@
   </div>
 
   <div class="project-fields">
-    <input name="name" placeholder="Название сайта (например, «Кофейня Утро»)" required>
-    <input name="repoUrl" placeholder="GitHub-репозиторий (необязательно)">
-    <input name="domain" placeholder="Свой домен (необязательно, например kofe.ru)">
+    <input type="text" name="name" placeholder="Название сайта (например, «Кофейня Утро»)" required>
+    <input type="url" name="repoUrl" placeholder="GitHub-репозиторий (необязательно)">
+    <input type="text" name="domain" placeholder="Свой домен (необязательно, например kofe.ru)">
   </div>
 
   <button class="btn" type="submit">Создать сайт →</button>
@@ -67,7 +67,7 @@
     <h3>🔗 Поделиться сайтом</h3>
     <p class="hint">Ссылка ведёт на реально опубликованную версию сайта.</p>
     <div class="share-link-row">
-      <input id="shareLinkInput" readonly>
+      <input type="text" id="shareLinkInput" readonly>
       <button class="btn" id="shareCopyBtn">Копировать</button>
     </div>
     <p class="msg" id="shareCopyMsg"></p>

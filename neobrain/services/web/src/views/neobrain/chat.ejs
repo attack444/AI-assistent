@@ -446,7 +446,7 @@ body, html { height: 100%; overflow: hidden; background: var(--bg); }
       </label>
       <div id="deployNewProjectBlock" style="margin-top:10px;display:none">
         <label>Или создайте новый
-          <input id="deployNewProjectName" placeholder="Название сайта">
+          <input type="text" id="deployNewProjectName" placeholder="Название сайта">
         </label>
         <button type="button" class="btn" id="deployCreateProjectBtn" style="margin-top:8px">+ Создать сайт</button>
       </div>
@@ -468,7 +468,7 @@ body, html { height: 100%; overflow: hidden; background: var(--bg); }
       <div id="githubConnect" hidden>
         <button type="button" class="btn" id="githubOauthBtn">🔑 Войти через GitHub</button>
         <form class="agent-deploy-form" id="githubPatForm" style="margin-top:10px;display:flex;gap:10px">
-          <input id="githubPatInput" placeholder="PAT токен" style="flex:1;padding:10px;background:#0f1423;border:1px solid #2a3142;border-radius:6px;color:#fff">
+          <input type="password" id="githubPatInput" placeholder="PAT токен" style="flex:1;padding:10px;background:#0f1423;border:1px solid #2a3142;border-radius:6px;color:#fff">
           <button type="submit" class="btn-ghost">Сохранить</button>
         </form>
       </div>

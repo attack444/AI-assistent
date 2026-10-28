@@ -67,3 +67,7 @@ project/deploy/docker-compose.override.yml
 # Наши бэкапы (.bak.1792..., .bak.2.1792...) — в git не нужны
 **/*.bak.*
 **/*.bak
+
+# Артефакты тестов
+neobrain/services/web/data/
+e2e/test-results/

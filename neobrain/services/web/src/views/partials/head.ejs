@@ -106,7 +106,7 @@
   <!-- Стили встроены: нет блокирующего запроса, первый экран рисуется сразу. -->
   <style><%- criticalCss[_site] %></style>
   <% } else { %>
-  <link rel="stylesheet" href="/static/<%= _site %>/css/style.css?v=48">
+  <link rel="stylesheet" href="/static/<%= _site %>/css/style.css?v=49">
   <% } %>
 
   <!-- VK Pixel / Top.Mail.Ru — ретаргетинг на оба сайта экосистемы. Рендерится
@@ -125,7 +125,7 @@
       })(document, window, "topmailru-code");
     })();
   </script>
-  <noscript><div><img src="https://top-fwz1.mail.ru/counter?id=<%= vkPixelId %>;js=na" style="position:absolute;left:-9999px" alt="Top.Mail.Ru"></div></noscript>
+  
   <% } %>
 
   <!-- Яндекс.Метрика (id <%= ymId || '—' %>): аналитика на обоих сайтах.
@@ -229,7 +229,7 @@
            Нормализуем, иначе пункт "Главная" никогда не подсвечивался бы в проде. -->
       <% var _cp = (typeof currentPath !== 'undefined') ? currentPath : ''; %>
       <% if (_cp === '/') { _cp = (_site === 'games') ? '/games' : '/neobrain'; } %>
-      <nav>
+      <nav aria-label="Основная навигация">
         <% if (_site === 'games') { %>
           <a href="/games" class="<%= navActive(_cp, '/games') %>">🏠 Главная</a>
           <a href="/games/catalog" class="<%= navActive(_cp, '/games/catalog') %>">🎮 Игры</a>

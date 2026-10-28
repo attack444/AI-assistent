@@ -16,14 +16,11 @@ const rateLimit = require("express-rate-limit");
 const RedisStore = require("rate-limit-redis").default;
 const redis = require("../redis");
 const prisma = require("../db");
-const config = require("../config");
-const subC = require("../controllers/subscriptionController");
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 // "Динамическая квота" — масштабируется с тарифом (Pro втрое дороже Starter,
 // см. PLAN_PRICE_RUB в subscriptionController.js — та же пропорция здесь).
-const PLAN_TOKEN_QUOTA_USD = { starter: 10, pro: 30 };
 
 // Гостю и зарегистрированным без подписки — бесплатная модель DeepSeek
 // (убрали локальную Ollama; DeepSeek стабильнее и заметно лучше отвечает).
@@ -69,57 +66,32 @@ const freeLimiter = makeDailyLimiter({
   message: "Лимит бесплатного аккаунта: 5 запросов к ИИ-чату в день. Оформите платный тариф, чтобы снять ограничение.",
 });
 
-// Определяет уровень (req.chatTier: "guest"|"free"|"paid") и применяет
-// соответствующий дневной лимит запросов. Для "paid" количество запросов
-// не считаем — переходим к денежной квоте в enforceTokenQuota ниже.
+// Уровень доступа больше НЕ зависит от тарифа хостинга: платный = есть
+// положительный баланс (pay-per-use). Хостинг и ИИ расцеплены.
+const paidLimiter = makeDailyLimiter({
+  max: 200,
+  prefix: "chat-paid",
+  keyGenerator: (req) => req.user.id,
+  message: "Дневной лимит запросов (200). Продолжите завтра — баланс не сгорает.",
+});
+
 async function chatTierGate(req, res, next) {
   if (!req.user) {
     req.chatTier = "guest";
     return guestLimiter(req, res, next);
   }
-  try {
-    const plan = await subC.getActivePlan(req.user.id);
-    if (!plan) {
-      req.chatTier = "free";
-      return freeLimiter(req, res, next);
-    }
+  const balance = Number(req.user.balanceRub || 0);
+  if (balance > 0) {
     req.chatTier = "paid";
-    req.chatPlan = plan;
-    return next();
-  } catch (err) {
-    console.error("[chatQuota] chatTierGate:", err.message);
-    req.chatTier = "free"; // Redis/БД недоступны — безопасный дефолт (не самый щедрый уровень)
-    return freeLimiter(req, res, next);
+    return paidLimiter(req, res, next);
   }
+  req.chatTier = "free";
+  return freeLimiter(req, res, next);
 }
 
-// Денежная квота платных тарифов: сумма costRub из TokenLog (taskType
-// "agent") за ТЕКУЩИЙ календарный месяц, сравнивается с эквивалентом
-// PLAN_TOKEN_QUOTA_USD[plan] в рублях (тот же курс, что у llm-gateway).
-async function enforceTokenQuota(req, res, next) {
-  if (req.chatTier !== "paid") return next(); // гость/free уже ограничены по count выше
-
-  const quotaUsd = PLAN_TOKEN_QUOTA_USD[req.chatPlan] || PLAN_TOKEN_QUOTA_USD.starter;
-  const quotaRub = quotaUsd * config.usdRubRate;
-
-  const startOfMonth = new Date();
-  startOfMonth.setDate(1);
-  startOfMonth.setHours(0, 0, 0, 0);
-
-  const agg = await prisma.tokenLog.aggregate({
-    where: { userId: req.user.id, taskType: "agent", createdAt: { gte: startOfMonth } },
-    _sum: { costRub: true },
-  });
-  const usedRub = Number(agg._sum.costRub || 0);
-  if (usedRub >= quotaRub) {
-    return quotaExceededResponse(
-      res,
-      `Месячная квота ИИ-чата тарифа «${req.chatPlan}» исчерпана (эквивалент $${quotaUsd} в токенах модели). ` +
-        "Обновите тариф, чтобы увеличить квоту, или дождитесь начала следующего месяца.",
-      { plan: req.chatPlan, quotaUsd, usedRub: Math.round(usedRub * 100) / 100 }
-    );
-  }
-  next();
+// Денежная квота по тарифу убрана: расход ограничен балансом (requireBalance).
+function enforceTokenQuota(req, res, next) {
+  return next();
 }
 
 // Для guest/free — forceModel в llm.complete()/completeStream(), чтобы
@@ -129,4 +101,4 @@ function forceModelForTier(req) {
   return req.chatTier === "paid" ? undefined : FREE_TIER_MODEL;
 }
 
-module.exports = { chatTierGate, enforceTokenQuota, forceModelForTier, PLAN_TOKEN_QUOTA_USD, FREE_TIER_MODEL };
+module.exports = { chatTierGate, enforceTokenQuota, forceModelForTier, FREE_TIER_MODEL };

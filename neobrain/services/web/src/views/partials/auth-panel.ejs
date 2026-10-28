@@ -48,7 +48,7 @@
            ?ref=... (или из куки nb_ref) — новому аккаунту не нужно вводить его руками. -->
       <input type="hidden" name="ref" value="<%= ref %>">
       <% } %>
-      <input name="displayName" placeholder="Имя (необязательно)" autocomplete="name">
+      <input type="text" name="displayName" placeholder="Имя (необязательно)" autocomplete="name">
       <input name="email" type="email" placeholder="Email" required autocomplete="email">
       <input name="password" type="password" placeholder="Пароль (мин. 6 символов)" required minlength="6" autocomplete="new-password">
     <label class="consent-label" style="display:flex;align-items:flex-start;gap:8px;font-size:0.85rem;margin:10px 0;cursor:pointer">
@@ -70,7 +70,7 @@
     <div class="auth-perk">🔄 <span><strong>Один аккаунт на всё</strong>: NeoBrain, игры и отзывы 5MB2</span></div>
     <div class="auth-perk">🔒 <span><strong>Без скрытых списаний</strong>: баланс тратится только за выполненные задачи</span></div>
   </div>
-</section>
+
 <script>
   // Табы «Войти / Создать аккаунт»: переключают формы email/пароль.
   // Соцвход (VK ID / Яндекс) при этом не прячем — виджет VK ID SDK рендерится

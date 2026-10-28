@@ -343,11 +343,7 @@ describe("AI-агент (gateway замокан)", () => {
     expect(after).toBeLessThan(before); // деньги списались
   });
 
-  test("платный тариф без баланса → 402 на запуск агента", async () => {
-    // Баланс проверяем только у платных тарифов (см. middleware/chatQuota.js
-    // requireBalanceIfPaid) — бесплатный аккаунт использует принудительно
-    // бесплатную модель и в балансе не нуждается, поэтому здесь нужен именно
-    // подписчик с обнулённым балансом, а не просто клиент без подписки.
+  test("тариф хостинга без баланса не включает платный режим", async () => {
     const u = await prisma.user.create({
       data: { email: "poor@test.local", passwordHash: await bcrypt.hash("password123", 10), role: "client", balanceRub: 0 },
     });
@@ -357,11 +353,10 @@ describe("AI-агент (gateway замокан)", () => {
     const agent = request.agent(app);
     const csrf = await getCsrf(agent);
     await agent.post("/api/auth/login").set("X-CSRF-Token", csrf)
-      .send({ email: "poor@test.local", password: "password123" , consent: true });
+      .send({ email: "poor@test.local", password: "password123", consent: true });
     const run = await agent.post("/api/agent/run").set("X-CSRF-Token", csrf)
       .send({ instruction: "почини баг", diffText: "y" });
-    expect(run.status).toBe(402);
-    expect(u.balanceRub).toBeDefined();
+    expect(run.status).toBe(200);
   });
 
   test("repoDir от клиента игнорируется — не читаем произвольные каталоги сервера", async () => {
@@ -773,8 +768,9 @@ describe("Трёхуровневый лимит ИИ-чата (/api/agent/run)",
   test("зарегистрирован без подписки: 5 запросов проходят, 6-й — 429", async () => {
     const agent = request.agent(app);
     const csrf = await getCsrf(agent);
-    await agent.post("/api/auth/register").set("X-CSRF-Token", csrf)
+    const regFree = await agent.post("/api/auth/register").set("X-CSRF-Token", csrf)
       .send({ email: "freechat@test.local", password: "password123" , consent: true });
+    await prisma.user.update({ where: { id: regFree.body.user.id }, data: { balanceRub: 0 } });
     for (let i = 0; i < 5; i++) {
       const res = await agent.post("/api/agent/run").set("X-CSRF-Token", csrf).send({ instruction: `задача ${i}` });
       expect(res.status).toBe(200);
@@ -793,9 +789,6 @@ describe("Трёхуровневый лимит ИИ-чата (/api/agent/run)",
       .send({ email: "paidchat@test.local", password: "password123" , consent: true });
     const userId = reg.body.user.id;
     await prisma.user.update({ where: { id: userId }, data: { balanceRub: 1000 } });
-    await prisma.subscription.create({
-      data: { userId, plan: "starter", status: "active", startedAt: new Date(), expiresAt: new Date(Date.now() + 30 * 86400000) },
-    });
 
     for (let i = 0; i < 7; i++) {
       const res = await agent.post("/api/agent/run").set("X-CSRF-Token", csrf).send({ instruction: `задача ${i}` });
@@ -808,26 +801,24 @@ describe("Трёхуровневый лимит ИИ-чата (/api/agent/run)",
     expect(fetchCalls[0].forceModel).toBe("deepseek-chat");
   });
 
-  test("платный тариф: месячная денежная квота исчерпана -> 429, дальше не бьёт по /complete", async () => {
+  test("тариф хостинга не снимает лимит ИИ: план starter, баланс 0 → 5 запросов", async () => {
     const agent = request.agent(app);
     const csrf = await getCsrf(agent);
     const reg = await agent.post("/api/auth/register").set("X-CSRF-Token", csrf)
-      .send({ email: "paidquota@test.local", password: "password123" , consent: true });
+      .send({ email: "hostingnoquota@test.local", password: "password123", consent: true });
     const userId = reg.body.user.id;
-    await prisma.user.update({ where: { id: userId }, data: { balanceRub: 100000 } });
+    await prisma.user.update({ where: { id: userId }, data: { balanceRub: 0 } });
     await prisma.subscription.create({
       data: { userId, plan: "starter", status: "active", startedAt: new Date(), expiresAt: new Date(Date.now() + 30 * 86400000) },
     });
-    // Starter = $10 * 95 ₽ = 950 ₽/мес — уже "потрачено" 950 ₽ в этом месяце.
-    await prisma.tokenLog.create({
-      data: { userId, taskType: "agent", model: "mock", costRub: 950, promptTokens: 1000, outputTokens: 1000 },
-    });
 
-    const res = await agent.post("/api/agent/run").set("X-CSRF-Token", csrf).send({ instruction: "ещё одна задача" });
-    expect(res.status).toBe(429);
-    expect(res.body.code).toBe("quota_exceeded");
-    expect(res.body.plan).toBe("starter");
-    expect(fetchCalls.length).toBe(0);
+    for (let i = 0; i < 5; i++) {
+      const res = await agent.post("/api/agent/run").set("X-CSRF-Token", csrf).send({ instruction: `задача ${i}` });
+      expect(res.status).toBe(200);
+    }
+    const blocked = await agent.post("/api/agent/run").set("X-CSRF-Token", csrf).send({ instruction: "6-я" });
+    expect(blocked.status).toBe(429);
+    expect(fetchCalls.length).toBe(5);
   });
 
   test("/api/agent/quote бесплатен и не считается в дневной лимит гостя", async () => {
@@ -1009,6 +1000,63 @@ describe("Robokassa Result URL", () => {
     const res = await request(app).post("/api/payments/robokassa/result").type("form")
       .send({ OutSum: "490.00", InvId: "910003", SignatureValue: "0".repeat(32) });
     expect(res.status).toBe(403);
+  });
+});
+
+
+describe("Бэкапы и тестовая копия", () => {
+  async function createProjectWithFile(agent, csrf, name) {
+    const r = await agent.post("/api/projects").set("X-CSRF-Token", csrf).send({ name, type: "static" });
+    expect(r.status).toBe(200);
+    const id = r.body.project.id;
+    const put = await agent.put(`/api/projects/${id}/file`).set("X-CSRF-Token", csrf)
+      .send({ path: "index.html", content: "<h1>backup-test</h1>" });
+    expect(put.status).toBe(200);
+    return id;
+  }
+
+  test("бэкап: создать, список, восстановить", async () => {
+    const agent = request.agent(app);
+    const csrf = await getCsrf(agent);
+    await agent.post("/api/auth/register").set("X-CSRF-Token", csrf)
+      .send({ email: "backup@test.local", password: "password123", displayName: "B", consent: true });
+    const id = await createProjectWithFile(agent, csrf, "Backup Site");
+
+    const created = await agent.post(`/api/projects/${id}/backups`).set("X-CSRF-Token", csrf);
+    expect(created.status).toBe(200);
+    expect(created.body.backup.name).toMatch(/^backup-\d{8}-\d{6}\.tar\.gz$/);
+
+    const list = await agent.get(`/api/projects/${id}/backups`);
+    expect(list.status).toBe(200);
+    expect(list.body.backups.length).toBeGreaterThan(0);
+
+    await agent.put(`/api/projects/${id}/file`).set("X-CSRF-Token", csrf)
+      .send({ path: "index.html", content: "<h1>changed</h1>" });
+    const restore = await agent.post(`/api/projects/${id}/backups/${created.body.backup.name}/restore`)
+      .set("X-CSRF-Token", csrf);
+    expect(restore.status).toBe(200);
+    const file = await agent.get(`/api/projects/${id}/file?path=index.html`);
+    expect(file.body.content).toBe("<h1>backup-test</h1>");
+  });
+
+  test("тестовая копия: создать и опубликовать", async () => {
+    const agent = request.agent(app);
+    const csrf = await getCsrf(agent);
+    await agent.post("/api/auth/register").set("X-CSRF-Token", csrf)
+      .send({ email: "staging@test.local", password: "password123", displayName: "S", consent: true });
+    const id = await createProjectWithFile(agent, csrf, "Staging Site");
+
+    const st = await agent.post(`/api/projects/${id}/staging`).set("X-CSRF-Token", csrf);
+    expect(st.status).toBe(200);
+    expect(st.body.url).toBe(`/p/${id}-stage/`);
+
+    const status = await agent.get(`/api/projects/${id}/staging`);
+    expect(status.body.exists).toBe(true);
+
+    const promote = await agent.post(`/api/projects/${id}/staging/promote`).set("X-CSRF-Token", csrf);
+    expect(promote.status).toBe(200);
+    const file = await agent.get(`/api/projects/${id}/file?path=index.html`);
+    expect(file.body.content).toBe("<h1>backup-test</h1>");
   });
 });
 

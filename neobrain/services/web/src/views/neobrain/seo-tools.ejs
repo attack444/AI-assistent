@@ -114,7 +114,6 @@
       <span class="seo-tool-go">Играть →</span>
     </a>
   </div>
-    </div>
   </details>
 </section>
 
@@ -235,6 +234,36 @@
       { href: '/neobrain/learn', title: 'Обучение SEO', text: 'Бесплатные курсы с ИИ-наставником.' }
 ] }) %>
 
+<section class="how-block" id="real-tools">
+  <h2>Инструменты, которые реально работают</h2>
+  <p class="lead">Без внешних API и «заглушек»: проверка редиректов, генератор sitemap и robots.txt.</p>
+
+  <div class="card" style="margin-bottom:14px">
+    <h3>🔗 Проверка редиректов</h3>
+    <p class="hint">Покажет всю цепочку: 301 → 302 → 200, чтобы не терять вес в поиске.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <input type="url" id="redirectUrl" placeholder="https://example.com" style="flex:1;min-width:220px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--input-bg);color:var(--ink)">
+      <button type="button" class="btn" id="redirectCheckBtn">Проверить</button>
+    </div>
+    <div id="redirectResult" class="hint" style="margin-top:10px"></div>
+  </div>
+
+  <div class="card" style="margin-bottom:14px">
+    <h3>🗺 Генератор sitemap.xml</h3>
+    <p class="hint">Вставьте URL по одному в строке — получите готовый XML.</p>
+    <textarea id="sitemapUrls" rows="4" placeholder="https://site.ru/&#10;https://site.ru/about" style="width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--input-bg);color:var(--ink);font-family:monospace"></textarea>
+    <button type="button" class="btn" id="sitemapBtn" style="margin-top:8px">Скачать sitemap.xml</button>
+  </div>
+
+  <div class="card">
+    <h3>🤖 Генератор robots.txt</h3>
+    <p class="hint">Базовый robots.txt с sitemap и закрытыми разделами.</p>
+    <input type="url" id="robotsSitemap" placeholder="https://site.ru/sitemap.xml" style="width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--input-bg);color:var(--ink);margin-bottom:8px">
+    <input type="text" id="robotsDisallow" placeholder="/admin, /cart (через запятую)" style="width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--input-bg);color:var(--ink)">
+    <button type="button" class="btn" id="robotsBtn" style="margin-top:8px">Скачать robots.txt</button>
+  </div>
+</section>
+
 <section class="card seo-tools-cta">
   <h2>Нужен результат, а не только чеклист?</h2>
   <p>Инструменты показывают проблемы. ИИ-агент в IDE исправляет: правит код по описанию,
@@ -244,5 +273,6 @@
 </section>
 
 <script src="/static/neobrain/js/seo-tools.js?v=1"></script>
+<script src="/static/neobrain/js/seo-extra.js?v=1"></script>
 <%- include('../partials/foot') %>
 

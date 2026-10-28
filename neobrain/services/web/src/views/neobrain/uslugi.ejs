@@ -106,7 +106,7 @@
   <form id="reviewForm" class="stack" autocomplete="off">
     <label>
       Имя
-      <input name="name" required maxlength="120">
+      <input type="text" name="name" required maxlength="120">
     </label>
     <label>
       Оценка
@@ -123,7 +123,7 @@
       <textarea name="text" rows="3" maxlength="2000" required placeholder="Что понравилось, что можно улучшить"></textarea>
     </label>
     <input type="hidden" name="source" value="uslugi">
-    <input name="website" class="hp-field" tabindex="-1" autocomplete="off">
+    <input type="text" name="website" class="hp-field" tabindex="-1" autocomplete="off">
     <label class="consent-label">
       <input type="checkbox" name="consent" required style="margin-top:3px;flex-shrink:0;width:16px;height:16px;cursor:pointer">
       <span>Согласен на обработку <a href="/neobrain/privacy" target="_blank" rel="noopener">персональных данных</a></span>

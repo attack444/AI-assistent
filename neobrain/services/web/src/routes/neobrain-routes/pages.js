@@ -420,7 +420,7 @@ pages.get(
   "/chat",
   requireAuth,
   ah(async (req, res) => {
-    const chatPlan = req.user ? await subC.getActivePlan(req.user.id) : null;
+    const chatPlan = req.user ? Number(req.user.balanceRub || 0) > 0 : false;
     // Пользовательские настройки чата (модель, температура, тон, диалог) —
     // для инициализации панели настроек без лишнего запроса с фронта.
     const chatSettings = req.user ? await agentSettingsC.getUserSettings(req.user.id) : null;
