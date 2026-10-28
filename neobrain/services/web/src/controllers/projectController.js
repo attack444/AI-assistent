@@ -749,12 +749,29 @@ async function stagingPromote(req, res) {
 async function usage(req, res) {
   const project = await prisma.project.findFirst({
     where: { id: req.params.id, ownerId: req.user.id },
-    select: { id: true, name: true, type: true },
+    select: { id: true, name: true, type: true, domain: true, slug: true },
   });
   if (!project) return res.status(404).json({ error: "проект не найден" });
   const plan = await effectivePlan(req.user.id);
   const bytes = await dirSize(path.join(config.sitesRoot, project.id));
+
+  // Трафик за текущий месяц из посуточных JSON (traffic_report.py).
+  const hosts = [];
+  if (project.domain) hosts.push(String(project.domain).toLowerCase());
+  if (project.slug) hosts.push(String(project.slug).toLowerCase() + ".neobrain.site");
+  let trafficBytes = 0;
+  try {
+    const dir = path.join(config.sitesRoot, ".traffic", "daily");
+    const month = new Date().toISOString().slice(0, 7);
+    const files = (await fs.readdir(dir)).filter((f) => f.startsWith(month) && f.endsWith(".json"));
+    for (const f of files) {
+      const data = JSON.parse(await fs.readFile(path.join(dir, f), "utf8"));
+      for (const h of hosts) trafficBytes += Number(data.hosts && data.hosts[h] || 0);
+    }
+  } catch (e) { /* нет данных — 0 */ }
+
   const limitBytes = plan.diskBytes;
+  const trafficLimit = plan.trafficBytes;
   res.json({
     ok: true,
     bytes,
@@ -762,6 +779,9 @@ async function usage(req, res) {
     percent: limitBytes ? Math.min(100, Math.round((bytes / limitBytes) * 100)) : 0,
     plan: plan.name,
     sitesLimit: plan.sites,
+    trafficBytes,
+    trafficLimitBytes: trafficLimit,
+    trafficPercent: trafficLimit ? Math.min(100, Math.round((trafficBytes / trafficLimit) * 100)) : 0,
   });
 }
 
