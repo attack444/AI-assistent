@@ -195,7 +195,7 @@
   <% } %>
 
   <% if (typeof _layout !== 'undefined' && _layout === 'app') { %>
-  <link rel="stylesheet" href="/static/neobrain/css/app-shell.css?v=7">
+  <link rel="stylesheet" href="/static/neobrain/css/app-shell.css?v=8">
   <% } %>
   <script src="/static/<%= _site %>/js/ui.js?v=4"></script>
 </head>
@@ -313,3 +313,9 @@
         <%- include('app-topbar', { user: user, activeSite: (typeof activeSite !== 'undefined' ? activeSite : null) }) %>
   <% } %>
   <main id="main-content" class="<%= _appShell ? 'app-main' : 'container' %>" tabindex="-1">
+  <% if (typeof _layout !== 'undefined' && _layout === 'app' && typeof hostingExpiring !== 'undefined' && hostingExpiring) { %>
+  <div class="app-billing-banner">
+    <span>⏳ Тариф хостинга «<%= hostingPlan === 'pro' ? 'Агентство' : 'Профи' %>» истекает <%= hostingDaysLeft > 0 ? 'через ' + hostingDaysLeft + ' дн' : 'сегодня' %></span>
+    <a class="btn sm" href="/neobrain/plans">Продлить</a>
+  </div>
+  <% } %>

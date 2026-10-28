@@ -70,6 +70,22 @@ function requireBalanceIfPaid(req, res, next) {
   return requireBalance(0.01)(req, res, next);
 }
 
+// Тариф хостинга для всех страниц кабинета: показываем баннер об окончании.
+// Ошибка БД не должна ломать страницу — просто не показываем баннер.
+pages.use(async (req, res, next) => {
+  if (!req.user) return next();
+  try {
+    const sub = await prisma.subscription.findUnique({ where: { userId: req.user.id } });
+    if (sub && sub.status === "active" && sub.expiresAt) {
+      const days = Math.ceil((new Date(sub.expiresAt).getTime() - Date.now()) / 86400000);
+      res.locals.hostingPlan = sub.plan;
+      res.locals.hostingDaysLeft = days;
+      res.locals.hostingExpiring = days <= 7;
+    }
+  } catch (e) { /* без баннера */ }
+  next();
+});
+
 // --- Публичные страницы -----------------------------------------------------
 // Главная — SEO-требования по ТЗ (часть 1, стр. 1): title с целевым запросом
 // «ии-агент для правок сайта» + «деплой» + «seo-аудит бесплатно».

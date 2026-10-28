@@ -110,6 +110,23 @@ router.get("/notifications", requireAuth, ah(async (req, res) => {
     createdAt: p.createdAt,
   }));
 
+  // Окончание тарифа хостинга — отдельное уведомление.
+  try {
+    const sub = await prisma.subscription.findUnique({ where: { userId: req.user.id } });
+    if (sub && sub.status === "active" && sub.expiresAt) {
+      const days = Math.ceil((new Date(sub.expiresAt).getTime() - Date.now()) / 86400000);
+      if (days <= 7) {
+        items.push({
+          type: "billing",
+          title: days > 0 ? `Тариф хостинга истекает через ${days} дн.` : "Тариф хостинга истёк",
+          text: "Продлите, чтобы сохранить лимиты и сайты",
+          url: "/neobrain/plans",
+          createdAt: new Date().toISOString(),
+        });
+      }
+    }
+  } catch (e) { /* ignore */ }
+
   items.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
   res.json({ ok: true, items: items.slice(0, 12) });
 }));
