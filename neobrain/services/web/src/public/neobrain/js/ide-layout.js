@@ -76,8 +76,8 @@ async function initSidebar() {
         if (!confirm("Удалить эту задачу из истории?")) return;
         try {
           const r = await fetch(`/api/agent/tasks/${delBtn.dataset.id}`, { method: "DELETE" });
-          if (r.ok) el.remove(); else alert("Не удалось удалить");
-        } catch (err) { alert("Ошибка: " + err.message); }
+          if (r.ok) el.remove(); else if (window.showToast) showToast("Не удалось удалить", "error");
+        } catch (err) { if (window.showToast) showToast("Ошибка: " + err.message, "error"); }
       });
       
       el.addEventListener("click", () => {
@@ -341,7 +341,7 @@ async function loadProjectPreview(projectId, forceReload = false) {
               original: fd.content,
               isEditing: false,
             };
-          } catch (err) { alert("Ошибка загрузки: " + err.message); }
+          } catch (err) { if (window.showToast) showToast("Ошибка загрузки: " + err.message, "error"); }
         });
       });
     }
@@ -503,7 +503,7 @@ window.askAiToFixSeo = function(field) {
 // =========================================
 window.saveSeoField = async function(field, evt) {
   const projectId = window.__ideActiveProjectId;
-  if (!projectId) return alert("Проект не выбран");
+  if (!projectId) { if (window.showToast) showToast("Проект не выбран", "error"); return; }
 
   const btn = evt ? evt.target : document.querySelector('.seo-save-btn');
   if (!btn) return;
@@ -557,7 +557,7 @@ window.saveSeoField = async function(field, evt) {
     btn.textContent = "✅ Сохранено";
     setTimeout(() => { btn.textContent = originalText; btn.disabled = false; }, 2000);
   } catch (e) {
-    alert("Ошибка: " + e.message);
+    if (window.showToast) showToast("Ошибка: " + e.message, "error");
     btn.textContent = "❌ Ошибка";
     setTimeout(() => { btn.textContent = originalText; btn.disabled = false; }, 2000);
   }
@@ -578,7 +578,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (!file) return;
 
       const projectId = window.__ideActiveProjectId;
-      if (!projectId) return alert("Сначала выберите проект!");
+      if (!projectId) { if (window.showToast) showToast("Сначала выберите проект", "error"); return; }
 
       const originalText = uploadBtn.textContent;
       uploadBtn.textContent = "⏳ Загрузка...";
@@ -601,9 +601,9 @@ document.addEventListener("DOMContentLoaded", () => {
           const cursor = cm.getCursor();
           const imgTag = `<img src="${data.url}" alt="${file.name.replace(/\.[^/.]+$/, "")}" />`;
           cm.replaceRange(imgTag, cursor);
-          alert("Картинка загружена и вставлена в код!");
+          if (window.showToast) showToast("Картинка загружена и вставлена в код", "success");
         } else {
-          alert("Картинка загружена! Файл доступен по пути: " + data.path);
+          if (window.showToast) showToast("Картинка загружена: " + data.path, "success");
         }
 
         uploadBtn.textContent = "✅ Загружено";
@@ -613,7 +613,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (window.loadProjectPreview) window.loadProjectPreview(projectId, true);
 
       } catch (e) {
-        alert("Ошибка: " + e.message);
+        if (window.showToast) showToast("Ошибка: " + e.message, "error");
         uploadBtn.textContent = "❌ Ошибка";
         setTimeout(() => { uploadBtn.textContent = originalText; uploadBtn.disabled = false; }, 2000);
       }

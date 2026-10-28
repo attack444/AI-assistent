@@ -4491,3 +4491,10 @@ main.ide-main {
   background: var(--panel) !important;
   border-color: var(--line) !important;
 }
+/* Единые контролы: фокус и базовая высота (UX-пасс 2026-10-28) */
+.btn, a.btn { min-height: 40px; border-radius: 10px; }
+.btn-ghost { border-radius: 10px; }
+input:not([type="checkbox"]):not([type="radio"]), select, textarea {
+  border-radius: 10px;
+}
+:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
