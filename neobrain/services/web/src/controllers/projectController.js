@@ -20,6 +20,7 @@ const gitUtils = require("../utils/git");
 const domainService = require("../domainService");
 const { effectivePlan, GB } = require("../hostingLimits");
 const { dirSize } = require("../utils/dirSize");
+const { fetchPublic } = require("../utils/ssrf");
 
 const repoUrlSchema = z.string().url("нужен корректный git-URL").refine((url) => {
   try {
@@ -203,9 +204,19 @@ async function deployZip(req, res) {
     if (!project) return res.status(404).json({ error: "проект не найден" });
 
     const stagingDir = path.join(config.sitesRoot, ".zip-staging", `${project.id}-${Date.now()}`);
+    const plan = await effectivePlan(req.user.id);
     try {
-      await fs.mkdir(stagingDir, { recursive: true });
       const zip = new AdmZip(req.file.buffer);
+      // Zip-bomb: считаем распакованный размер ДО извлечения.
+      const unpacked = zip.getEntries().reduce((sum, e) => sum + Number((e.header && e.header.size) || 0), 0);
+      if (unpacked > plan.diskBytes) {
+        return res.status(413).json({
+          error: `Архив распаковывается в ${Math.round((unpacked / GB) * 10) / 10} ГБ — больше лимита тарифа «${plan.name}» (${Math.round(plan.diskBytes / GB)} ГБ).`,
+          limitBytes: plan.diskBytes,
+          bytes: unpacked,
+        });
+      }
+      await fs.mkdir(stagingDir, { recursive: true });
       safeExtract(zip, stagingDir);
     } catch (e) {
       await fs.rm(stagingDir, { recursive: true, force: true }).catch(() => {});
@@ -213,7 +224,6 @@ async function deployZip(req, res) {
     }
 
     await makeBackup(project.id).catch((e) => console.error("[backup] auto:", e.message));
-    const plan = await effectivePlan(req.user.id);
     const zipBytes = await dirSize(stagingDir);
     if (zipBytes > plan.diskBytes) {
       await fs.rm(stagingDir, { recursive: true, force: true }).catch(() => {});
@@ -224,7 +234,6 @@ async function deployZip(req, res) {
       });
     }
 
-    await makeBackup(project.id).catch((e) => console.error("[backup] auto:", e.message));
     await prisma.project.update({
       where: { id: project.id },
       data: { status: "deploying", lastError: null },
@@ -271,8 +280,12 @@ async function remove(req, res) {
   // 1) Убираем запись из БД — проект сразу исчезает из списка «Мои сайты».
   await prisma.project.delete({ where: { id: project.id } });
 
-  // 2) Удаляем папку сайта (SITES_ROOT/<id>).
-  await fs.rm(path.join(config.sitesRoot, project.id), { recursive: true, force: true }).catch(() => {});
+  // 2) Удаляем папку сайта, тестовую копию и бэкапы проекта.
+  await Promise.all([
+    fs.rm(path.join(config.sitesRoot, project.id), { recursive: true, force: true }).catch(() => {}),
+    fs.rm(path.join(config.sitesRoot, project.id + "-stage"), { recursive: true, force: true }).catch(() => {}),
+    fs.rm(path.join(config.sitesRoot, ".backups", project.id), { recursive: true, force: true }).catch(() => {}),
+  ]);
 
   // 3) Снимаем Sandbox-контейнер site-<id> — делегируем воркеру (docker есть
   //    только у него). Даже если задача упадёт, контейнер без проекта не
@@ -727,11 +740,18 @@ async function stagingPromote(req, res) {
   } catch (e) {
     return res.status(400).json({ error: "тестовой копии нет — сначала создайте" });
   }
+  const tmp = stageDirOf(project.id) + ".promote-" + Date.now();
+  const old = live + ".old-" + Date.now();
   try {
     await makeBackup(project.id).catch(() => {});
-    await fs.rm(live, { recursive: true, force: true });
-    await fs.cp(stage, live, { recursive: true });
+    // Сначала копируем в tmp, потом атомарно меняем папки: при ошибке live цел.
+    await fs.cp(stage, tmp, { recursive: true });
+    try { await fs.rename(live, old); } catch (e) { /* live может отсутствовать */ }
+    await fs.rename(tmp, live);
+    await fs.rm(old, { recursive: true, force: true }).catch(() => {});
   } catch (e) {
+    await fs.rm(tmp, { recursive: true, force: true }).catch(() => {});
+    try { await fs.rename(old, live); } catch (e2) { /* ignore */ }
     return res.status(500).json({ error: "не удалось опубликовать тестовую копию: " + (e.message || "").slice(0, 200) });
   }
   let taskId = null;
@@ -797,7 +817,7 @@ async function domainStatus(req, res) {
   const host = project.domain || (project.slug ? project.slug + ".neobrain.site" : null);
   if (!host) return res.json({ ok: true, host: null, dnsOk: false, error: "домен не задан" });
 
-  const expectedIp = process.env.SERVER_IP || null;
+  const expectedIp = process.env.SERVER_IP || domainService.SERVER_IP || null;
   let ips = [];
   let dnsError = null;
   try {
@@ -808,14 +828,11 @@ async function domainStatus(req, res) {
 
   let httpsOk = false, httpsStatus = 0, sslOk = false, sslError = null;
   try {
-    const r = await fetch("https://" + host + "/", {
-      method: "HEAD",
-      redirect: "manual",
-      signal: AbortSignal.timeout(8000),
-    });
+    const r = await fetchPublic("https://" + host + "/", { timeoutMs: 8000, redirects: 3 });
     httpsStatus = r.status;
     httpsOk = r.status > 0 && r.status < 500;
     sslOk = true;
+    try { if (r.body) await r.body.cancel(); } catch (e) { /* ignore */ }
   } catch (e) {
     sslError = (e.cause && e.cause.code) || e.code || e.message;
   }

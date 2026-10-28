@@ -224,10 +224,13 @@ async function fulfillPayment(payment) {
 
   if (payment.status === "succeeded") return;
 
-  await prisma.payment.update({
-    where: { id: payment.id },
+  // Атомарно «забираем» платёж: два одновременных вебхука Robokassa не должны
+  // зачислить баланс/подписку дважды.
+  const claimed = await prisma.payment.updateMany({
+    where: { id: payment.id, status: "pending" },
     data: { status: "succeeded", confirmedAt: new Date() },
   });
+  if (claimed.count === 0) return;
 
   // Аудит: успешный платёж. req недоступен (вызывается из воркфлоу webhook
   // без req), поэтому системное событие.
@@ -250,7 +253,7 @@ async function fulfillPayment(payment) {
   if (payment.productType === "subscription" && meta.plan) {
     // Год — активация на 365 дней без автопродления; месяц — на 30 дней с авто.
     await subC.activate(user.id, meta.plan, meta.durationDays);
-    if (meta.plan !== "free" && meta.period !== "year") {
+    if (meta.plan !== "free" && meta.period !== "year" && !meta.hosting) {
       await prisma.subscription.update({
         where: { userId: user.id },
         data: { autoRenew: true },

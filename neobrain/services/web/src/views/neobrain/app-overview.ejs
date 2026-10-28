@@ -26,7 +26,7 @@
   </div>
   <div style="display:flex;gap:8px;flex-wrap:wrap">
     <a class="btn" href="/neobrain/chat?project=<%= _draft.id %>">Открыть в IDE</a>
-    <a class="btn-ghost" href="/s/<%= _draft.slug %>/dashboard">Настройки сайта</a>
+    <a class="btn-ghost" href="<%= _draft.slug ? '/s/' + _draft.slug + '/dashboard' : '/neobrain/chat?project=' + _draft.id %>">Настройки сайта</a>
   </div>
 </div>
 <% } %>
@@ -96,7 +96,7 @@
             </div>
             <div style="color:var(--muted);font-size:0.8rem"><%= p.slug ? p.slug + '.neobrain.site' : 'без домена' %> · <%= p.type %></div>
           </div>
-          <a href="/s/<%= p.slug %>/dashboard" style="padding:6px 14px;border:1px solid var(--line);border-radius:6px;color:var(--ink);text-decoration:none;font-size:0.85rem;white-space:nowrap">Открыть →</a>
+          <a href="<%= p.slug ? '/s/' + p.slug + '/dashboard' : '/neobrain/chat?project=' + p.id %>" style="padding:6px 14px;border:1px solid var(--line);border-radius:6px;color:var(--ink);text-decoration:none;font-size:0.85rem;white-space:nowrap">Открыть →</a>
         </div>
       <% }) %>
     </div>

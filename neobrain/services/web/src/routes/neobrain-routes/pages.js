@@ -491,6 +491,9 @@ pages.get("/help/:slug", (req, res, next) => {
   });
 });
 
+// Старый адрес настроек: ведём в профиль, чтобы не отдавать 404.
+pages.get(["/settings", "/neobrain/settings"], (req, res) => res.redirect(301, "/neobrain/profile"));
+
 pages.get("/faq", ah(supportC.faqPage));
 
 // Юридические страницы — обязательны для подключения ЛЮБОГО платёжного

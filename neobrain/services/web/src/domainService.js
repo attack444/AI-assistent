@@ -13,6 +13,7 @@
 const fs = require("fs/promises");
 const path = require("path");
 const prisma = require("./db");
+const net = require("net");
 const { slugify } = require("./utils/slugify");
 
 const DOMAIN_ROOT = "neobrain.site";
@@ -208,6 +209,9 @@ async function provisionCustomDomain(projectId, domain) {
   if (clean.endsWith(".neobrain.site")) {
     return { ok: false, error: "используйте поддомен через provisionSubdomain" };
   }
+  if (net.isIP(clean)) {
+    return { ok: false, error: "укажите доменное имя, а не IP-адрес" };
+  }
   
   const slug = project.slug || await ensureProjectSlug(projectId);
   const jobSlug = `custom-${slug}-${clean.replace(/\./g, "-")}`.slice(0, 64);
@@ -267,19 +271,37 @@ async function getJobStatus(slug) {
 }
 
 // Принудительный перевыпуск SSL: ставим задачу для cron (process-pending-domains).
+async function findProjectMeta(projectId, host) {
+  try {
+    const files = await fs.readdir(JOBS_DIR);
+    for (const f of files) {
+      if (!f.endsWith(".meta.json")) continue;
+      try {
+        const meta = JSON.parse(await fs.readFile(path.join(JOBS_DIR, f), "utf8"));
+        if (meta.projectId !== projectId) continue;
+        if (host && meta.host !== host) continue;
+        return { slug: f.replace(/\.meta\.json$/, ""), meta };
+      } catch (e) { /* битый meta — пропускаем */ }
+    }
+  } catch (e) { /* нет папки */ }
+  return null;
+}
+
 async function reissueSsl(projectId) {
   const project = await prisma.project.findUnique({
     where: { id: projectId },
     select: { id: true, slug: true, domain: true },
   });
-  if (!project || !project.slug) return { ok: false, error: "у проекта нет домена" };
-  const meta = await readMeta(project.slug);
-  if (!meta) return { ok: false, error: "домен ещё не настроен (сначала опубликуйте сайт)" };
-  meta.status = "pending";
-  meta.action = "reissue_ssl";
-  meta.error = null;
-  await writeMeta(project.slug, meta);
-  return { ok: true, status: "pending" };
+  if (!project || (!project.slug && !project.domain)) return { ok: false, error: "у проекта нет домена" };
+  // У custom-домена job-файл называется custom-<slug>-<domain>, а не slug.
+  const host = project.domain || (project.slug ? project.slug + ".neobrain.site" : null);
+  const found = await findProjectMeta(project.id, host);
+  if (!found) return { ok: false, error: "домен ещё не настроен (сначала опубликуйте сайт)" };
+  found.meta.status = "pending";
+  found.meta.action = "reissue_ssl";
+  found.meta.error = null;
+  await writeMeta(found.slug, found.meta);
+  return { ok: true, status: "pending", host: found.meta.host };
 }
 
 module.exports = {

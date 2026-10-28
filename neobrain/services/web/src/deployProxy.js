@@ -49,7 +49,8 @@ function proxyToContainer(req, res, projectId, type) {
     timeout: 10_000,
   };
   const proxyReq = http.request(options, (proxyRes) => {
-    res.writeHead(proxyRes.statusCode || 502, proxyRes.headers);
+    const headers = { ...proxyRes.headers, "content-security-policy": PREVIEW_CSP };
+    res.writeHead(proxyRes.statusCode || 502, headers);
     proxyRes.pipe(res);
   });
   proxyReq.on("timeout", () => proxyReq.destroy(new Error("upstream timeout")));
@@ -63,6 +64,16 @@ function proxyToContainer(req, res, projectId, type) {
 }
 
 const router = express.Router();
+
+// Превью и статические сайты отдаются с основного домена neobrain.site.
+// Без sandbox пользовательский JS получил бы доступ к cookie/API кабинета.
+// Уникальный opaque origin: скрипты работают, но same-origin доступа нет.
+const PREVIEW_CSP = "sandbox allow-scripts allow-forms allow-popups allow-modals allow-downloads;";
+router.use((req, res, next) => {
+  res.setHeader("Content-Security-Policy", PREVIEW_CSP);
+  res.setHeader("Referrer-Policy", "no-referrer");
+  next();
+});
 
 // Кэш типов проектов (60 сек), чтобы не дёргать БД на каждый запрос.
 const typeCache = new Map();

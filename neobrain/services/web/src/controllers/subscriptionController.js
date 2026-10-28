@@ -29,10 +29,16 @@ async function activate(userId, plan, days) {
     });
   }
   const durationDays = days || PLAN_DURATION_DAYS[plan] || 30;
-  const expiresAt = new Date(now.getTime() + durationDays * DAY_MS);
+  // Продление во время активного периода добавляет дни к остатку, а не сбрасывает его.
+  const current = await prisma.subscription.findUnique({ where: { userId } });
+  const activeUntil = current && current.status === "active" && current.expiresAt
+    ? new Date(current.expiresAt)
+    : null;
+  const base = activeUntil && activeUntil.getTime() > now.getTime() ? activeUntil : now;
+  const expiresAt = new Date(base.getTime() + durationDays * DAY_MS);
   return prisma.subscription.upsert({
     where: { userId },
-    update: { plan, status: "active", startedAt: now, expiresAt },
+    update: { plan, status: "active", startedAt: current?.startedAt || now, expiresAt },
     create: { userId, plan, status: "active", startedAt: now, expiresAt },
   });
 }

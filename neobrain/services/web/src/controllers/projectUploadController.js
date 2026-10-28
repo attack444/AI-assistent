@@ -9,10 +9,10 @@ const upload = multer({
   limits: { fileSize: 10 * 1024 * 1024 }, // 10 MB
   fileFilter: (req, file, cb) => {
     const ext = path.extname(file.originalname).toLowerCase();
-    if ([".png", ".jpg", ".jpeg", ".webp", ".gif", ".svg"].includes(ext)) {
+    if ([".png", ".jpg", ".jpeg", ".webp", ".gif"].includes(ext)) {
       cb(null, true);
     } else {
-      cb(new Error("Только изображения (png, jpg, webp, gif, svg)"));
+      cb(new Error("Только изображения (png, jpg, webp, gif). SVG не принимаем из соображений безопасности."));
     }
   }
 });

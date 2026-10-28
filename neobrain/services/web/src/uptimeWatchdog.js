@@ -5,6 +5,7 @@
 const prisma = require("./db");
 const redis = require("./redis");
 const { sendAdminAlert } = require("./notify");
+const { fetchPublic } = require("./utils/ssrf");
 
 let started = false;
 
@@ -20,10 +21,9 @@ async function checkSites() {
     if (!host) continue;
     let ok = false, status = 0, error = null;
     try {
-      const r = await fetch("https://" + host + "/", {
-        method: "GET",
-        redirect: "follow",
-        signal: AbortSignal.timeout(10000),
+      const r = await fetchPublic("https://" + host + "/", {
+        timeoutMs: 10000,
+        redirects: 3,
         headers: { "User-Agent": "NeoBrain-Uptime/1.0" },
       });
       status = r.status;

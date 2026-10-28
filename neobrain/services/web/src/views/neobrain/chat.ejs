@@ -426,7 +426,7 @@ body, html { height: 100%; overflow: hidden; background: var(--bg); }
       </label>
     </div>
     <div class="ide-modal-footer">
-      <button type="button" class="btn" id="saveSettingsBtn" class="btn">Сохранить</button>
+      <button type="button" class="btn" id="saveSettingsBtn">Сохранить</button>
       <span class="agent-settings-note" id="settingsNote" style="color:#7fe1f4;font-size:0.8rem"></span>
     </div>
   </div>
@@ -452,8 +452,8 @@ body, html { height: 100%; overflow: hidden; background: var(--bg); }
       </div>
       <button type="button" class="btn-ghost" id="deployToggleNewProjectBtn" style="margin-top:8px;font-size:0.8rem">+ Новый сайт</button>
       <div style="display:flex;gap:10px;margin-bottom:15px">
-        <button type="button" class="btn" id="deployRunBtn" class="btn">🚀 Развернуть</button>
-        <button type="button" class="btn-ghost" id="deployRefreshBtn" class="btn-ghost">⟳ Обновить</button>
+        <button type="button" class="btn" id="deployRunBtn">🚀 Развернуть</button>
+        <button type="button" class="btn-ghost" id="deployRefreshBtn">⟳ Обновить</button>
       </div>
       <div class="agent-deploy-status" id="deployStatus" style="margin-bottom:20px;font-size:0.85rem;color:#7fe1f4"></div>
 
@@ -466,7 +466,7 @@ body, html { height: 100%; overflow: hidden; background: var(--bg); }
       <div class="agent-deploy-title" style="margin-bottom:10px">🐙 GitHub</div>
       <div class="agent-deploy-status" id="githubStatus" style="margin-bottom:15px;font-size:0.85rem">Загрузка…</div>
       <div id="githubConnect" hidden>
-        <button type="button" class="btn" id="githubOauthBtn" class="btn">🔑 Войти через GitHub</button>
+        <button type="button" class="btn" id="githubOauthBtn">🔑 Войти через GitHub</button>
         <form class="agent-deploy-form" id="githubPatForm" style="margin-top:10px;display:flex;gap:10px">
           <input id="githubPatInput" placeholder="PAT токен" style="flex:1;padding:10px;background:#0f1423;border:1px solid #2a3142;border-radius:6px;color:#fff">
           <button type="submit" class="btn-ghost">Сохранить</button>
@@ -474,8 +474,8 @@ body, html { height: 100%; overflow: hidden; background: var(--bg); }
       </div>
       <div id="githubBody" hidden style="margin-top:10px;display:flex;flex-direction:column;gap:10px">
         <select id="githubRepoSel" class="input-field"><option value="">Загрузка…</option></select>
-        <button type="button" class="btn" id="githubPushBtn" class="btn">🐙 Запушить</button>
-        <button type="button" class="btn-ghost" id="githubDisconnectBtn" class="btn-danger">Отключить</button>
+        <button type="button" class="btn" id="githubPushBtn">🐙 Запушить</button>
+        <button type="button" class="btn-ghost btn-danger" id="githubDisconnectBtn">Отключить</button>
       </div>
     </div>
   </div>
