@@ -54,6 +54,11 @@ router.get("/projects/:id/deploys", requireAuth, ah(projC.getDeploys));
 router.post("/projects/:id/rollback", requireAuth, ah(projC.rollback));
 router.get("/projects/:id/domain", requireAuth, ah(projC.getDomain));
 router.get("/projects/:id/domain-status", requireAuth, ah(projC.domainStatus));
+
+// Бэкапы сайта
+router.get("/projects/:id/backups", requireAuth, ah(projC.backupList));
+router.post("/projects/:id/backups", requireAuth, ah(projC.backupCreate));
+router.post("/projects/:id/backups/:name/restore", requireAuth, ah(projC.backupRestore));
 router.post("/projects/:id/domain", requireAuth, ah(projC.setDomain));
 router.get("/projects/:id/memory", requireAuth, ah(projC.listMemory));
 router.delete("/projects/:id/memory/:memId", requireAuth, ah(projC.deleteMemory));

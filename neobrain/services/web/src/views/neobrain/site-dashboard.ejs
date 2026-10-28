@@ -163,6 +163,18 @@
   </div>
 </div>
 
+<!-- Бэкапы -->
+<div style="padding:18px;border:1px solid var(--line);border-radius:12px;background:var(--panel);margin-bottom:24px">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px">
+    <div>
+      <h2 style="margin:0 0 4px;font-size:1rem">Бэкапы</h2>
+      <p style="margin:0;color:var(--muted);font-size:0.8rem">Хранятся 7 дней. Восстановление вернёт файлы сайта и запустит деплой.</p>
+    </div>
+    <button type="button" id="createBackupBtn" class="btn">Создать бэкап</button>
+  </div>
+  <div id="backupList" style="font-size:0.85rem;color:var(--muted)">Загрузка…</div>
+</div>
+
 <!-- Расход токенов -->
 <div style="padding:18px;border:1px solid var(--line);border-radius:12px;background:var(--panel)">
   <div style="display:flex;justify-content:space-between;align-items:center">
@@ -266,6 +278,68 @@
       if (checkOut) checkOut.innerHTML = "<span style='color:var(--danger)'>" + (e.message || "Ошибка") + "</span>";
     } finally { checkBtn.disabled = false; }
   });
+
+  // Бэкапы: список, создание, восстановление
+  var backupList = document.getElementById("backupList");
+  var createBackupBtn = document.getElementById("createBackupBtn");
+
+  function fmtSize(n) {
+    if (n > 1024 * 1024) return (n / 1024 / 1024).toFixed(1) + " МБ";
+    return Math.max(1, Math.round(n / 1024)) + " КБ";
+  }
+
+  async function loadBackups() {
+    if (!backupList) return;
+    try {
+      var res = await nbFetch("/api/projects/" + pid + "/backups");
+      var d = await res.json();
+      var items = (d && d.backups) || [];
+      if (!items.length) { backupList.innerHTML = "Пока нет бэкапов. Создайте перед крупной правкой."; return; }
+      backupList.innerHTML = "";
+      items.forEach(function (b) {
+        var row = document.createElement("div");
+        row.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);flex-wrap:wrap";
+        row.innerHTML = "<span>" + new Date(b.createdAt).toLocaleString("ru-RU") + " · " + fmtSize(b.size) + "</span>";
+        var btn = document.createElement("button");
+        btn.type = "button"; btn.className = "btn-ghost"; btn.style.cssText = "padding:4px 10px;font-size:0.78rem";
+        btn.textContent = "Восстановить";
+        btn.addEventListener("click", async function () {
+          if (!confirm("Восстановить сайт из бэкапа от " + new Date(b.createdAt).toLocaleString("ru-RU") + "? Текущие файлы будут заменены.")) return;
+          btn.disabled = true; btn.textContent = "Восстанавливаю…";
+          try {
+            var r = await nbFetch("/api/projects/" + pid + "/backups/" + encodeURIComponent(b.name) + "/restore", { method: "POST" });
+            var dd = await r.json();
+            if (!r.ok) throw new Error(dd.error || "Ошибка восстановления");
+            alert("Готово. Файлы восстановлены" + (dd.task_id ? ", деплой запущен." : "."));
+            location.reload();
+          } catch (e) {
+            alert(e.message || "Ошибка");
+            btn.disabled = false; btn.textContent = "Восстановить";
+          }
+        });
+        row.appendChild(btn);
+        backupList.appendChild(row);
+      });
+    } catch (e) {
+      backupList.innerHTML = "Не удалось загрузить бэкапы";
+    }
+  }
+
+  if (createBackupBtn) createBackupBtn.addEventListener("click", async function () {
+    createBackupBtn.disabled = true; createBackupBtn.textContent = "Создаю…";
+    try {
+      var res = await nbFetch("/api/projects/" + pid + "/backups", { method: "POST" });
+      var d = await res.json();
+      if (!res.ok) throw new Error(d.error || "Не удалось создать бэкап");
+      await loadBackups();
+    } catch (e) {
+      alert(e.message || "Ошибка");
+    } finally {
+      createBackupBtn.disabled = false; createBackupBtn.textContent = "Создать бэкап";
+    }
+  });
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", loadBackups);
+  else loadBackups();
 
   var rb = document.getElementById("rollbackBtn");
   if (rb) rb.addEventListener("click", async function () {

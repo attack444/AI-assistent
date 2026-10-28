@@ -2,6 +2,9 @@
 //  Проекты клиента: список и создание. Плюс постановка автодеплоя в очередь.
 // =============================================================================
 const path = require("path");
+const { execFile } = require("child_process");
+const { promisify } = require("util");
+const execFileP = promisify(execFile);
 const dns = require("dns").promises;
 const fs = require("fs/promises");
 const { z } = require("zod");
@@ -526,6 +529,115 @@ async function deleteMemory(req, res) {
   res.json({ ok: true });
 }
 
+// ---------------------------------------------------------------------------
+//  Бэкапы сайта: tar.gz в <sitesRoot>/.backups/<projectId>.
+//  Храним последние 7 дней (при создании чистим старые), восстановление —
+//  замена папки проекта + передеплой, если сайт опубликован.
+// ---------------------------------------------------------------------------
+const BACKUP_RE = /^backup-\d{8}-\d{6}\.tar\.gz$/;
+const BACKUP_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+
+async function projectDirOf(req) {
+  const project = await prisma.project.findFirst({
+    where: { id: req.params.id, ownerId: req.user.id },
+  });
+  if (!project) return null;
+  return { project, dir: path.join(config.sitesRoot, project.id) };
+}
+
+async function backupCreate(req, res) {
+  const found = await projectDirOf(req);
+  if (!found) return res.status(404).json({ error: "проект не найден" });
+  const { project, dir } = found;
+  try {
+    await fs.access(dir);
+  } catch (e) {
+    return res.status(400).json({ error: "папка сайта ещё не создана — сначала задеплойте" });
+  }
+  const bdir = path.join(config.sitesRoot, ".backups", project.id);
+  await fs.mkdir(bdir, { recursive: true });
+  const d = new Date();
+  const p2 = (n) => String(n).padStart(2, "0");
+  const ts = `${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}${p2(d.getSeconds())}`;
+  const name = `backup-${ts}.tar.gz`;
+  const file = path.join(bdir, name);
+  try {
+    await execFileP("tar", ["-czf", file, "-C", dir, "."], { timeout: 60000, maxBuffer: 4 * 1024 * 1024 });
+  } catch (e) {
+    return res.status(500).json({ error: "не удалось создать бэкап: " + (e.message || "").slice(0, 200) });
+  }
+  // Чистим старые
+  try {
+    const files = await fs.readdir(bdir);
+    const now = Date.now();
+    for (const f of files) {
+      if (!BACKUP_RE.test(f)) continue;
+      const st = await fs.stat(path.join(bdir, f));
+      if (now - st.mtimeMs > BACKUP_TTL_MS) await fs.unlink(path.join(bdir, f)).catch(() => {});
+    }
+  } catch (e) { /* ignore */ }
+
+  const st = await fs.stat(file);
+  res.json({ ok: true, backup: { name, size: st.size, createdAt: st.mtime } });
+}
+
+async function backupList(req, res) {
+  const found = await projectDirOf(req);
+  if (!found) return res.status(404).json({ error: "проект не найден" });
+  const bdir = path.join(config.sitesRoot, ".backups", found.project.id);
+  let items = [];
+  try {
+    const files = await fs.readdir(bdir);
+    for (const f of files) {
+      if (!BACKUP_RE.test(f)) continue;
+      const st = await fs.stat(path.join(bdir, f));
+      items.push({ name: f, size: st.size, createdAt: st.mtime });
+    }
+  } catch (e) { /* нет бэкапов */ }
+  items.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+  res.json({ ok: true, backups: items });
+}
+
+async function backupRestore(req, res) {
+  const found = await projectDirOf(req);
+  if (!found) return res.status(404).json({ error: "проект не найден" });
+  const { project, dir } = found;
+  const name = String(req.params.name || "");
+  if (!BACKUP_RE.test(name)) return res.status(400).json({ error: "некорректное имя бэкапа" });
+
+  const file = path.join(config.sitesRoot, ".backups", project.id, name);
+  try {
+    await fs.access(file);
+  } catch (e) {
+    return res.status(404).json({ error: "бэкап не найден" });
+  }
+
+  const tmp = path.join(config.sitesRoot, ".restore", project.id + "-" + Date.now());
+  const old = dir + ".old-" + Date.now();
+  try {
+    await fs.mkdir(tmp, { recursive: true });
+    await execFileP("tar", ["-xzf", file, "-C", tmp], { timeout: 60000, maxBuffer: 4 * 1024 * 1024 });
+    try { await fs.rename(dir, old); } catch (e) { /* папки может не быть */ }
+    await fs.rename(tmp, dir);
+    await fs.rm(old, { recursive: true, force: true }).catch(() => {});
+  } catch (e) {
+    await fs.rm(tmp, { recursive: true, force: true }).catch(() => {});
+    try { await fs.rename(old, dir); } catch (e2) { /* ignore */ }
+    return res.status(500).json({ error: "не удалось восстановить: " + (e.message || "").slice(0, 200) });
+  }
+
+  // Если сайт опубликован — передеплой, чтобы изменения вступили в силу.
+  let taskId = null;
+  if (project.published) {
+    taskId = await addJob("deploy", { projectId: project.id, source: "local", type: project.type }).catch(() => null);
+    if (taskId) {
+      await prisma.project.update({ where: { id: project.id }, data: { status: "deploying", lastError: null } });
+    }
+  }
+  recordEvent(req, res, "project_restore", { projectId: project.id, backup: name });
+  res.json({ ok: true, restored: name, task_id: taskId });
+}
+
 // Проверка домена: DNS A-запись, указывает ли на наш сервер, отвечает ли HTTPS.
 // Мягкая: всегда 200 + понятные поля, чтобы UI показал статус без падений.
 async function domainStatus(req, res) {
@@ -580,4 +692,5 @@ module.exports = {
   getMetrics,
   getVisits,
   getDeploys, list, create, deploy, createSchema, deployZip, deployLocal, status, remove, rollback, listMemory, deleteMemory, getDomain, setDomain, domainStatus,
+  backupCreate, backupList, backupRestore,
   publish, unpublish };
