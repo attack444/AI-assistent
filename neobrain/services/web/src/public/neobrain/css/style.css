@@ -4498,3 +4498,11 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea {
   border-radius: 10px;
 }
 :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.footer-bottom-links { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+.footer-bottom-links a { color:var(--muted); text-decoration:none; }
+.footer-bottom-links a:hover { color:var(--ink); }
+.footer-bottom-links span { color:var(--line); }
+.empty-state { text-align:center; padding:32px 20px; border:1px dashed var(--line); border-radius:12px; background:var(--panel); }
+.empty-state .es-icon { font-size:2rem; margin-bottom:8px; }
+.empty-state h3 { margin:0 0 6px; font-size:1.05rem; color:var(--ink); }
+.empty-state p { margin:0 0 14px; color:var(--muted); font-size:0.88rem; }

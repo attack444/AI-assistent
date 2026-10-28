@@ -11,7 +11,12 @@
       · Бесплатно из кэша: <b>${d.totals.cached}</b></p>
     </div>`;
     if (!d.logs.length) {
-      box.innerHTML = totals + '<p class="muted">Пока нет задач — начните в <a href="/neobrain/chat">агенте</a> или <a href="/neobrain/seo">SEO-аудите</a>.</p>';
+      box.innerHTML = totals + `<div class="empty-state">
+        <div class="es-icon">📊</div>
+        <h3>Пока нет задач</h3>
+        <p>Запустите первую задачу в агенте — расход и история появятся здесь.</p>
+        <a class="btn" href="/neobrain/chat">Открыть ИИ-агента</a>
+      </div>`;
       return;
     }
     const rows = d.logs.map(l => `<div class="card">

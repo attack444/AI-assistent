@@ -47,13 +47,14 @@
         </div>
       </div>
       <div class="footer-bottom">
-        <span>© <%= new Date().getFullYear() %> 5MB2 GAMES · игровая студия 5MB2 Digital</span>
-        <% if (typeof legal !== 'undefined' && legal && legal.inn) { %>
-          <span class="muted"><%= legal.fullName %> · ИНН <%= legal.inn %><% if (legal.phone) { %> · <a href="tel:<%= legal.phone.replace(/\s/g,'') %>"><%= legal.phone %></a><% } %></span>
-        <% } %>
-        <% if (typeof legal !== 'undefined' && legal && legal.email) { %>
-          <span class="muted">· <a href="mailto:<%= legal.email %>"><%= legal.email %></a></span>
-        <% } %>
+        <nav class="footer-bottom-links" aria-label="Сервисные ссылки">
+          <a href="mailto:hello@5mb2.ru">Поддержка</a><span>·</span>
+          <a href="https://status.neobrain.site" target="_blank" rel="noopener">Статус</a><span>·</span>
+          <a href="/games/oferta">Условия</a><span>·</span>
+          <a href="/games/privacy">Конфиденциальность</a><span>·</span>
+          <a href="/games/requisites">Реквизиты</a>
+        </nav>
+        <span class="muted">© <%= new Date().getFullYear() %> 5MB2 GAMES · НДС не облагается (НПД)</span>
       </div>
     <% } else { %>
       <div class="footer-grid">
@@ -96,13 +97,14 @@
         </div>
       </div>
       <div class="footer-bottom">
-        <span>© <%= new Date().getFullYear() %> NeoBrain · деплой, SEO и AI-агент · 5MB2 Digital · НДС не облагается (НПД)</span>
-        <% if (typeof legal !== 'undefined' && legal && legal.inn) { %>
-          <span class="muted"><%= legal.fullName %> · ИНН <%= legal.inn %><% if (legal.phone) { %> · <a href="tel:<%= legal.phone.replace(/\s/g,'') %>"><%= legal.phone %></a><% } %></span>
-        <% } %>
-        <% if (typeof legal !== 'undefined' && legal && legal.email) { %>
-          <span class="muted">· <a href="mailto:<%= legal.email %>"><%= legal.email %></a></span>
-        <% } %>
+        <nav class="footer-bottom-links" aria-label="Сервисные ссылки">
+          <a href="/help">Поддержка</a><span>·</span>
+          <a href="https://status.neobrain.site" target="_blank" rel="noopener">Статус</a><span>·</span>
+          <a href="/neobrain/oferta">Условия</a><span>·</span>
+          <a href="/neobrain/privacy">Конфиденциальность</a><span>·</span>
+          <a href="/neobrain/requisites">Реквизиты</a>
+        </nav>
+        <span class="muted">© <%= new Date().getFullYear() %> NeoBrain · НДС не облагается (НПД)</span>
       </div>
     <% } %>
   </footer>

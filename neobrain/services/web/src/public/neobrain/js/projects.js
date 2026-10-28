@@ -80,7 +80,7 @@ async function loadProjects() {
           <div style="padding:16px;background:var(--bg);border-radius:8px;border:1px solid var(--line);">
             <div style="font-size:1.2rem;font-weight:bold;color:var(--brand);margin-bottom:8px;">Шаг 3</div>
             <div style="font-weight:600;margin-bottom:4px;">Получите результат</div>
-            <div style="color:var(--muted);font-size:0.85rem;">Через 5 минут ваш сайт будет готов к публикации на нашем хостинге.</div>
+            <div style="color:var(--muted);font-size:0.85rem;">Когда всё готово — нажмите «Опубликовать», и сайт появится на поддомене или вашем домене.</div>
           </div>
         </div>
 
