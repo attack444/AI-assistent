@@ -6,19 +6,19 @@
 
   <% if ((typeof vkConfigured !== 'undefined' && vkConfigured) || (typeof yandexConfigured !== 'undefined' && yandexConfigured)) { %>
   <div class="auth-social">
-    <% if (typeof vkConfigured !== 'undefined' && vkConfigured && typeof vkPublic !== 'undefined' && vkPublic) { %>
-    <div class="vk-id-widget" id="vkIdContainer"
-         data-app-id="<%= vkPublic.appId %>"
-         data-redirect-uri="<%= vkPublic.redirectUri %>"
-         data-sdk-url="<%= vkPublic.sdkUrl %>"></div>
-    <p class="msg" id="vkMsg"></p>
-    <% } %>
     <% if (typeof yandexConfigured !== 'undefined' && yandexConfigured && typeof yandexPublic !== 'undefined' && yandexPublic) { %>
     <button type="button" class="ya-btn" id="yandexLoginBtn">
       <img class="ya-logo" src="/static/<%= (typeof site !== 'undefined' && site === 'games') ? 'games' : 'neobrain' %>/img/ya-id-logo.svg" alt="Яндекс ID" width="70" height="28">
       <span>Войти через Яндекс</span>
     </button>
     <p class="msg" id="yandexMsg"></p>
+    <% } %>
+    <% if (typeof vkConfigured !== 'undefined' && vkConfigured && typeof vkPublic !== 'undefined' && vkPublic) { %>
+    <div class="vk-id-widget" id="vkIdContainer"
+         data-app-id="<%= vkPublic.appId %>"
+         data-redirect-uri="<%= vkPublic.redirectUri %>"
+         data-sdk-url="<%= vkPublic.sdkUrl %>"></div>
+    <p class="msg" id="vkMsg"></p>
     <% } %>
   </div>
   <div class="auth-or"><span>или по email</span></div>
