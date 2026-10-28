@@ -4506,3 +4506,12 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea {
 .empty-state .es-icon { font-size:2rem; margin-bottom:8px; }
 .empty-state h3 { margin:0 0 6px; font-size:1.05rem; color:var(--ink); }
 .empty-state p { margin:0 0 14px; color:var(--muted); font-size:0.88rem; }
+/* Компоненты: единые карточки и бейджи */
+.card { border-radius: 12px; }
+.badge { border-radius: 999px; }
+.case-card { border-radius: 12px; }
+@media (max-width: 640px) {
+  .agent-topbar-actions { gap: 4px !important; }
+  .agent-icon-btn--wide { padding: 0 8px !important; font-size: 0.72rem !important; }
+  .agent-input-row { padding: 8px 10px !important; }
+}
