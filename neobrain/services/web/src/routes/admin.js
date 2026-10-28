@@ -76,6 +76,10 @@ router.get("/api/admin/uptime-check", ...onlyAdmin, ah(async (req, res) => {
   const results = await checkSites();
   res.json({ ok: true, results });
 }));
+router.get("/api/admin/ai-eval", ...onlyAdmin, ah(async (req, res) => {
+  const { runEval } = require("../aiEval");
+  res.json(await runEval({ limit: req.query.limit || 3 }));
+}));
 router.get("/api/admin/digest", ...onlyAdmin, ah(async (req, res) => {
   const { runDigest } = require("../dailyDigest");
   res.json(await runDigest({ send: req.query.send === "1" }));

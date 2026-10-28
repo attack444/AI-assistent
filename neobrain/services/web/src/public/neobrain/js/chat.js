@@ -329,7 +329,19 @@
     const aiBanner = document.getElementById("aiOfflineBanner");
     if (aiBanner) aiBanner.style.display = "none";
 
-    function initChat() {
+    function bindQuickPrompts() {
+    document.querySelectorAll("[data-quick-prompt]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var input = document.getElementById("instruction");
+        if (!input) return;
+        input.value = b.dataset.quickPrompt;
+        input.focus();
+        input.dispatchEvent(new Event("input"));
+      });
+    });
+  }
+
+  function initChat() {
       if (dialogHistory.length) renderHistory();
       else {
         messagesEl.innerHTML = WELCOME_HTML;
@@ -921,7 +933,8 @@
     // Стартовое состояние: история диалога или приветствие + подхват
     // «?task=<id>» из кабинета (повторить задачу). Раньше initChat() не вызывался
     // нигде — чат открывался с пустым #agentMessages.
-    initChat();
+    bindQuickPrompts();
+  initChat();
   }
 
   if (document.readyState === "loading") {

@@ -21,6 +21,7 @@
 <div style="display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 8px">
   <button type="button" class="btn" id="uptimeBtn">Проверить сайты</button>
   <button type="button" class="btn-ghost" id="digestBtn">Сводка за 24 ч</button>
+  <button type="button" class="btn-ghost" id="evalBtn">Проверить качество ИИ</button>
 </div>
 <pre id="opsOut" class="hint" style="white-space:pre-wrap;margin:0"></pre>
 
@@ -47,6 +48,18 @@
   const db = document.getElementById("digestBtn");
   if (ub) ub.addEventListener("click", () => opsGet("/api/admin/uptime-check", ub));
   if (db) db.addEventListener("click", () => opsGet("/api/admin/digest", db));
+  const eb = document.getElementById("evalBtn");
+  if (eb) eb.addEventListener("click", async () => {
+    const out = document.getElementById("opsOut");
+    eb.disabled = true; eb.textContent = "Проверяю…";
+    try {
+      const r = await fetch("/api/admin/ai-eval?limit=3");
+      const d = await r.json();
+      out.textContent = `ИИ: ${d.passed}/${d.total} ok · ${d.costRub} ₽\n` +
+        (d.results || []).map(x => `${x.ok ? "✅" : "❌"} ${x.id}${x.error ? " — " + x.error : ""}`).join("\n");
+    } catch (e) { out.textContent = "Ошибка проверки ИИ"; }
+    eb.disabled = false; eb.textContent = "Проверить качество ИИ";
+  });
 </script>
 
 <script>
