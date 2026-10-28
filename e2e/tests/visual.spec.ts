@@ -21,6 +21,9 @@ for (const vp of [
     for (const c of CASES) {
       test(`${c.name}`, async ({ page }) => {
         // Внешние виджеты (VK ID) могут грузиться с разной задержкой — маскируем.
+        await page.addInitScript(() => {
+          try { localStorage.setItem("nb_consent_v1_neobrain", "accepted"); } catch (e) {}
+        });
         await page.goto(c.path, { waitUntil: "load" });
         await page.waitForTimeout(500);
         await expect(page).toHaveScreenshot(`${c.name}-${vp.name}.png`, {

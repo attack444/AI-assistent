@@ -17,6 +17,12 @@ document.addEventListener("DOMContentLoaded", () => {
   if (refreshBtn) refreshBtn.addEventListener("click", initSidebar);
   
   window.addEventListener("projectSelected", (e) => loadProjectPreview(e.detail.id));
+  document.querySelectorAll("[data-pick-project]").forEach((b) => {
+    b.addEventListener("click", () => {
+      const attach = document.getElementById("attachBtn");
+      if (attach) attach.click();
+    });
+  });
   window.addEventListener("refreshHistory", initSidebar);
 
   // Мобильные табы
@@ -61,7 +67,7 @@ async function initSidebar() {
       html += `<div class="ide-history-group-title">${label}</div>`;
       html += items.map(t => `
         <div class="ide-history-item" data-id="${t.id}" data-instruction="${esc(t.instruction)}" data-result="${esc(t.result)}">
-          <button class="ide-history-del" data-id="${t.id}" title="Удалить">✕</button>
+          <button type="button" class="ide-history-del" data-id="${t.id}" title="Удалить">✕</button>
           <div class="ide-history-item-title">${esc(t.instruction)}</div>
           <div class="ide-history-item-date">${new Date(t.createdAt).toLocaleTimeString("ru-RU", {hour: '2-digit', minute:'2-digit'})}</div>
         </div>
@@ -241,6 +247,13 @@ async function loadProjectPreview(projectId, forceReload = false) {
   try {
     const res = await fetch(`/api/projects/${projectId}/status`);
     const d = await res.json();
+    const chip = document.getElementById("ideGlobalProject");
+    if (d.project && chip) {
+      chip.textContent = "📁 " + d.project.name;
+      chip.classList.add("has-project");
+    }
+    const explorerSub = document.getElementById("ideExplorerSub");
+    if (explorerSub) explorerSub.textContent = d.project ? d.project.name : "— выберите проект";
     if (d.project && titleBar) {
       titleBar.style.display = "flex";
       titleBar.innerHTML = `<span>📁 ${esc(d.project.name)}</span><button id="ideClosePreviewBtn" title="Закрыть">✕</button>`;
@@ -259,8 +272,15 @@ async function loadProjectPreview(projectId, forceReload = false) {
         previewSrc = d.project.deployUrl;
       }
     }
-    if (previewSrc) { frame.src = previewSrc; frame.hidden = false; empty.hidden = true; }
-    else { frame.hidden = true; empty.hidden = false; empty.innerHTML = "⏳ Проект ещё не опубликован"; }
+    const urlEl = document.getElementById("idePreviewUrl");
+    if (previewSrc) {
+      frame.src = previewSrc; frame.hidden = false; frame.style.display = "block"; empty.hidden = true;
+      if (urlEl) urlEl.textContent = previewSrc.replace(/^https?:\/\//, "").replace(/\/$/, "");
+    } else {
+      frame.hidden = true; frame.style.display = "none"; empty.hidden = false;
+      empty.innerHTML = "⏳ Проект ещё не опубликован";
+      if (urlEl) urlEl.textContent = "Превью появится после публикации";
+    }
   } catch (e) {}
 
   try {

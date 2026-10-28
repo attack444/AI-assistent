@@ -7,6 +7,8 @@
     "script-type": "off",
     "unique-landmark": "warn",
     "no-redundant-role": "off",
-    "wcag/h30": "off"
+    "wcag/h30": "off",
+    "attribute-boolean-style": "off",
+    "attribute-empty-style": "off"
   }
 }

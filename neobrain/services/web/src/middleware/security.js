@@ -41,7 +41,7 @@ function securityHeaders(req, res, next) {
     // (и самого себя для предпросмотра на 5mb2.ru).
     cspParts.push("frame-ancestors 'self' https://vk.com https://*.vk.com https://*.vk.me https://vk.ru https://m.vk.ru https://ok.ru https://*.ok.ru https://m.ok.ru");
   } else {
-    cspParts.push("frame-src https://id.vk.com https://id.vk.ru https://mc.yandex.ru");
+    cspParts.push("frame-src 'self' https://id.vk.com https://id.vk.ru https://mc.yandex.ru");
   }
   res.setHeader("Content-Security-Policy", cspParts.join("; "));
   next();

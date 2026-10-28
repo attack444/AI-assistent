@@ -71,7 +71,7 @@ document.addEventListener("DOMContentLoaded", () => {
 // =========================================
 document.addEventListener("DOMContentLoaded", () => {
   // Находим все элементы с title
-  const elements = document.querySelectorAll("[title]");
+  const elements = document.querySelectorAll("[title]:not(iframe)");
   
   elements.forEach(el => {
     const text = el.getAttribute("title");
@@ -202,7 +202,7 @@ document.addEventListener("DOMContentLoaded", () => {
 document.addEventListener("DOMContentLoaded", () => {
 
   // 1. Автозамена title на data-tooltip
-  document.querySelectorAll("[title]").forEach(el => {
+  document.querySelectorAll("[title]:not(iframe)").forEach(el => {
     const text = el.getAttribute("title");
     if (text && !el.hasAttribute("data-tooltip")) {
       el.setAttribute("data-tooltip", text);

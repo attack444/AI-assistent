@@ -527,6 +527,7 @@
         attachedProjectId = proj.id;
         window.attachedProjectId = proj.id;
         attachedProjectName = proj.name;
+        window.dispatchEvent(new CustomEvent("projectSelected", { detail: { id: proj.id } }));
         projectSelectEl.innerHTML =
           '<option value="">Выберите проект…</option>' +
           (projects || []).map((x) => '<option value="' + x.id + '"' + (x.id === proj.id ? " selected" : "") + ">" + escapeHtml(x.name) + "</option>").join("");

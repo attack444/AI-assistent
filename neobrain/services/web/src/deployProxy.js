@@ -68,10 +68,11 @@ const router = express.Router();
 // Превью и статические сайты отдаются с основного домена neobrain.site.
 // Без sandbox пользовательский JS получил бы доступ к cookie/API кабинета.
 // Уникальный opaque origin: скрипты работают, но same-origin доступа нет.
-const PREVIEW_CSP = "sandbox allow-scripts allow-forms allow-popups allow-modals allow-downloads;";
+const PREVIEW_CSP = "sandbox allow-scripts allow-forms allow-popups allow-modals allow-downloads; frame-ancestors 'self' https://neobrain.site https://www.neobrain.site;";
 router.use((req, res, next) => {
   res.setHeader("Content-Security-Policy", PREVIEW_CSP);
   res.setHeader("Referrer-Policy", "no-referrer");
+  res.removeHeader("X-Frame-Options");
   next();
 });
 
