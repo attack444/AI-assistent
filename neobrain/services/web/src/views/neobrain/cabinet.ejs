@@ -37,12 +37,12 @@
 
 <section class="cards">
   <div class="card">
-    <h3>Подписка</h3>
+    <h3>Хостинг</h3>
     <p class="price" id="subPlan">…</p>
     <p class="hint" id="subExpiry"></p>
     <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px">
-      <button type="button" class="btn primary" data-pay-product="subscription_starter" data-ym-goal="pay_start">Оплатить Starter — 490 ₽</button>
-      <button type="button" class="btn primary" data-pay-product="subscription_pro" data-ym-goal="pay_start">Оплатить Pro — 1490 ₽</button>
+      <button type="button" class="btn primary" data-pay-product="hosting_starter" data-ym-goal="pay_start">Оплатить Профи — 490 ₽</button>
+      <button type="button" class="btn primary" data-pay-product="hosting_agency" data-ym-goal="pay_start">Оплатить Агентство — 1 490 ₽</button>
       <a class="btn-ghost" href="/neobrain/plans">Тарифы</a>
     </div>
     <p class="hint msg" data-pay-msg style="margin-top:8px"></p>
@@ -118,8 +118,8 @@
   if (new URLSearchParams(location.search).get("vk") === "1") tmrGoal("login");
   if (new URLSearchParams(location.search).get("yandex") === "1") tmrGoal("login");
 
-  const PLAN_LABEL = { free: "Free", starter: "Starter", pro: "Pro" };
-  const STATUS_LABEL = { inactive: "нет активной подписки", active: "активна", cancelled: "отменена" };
+  const PLAN_LABEL = { free: "Старт", starter: "Профи", pro: "Агентство" };
+  const STATUS_LABEL = { inactive: "не подключён", active: "активен", cancelled: "отменён" };
   fetch("/api/subscription/me").then((r) => r.json()).then(({ subscription: s }) => {
     document.getElementById("subPlan").textContent =
       `${PLAN_LABEL[s.plan] || s.plan} · ${STATUS_LABEL[s.status] || s.status}`;
