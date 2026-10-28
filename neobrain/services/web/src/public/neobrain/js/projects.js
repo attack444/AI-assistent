@@ -573,6 +573,7 @@ document.getElementById("projectForm")?.addEventListener("submit", async (e) => 
   const typeInput = f.querySelector('input[name="type"]:checked');
   const modeBtn = document.querySelector("[data-create-mode].active");
   const mode = modeBtn ? modeBtn.dataset.createMode : "git";
+  const repoUrl = mode === "git" ? (f.repoUrl.value || "").trim() : "";
   const type = mode === "zip" ? "static" : (typeInput ? typeInput.value : "static");
 
   const res = await nbFetch("/api/projects", {
@@ -592,6 +593,15 @@ document.getElementById("projectForm")?.addEventListener("submit", async (e) => 
     });
     var createModal = document.getElementById("createProjectModal");
     if (createModal) createModal.hidden = true;
+
+    // GitHub: сразу запускаем деплой из репозитория.
+    if (mode === "git" && repoUrl && data.project && data.project.id) {
+      nbFetch("/api/projects/" + data.project.id + "/deploy", { method: "POST" })
+        .then(function (r) {
+          if (window.showToast) window.showToast(r.ok ? "Деплой запущен — следите в «Мои сайты»" : "Не удалось запустить деплой", r.ok ? "success" : "error");
+        })
+        .catch(function () {});
+    }
 
     // ZIP: сразу открываем выбор файла для только что созданного проекта.
     if (mode === "zip" && data.project && data.project.id) {
