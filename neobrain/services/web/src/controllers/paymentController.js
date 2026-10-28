@@ -19,6 +19,8 @@ const PRODUCT_LABELS = {
   education_support: "Добровольная поддержка образовательного проекта NeoBrain Learn",
   asset_source: "Исходный код игры 5MB2 GAMES",
   balance_topup: "Пополнение баланса NeoBrain",
+  hosting_starter: "Хостинг NeoBrain Профи (30 дней)",
+  hosting_agency: "Хостинг NeoBrain Агентство (30 дней)",
 };
 
 // Годовая оплата: 12 месяцев со скидкой 20% (разовый платёж, без автопродления).
@@ -32,6 +34,8 @@ const createSchema = z.object({
     "education_support",
     "asset_source",
     "balance_topup",
+    "hosting_starter",
+    "hosting_agency",
   ]),
   amountRub: z.coerce.number().positive().max(500000).optional(),
   gameSlug: z.string().min(1).max(80).optional(),
@@ -82,6 +86,15 @@ function resolveProduct(product, body) {
     if (!body.gameSlug) return { error: "Укажите игру (gameSlug)" };
     meta.gameSlug = body.gameSlug;
     paymentObject = "intellectual_activity";
+  } else if (product === "hosting_starter" || product === "hosting_agency") {
+    const isAgency = product === "hosting_agency";
+    amountRub = isAgency ? subC.PLAN_PRICE_RUB.pro : subC.PLAN_PRICE_RUB.starter;
+    meta.plan = isAgency ? "pro" : "starter";
+    meta.hosting = true;
+    meta.period = "month";
+    meta.durationDays = 30;
+    description = isAgency ? PRODUCT_LABELS.hosting_agency : PRODUCT_LABELS.hosting_starter;
+    paymentObject = "service";
   } else if (product === "balance_topup") {
     // Любая сумма: 100…50 000 ₽. Никаких бонусов и подписок — 1:1 на баланс.
     const pick = Math.round(Number(body.amountRub));

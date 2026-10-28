@@ -67,9 +67,18 @@
 <div style="padding:18px;border:1px solid var(--line);border-radius:12px;background:var(--panel)">
   <h2 style="margin:0 0 14px;font-size:1rem">Хостинг</h2>
   <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px">
+    <%
+      var _hp = subscription && subscription.status === 'active' ? subscription.plan : 'free';
+      var _hname = _hp === 'pro' ? 'Агентство' : (_hp === 'starter' ? 'Профи' : 'Старт');
+      var _hlimit = _hp === 'pro' ? 25 : (_hp === 'starter' ? 5 : 1);
+      var _hprice = _hp === 'pro' ? 1490 : (_hp === 'starter' ? 490 : 0);
+    %>
     <div>
-      <div style="color:var(--ink);font-weight:700;font-size:1.1rem">Хостинг · Старт</div>
-      <div style="color:var(--muted);font-size:0.8rem;margin-top:4px">1 сайт, поддомен, SSL, бэкапы — 0 ₽/мес. Профи и Агентство — на странице тарифов.</div>
+      <div style="color:var(--ink);font-weight:700;font-size:1.1rem">Хостинг · <%= _hname %></div>
+      <div style="color:var(--muted);font-size:0.8rem;margin-top:4px">
+        <%= _hlimit %> сайт(ов), SSL, бэкапы — <%= _hprice %> ₽/мес.
+        <% if (subscription && subscription.expiresAt) { %> · до <%= new Date(subscription.expiresAt).toLocaleDateString('ru-RU') %><% } %>
+      </div>
     </div>
     <a href="/neobrain/plans" style="padding:9px 16px;border:1px solid var(--line);border-radius:8px;color:var(--ink);text-decoration:none;font-size:0.85rem">Все тарифы →</a>
   </div>

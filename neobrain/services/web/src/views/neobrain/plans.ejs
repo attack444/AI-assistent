@@ -84,7 +84,7 @@
         <li>Node/Docker, staging</li>
         <li>Ежедневные бэкапы, 10 ГБ</li>
       </ul>
-      <button type="button" class="btn" data-open-support>Подключить</button>
+      <% if (user) { %><button type="button" class="btn" data-pay-product="hosting_starter">Подключить · 490 ₽</button><% } else { %><a class="btn" href="/neobrain/login?next=/neobrain/plans">Войти и подключить</a><% } %>
     </div>
     <div class="card">
       <h3>Агентство</h3>
@@ -94,10 +94,10 @@
         <li>Роли, white-label, API</li>
         <li>Приоритетная поддержка, 50 ГБ</li>
       </ul>
-      <button type="button" class="btn-ghost" data-open-support>Обсудить</button>
+      <% if (user) { %><button type="button" class="btn-ghost" data-pay-product="hosting_agency">Подключить · 1 490 ₽</button><% } else { %><a class="btn-ghost" href="/neobrain/login?next=/neobrain/plans">Войти и подключить</a><% } %>
     </div>
   </div>
-  <p class="hint">Подключение хостинга — через поддержку: проведём оплату и настроим домен.</p>
+  <p class="hint" data-pay-msg>Оплата картой через Robokassa. Тариф действует 30 дней, продление — вручную.</p>
 </section>
 
 <!-- FAQ -->
@@ -116,6 +116,7 @@
   </div>
 </section>
 
+<script src="/static/neobrain/js/payment.js?v=2"></script>
 <script>
 (function () {
   var range = document.getElementById("plansCalcTasks");
