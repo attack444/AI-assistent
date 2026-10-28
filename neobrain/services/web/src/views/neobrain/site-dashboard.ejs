@@ -192,6 +192,18 @@
   <div id="stagingStatus" style="margin-top:8px;font-size:0.8rem;color:var(--muted)">Проверяю…</div>
 </div>
 
+<!-- Ежедневный уход -->
+<div style="padding:18px;border:1px solid var(--line);border-radius:12px;background:var(--panel);margin-bottom:24px">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+    <div>
+      <h2 style="margin:0 0 4px;font-size:1rem">Ежедневный уход</h2>
+      <p style="margin:0;color:var(--muted);font-size:0.8rem">Агент проверяет доступность, SEO, посещения и ошибки. Можно запускать вручную или доверить ежедневной проверке.</p>
+    </div>
+    <button type="button" id="careBtn" class="btn">Проверить сейчас</button>
+  </div>
+  <div id="careResult" style="margin-top:12px;font-size:0.85rem;color:var(--muted)">Нажмите «Проверить сейчас», чтобы увидеть отчёт.</div>
+</div>
+
 <!-- Бэкапы -->
 <div style="padding:18px;border:1px solid var(--line);border-radius:12px;background:var(--panel);margin-bottom:24px">
   <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px">
@@ -405,6 +417,55 @@
     }
   });
   loadStaging();
+
+  // Ежедневный уход: живой отчёт по сайту
+  var careBtn = document.getElementById("careBtn");
+  var careOut = document.getElementById("careResult");
+  if (careBtn) careBtn.addEventListener("click", async function () {
+    careBtn.disabled = true; careBtn.textContent = "Проверяю…";
+    if (careOut) careOut.innerHTML = "Проверяю доступность и SEO…";
+    try {
+      var r = await nbFetch("/api/projects/" + pid + "/care");
+      var d = await r.json();
+      if (!r.ok) throw new Error(d.error || "Не удалось проверить сайт");
+      var rep = d.report || {};
+      var lines = [];
+      lines.push("Доступность: " + (rep.uptime && rep.uptime.ok ? "✅ работает" : "⚠️ не отвечает") + (rep.uptime && rep.uptime.ms ? " · " + rep.uptime.ms + " мс" : ""));
+      if (rep.seo) lines.push("SEO: " + (rep.seo.score ?? "—") + "/100 · " + (rep.seo.grade || "") + (rep.seo.counts ? " · ошибок " + rep.seo.counts.error + ", предупреждений " + rep.seo.counts.warn : ""));
+      lines.push("Посещения: сегодня " + (rep.visits ? rep.visits.today : 0) + " · за 7 дней " + (rep.visits ? rep.visits.week : 0));
+      if (rep.issues && rep.issues.length) {
+        lines.push("<br><b>Что поправить:</b>");
+        rep.issues.slice(0, 5).forEach(function (i) { lines.push("• " + (i.message || "") + (i.hint ? " — " + i.hint : "")); });
+      }
+      if (careOut) careOut.innerHTML = lines.join("<br>");
+    } catch (e) {
+      if (careOut) careOut.innerHTML = "<span style='color:var(--danger)'>" + (e.message || "Ошибка") + "</span>";
+    } finally {
+      careBtn.disabled = false; careBtn.textContent = "Проверить сейчас";
+    }
+  });
+
+  // Последний сохранённый отчёт ежедневного ухода
+  async function loadLatestCare() {
+    if (!careOut) return;
+    try {
+      var r = await nbFetch("/api/projects/" + pid + "/care?latest=1");
+      var d = await r.json();
+      if (!d.report) return;
+      var rep = d.report;
+      var lines = [];
+      lines.push("Последняя проверка: " + new Date(rep.checkedAt).toLocaleString("ru-RU"));
+      lines.push("Доступность: " + (rep.uptime && rep.uptime.ok ? "✅ работает" : "⚠️ не отвечает"));
+      if (rep.seo) lines.push("SEO: " + rep.seo.score + "/100 · " + (rep.seo.grade || ""));
+      lines.push("Посещения: сегодня " + (rep.visits ? rep.visits.today : 0) + " · за 7 дней " + (rep.visits ? rep.visits.week : 0));
+      if (rep.issues && rep.issues.length) {
+        lines.push("<br><b>Что поправить:</b>");
+        rep.issues.slice(0, 3).forEach(function (i) { lines.push("• " + (i.message || "")); });
+      }
+      careOut.innerHTML = lines.join("<br>");
+    } catch (e) { /* тихо */ }
+  }
+  loadLatestCare();
 
   // Бэкапы: список, создание, восстановление
   var backupList = document.getElementById("backupList");

@@ -10,6 +10,7 @@ const { JSDOM } = require("jsdom");
 const mcp = require("./mcpClient");
 const { execFile } = require("child_process");
 const prisma = require("./db");
+const siteCare = require("./siteCare");
 const util = require("util");
 const execFileAsync = util.promisify(execFile);
 
@@ -388,6 +389,16 @@ async function runCommand(projectDir, args) {
   }
 }
 
+async function siteCareTool(context) {
+  if (!context || !context.projectId) return { ok: false, error: "Сначала выберите проект" };
+  const project = await prisma.project.findFirst({
+    where: { id: context.projectId, ...(context.userId ? { ownerId: context.userId } : {}) },
+    select: { id: true, name: true, slug: true, domain: true, published: true, status: true },
+  });
+  if (!project) return { ok: false, error: "Проект не найден" };
+  return { ok: true, report: await siteCare.careReport(project) };
+}
+
 async function runTool(toolName, args, context) {
   // Обработка MCP-инструментов (формат: mcp__serverName__toolName)
   const projectDir = context.projectDir || context;
@@ -412,6 +423,7 @@ async function runTool(toolName, args, context) {
     case "remember": return rememberMemory(context, args);
     case "verify_code": return verifyCode(projectDir, args);
     case "run_command": return runCommand(projectDir, args);
+    case "site_care": return siteCareTool(context);
     default: return { ok: false, error: `Инструмент ${toolName} не найден` };
   }
 }

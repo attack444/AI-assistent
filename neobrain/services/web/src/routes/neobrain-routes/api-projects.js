@@ -3,7 +3,7 @@
 //       + файлы проекта (IDE: дерево, чтение, сохранение).
 // =============================================================================
 const {
-  express, projC, projFilesC, errorC, siteGenC,
+  express, prisma, projC, projFilesC, errorC, siteGenC,
   requireAuth, validate, rateLimit, enforceQuota, ah,
 } = require("./_shared");
 const router = express.Router();
@@ -62,6 +62,16 @@ router.post("/projects/:id/staging", requireAuth, ah(projC.stagingCreate));
 router.post("/projects/:id/staging/promote", requireAuth, ah(projC.stagingPromote));
 
 // Бэкапы сайта
+router.get("/projects/:id/care", requireAuth, ah(async (req, res) => {
+  const project = await prisma.project.findFirst({
+    where: { id: req.params.id, ownerId: req.user.id },
+    select: { id: true, name: true, slug: true, domain: true, published: true, status: true },
+  });
+  if (!project) return res.status(404).json({ error: "проект не найден" });
+  const { careReport, latestReport } = require("../../siteCare");
+  const report = req.query.latest === "1" ? await latestReport(project.id) : await careReport(project);
+  res.json({ ok: true, report });
+}));
 router.get("/projects/:id/usage", requireAuth, ah(projC.usage));
 router.get("/projects/:id/backups", requireAuth, ah(projC.backupList));
 router.post("/projects/:id/backups", requireAuth, ah(projC.backupCreate));

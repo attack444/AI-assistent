@@ -10,6 +10,7 @@ config.assertSafeConfig();
 require("./queueWatchdog").start();
 require("./uptimeWatchdog").start();
 require("./dailyDigest").start();
+require("./siteCare").start();
 
 const server = app.listen(config.port, "0.0.0.0", () => {
   console.log(`[web] слушает http://0.0.0.0:${config.port} (env=${config.nodeEnv})`);
