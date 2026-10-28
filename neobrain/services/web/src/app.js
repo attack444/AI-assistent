@@ -265,7 +265,12 @@ app.get("/health/agent", async (_req, res) => {
 // Деплой: очередь задач деплоя живёт в Redis (services/worker).
 app.get("/health/deploy", async (_req, res) => {
   const redis = await healthRedis();
-  res.json({ ...healthBase("deploy"), ok: redis, redis });
+  let queue = null;
+  try {
+    const { queues } = require("./queue");
+    queue = await queues.deploy.getJobCounts("waiting", "active", "failed", "delayed");
+  } catch (e) { /* очередь недоступна — health всё равно ответит */ }
+  res.json({ ...healthBase("deploy"), ok: redis, redis, queue });
 });
 
 // SEO: SEO-аудит и генерация sitemap читают БД.

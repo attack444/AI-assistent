@@ -10,6 +10,7 @@
 const os = require("os");
 const { execFile } = require("child_process");
 const prisma = require("../db");
+const { queues } = require("../queue");
 
 async function billing(req, res) {
   const to = req.query.to ? new Date(req.query.to) : new Date();
@@ -120,4 +121,35 @@ async function resources(_req, res) {
   });
 }
 
-module.exports = { billing, resources };
+// Состояние очередей BullMQ для админки.
+async function queuesStatus(req, res) {
+  const names = { deploy: "deploy", seoAudit: "seo-audit", learnCheck: "learn-check", gameRelease: "game-release" };
+  const out = {};
+  for (const [key, name] of Object.entries(names)) {
+    const q = queues[key];
+    if (!q) continue;
+    try {
+      const counts = await q.getJobCounts("waiting", "active", "completed", "failed", "delayed");
+      out[name] = { ...counts, oldestWaitingMs: 0 };
+      if (counts.waiting > 0) {
+        const waiting = await q.getWaiting(0, 0);
+        if (waiting.length) out[name].oldestWaitingMs = Date.now() - Number(waiting[0].timestamp || Date.now());
+      }
+    } catch (e) {
+      out[name] = { error: e.message };
+    }
+  }
+  try {
+    const failed = await queues.deploy.getJobs(["failed"], 0, 4, true);
+    out.deploy.recentFailed = failed.map((j) => ({
+      id: j.id,
+      projectId: j.data && j.data.projectId,
+      reason: String(j.failedReason || "").slice(0, 200),
+      at: j.finishedOn || j.timestamp,
+    }));
+  } catch (e) { /* ignore */ }
+  res.json({ ok: true, ts: new Date().toISOString(), queues: out });
+}
+
+module.exports = {
+  queuesStatus, billing, resources };

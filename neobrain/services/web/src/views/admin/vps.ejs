@@ -9,7 +9,41 @@
 </section>
 <p class="hint" id="resMeta"></p>
 
+<h2 style="margin-top:28px">Очереди задач</h2>
+<p class="lead">Сколько задач ждёт, выполняется и упало. Обновляется каждые 10 секунд.</p>
+<section class="cards" id="queueBox">
+  <div class="card"><h3>Деплой</h3><p class="price">…</p></div>
+  <div class="card"><h3>SEO-аудит</h3><p class="price">…</p></div>
+  <div class="card"><h3>Проверка кода</h3><p class="price">…</p></div>
+</section>
+<div id="queueFailed" class="hint"></div>
+
 <script>
+  async function loadQueues() {
+    try {
+      const r = await fetch("/api/admin/queues");
+      const d = await r.json();
+      const q = d.queues || {};
+      const map = [["deploy", "Деплой"], ["seo-audit", "SEO-аудит"], ["learn-check", "Проверка кода"]];
+      const cards = document.querySelectorAll("#queueBox .card");
+      map.forEach(([name, label], i) => {
+        const v = q[name] || {};
+        if (v.error) { cards[i].innerHTML = `<h3>${label}</h3><p class="hint">Ошибка: ${v.error}</p>`; return; }
+        const waitMin = v.oldestWaitingMs ? Math.round(v.oldestWaitingMs / 60000) : 0;
+        cards[i].innerHTML = `<h3>${label}</h3><p class="price">${v.waiting || 0} ждёт</p>
+          <p class="hint">active ${v.active || 0} · failed ${v.failed || 0}${waitMin ? " · старейшая " + waitMin + " мин" : ""}</p>`;
+      });
+      const f = (q.deploy && q.deploy.recentFailed) || [];
+      document.getElementById("queueFailed").textContent = f.length
+        ? "Последние ошибки деплоя: " + f.map((x) => `#${x.id} ${x.reason}`).join(" · ")
+        : "";
+    } catch (e) {
+      document.getElementById("queueFailed").textContent = "Не удалось получить очередь.";
+    }
+  }
+  loadQueues();
+  setInterval(loadQueues, 10000);
+
   async function loadResources() {
     try {
       const res = await fetch("/api/admin/resources");

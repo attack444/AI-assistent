@@ -70,6 +70,7 @@ router.get("/neobrain/admin/analytics", ...onlyAdmin, (req, res) =>
 router.get("/api/admin/billing", ...onlyAdmin, ah(adminC.billing));
 router.get("/api/admin/analytics", ...onlyAdmin, ah(analyticsC.stats));
 router.get("/api/admin/resources", ...onlyAdmin, ah(adminC.resources));
+router.get("/api/admin/queues", ...onlyAdmin, ah(adminC.queuesStatus));
 
 // --- API CMS (изменяющее — под CSRF) ---
 router.get("/api/admin/games", ...onlyAdmin, ah(cms.listGames));
