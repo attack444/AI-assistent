@@ -4,6 +4,7 @@
 // =============================================================================
 const express = require("express");
 const prisma = require("../../db");
+const helpCenter = require("../../helpArticles");
 const pages = express.Router();
 
 // res.locals.site — доступен во всех инклюдах (см. games.js для контекста).
@@ -467,6 +468,29 @@ pages.get("/guides/first-apk", (req, res) =>
   })
 );
 // Публичная страница вопросов-ответов — доступна без входа, не только из админки.
+// Справочный центр: список статей и отдельная статья (публичные, индексируются).
+pages.get("/help", (req, res) => {
+  res.render("neobrain/help", {
+    title: "Помощь — NeoBrain",
+    description: "Справочный центр NeoBrain: создание сайта, деплой, домен и SSL, бэкапы, оплата, чеки и НПД.",
+    user: req.user,
+    categories: helpCenter.categories(),
+    articles: helpCenter.all(),
+  });
+});
+pages.get("/help/:slug", (req, res, next) => {
+  const article = helpCenter.bySlug(req.params.slug);
+  if (!article) return next();
+  const related = helpCenter.all().filter((a) => a.slug !== article.slug && a.category === article.category).slice(0, 3);
+  res.render("neobrain/help-article", {
+    title: article.title + " — Помощь NeoBrain",
+    description: article.summary,
+    user: req.user,
+    article,
+    related,
+  });
+});
+
 pages.get("/faq", ah(supportC.faqPage));
 
 // Юридические страницы — обязательны для подключения ЛЮБОГО платёжного

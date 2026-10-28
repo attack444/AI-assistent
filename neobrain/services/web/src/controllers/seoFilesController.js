@@ -9,6 +9,7 @@
 //  для SEO, не плюс.
 // =============================================================================
 const prisma = require("../db");
+const helpCenter = require("../helpArticles");
 const { slugify } = require("../utils/slugify");
 
 function escapeXml(value) {
@@ -52,11 +53,15 @@ async function neobrainUrls(base) {
     urlEntry(`${base}/neobrain/blog/expovs-capacitor-chto-vybrat`, { changefreq: "monthly", priority: "0.6" }),
     urlEntry(`${base}/neobrain/blog/kak-dobavit-favicon-na-sayt`, { changefreq: "monthly", priority: "0.6" }),
     urlEntry(`${base}/neobrain/faq`, { changefreq: "monthly", priority: "0.6" }),
+    urlEntry(`${base}/help`, { changefreq: "weekly", priority: "0.7" }),
     urlEntry(`${base}/neobrain/oferta`, { changefreq: "yearly", priority: "0.2" }),
     urlEntry(`${base}/neobrain/privacy`, { changefreq: "yearly", priority: "0.2" }),
     urlEntry(`${base}/neobrain/refund`, { changefreq: "yearly", priority: "0.2" }),
     urlEntry(`${base}/neobrain/requisites`, { changefreq: "yearly", priority: "0.2" }),
   ];
+  for (const a of helpCenter.all()) {
+    entries.push(urlEntry(`${base}/help/${a.slug}`, { changefreq: "monthly", priority: "0.5" }));
+  }
   const courses = await prisma.course.findMany({
     where: { published: true },
     select: { slug: true, updatedAt: true, lessons: { select: { slug: true, createdAt: true } } },

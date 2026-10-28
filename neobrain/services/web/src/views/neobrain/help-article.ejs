@@ -1,0 +1,48 @@
+<%- include('../partials/head', { title: title, user: user, site: 'neobrain', description: description }) %>
+<%- include('../partials/breadcrumbs', { breadcrumbs: [{ label: 'Главная', href: '/' }, { label: 'Помощь', href: '/help' }, { label: article.title }] }) %>
+
+<article class="help-article">
+  <h1><%= article.title %></h1>
+  <p class="lead"><%= article.summary %></p>
+  <div class="help-body">
+    <%- article.body %>
+  </div>
+
+  <div style="margin-top:28px;padding-top:16px;border-top:1px solid var(--line);display:flex;gap:12px;flex-wrap:wrap">
+    <a class="btn-ghost" href="/help">← Все статьи</a>
+    <a class="btn" href="mailto:hello@neobrain.site">Задать вопрос</a>
+  </div>
+</article>
+
+<% if (related && related.length) { %>
+<section class="how-block">
+  <h2>Читайте также</h2>
+  <div class="help-grid">
+    <% related.forEach(function(a) { %>
+      <a class="help-card" href="/help/<%= a.slug %>">
+        <span class="help-card-title"><%= a.title %></span>
+        <span class="help-card-summary"><%= a.summary %></span>
+      </a>
+    <% }); %>
+  </div>
+</section>
+<% } %>
+
+<style>
+  .help-article { max-width: 760px; }
+  .help-body { color: var(--ink); font-size: 0.95rem; line-height: 1.65; }
+  .help-body p { margin: 0 0 12px; }
+  .help-body ul, .help-body ol { margin: 0 0 14px; padding-left: 22px; }
+  .help-body li { margin-bottom: 6px; }
+  .help-body code { background: var(--badge-bg); border: 1px solid var(--line); border-radius: 5px; padding: 1px 5px; font-size: 0.88em; }
+  .help-body table { width: 100%; border-collapse: collapse; margin: 0 0 16px; font-size: 0.9rem; }
+  .help-body th, .help-body td { border: 1px solid var(--line); padding: 8px 10px; text-align: left; }
+  .help-body th { background: var(--badge-bg); color: var(--muted); }
+  .help-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+  .help-card { display: block; padding: 14px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); text-decoration: none; }
+  .help-card:hover { border-color: var(--brand); }
+  .help-card-title { display: block; color: var(--ink); font-weight: 600; margin-bottom: 4px; }
+  .help-card-summary { display: block; color: var(--muted); font-size: 0.82rem; line-height: 1.45; }
+</style>
+
+<%- include('../partials/foot') %>
