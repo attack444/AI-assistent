@@ -19,10 +19,10 @@ async function myStatus(req, res) {
   res.json({ subscription: sub || { plan: "free", status: "inactive", expiresAt: null } });
 }
 
-async function activate(userId, plan, days) {
+async function activate(userId, plan, days, db = prisma) {
   const now = new Date();
   if (plan === "free") {
-    return prisma.subscription.upsert({
+    return db.subscription.upsert({
       where: { userId },
       update: { plan: "free", status: "inactive", startedAt: null, expiresAt: null },
       create: { userId, plan: "free", status: "inactive" },
@@ -30,13 +30,13 @@ async function activate(userId, plan, days) {
   }
   const durationDays = days || PLAN_DURATION_DAYS[plan] || 30;
   // Продление во время активного периода добавляет дни к остатку, а не сбрасывает его.
-  const current = await prisma.subscription.findUnique({ where: { userId } });
+  const current = await db.subscription.findUnique({ where: { userId } });
   const activeUntil = current && current.status === "active" && current.expiresAt
     ? new Date(current.expiresAt)
     : null;
   const base = activeUntil && activeUntil.getTime() > now.getTime() ? activeUntil : now;
   const expiresAt = new Date(base.getTime() + durationDays * DAY_MS);
-  return prisma.subscription.upsert({
+  return db.subscription.upsert({
     where: { userId },
     update: { plan, status: "active", startedAt: current?.startedAt || now, expiresAt },
     create: { userId, plan, status: "active", startedAt: now, expiresAt },

@@ -109,18 +109,7 @@
   </div>
 </div>
 
-<div class="pf-panel" style="margin-bottom:16px">
-  <h2 class="pf-panel-title">🔔 Уведомления</h2>
-  <p class="pf-hint">Email-оповещения о деплоях, оплатах и ошибках на сайте.</p>
-  <div class="pf-row">
-    <span class="pf-row-label">Настройки email-уведомлений</span>
-    <span class="pf-row-value" style="color:var(--muted);font-weight:400">скоро</span>
-  </div>
-  <div class="pf-row">
-    <span class="pf-row-label">Дайджест по проектам</span>
-    <span class="pf-row-value" style="color:var(--muted);font-weight:400">скоро</span>
-  </div>
-</div>
+
 
 <div class="pf-panel" style="margin-bottom:16px">
   <h2 class="pf-panel-title">📦 Мои данные</h2>
@@ -165,10 +154,9 @@
     try {
       var model = document.getElementById("pfModel").value;
       var temp = Number(t.value);
-      var res = await fetch("/api/agent/settings", {
-        method: "PUT", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ model: model, temperature: temp }),
-        credentials: "same-origin"
+      var res = await nbFetch("/api/agent/settings", {
+        method: "PUT",
+        body: JSON.stringify({ model: model, temperature: temp })
       });
       var data = await res.json();
       if (!res.ok) throw new Error(data.error || "Ошибка");
@@ -209,10 +197,9 @@
     if (next.length < 6) return setMsg(pwdMsg, "✗ Минимум 6 символов", false);
     pwdBtn.disabled = true; pwdBtn.textContent = "Меняю…";
     try {
-      var res = await fetch("/api/auth/change-password", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ currentPassword: current, newPassword: next }),
-        credentials: "same-origin"
+      var res = await nbFetch("/api/auth/change-password", {
+        method: "POST",
+        body: JSON.stringify({ currentPassword: current, newPassword: next })
       });
       var data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "Ошибка");
@@ -227,7 +214,7 @@
   if (exportBtn) exportBtn.addEventListener("click", async function() {
     var msg = document.getElementById("pfExportMsg");
     try {
-      var res = await fetch("/api/auth/me", { credentials: "same-origin" });
+      var res = await fetch("/api/profile/export", { credentials: "same-origin" });
       var data = await res.json();
       var blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
       var url = URL.createObjectURL(blob);

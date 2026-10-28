@@ -79,6 +79,40 @@ router.get("/search", requireAuth, ah(async (req, res) => {
 }));
 
 // GET /api/notifications — последние события: деплои, платежи, задачи агента.
+// Экспорт всех данных пользователя (152-ФЗ). Без пароля/сессий/секретов.
+router.get("/profile/export", requireAuth, ah(async (req, res) => {
+  const userId = req.user.id;
+  const [user, subscription, projects, payments, tokens, tasks] = await Promise.all([
+    prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, email: true, displayName: true, role: true, createdAt: true, balanceRub: true },
+    }),
+    prisma.subscription.findUnique({ where: { userId } }),
+    prisma.project.findMany({
+      where: { ownerId: userId },
+      select: { id: true, name: true, slug: true, domain: true, type: true, status: true, published: true, createdAt: true },
+    }),
+    prisma.payment.findMany({
+      where: { subscription: { userId } },
+      select: { id: true, productType: true, amountRub: true, status: true, createdAt: true },
+      orderBy: { createdAt: "desc" }, take: 500,
+    }),
+    prisma.tokenLog.findMany({
+      where: { userId },
+      select: { taskType: true, model: true, promptTokens: true, outputTokens: true, costRub: true, createdAt: true },
+      orderBy: { createdAt: "desc" }, take: 2000,
+    }),
+    prisma.agentTask.findMany({
+      where: { userId },
+      select: { instruction: true, model: true, costRub: true, createdAt: true },
+      orderBy: { createdAt: "desc" }, take: 500,
+    }),
+  ]);
+  if (!user) return res.status(404).json({ error: "пользователь не найден" });
+  res.setHeader("Content-Disposition", `attachment; filename="neobrain-data-${new Date().toISOString().slice(0, 10)}.json"`);
+  res.json({ exportedAt: new Date().toISOString(), user, subscription, projects, payments, tokenLogs: tokens, agentTasks: tasks });
+}));
+
 router.get("/notifications", requireAuth, ah(async (req, res) => {
   const [deploys, payments] = await Promise.all([
     prisma.deployLog.findMany({

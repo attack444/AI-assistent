@@ -962,6 +962,48 @@ describe("Robokassa Result URL", () => {
     expect(sub.status).toBe("active");
   });
 
+  test("повторный вебхук не зачисляет пополнение дважды", async () => {
+    const user = await prisma.user.create({
+      data: { email: "topup@test.local", passwordHash: await bcrypt.hash("password123", 10), role: "client" },
+    });
+    const sub = await prisma.subscription.create({ data: { userId: user.id, plan: "free", status: "inactive" } });
+    await prisma.payment.create({
+      data: {
+        subscriptionId: sub.id, provider: "robokassa", invId: 910010, providerPaymentId: "910010",
+        productType: "balance_topup", productMeta: {}, amountRub: 100, status: "pending",
+      },
+    });
+    const outSum = "100.00";
+    const sig = robokassa.resultSignature({ outSum, invId: "910010", shp: {} });
+    for (let i = 0; i < 2; i++) {
+      const res = await request(app).post("/api/payments/robokassa/result").type("form")
+        .send({ OutSum: outSum, InvId: "910010", SignatureValue: sig });
+      expect(res.status).toBe(200);
+    }
+    const fresh = await prisma.user.findUnique({ where: { id: user.id } });
+    expect(Number(fresh.balanceRub)).toBe(100);
+  });
+
+  test("продление хостинга добавляет дни к остатку", async () => {
+    const { user, sub, payment } = await seedPendingPayment(910011, 490);
+    const inFiveDays = new Date(Date.now() + 5 * 86400000);
+    await prisma.subscription.update({ where: { id: sub.id }, data: { plan: "starter", status: "active", expiresAt: inFiveDays } });
+    await prisma.payment.update({
+      where: { id: payment.id },
+      data: { productMeta: { plan: "starter", hosting: true, durationDays: 30, period: "month", productKey: "hosting_starter" } },
+    });
+    const outSum = "490.00";
+    const sig = robokassa.resultSignature({ outSum, invId: "910011", shp: {} });
+    const res = await request(app).post("/api/payments/robokassa/result").type("form")
+      .send({ OutSum: outSum, InvId: "910011", SignatureValue: sig });
+    expect(res.status).toBe(200);
+    const fresh = await prisma.subscription.findUnique({ where: { userId: user.id } });
+    const days = Math.round((fresh.expiresAt.getTime() - Date.now()) / 86400000);
+    expect(days).toBeGreaterThanOrEqual(34);
+    expect(days).toBeLessThanOrEqual(35);
+    expect(fresh.autoRenew).toBe(false);
+  });
+
   test("неверная подпись — 403", async () => {
     await seedPendingPayment(910003, 490);
     const res = await request(app).post("/api/payments/robokassa/result").type("form")

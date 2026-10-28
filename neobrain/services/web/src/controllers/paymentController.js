@@ -221,19 +221,48 @@ function extractShp(body) {
 
 async function fulfillPayment(payment) {
   const meta = payment.productMeta || {};
-
   if (payment.status === "succeeded") return;
 
-  // Атомарно «забираем» платёж: два одновременных вебхука Robokassa не должны
-  // зачислить баланс/подписку дважды.
-  const claimed = await prisma.payment.updateMany({
-    where: { id: payment.id, status: "pending" },
-    data: { status: "succeeded", confirmedAt: new Date() },
-  });
-  if (claimed.count === 0) return;
+  const user = payment.subscription?.user;
+  const userLabel = user ? user.displayName || user.email : "клиент";
+  let claimed = false;
 
-  // Аудит: успешный платёж. req недоступен (вызывается из воркфлоу webhook
-  // без req), поэтому системное событие.
+  // Для баланса и подписки статус и сайд-эффект — в одной транзакции:
+  // либо платёж подтверждён и деньги/дни начислены, либо ничего.
+  if (payment.productType === "balance_topup") {
+    await prisma.$transaction(async (tx) => {
+      const c = await tx.payment.updateMany({
+        where: { id: payment.id, status: "pending" },
+        data: { status: "succeeded", confirmedAt: new Date() },
+      });
+      if (c.count === 0) return;
+      await tx.user.update({
+        where: { id: user.id },
+        data: { balanceRub: { increment: Number(payment.amountRub) } },
+      });
+      claimed = true;
+    });
+  } else if (payment.productType === "subscription" && meta.plan) {
+    await prisma.$transaction(async (tx) => {
+      const c = await tx.payment.updateMany({
+        where: { id: payment.id, status: "pending" },
+        data: { status: "succeeded", confirmedAt: new Date() },
+      });
+      if (c.count === 0) return;
+      await subC.activate(user.id, meta.plan, meta.durationDays, tx);
+      claimed = true;
+    });
+  } else {
+    const c = await prisma.payment.updateMany({
+      where: { id: payment.id, status: "pending" },
+      data: { status: "succeeded", confirmedAt: new Date() },
+    });
+    claimed = c.count > 0;
+  }
+
+  if (!claimed) return;
+
+  // Аудит: успешный платёж.
   audit.record(null, {
     kind: "payment",
     action: "payment_success",
@@ -247,12 +276,8 @@ async function fulfillPayment(payment) {
     },
   });
 
-  const user = payment.subscription?.user;
-  const userLabel = user ? user.displayName || user.email : "клиент";
-
   if (payment.productType === "subscription" && meta.plan) {
-    // Год — активация на 365 дней без автопродления; месяц — на 30 дней с авто.
-    await subC.activate(user.id, meta.plan, meta.durationDays);
+    // Год — без автопродления; месяц — с авто, кроме тарифов хостинга.
     if (meta.plan !== "free" && meta.period !== "year" && !meta.hosting) {
       await prisma.subscription.update({
         where: { userId: user.id },
@@ -267,10 +292,6 @@ async function fulfillPayment(payment) {
       `📚 Добровольный платёж за обучение: ${userLabel} — ${payment.amountRub} ₽ (InvId ${payment.invId}). Спасибо за поддержку NeoBrain Learn!`
     );
   } else if (payment.productType === "balance_topup") {
-    await prisma.user.update({
-      where: { id: user.id },
-      data: { balanceRub: { increment: Number(payment.amountRub) } },
-    });
     await sendAdminAlert(
       `💳 Пополнение: ${userLabel} +${payment.amountRub} ₽ (InvId ${payment.invId})`
     );

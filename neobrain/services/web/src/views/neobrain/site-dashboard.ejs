@@ -168,8 +168,8 @@
         <% if (activeSite.lastDeployedAt) { %>
         <div style="display:flex;justify-content:space-between;margin-bottom:8px"><span>Последний деплой</span><span style="color:var(--ink)"><%= new Date(activeSite.lastDeployedAt).toLocaleString('ru-RU', {day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}) %></span></div>
         <% } %>
-        <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-top:1px solid var(--line)"><span>🔑 Env-переменные</span><span style="color:var(--muted)">0 · <span title="Скоро" style="color:var(--brand);cursor:not-allowed">настроить</span></span></div>
-        <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-top:1px solid var(--line)"><span>🔄 Автодеплой из main</span><span title="Скоро" style="display:inline-block;width:34px;height:18px;border-radius:999px;background:var(--line);position:relative;cursor:not-allowed"><span style="position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:var(--muted)"></span></span></div>
+        
+        
         <div style="display:flex;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line)"><span>🔒 Секреты</span><span style="color:var(--ok)">Docker Secrets</span></div>
       </div>
     </div>
