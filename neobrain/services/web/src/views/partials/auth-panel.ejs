@@ -1,80 +1,87 @@
 <div class="auth-panel" data-reveal>
-    <div class="auth-tabs" role="tablist" aria-label="Вход или регистрация">
-      <button type="button" class="auth-tab is-active" data-auth-tab="login" role="tab" aria-selected="true">Войти</button>
-      <button type="button" class="auth-tab" data-auth-tab="register" role="tab" aria-selected="false">Создать аккаунт</button>
-    </div>
+  <div class="auth-tabs" role="tablist" aria-label="Вход или регистрация">
+    <button type="button" class="auth-tab is-active" data-auth-tab="login" role="tab" aria-selected="true">Войти</button>
+    <button type="button" class="auth-tab" data-auth-tab="register" role="tab" aria-selected="false">Создать аккаунт</button>
+  </div>
 
-    <% if ((typeof vkConfigured !== 'undefined' && vkConfigured) || (typeof yandexConfigured !== 'undefined' && yandexConfigured)) { %>
-    <div class="auth-social">
-      <% if (typeof vkConfigured !== 'undefined' && vkConfigured && typeof vkPublic !== 'undefined' && vkPublic) { %>
-      <!-- Виджет VK ID (OAuthList): рендерится auth.js после загрузки VK ID SDK.
-           Публичные параметры приложения (appId/redirectUri/sdkUrl) приходят с
-           сервера в locals vkPublic — секреты в шаблон не попадают. -->
-      <div class="vk-id-widget" id="vkIdContainer"
-           data-app-id="<%= vkPublic.appId %>"
-           data-redirect-uri="<%= vkPublic.redirectUri %>"
-           data-sdk-url="<%= vkPublic.sdkUrl %>"></div>
-      <p class="msg" id="vkMsg"></p>
-      <% } %>
-      <% if (typeof yandexConfigured !== 'undefined' && yandexConfigured && typeof yandexPublic !== 'undefined' && yandexPublic) { %>
-      <!-- Вход через Яндекс ID. Раньше здесь был официальный виджет YaAuthSuggest
-           (implicit token flow), но Яндекс снял его с поддержки — SDK на CDN
-           yastatic.net отдаёт 404, кнопка не рендерилась. Заменено на обычную
-           кнопку с официальным логотипом «Яндекс ID» (SVG из документации
-           Яндекса, лежит в статике), которая открывает проверенный серверный
-           authorization code flow: GET /api/yandex/auth-url (публичный, без
-           CSRF) → oauth.yandex.ru → callback. clientSecret в шаблон не попадает. -->
-      <button type="button" class="ya-btn" id="yandexLoginBtn">
-        <img class="ya-logo" src="/static/<%= (typeof site !== 'undefined' && site === 'games') ? 'games' : 'neobrain' %>/img/ya-id-logo.svg" alt="Яндекс ID" width="88" height="36">
-        <span>Войти через Яндекс</span>
-      </button>
-      <p class="msg" id="yandexMsg"></p>
-      <% } %>
-    </div>
-    <div class="auth-or"><span>или войдите по email</span></div>
+  <% if ((typeof vkConfigured !== 'undefined' && vkConfigured) || (typeof yandexConfigured !== 'undefined' && yandexConfigured)) { %>
+  <div class="auth-social">
+    <% if (typeof vkConfigured !== 'undefined' && vkConfigured && typeof vkPublic !== 'undefined' && vkPublic) { %>
+    <div class="vk-id-widget" id="vkIdContainer"
+         data-app-id="<%= vkPublic.appId %>"
+         data-redirect-uri="<%= vkPublic.redirectUri %>"
+         data-sdk-url="<%= vkPublic.sdkUrl %>"></div>
+    <p class="msg" id="vkMsg"></p>
     <% } %>
+    <% if (typeof yandexConfigured !== 'undefined' && yandexConfigured && typeof yandexPublic !== 'undefined' && yandexPublic) { %>
+    <button type="button" class="ya-btn" id="yandexLoginBtn">
+      <img class="ya-logo" src="/static/<%= (typeof site !== 'undefined' && site === 'games') ? 'games' : 'neobrain' %>/img/ya-id-logo.svg" alt="Яндекс ID" width="70" height="28">
+      <span>Войти через Яндекс</span>
+    </button>
+    <p class="msg" id="yandexMsg"></p>
+    <% } %>
+  </div>
+  <div class="auth-or"><span>или по email</span></div>
+  <% } %>
 
-    <form class="auth-form" id="loginForm" data-auth-pane="login">
-      <input name="email" type="email" placeholder="Email" required autocomplete="email">
-      <input name="password" type="password" placeholder="Пароль" required autocomplete="current-password">
-      <button class="btn" type="submit">Войти</button>
-      <p class="msg" id="loginMsg"></p>
-      <p class="auth-alt"><a href="/neobrain/forgot-password">Забыли пароль?</a></p>
-    </form>
+  <form class="auth-form" id="loginForm" data-auth-pane="login">
+    <div class="auth-field">
+      <label class="auth-label" for="loginEmail">Email</label>
+      <input id="loginEmail" name="email" type="email" placeholder="you@example.ru" required autocomplete="email">
+    </div>
+    <div class="auth-field">
+      <label class="auth-label" for="loginPassword">Пароль</label>
+      <span class="auth-pw">
+        <input id="loginPassword" name="password" type="password" placeholder="Ваш пароль" required autocomplete="current-password">
+        <button type="button" class="auth-eye" data-pw-toggle>Показать</button>
+      </span>
+    </div>
+    <button class="btn auth-submit" type="submit"><span>Войти</span><span aria-hidden="true">→</span></button>
+    <p class="msg" id="loginMsg"></p>
+    <p class="auth-alt"><a href="/neobrain/forgot-password">Забыли пароль?</a></p>
+  </form>
 
-    <form class="auth-form" id="registerForm" data-auth-pane="register" hidden>
-      <% if (typeof ref !== 'undefined' && ref) { %>
-      <!-- Реф-программа (§4.3): код пригласившего. Подставляется сервером из
-           ?ref=... (или из куки nb_ref) — новому аккаунту не нужно вводить его руками. -->
-      <input type="hidden" name="ref" value="<%= ref %>">
-      <% } %>
-      <input type="text" name="displayName" placeholder="Имя (необязательно)" autocomplete="name">
-      <input name="email" type="email" placeholder="Email" required autocomplete="email">
-      <input name="password" type="password" placeholder="Пароль (мин. 6 символов)" required minlength="6" autocomplete="new-password">
-    <label class="consent-label" style="display:flex;align-items:flex-start;gap:8px;font-size:0.85rem;margin:10px 0;cursor:pointer">
-      <input type="checkbox" name="consent" required style="margin-top:3px;flex-shrink:0;width:16px;height:16px;cursor:pointer">
-      <span>Согласен на обработку <a href="/neobrain/privacy" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">персональных данных</a></span>
+  <form class="auth-form" id="registerForm" data-auth-pane="register" hidden>
+    <% if (typeof ref !== 'undefined' && ref) { %>
+    <input type="hidden" name="ref" value="<%= ref %>">
+    <% } %>
+    <div class="auth-field">
+      <label class="auth-label" for="regName">Имя <em>необязательно</em></label>
+      <input id="regName" type="text" name="displayName" placeholder="Как к вам обращаться" autocomplete="name">
+    </div>
+    <div class="auth-field">
+      <label class="auth-label" for="regEmail">Email</label>
+      <input id="regEmail" name="email" type="email" placeholder="you@example.ru" required autocomplete="email">
+    </div>
+    <div class="auth-field">
+      <label class="auth-label" for="regPassword">Пароль</label>
+      <span class="auth-pw">
+        <input id="regPassword" name="password" type="password" placeholder="Минимум 6 символов" required minlength="6" autocomplete="new-password">
+        <button type="button" class="auth-eye" data-pw-toggle>Показать</button>
+      </span>
+    </div>
+    <label class="consent-label">
+      <input type="checkbox" name="consent" required>
+      <span>Согласен на обработку <a href="/neobrain/privacy" target="_blank" rel="noopener">персональных данных</a></span>
     </label>
-      <button class="btn" type="submit">Создать аккаунт — 100 ₽ на баланс</button>
-      <p class="msg" id="regMsg"></p>
-    </form>
+    <button class="btn auth-submit" type="submit"><span>Создать аккаунт</span><span aria-hidden="true">→</span></button>
+    <p class="msg" id="regMsg"></p>
+  </form>
 
-    <p class="auth-legal">
-      Входя или регистрируясь, вы принимаете <a href="/neobrain/oferta">оферту</a> и
-      <a href="/neobrain/privacy">политику конфиденциальности</a>.
-    </p>
-  </div>
+  <p class="auth-legal">
+    Входя или регистрируясь, вы принимаете <a href="/neobrain/oferta">оферту</a> и
+    <a href="/neobrain/privacy">политику конфиденциальности</a>.
+  </p>
+</div>
 
-  <div class="auth-perks" data-reveal>
-    <div class="auth-perk">🎁 <span><strong>100 ₽ на баланс</strong> при регистрации — попробовать агента бесплатно</span></div>
-    <div class="auth-perk">🔄 <span><strong>Один аккаунт на всё</strong>: NeoBrain, игры и отзывы 5MB2</span></div>
-    <div class="auth-perk">🔒 <span><strong>Без скрытых списаний</strong>: баланс тратится только за выполненные задачи</span></div>
-  </div>
+<div class="auth-perks" data-reveal>
+  <div class="auth-perk"><span>🎁</span><span><strong>100 ₽</strong> на баланс</span></div>
+  <div class="auth-perk"><span>🔄</span><span><strong>Один</strong> аккаунт на всё</span></div>
+  <div class="auth-perk"><span>🔒</span><span><strong>Без</strong> скрытых списаний</span></div>
+</div>
 
 <script>
-  // Табы «Войти / Создать аккаунт»: переключают формы email/пароль.
-  // Соцвход (VK ID / Яндекс) при этом не прячем — виджет VK ID SDK рендерится
-  // один раз и не переживает скрытия контейнера.
+  // Табы «Войти / Создать аккаунт».
   (function () {
     var tabs = document.querySelectorAll("[data-auth-tab]");
     var panes = document.querySelectorAll("[data-auth-pane]");
@@ -90,4 +97,16 @@
       t.addEventListener("click", function () { show(t.dataset.authTab); });
     });
   })();
+
+  // Показать/скрыть пароль.
+  document.querySelectorAll("[data-pw-toggle]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var input = btn.closest(".auth-pw") && btn.closest(".auth-pw").querySelector("input");
+      if (!input) return;
+      var show = input.type === "password";
+      input.type = show ? "text" : "password";
+      btn.textContent = show ? "Скрыть" : "Показать";
+      btn.setAttribute("aria-label", show ? "Скрыть пароль" : "Показать пароль");
+    });
+  });
 </script>
