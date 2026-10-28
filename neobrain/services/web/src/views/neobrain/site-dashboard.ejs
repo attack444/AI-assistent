@@ -81,7 +81,12 @@
       </div>
     </div>
     <% if (!recentDeploys.length) { %>
-      <p style="color:var(--muted);margin:12px 0">Пока нет деплоев. Нажмите «Открыть в IDE» → «Опубликовать».</p>
+      <div class="empty-state" style="margin:10px 0">
+        <div class="es-icon">🚀</div>
+        <h3>Публикаций пока нет</h3>
+        <p>Откройте IDE, соберите сайт и нажмите «Опубликовать».</p>
+        <a class="btn" href="/neobrain/chat?project=<%= activeSite.id %>">Открыть в IDE</a>
+      </div>
     <% } else { %>
       <div style="border:1px solid var(--line);border-radius:8px;overflow:hidden">
         <% recentDeploys.forEach(d => { %>
@@ -416,7 +421,7 @@
       var res = await nbFetch("/api/projects/" + pid + "/backups");
       var d = await res.json();
       var items = (d && d.backups) || [];
-      if (!items.length) { backupList.innerHTML = "Пока нет бэкапов. Создайте перед крупной правкой."; return; }
+      if (!items.length) { backupList.innerHTML = '<div class="empty-state" style="padding:20px"><div class="es-icon">🗂</div><h3>Бэкапов пока нет</h3><p>Создайте копию перед крупной правкой — её можно восстановить.</p></div>'; return; }
       backupList.innerHTML = "";
       items.forEach(function (b) {
         var row = document.createElement("div");

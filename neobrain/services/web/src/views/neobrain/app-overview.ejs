@@ -74,7 +74,12 @@
     <a href="/neobrain/projects" style="color:var(--brand);font-size:0.85rem;text-decoration:none">Все сайты →</a>
   </div>
   <% if (!projects.length) { %>
-    <p style="color:var(--muted);margin:16px 0">Пока нет проектов. <a href="/neobrain/onboarding" style="color:var(--brand)">Создайте первый с ИИ →</a></p>
+    <div class="empty-state" style="margin-top:12px">
+      <div class="es-icon">✨</div>
+      <h3>Пока нет сайтов</h3>
+      <p>Опишите идею — агент соберёт черновик, а вы опубликуете его одной кнопкой.</p>
+      <a class="btn" href="/neobrain/onboarding">Создать первый сайт</a>
+    </div>
   <% } else { %>
     <div>
       <% projects.slice(0, 5).forEach(function(p) { %>
@@ -105,7 +110,12 @@
     <a href="/neobrain/projects" style="color:var(--brand);font-size:0.85rem">Все сайты →</a>
   </div>
   <% if (!recentDeploys || !recentDeploys.length) { %>
-    <p style="color:var(--muted);margin:0 0 14px">Пока нет деплоев. Создайте сайт и опубликуйте его — здесь появится история.</p>
+    <div class="empty-state" style="margin-top:10px">
+      <div class="es-icon">🚀</div>
+      <h3>Публикаций пока нет</h3>
+      <p>Создайте сайт и нажмите «Опубликовать» — здесь появится история версий.</p>
+      <a class="btn-ghost" href="/neobrain/projects">Перейти к сайтам</a>
+    </div>
     <div style="display:flex;gap:10px;flex-wrap:wrap">
       <a href="/neobrain/projects?new=1" class="btn">+ Создать сайт</a>
       <a href="/neobrain/chat" class="btn-ghost">Открыть ИИ-агента</a>

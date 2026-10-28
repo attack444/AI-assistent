@@ -73,7 +73,7 @@
           return;
         }
         if (!data.keys.length) {
-          keyList.innerHTML = '<p class="hint">Ключей пока нет. Создайте первый — и подключайте наш API к своим сервисам.</p>';
+          keyList.innerHTML = '<div class="empty-state" style="padding:22px"><div class="es-icon">🔑</div><h3>Ключей пока нет</h3><p>Создайте первый ключ — и подключите API к своим сервисам.</p></div>';
           return;
         }
         keyList.innerHTML = data.keys.map(keyRow).join("");

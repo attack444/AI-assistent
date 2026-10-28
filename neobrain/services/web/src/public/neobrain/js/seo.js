@@ -45,7 +45,7 @@ async function loadSeoReports() {
     const res = await nbFetch("/api/seo/reports");
     const d = await res.json();
     if (!d.ok || !d.reports || !d.reports.length) {
-      box.innerHTML = '<p class="muted">Пока нет отчётов — запустите аудит выше.</p>';
+      box.innerHTML = '<div class="empty-state" style="padding:24px"><div class="es-icon">🔍</div><h3>Отчётов пока нет</h3><p>Запустите аудит выше — результат появится здесь.</p></div>';
       return;
     }
     box.innerHTML = d.reports.map((r) => {
