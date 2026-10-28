@@ -12,7 +12,9 @@
     <tr><th>ИНН</th><td><%= legal.inn %></td></tr>
     <tr><th>Адрес</th><td><%= legal.address %></td></tr>
     <tr><th>Email</th><td><a href="mailto:<%= legal.email %>"><%= legal.email %></a></td></tr>
+    <% if (legal.phone) { %><tr><th>Телефон</th><td><a href="tel:<%= legal.phone.replace(/\s/g,'') %>"><%= legal.phone %></a></td></tr><% } %>
   </table>
+  <p class="muted" style="margin-top:12px">НДС не облагается: продавец применяет налог на профессиональный доход (НПД).</p>
 
   <h3>Банковские реквизиты для выплат</h3>
   <table>
@@ -23,15 +25,15 @@
   </table>
 
   <h3>Контакты</h3>
-  <p>По вопросам оплаты и сотрудничества — <a href="mailto:<%= legal.email %>"><%= legal.email %></a>.</p>
+  <p>По вопросам оплаты и сотрудничества — <a href="mailto:<%= legal.email %>"><%= legal.email %></a><% if (legal.phone) { %>, <a href="tel:<%= legal.phone.replace(/\s/g,'') %>"><%= legal.phone %></a><% } %>.</p>
 </div>
 
 <style>
-  .legal-doc { background:#161b22; border:1px solid #30363d; border-radius:10px; padding:20px 24px; }
+  .legal-doc { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:20px 24px; }
   .legal-doc table { border-collapse: collapse; width:100%; margin-top:8px; }
-  .legal-doc th, .legal-doc td { border:1px solid #30363d; padding:8px 12px; text-align:left; vertical-align:top; }
-  .legal-doc th { background:#1f242c; color:#8b949e; font-weight:600; width:200px; }
-  .legal-doc h3 { margin:24px 0 8px; color:#58a6ff; }
+  .legal-doc th, .legal-doc td { border:1px solid var(--line); padding:8px 12px; text-align:left; vertical-align:top; }
+  .legal-doc th { background:var(--badge-bg); color:var(--muted); font-weight:600; width:200px; }
+  .legal-doc h3 { margin:24px 0 8px; color:var(--brand); }
   .legal-doc p { margin:6px 0; }
   @media (max-width: 600px) { .legal-doc th { width:auto; display:block; } .legal-doc td { display:block; } }
 </style>

@@ -119,6 +119,8 @@ async function deploy(req, res) {
   if (!project.repoUrl) {
     return res.status(400).json({ error: "у проекта не указан git-репозиторий (repoUrl)" });
   }
+  // Авто-бэкап текущей версии перед деплоем (не блокирует при ошибке).
+  await makeBackup(project.id).catch((e) => console.error("[backup] auto:", e.message));
   // Сразу помечаем "в процессе", чтобы UI не ждал, пока воркер разберёт очередь.
   await prisma.project.update({
     where: { id: project.id },
@@ -215,6 +217,7 @@ async function deployZip(req, res) {
       return res.status(400).json({ error: e.message || "не удалось распаковать архив" });
     }
 
+    await makeBackup(project.id).catch((e) => console.error("[backup] auto:", e.message));
     await prisma.project.update({
       where: { id: project.id },
       data: { status: "deploying", lastError: null },
@@ -236,6 +239,7 @@ async function deployLocal(req, res) {
   });
   if (!project) return res.status(404).json({ error: "проект не найден" });
 
+  await makeBackup(project.id).catch((e) => console.error("[backup] auto:", e.message));
   await prisma.project.update({
     where: { id: project.id },
     data: { status: "deploying", lastError: null },
@@ -545,27 +549,22 @@ async function projectDirOf(req) {
   return { project, dir: path.join(config.sitesRoot, project.id) };
 }
 
-async function backupCreate(req, res) {
-  const found = await projectDirOf(req);
-  if (!found) return res.status(404).json({ error: "проект не найден" });
-  const { project, dir } = found;
+// Создаёт бэкап папки проекта. Возвращает null, если папки ещё нет.
+async function makeBackup(projectId) {
+  const dir = path.join(config.sitesRoot, projectId);
   try {
     await fs.access(dir);
   } catch (e) {
-    return res.status(400).json({ error: "папка сайта ещё не создана — сначала задеплойте" });
+    return null;
   }
-  const bdir = path.join(config.sitesRoot, ".backups", project.id);
+  const bdir = path.join(config.sitesRoot, ".backups", projectId);
   await fs.mkdir(bdir, { recursive: true });
   const d = new Date();
   const p2 = (n) => String(n).padStart(2, "0");
   const ts = `${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}${p2(d.getSeconds())}`;
   const name = `backup-${ts}.tar.gz`;
   const file = path.join(bdir, name);
-  try {
-    await execFileP("tar", ["-czf", file, "-C", dir, "."], { timeout: 60000, maxBuffer: 4 * 1024 * 1024 });
-  } catch (e) {
-    return res.status(500).json({ error: "не удалось создать бэкап: " + (e.message || "").slice(0, 200) });
-  }
+  await execFileP("tar", ["-czf", file, "-C", dir, "."], { timeout: 60000, maxBuffer: 4 * 1024 * 1024 });
   // Чистим старые
   try {
     const files = await fs.readdir(bdir);
@@ -576,9 +575,20 @@ async function backupCreate(req, res) {
       if (now - st.mtimeMs > BACKUP_TTL_MS) await fs.unlink(path.join(bdir, f)).catch(() => {});
     }
   } catch (e) { /* ignore */ }
-
   const st = await fs.stat(file);
-  res.json({ ok: true, backup: { name, size: st.size, createdAt: st.mtime } });
+  return { name, size: st.size, createdAt: st.mtime };
+}
+
+async function backupCreate(req, res) {
+  const found = await projectDirOf(req);
+  if (!found) return res.status(404).json({ error: "проект не найден" });
+  try {
+    const backup = await makeBackup(found.project.id);
+    if (!backup) return res.status(400).json({ error: "папка сайта ещё не создана — сначала задеплойте" });
+    res.json({ ok: true, backup });
+  } catch (e) {
+    res.status(500).json({ error: "не удалось создать бэкап: " + (e.message || "").slice(0, 200) });
+  }
 }
 
 async function backupList(req, res) {
