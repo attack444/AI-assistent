@@ -15,8 +15,19 @@
       <h3 style="margin:0">Создать новый сайт</h3>
       <button type="button" id="closeCreateModal" class="modal-close-btn">✕</button>
     </div>
-    <p style="margin:0 0 16px;color:var(--muted);font-size:0.85rem">Выберите тип — от этого зависит, как сайт будет опубликован.</p>
-    <form class="project-create-card" id="projectForm">
+    <div class="create-modes" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">
+      <button type="button" class="btn" data-create-mode="ai">✨ Сделать с ИИ</button>
+      <button type="button" class="btn-ghost" data-create-mode="zip">📦 Загрузить ZIP</button>
+      <button type="button" class="btn-ghost" data-create-mode="git">🐙 Из GitHub</button>
+    </div>
+
+    <div id="createAiPanel">
+      <p style="margin:0 0 12px;color:var(--muted);font-size:0.88rem">Опишите идею — агент предложит структуру и тексты, соберёт черновик. Это самый быстрый путь.</p>
+      <a class="btn" href="/neobrain/onboarding" style="width:100%">Открыть мастер создания →</a>
+      <p class="hint" style="margin-top:10px">4 шаблона: лендинг, визитка, магазин, портфолио.</p>
+    </div>
+
+    <form class="project-create-card" id="projectForm" hidden>
   <h3>➕ Создать новый сайт</h3>
   <p class="subtitle">Выберите тип сайта — от этого зависит, как он будет опубликован.</p>
 

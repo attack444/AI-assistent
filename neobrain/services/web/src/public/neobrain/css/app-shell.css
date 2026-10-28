@@ -360,3 +360,4 @@
 }
 .ux-menu-item:hover { background: var(--badge-bg); }
 .ux-menu-danger { color: var(--danger, #b91c1c); }
+.create-modes .btn.active { border-color: var(--brand) !important; color: var(--brand) !important; background: var(--badge-bg) !important; }

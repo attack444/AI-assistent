@@ -571,32 +571,65 @@ document.getElementById("projectForm")?.addEventListener("submit", async (e) => 
   e.preventDefault();
   const f = e.target;
   const typeInput = f.querySelector('input[name="type"]:checked');
-  const type = typeInput ? typeInput.value : "static";
-  
+  const modeBtn = document.querySelector("[data-create-mode].active");
+  const mode = modeBtn ? modeBtn.dataset.createMode : "git";
+  const type = mode === "zip" ? "static" : (typeInput ? typeInput.value : "static");
+
   const res = await nbFetch("/api/projects", {
     method: "POST",
     body: JSON.stringify({
       name: f.name.value,
-      repoUrl: f.repoUrl.value || undefined,
-      domain: f.domain.value || undefined,
+      repoUrl: mode === "git" ? (f.repoUrl.value || undefined) : undefined,
+      domain: mode === "git" ? (f.domain.value || undefined) : undefined,
       type: type,
     }),
   });
   if (res.ok) {
+    const data = await res.json().catch(() => ({}));
     f.reset();
-    // Сбрасываем визуальный выбор на "static"
     document.querySelectorAll(".project-type-option").forEach((o, i) => {
       o.classList.toggle("active", i === 0);
     });
-    // Закрываем модалку создания (если она есть)
     var createModal = document.getElementById("createProjectModal");
     if (createModal) createModal.hidden = true;
+
+    // ZIP: сразу открываем выбор файла для только что созданного проекта.
+    if (mode === "zip" && data.project && data.project.id) {
+      const zi = document.getElementById("zipInput");
+      if (zi) {
+        zi.dataset.projectId = data.project.id;
+        zi.click();
+      }
+    }
     loadProjects();
   } else {
     const err = await res.json().catch(() => ({}));
     alert("Ошибка: " + (err.error || res.status));
   }
 });
+
+// Режимы создания: ИИ · ZIP · GitHub
+(function createModeInit() {
+  var modes = Array.prototype.slice.call(document.querySelectorAll("[data-create-mode]"));
+  var ai = document.getElementById("createAiPanel");
+  var form = document.getElementById("projectForm");
+  if (!modes.length || !ai || !form) return;
+
+  function setMode(mode) {
+    modes.forEach(function (b) { b.classList.toggle("active", b.dataset.createMode === mode); });
+    ai.hidden = mode !== "ai";
+    form.hidden = mode === "ai";
+    var showGit = mode === "git";
+    form.querySelectorAll('input[name="repoUrl"], input[name="domain"], .project-type-selector').forEach(function (el) {
+      el.style.display = showGit ? "" : "none";
+    });
+  }
+
+  modes.forEach(function (b) {
+    b.addEventListener("click", function () { setMode(b.dataset.createMode); });
+  });
+  setMode("ai");
+})();
 
 // Выбор типа: клик по карточке = выбор radio
 document.addEventListener("click", (e) => {
