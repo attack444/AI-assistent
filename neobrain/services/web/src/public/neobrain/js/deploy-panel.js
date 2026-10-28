@@ -357,13 +357,13 @@
       createBtn.addEventListener("click", async () => {
         const inp = $("deployNewProjectName");
         const name = (inp && inp.value.trim()) || "";
-        if (!name) { alert("Введите название проекта"); return; }
+        if (!name) { if (window.showToast) showToast("Введите название проекта", "error"); return; }
         
         createBtn.disabled = true;
         try {
           const d = await api("/api/projects", { method: "POST", body: JSON.stringify({ name }) });
           if (d.project && d.project.id) {
-            alert("✅ Проект создан: " + name);
+            if (window.showToast) showToast("Проект создан: " + name, "success");
             if (inp) inp.value = "";
             if (newProjBlock) newProjBlock.style.display = "none";
             await renderDeployPanel();
@@ -372,7 +372,7 @@
             if (sel) sel.value = d.project.id;
           }
         } catch (e) {
-          alert("⚠️ Ошибка: " + e.message);
+          if (window.showToast) showToast("Ошибка: " + e.message, "error"); else alert("Ошибка");
         } finally {
           createBtn.disabled = false;
         }
@@ -572,7 +572,7 @@
     if (pushBtn) {
       pushBtn.onclick = async () => {
         if (!projSel || !projSel.value) {
-          alert("Сначала выберите существующий проект в выпадающем списке (или создайте новый в чате).");
+          if (window.showToast) showToast("Сначала выберите проект или создайте новый", "error");
           if (repoStatus) repoStatus.textContent = "⚠️ Проект не выбран";
           return;
         }

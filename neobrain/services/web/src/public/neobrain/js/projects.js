@@ -467,7 +467,7 @@ async function loadProjects() {
         loadProjects();
         startPolling(); // если запустился редеплой
       } catch (err) {
-        alert("Ошибка отката: " + (err.message || err));
+        if (window.showToast) showToast("Ошибка отката: " + (err.message || err), "error"); else alert("Ошибка отката");
         b.disabled = false;
       }
     })
@@ -481,13 +481,13 @@ async function loadProjects() {
         const res = await nbFetch(`/api/projects/${b.dataset.id}`, { method: "DELETE" });
         const d = await res.json();
         if (!res.ok) {
-          alert(d.error || "не удалось удалить проект");
+          if (window.showToast) showToast(d.error || "Не удалось удалить проект", "error"); else alert(d.error || "Не удалось удалить проект");
           b.disabled = false;
           return;
         }
         loadProjects();
       } catch (err) {
-        alert("Ошибка удаления: " + (err.message || err));
+        if (window.showToast) showToast("Ошибка удаления: " + (err.message || err), "error"); else alert("Ошибка удаления");
         b.disabled = false;
       }
     })
@@ -557,13 +557,13 @@ document.getElementById("zipInput")?.addEventListener("change", async (e) => {
     });
     const d = await res.json();
     if (!res.ok) {
-      alert(d.error || "не удалось загрузить архив");
+      if (window.showToast) showToast(d.error || "Не удалось загрузить архив", "error"); else alert(d.error || "Не удалось загрузить архив");
       return;
     }
     loadProjects();
     startPolling();
   } catch (err) {
-    alert("Ошибка загрузки: " + (err.message || err));
+    if (window.showToast) showToast("Ошибка загрузки: " + (err.message || err), "error"); else alert("Ошибка загрузки");
   }
 });
 
@@ -611,10 +611,11 @@ document.getElementById("projectForm")?.addEventListener("submit", async (e) => 
         zi.click();
       }
     }
+    if (window.showToast) showToast("Сайт создан", "success");
     loadProjects();
   } else {
     const err = await res.json().catch(() => ({}));
-    alert("Ошибка: " + (err.error || res.status));
+    if (window.showToast) showToast("Ошибка: " + (err.error || res.status), "error"); else alert("Ошибка: " + (err.error || res.status));
   }
 });
 

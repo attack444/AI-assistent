@@ -4,7 +4,7 @@
 <div class="onboarding-banner">
   <h2 class="onboarding-title">Добро пожаловать в NeoBrain! 🚀</h2>
   <p class="onboarding-subtitle">Вам начислено 100 ₽ на баланс для тестов. Давайте создадим ваш первый сайт с помощью ИИ!</p>
-  <a href="/neobrain/chat" class="btn btn-white">Начать работу в чате</a>
+  <a href="/neobrain/onboarding" class="btn btn-white">Создать первый сайт</a>
 </div>
 <% } %>
 
@@ -16,6 +16,20 @@
   </div>
   <a href="/neobrain/projects?new=1" class="btn">+ Новый сайт</a>
 </div>
+
+<% var _draft = (projects || []).find(function(p){ return !p.published; }); %>
+<% if (_draft) { %>
+<div style="display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;padding:14px 18px;border:1px solid var(--line);border-radius:12px;background:linear-gradient(135deg,rgba(129,140,248,.08),rgba(34,211,238,.04));margin-bottom:18px">
+  <div>
+    <div style="color:var(--muted);font-size:0.78rem;margin-bottom:3px">Продолжить работу</div>
+  <div style="color:var(--ink);font-weight:600"><%= _draft.name %> <span style="color:var(--muted);font-weight:400">— черновик, ещё не опубликован</span></div>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <a class="btn" href="/neobrain/chat?project=<%= _draft.id %>">Открыть в IDE</a>
+    <a class="btn-ghost" href="/s/<%= _draft.slug %>/dashboard">Настройки сайта</a>
+  </div>
+</div>
+<% } %>
 
 <!-- 4 KPI -->
 <div class="kpi-grid">
@@ -60,7 +74,7 @@
     <a href="/neobrain/projects" style="color:var(--brand);font-size:0.85rem;text-decoration:none">Все сайты →</a>
   </div>
   <% if (!projects.length) { %>
-    <p style="color:var(--muted);margin:16px 0">Пока нет проектов. <a href="/neobrain/projects" style="color:var(--brand)">Создайте первый →</a></p>
+    <p style="color:var(--muted);margin:16px 0">Пока нет проектов. <a href="/neobrain/onboarding" style="color:var(--brand)">Создайте первый с ИИ →</a></p>
   <% } else { %>
     <div>
       <% projects.slice(0, 5).forEach(function(p) { %>

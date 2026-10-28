@@ -28,6 +28,21 @@ window.showToast = function(message, type = 'success') {
   }, 4000);
 };
 
+// Flash-сообщение через перезагрузку страницы: сохраняем в sessionStorage,
+// показываем тостом после загрузки. Используется вместо alert() перед reload.
+window.nbFlash = function (message, type) {
+  try { sessionStorage.setItem("nb_flash", JSON.stringify({ message: String(message), type: type || "success" })); } catch (e) {}
+};
+window.addEventListener("DOMContentLoaded", function () {
+  try {
+    var raw = sessionStorage.getItem("nb_flash");
+    if (!raw) return;
+    sessionStorage.removeItem("nb_flash");
+    var d = JSON.parse(raw);
+    if (d && d.message) window.showToast(d.message, d.type || "success");
+  } catch (e) {}
+});
+
 // =========================================
 // REVEAL ON SCROLL (Плавное появление)
 // =========================================

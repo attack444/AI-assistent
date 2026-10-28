@@ -392,10 +392,10 @@
       var r = await nbFetch("/api/projects/" + pid + "/staging/promote", { method: "POST" });
       var d = await r.json();
       if (!r.ok) throw new Error(d.error || "Не удалось опубликовать");
-      alert("Тестовая версия опубликована" + (d.task_id ? ", деплой запущен." : "."));
+      nbFlash("Тестовая версия опубликована" + (d.task_id ? ", деплой запущен." : "."), "success");
       location.reload();
     } catch (e) {
-      alert(e.message || "Ошибка");
+      if (window.showToast) showToast(e.message || "Ошибка", "error"); else alert(e.message || "Ошибка");
       stagingPromoteBtn.disabled = false; stagingPromoteBtn.textContent = "Опубликовать";
     }
   });
@@ -432,10 +432,10 @@
             var r = await nbFetch("/api/projects/" + pid + "/backups/" + encodeURIComponent(b.name) + "/restore", { method: "POST" });
             var dd = await r.json();
             if (!r.ok) throw new Error(dd.error || "Ошибка восстановления");
-            alert("Готово. Файлы восстановлены" + (dd.task_id ? ", деплой запущен." : "."));
+            nbFlash("Готово. Файлы восстановлены" + (dd.task_id ? ", деплой запущен." : "."), "success");
             location.reload();
           } catch (e) {
-            alert(e.message || "Ошибка");
+            if (window.showToast) showToast(e.message || "Ошибка", "error"); else alert(e.message || "Ошибка");
             btn.disabled = false; btn.textContent = "Восстановить";
           }
         });
@@ -455,7 +455,7 @@
       if (!res.ok) throw new Error(d.error || "Не удалось создать бэкап");
       await loadBackups();
     } catch (e) {
-      alert(e.message || "Ошибка");
+      if (window.showToast) showToast(e.message || "Ошибка", "error"); else alert(e.message || "Ошибка");
     } finally {
       createBackupBtn.disabled = false; createBackupBtn.textContent = "Создать бэкап";
     }
@@ -474,7 +474,7 @@
       rb.textContent = "↩ Откатываю…";
       setTimeout(function () { location.reload(); }, 1200);
     } catch (e) {
-      alert(e.message || "Ошибка отката");
+      if (window.showToast) showToast(e.message || "Ошибка отката", "error"); else alert(e.message || "Ошибка отката");
       rb.disabled = false;
     }
   });
