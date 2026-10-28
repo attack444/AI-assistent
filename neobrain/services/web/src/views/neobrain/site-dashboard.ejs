@@ -163,6 +163,22 @@
   </div>
 </div>
 
+<!-- Тестовая копия -->
+<div style="padding:18px;border:1px solid var(--line);border-radius:12px;background:var(--panel);margin-bottom:24px">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+    <div>
+      <h2 style="margin:0 0 4px;font-size:1rem">Тестовая копия</h2>
+      <p style="margin:0;color:var(--muted);font-size:0.8rem">Снимок текущих файлов на отдельном адресе. Проверьте — потом опубликуйте.</p>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button type="button" id="stagingCreateBtn" class="btn">Создать копию</button>
+      <a id="stagingOpenLink" class="btn-ghost" target="_blank" rel="noopener" style="display:none">Открыть</a>
+      <button type="button" id="stagingPromoteBtn" class="btn-ghost" style="display:none">Опубликовать</button>
+    </div>
+  </div>
+  <div id="stagingStatus" style="margin-top:8px;font-size:0.8rem;color:var(--muted)">Проверяю…</div>
+</div>
+
 <!-- Бэкапы -->
 <div style="padding:18px;border:1px solid var(--line);border-radius:12px;background:var(--panel);margin-bottom:24px">
   <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px">
@@ -294,6 +310,63 @@
       if (checkOut) checkOut.innerHTML = "<span style='color:var(--danger)'>" + (e.message || "Ошибка") + "</span>";
     } finally { checkBtn.disabled = false; }
   });
+
+  // Тестовая копия
+  var stagingCreateBtn = document.getElementById("stagingCreateBtn");
+  var stagingPromoteBtn = document.getElementById("stagingPromoteBtn");
+  var stagingOpenLink = document.getElementById("stagingOpenLink");
+  var stagingStatus = document.getElementById("stagingStatus");
+
+  async function loadStaging() {
+    if (!stagingStatus) return;
+    try {
+      var r = await nbFetch("/api/projects/" + pid + "/staging");
+      var d = await r.json();
+      if (!r.ok) throw new Error(d.error || "Ошибка");
+      if (d.exists) {
+        stagingStatus.textContent = "Копия от " + new Date(d.updatedAt).toLocaleString("ru-RU");
+        stagingOpenLink.href = d.url;
+        stagingOpenLink.style.display = "";
+        stagingPromoteBtn.style.display = "";
+      } else {
+        stagingStatus.textContent = "Тестовой копии пока нет.";
+        stagingOpenLink.style.display = "none";
+        stagingPromoteBtn.style.display = "none";
+      }
+    } catch (e) {
+      stagingStatus.textContent = "Не удалось проверить тестовую копию";
+    }
+  }
+
+  if (stagingCreateBtn) stagingCreateBtn.addEventListener("click", async function () {
+    stagingCreateBtn.disabled = true; stagingCreateBtn.textContent = "Создаю…";
+    try {
+      var r = await nbFetch("/api/projects/" + pid + "/staging", { method: "POST" });
+      var d = await r.json();
+      if (!r.ok) throw new Error(d.error || "Не удалось создать копию");
+      await loadStaging();
+    } catch (e) {
+      stagingStatus.textContent = e.message || "Ошибка";
+    } finally {
+      stagingCreateBtn.disabled = false; stagingCreateBtn.textContent = "Создать копию";
+    }
+  });
+
+  if (stagingPromoteBtn) stagingPromoteBtn.addEventListener("click", async function () {
+    if (!confirm("Заменить текущую версию сайта тестовой копией?")) return;
+    stagingPromoteBtn.disabled = true; stagingPromoteBtn.textContent = "Публикую…";
+    try {
+      var r = await nbFetch("/api/projects/" + pid + "/staging/promote", { method: "POST" });
+      var d = await r.json();
+      if (!r.ok) throw new Error(d.error || "Не удалось опубликовать");
+      alert("Тестовая версия опубликована" + (d.task_id ? ", деплой запущен." : "."));
+      location.reload();
+    } catch (e) {
+      alert(e.message || "Ошибка");
+      stagingPromoteBtn.disabled = false; stagingPromoteBtn.textContent = "Опубликовать";
+    }
+  });
+  loadStaging();
 
   // Бэкапы: список, создание, восстановление
   var backupList = document.getElementById("backupList");

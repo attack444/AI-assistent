@@ -660,6 +660,84 @@ async function reissueSsl(req, res) {
   res.json({ ok: true, status: r.status, message: "Перевыпуск поставлен в очередь (до 1 минуты)" });
 }
 
+// ---------------------------------------------------------------------------
+//  Тестовая копия сайта: <sitesRoot>/<projectId>-stage, доступна по /p/<id>-stage/.
+//  «Создать» — снимок текущих файлов, «Опубликовать» — заменить live-версию
+//  и (если сайт опубликован) передеплоить.
+// ---------------------------------------------------------------------------
+function stageDirOf(projectId) {
+  return path.join(config.sitesRoot, projectId + "-stage");
+}
+
+async function stagingStatus(req, res) {
+  const project = await prisma.project.findFirst({
+    where: { id: req.params.id, ownerId: req.user.id },
+    select: { id: true, published: true },
+  });
+  if (!project) return res.status(404).json({ error: "проект не найден" });
+  const dir = stageDirOf(project.id);
+  let exists = false, updatedAt = null;
+  try {
+    const st = await fs.stat(dir);
+    exists = st.isDirectory();
+    updatedAt = st.mtime;
+  } catch (e) { /* нет копии */ }
+  res.json({ ok: true, exists, updatedAt, url: exists ? "/p/" + project.id + "-stage/" : null });
+}
+
+async function stagingCreate(req, res) {
+  const project = await prisma.project.findFirst({
+    where: { id: req.params.id, ownerId: req.user.id },
+    select: { id: true },
+  });
+  if (!project) return res.status(404).json({ error: "проект не найден" });
+  const live = path.join(config.sitesRoot, project.id);
+  const stage = stageDirOf(project.id);
+  try {
+    await fs.access(live);
+  } catch (e) {
+    return res.status(400).json({ error: "сайт ещё не задеплоен — тестовой копии не из чего делать" });
+  }
+  try {
+    await fs.rm(stage, { recursive: true, force: true });
+    await fs.cp(live, stage, { recursive: true });
+    const st = await fs.stat(stage);
+    res.json({ ok: true, url: "/p/" + project.id + "-stage/", updatedAt: st.mtime });
+  } catch (e) {
+    res.status(500).json({ error: "не удалось создать тестовую копию: " + (e.message || "").slice(0, 200) });
+  }
+}
+
+async function stagingPromote(req, res) {
+  const project = await prisma.project.findFirst({
+    where: { id: req.params.id, ownerId: req.user.id },
+  });
+  if (!project) return res.status(404).json({ error: "проект не найден" });
+  const live = path.join(config.sitesRoot, project.id);
+  const stage = stageDirOf(project.id);
+  try {
+    await fs.access(stage);
+  } catch (e) {
+    return res.status(400).json({ error: "тестовой копии нет — сначала создайте" });
+  }
+  try {
+    await makeBackup(project.id).catch(() => {});
+    await fs.rm(live, { recursive: true, force: true });
+    await fs.cp(stage, live, { recursive: true });
+  } catch (e) {
+    return res.status(500).json({ error: "не удалось опубликовать тестовую копию: " + (e.message || "").slice(0, 200) });
+  }
+  let taskId = null;
+  if (project.published) {
+    taskId = await addJob("deploy", { projectId: project.id, source: "local", type: project.type }).catch(() => null);
+    if (taskId) {
+      await prisma.project.update({ where: { id: project.id }, data: { status: "deploying", lastError: null } });
+    }
+  }
+  recordEvent(req, res, "staging_promoted", { projectId: project.id });
+  res.json({ ok: true, task_id: taskId, message: "Тестовая версия опубликована" });
+}
+
 // Проверка домена: DNS A-запись, указывает ли на наш сервер, отвечает ли HTTPS.
 // Мягкая: всегда 200 + понятные поля, чтобы UI показал статус без падений.
 async function domainStatus(req, res) {
@@ -713,6 +791,6 @@ async function domainStatus(req, res) {
 module.exports = {
   getMetrics,
   getVisits,
-  getDeploys, list, create, deploy, createSchema, deployZip, deployLocal, status, remove, rollback, listMemory, deleteMemory, getDomain, setDomain, domainStatus, reissueSsl,
+  getDeploys, list, create, deploy, createSchema, deployZip, deployLocal, status, remove, rollback, listMemory, deleteMemory, getDomain, setDomain, domainStatus, reissueSsl, stagingStatus, stagingCreate, stagingPromote,
   backupCreate, backupList, backupRestore,
   publish, unpublish };
