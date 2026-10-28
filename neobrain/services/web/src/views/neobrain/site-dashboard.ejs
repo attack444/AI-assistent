@@ -141,6 +141,10 @@
         <div style="font-size:0.85rem;color:var(--muted)">
           <div style="display:flex;justify-content:space-between;margin-bottom:8px"><span>Визиты 7д</span><span style="color:var(--ink)"><%= visits.week %></span></div>
           <div style="display:flex;justify-content:space-between"><span>Визиты сегодня</span><span style="color:var(--ink)"><%= visits.today %></span></div>
+          <div style="margin-top:10px">
+            <div style="display:flex;justify-content:space-between;font-size:0.8rem;color:var(--muted);margin-bottom:4px"><span>Диск</span><span id="diskUsageText">…</span></div>
+            <div style="height:4px;background:var(--line);border-radius:999px;overflow:hidden"><div id="diskUsageBar" style="height:100%;width:0;background:linear-gradient(90deg,var(--brand),var(--brand2))"></div></div>
+          </div>
           <p style="color:var(--muted);margin:12px 0 0;font-size:0.75rem">Статический сайт — CPU/RAM не отслеживаются.</p>
         </div>
       <% } %>
@@ -310,6 +314,24 @@
       if (checkOut) checkOut.innerHTML = "<span style='color:var(--danger)'>" + (e.message || "Ошибка") + "</span>";
     } finally { checkBtn.disabled = false; }
   });
+
+  // Диск: фактический размер папки и лимит тарифа
+  async function loadDisk() {
+    var t = document.getElementById("diskUsageText");
+    var bar = document.getElementById("diskUsageBar");
+    if (!t || !bar) return;
+    try {
+      var r = await nbFetch("/api/projects/" + pid + "/usage");
+      var d = await r.json();
+      if (!r.ok) throw new Error();
+      function fmt(n) { return n >= 1024 * 1024 * 1024 ? (n / 1024 / 1024 / 1024).toFixed(1) + " ГБ" : Math.max(1, Math.round(n / 1024 / 1024)) + " МБ"; }
+      t.textContent = fmt(d.bytes) + " / " + fmt(d.limitBytes);
+      bar.style.width = d.percent + "%";
+      if (d.percent >= 90) bar.style.background = "var(--danger)";
+    } catch (e) { if (t) t.textContent = "—"; }
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", loadDisk);
+  else loadDisk();
 
   // Тестовая копия
   var stagingCreateBtn = document.getElementById("stagingCreateBtn");

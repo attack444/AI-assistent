@@ -62,6 +62,7 @@ router.post("/projects/:id/staging", requireAuth, ah(projC.stagingCreate));
 router.post("/projects/:id/staging/promote", requireAuth, ah(projC.stagingPromote));
 
 // Бэкапы сайта
+router.get("/projects/:id/usage", requireAuth, ah(projC.usage));
 router.get("/projects/:id/backups", requireAuth, ah(projC.backupList));
 router.post("/projects/:id/backups", requireAuth, ah(projC.backupCreate));
 router.post("/projects/:id/backups/:name/restore", requireAuth, ah(projC.backupRestore));

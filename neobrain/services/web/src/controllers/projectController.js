@@ -18,6 +18,8 @@ const { slugify } = require("../utils/slugify");
 const { recordEvent } = require("../utils/analytics");
 const gitUtils = require("../utils/git");
 const domainService = require("../domainService");
+const { effectivePlan, GB } = require("../hostingLimits");
+const { dirSize } = require("../utils/dirSize");
 
 const repoUrlSchema = z.string().url("нужен корректный git-URL").refine((url) => {
   try {
@@ -49,17 +51,10 @@ async function create(req, res) {
   const { name, repoUrl, domain, type } = req.body;
   const projectType = type === "dynamic" ? "dynamic" : "static";
 
-  // Лимит сайтов по тарифу хостинга: Старт 1, Профи 5, Агентство 25.
-  // Считается по всем проектам пользователя, независимо от типа.
-  const QUOTAS = { free: 1, starter: 5, pro: 25 };
-  let plan = "free";
-  try {
-    const sub = await prisma.subscription.findUnique({ where: { userId: req.user.id } });
-    if (sub && sub.status === "active" && sub.plan !== "free") {
-      if (!sub.expiresAt || sub.expiresAt.getTime() > Date.now()) plan = sub.plan;
-    }
-  } catch { /* fallback free */ }
-  const limit = QUOTAS[plan] || QUOTAS.free;
+  // Лимит сайтов по тарифу хостинга (единый источник — hostingLimits.js).
+  const planInfo = await effectivePlan(req.user.id);
+  const plan = planInfo.key;
+  const limit = planInfo.sites;
   const count = await prisma.project.count({ where: { ownerId: req.user.id } });
   if (count >= limit) {
     return res.status(403).json({
@@ -215,6 +210,18 @@ async function deployZip(req, res) {
     } catch (e) {
       await fs.rm(stagingDir, { recursive: true, force: true }).catch(() => {});
       return res.status(400).json({ error: e.message || "не удалось распаковать архив" });
+    }
+
+    await makeBackup(project.id).catch((e) => console.error("[backup] auto:", e.message));
+    const plan = await effectivePlan(req.user.id);
+    const zipBytes = await dirSize(stagingDir);
+    if (zipBytes > plan.diskBytes) {
+      await fs.rm(stagingDir, { recursive: true, force: true }).catch(() => {});
+      return res.status(413).json({
+        error: `Архив больше лимита диска тарифа «${plan.name}» (${Math.round(plan.diskBytes / GB)} ГБ). Подключите тариф выше.`,
+        limitBytes: plan.diskBytes,
+        bytes: zipBytes,
+      });
     }
 
     await makeBackup(project.id).catch((e) => console.error("[backup] auto:", e.message));
@@ -738,6 +745,26 @@ async function stagingPromote(req, res) {
   res.json({ ok: true, task_id: taskId, message: "Тестовая версия опубликована" });
 }
 
+// Использование диска проектом и лимит тарифа.
+async function usage(req, res) {
+  const project = await prisma.project.findFirst({
+    where: { id: req.params.id, ownerId: req.user.id },
+    select: { id: true, name: true, type: true },
+  });
+  if (!project) return res.status(404).json({ error: "проект не найден" });
+  const plan = await effectivePlan(req.user.id);
+  const bytes = await dirSize(path.join(config.sitesRoot, project.id));
+  const limitBytes = plan.diskBytes;
+  res.json({
+    ok: true,
+    bytes,
+    limitBytes,
+    percent: limitBytes ? Math.min(100, Math.round((bytes / limitBytes) * 100)) : 0,
+    plan: plan.name,
+    sitesLimit: plan.sites,
+  });
+}
+
 // Проверка домена: DNS A-запись, указывает ли на наш сервер, отвечает ли HTTPS.
 // Мягкая: всегда 200 + понятные поля, чтобы UI показал статус без падений.
 async function domainStatus(req, res) {
@@ -791,6 +818,6 @@ async function domainStatus(req, res) {
 module.exports = {
   getMetrics,
   getVisits,
-  getDeploys, list, create, deploy, createSchema, deployZip, deployLocal, status, remove, rollback, listMemory, deleteMemory, getDomain, setDomain, domainStatus, reissueSsl, stagingStatus, stagingCreate, stagingPromote,
+  getDeploys, list, create, deploy, createSchema, deployZip, deployLocal, status, remove, rollback, listMemory, deleteMemory, getDomain, setDomain, domainStatus, reissueSsl, stagingStatus, stagingCreate, stagingPromote, usage,
   backupCreate, backupList, backupRestore,
   publish, unpublish };
