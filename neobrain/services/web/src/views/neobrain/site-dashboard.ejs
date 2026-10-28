@@ -200,6 +200,7 @@
     <div style="text-align:center;color:var(--muted);font-size:0.8rem;margin:10px 0">или</div>
     <button type="button" id="domainSub" class="btn-ghost" style="width:100%">Выдать поддомен *.neobrain.site</button>
     <button type="button" id="domainCheck" class="btn-ghost" style="width:100%;margin-top:8px">Проверить домен и SSL</button>
+    <button type="button" id="sslReissue" class="btn-ghost" style="width:100%;margin-top:8px">Перевыпустить SSL</button>
     <div id="domainCheckResult" style="margin-top:10px;font-size:0.82rem;line-height:1.5"></div>
     <p id="domainModalMsg" style="margin:10px 0 0;font-size:0.85rem;color:var(--muted);text-align:center"></p>
   </div>
@@ -258,6 +259,21 @@
 
   if (saveBtn) saveBtn.addEventListener("click", saveCustom);
   if (subBtn) subBtn.addEventListener("click", saveSub);
+
+  var sslBtn = document.getElementById("sslReissue");
+  if (sslBtn) sslBtn.addEventListener("click", async function () {
+    sslBtn.disabled = true; sslBtn.textContent = "Запрашиваю…";
+    try {
+      var r = await nbFetch("/api/projects/" + pid + "/domain/reissue-ssl", { method: "POST" });
+      var d = await r.json();
+      if (!r.ok) throw new Error(d.error || "Не удалось запросить перевыпуск");
+      if (checkOut) checkOut.innerHTML = "SSL: перевыпуск поставлен в очередь (до 1 минуты).";
+    } catch (e) {
+      if (checkOut) checkOut.innerHTML = "<span style='color:var(--danger)'>" + (e.message || "Ошибка") + "</span>";
+    } finally {
+      sslBtn.disabled = false; sslBtn.textContent = "Перевыпустить SSL";
+    }
+  });
 
   var checkBtn = document.getElementById("domainCheck");
   var checkOut = document.getElementById("domainCheckResult");

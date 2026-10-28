@@ -266,7 +266,24 @@ async function getJobStatus(slug) {
   return await readMeta(slug);
 }
 
+// Принудительный перевыпуск SSL: ставим задачу для cron (process-pending-domains).
+async function reissueSsl(projectId) {
+  const project = await prisma.project.findUnique({
+    where: { id: projectId },
+    select: { id: true, slug: true, domain: true },
+  });
+  if (!project || !project.slug) return { ok: false, error: "у проекта нет домена" };
+  const meta = await readMeta(project.slug);
+  if (!meta) return { ok: false, error: "домен ещё не настроен (сначала опубликуйте сайт)" };
+  meta.status = "pending";
+  meta.action = "reissue_ssl";
+  meta.error = null;
+  await writeMeta(project.slug, meta);
+  return { ok: true, status: "pending" };
+}
+
 module.exports = {
+  reissueSsl,
   generateUniqueSlug,
   ensureProjectSlug,
   provisionSubdomain,

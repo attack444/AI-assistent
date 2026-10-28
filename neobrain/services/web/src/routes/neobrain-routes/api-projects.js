@@ -54,6 +54,7 @@ router.get("/projects/:id/deploys", requireAuth, ah(projC.getDeploys));
 router.post("/projects/:id/rollback", requireAuth, ah(projC.rollback));
 router.get("/projects/:id/domain", requireAuth, ah(projC.getDomain));
 router.get("/projects/:id/domain-status", requireAuth, ah(projC.domainStatus));
+router.post("/projects/:id/domain/reissue-ssl", requireAuth, ah(projC.reissueSsl));
 
 // Бэкапы сайта
 router.get("/projects/:id/backups", requireAuth, ah(projC.backupList));

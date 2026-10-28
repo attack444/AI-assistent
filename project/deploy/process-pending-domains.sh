@@ -83,6 +83,20 @@ for meta in "$JOBS_DIR"/*.meta.json; do
     log "  ✅ DNS: $host → $resolved"
   fi
   
+  # --- 2.5. Принудительный перевыпуск (запрошен из кабинета) -----------
+  action=$(python3 -c "import json;print(json.load(open('$meta')).get('action',''))" 2>/dev/null || echo "")
+  if [ "$action" = "reissue_ssl" ]; then
+    log "  → принудительный перевыпуск SSL для $host"
+    if certbot renew --cert-name "$host" --force-renewal --quiet 2>>"$LOG"; then
+      log "  ✅ SSL перевыпущен"
+      python3 -c "import json;d=json.load(open('$meta'));d['action']=None;d['status']='pending';d['error']=None;json.dump(d,open('$meta','w'),indent=2)"
+    else
+      log "  ❌ перевыпуск SSL не удался"
+      python3 -c "import json;d=json.load(open('$meta'));d['status']='error';d['error']='certbot_renew';d['action']=None;json.dump(d,open('$meta','w'),indent=2)"
+      continue
+    fi
+  fi
+
   # --- 3. Выпуск SSL через certbot --webroot --------------------------
   if [ -f "/etc/letsencrypt/live/$host/fullchain.pem" ]; then
     log "  ✅ SSL уже есть для $host"

@@ -399,8 +399,20 @@ app.use(ah(async (req, res) => {
   }
   res.status(404).render(isGames ? "games/404" : "partials/404", base);
 }));
-app.use((err, _req, res, _next) => {
+app.use((err, req, res, _next) => {
   console.error("[web] ошибка:", err);
+  // Алерт админу о 5xx (VK), не чаще одного раза в 5 минут на тип ошибки.
+  try {
+    const redis = require("./redis");
+    const { sendAdminAlert } = require("./notify");
+    const key = "alert:5xx:" + String(err.code || err.name || "error").slice(0, 40);
+    redis.set(key, "1", "EX", 300, "NX").then((ok) => {
+      if (ok !== "OK") return;
+      const where = `${req.method} ${req.originalUrl}`.slice(0, 160);
+      const text = (err.message || String(err)).slice(0, 300);
+      sendAdminAlert(`💥 5xx на NeoBrain\n${where}\n${text}`).catch(() => {});
+    }).catch(() => {});
+  } catch (e) { /* алерт не должен ломать ответ */ }
   res.status(500).json({ error: "внутренняя ошибка сервера" });
 });
 

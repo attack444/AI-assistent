@@ -648,6 +648,18 @@ async function backupRestore(req, res) {
   res.json({ ok: true, restored: name, task_id: taskId });
 }
 
+// Перевыпуск SSL: ставит задачу cron'у (certbot renew --force-renewal).
+async function reissueSsl(req, res) {
+  const project = await prisma.project.findFirst({
+    where: { id: req.params.id, ownerId: req.user.id },
+    select: { id: true },
+  });
+  if (!project) return res.status(404).json({ error: "проект не найден" });
+  const r = await domainService.reissueSsl(project.id);
+  if (!r.ok) return res.status(400).json({ error: r.error });
+  res.json({ ok: true, status: r.status, message: "Перевыпуск поставлен в очередь (до 1 минуты)" });
+}
+
 // Проверка домена: DNS A-запись, указывает ли на наш сервер, отвечает ли HTTPS.
 // Мягкая: всегда 200 + понятные поля, чтобы UI показал статус без падений.
 async function domainStatus(req, res) {
@@ -701,6 +713,6 @@ async function domainStatus(req, res) {
 module.exports = {
   getMetrics,
   getVisits,
-  getDeploys, list, create, deploy, createSchema, deployZip, deployLocal, status, remove, rollback, listMemory, deleteMemory, getDomain, setDomain, domainStatus,
+  getDeploys, list, create, deploy, createSchema, deployZip, deployLocal, status, remove, rollback, listMemory, deleteMemory, getDomain, setDomain, domainStatus, reissueSsl,
   backupCreate, backupList, backupRestore,
   publish, unpublish };
