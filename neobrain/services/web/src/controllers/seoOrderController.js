@@ -10,7 +10,7 @@ async function create(req, res) {
   const service = String(req.body && req.body.service || "");
   const siteId = String(req.body && req.body.siteId || "");
   if (!seoServices.bySlug(service)) return res.status(400).json({ error: "Неизвестная услуга" });
-  if (!["audit", "content", "optimization"].includes(service)) return res.status(400).json({ error: "Эта услуга пока оформляется через агента" });
+  if (!["audit", "content", "optimization", "monitoring"].includes(service)) return res.status(400).json({ error: "Эта услуга пока оформляется через агента" });
 
   const site = await prisma.seoSite.findFirst({ where: { id: siteId, ownerId: req.user.id } });
   if (!site) return res.status(404).json({ error: "Сайт не найден" });
@@ -54,6 +54,16 @@ async function create(req, res) {
         data: { status: "done", resultJson: JSON.stringify({ content }) },
       });
       return res.status(201).json({ ok: true, order: done, content, priceRub: price });
+    }
+    if (service === "monitoring") {
+      const base = site.monitoringUntil && site.monitoringUntil.getTime() > Date.now() ? site.monitoringUntil.getTime() : Date.now();
+      const until = new Date(base + 30 * 86400000);
+      await prisma.seoSite.update({ where: { id: site.id }, data: { monitoringUntil: until } });
+      const done = await prisma.seoOrder.update({
+        where: { id: order.id },
+        data: { status: "done", resultJson: JSON.stringify({ monitoringUntil: until.toISOString() }) },
+      });
+      return res.status(201).json({ ok: true, order: done, monitoringUntil: until.toISOString(), priceRub: price });
     }
     if (service === "optimization") {
       const project = await prisma.project.findFirst({

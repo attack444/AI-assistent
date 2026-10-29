@@ -8,6 +8,7 @@ async function runDue() {
   const sites = await prisma.seoSite.findMany({
     where: {
       status: "verified",
+      monitoringUntil: { gt: new Date() },
       OR: [{ lastAuditAt: null }, { lastAuditAt: { lt: new Date(Date.now() - 6 * 86400000) } }],
     },
     select: { id: true, url: true, domain: true, ownerId: true },

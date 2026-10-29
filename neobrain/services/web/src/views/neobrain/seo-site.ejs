@@ -90,6 +90,20 @@
 </section>
 <% } %>
 
+<section class="card" style="margin-top:16px" id="seoMonitoring">
+  <div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap">
+    <div>
+      <h2 style="margin:0 0 4px;font-size:1.05rem">Мониторинг</h2>
+      <p class="hint" style="margin:0">Еженедельный аудит, история оценок и отчёт на email. 30 дней.</p>
+      <% if (site.monitoringUntil && new Date(site.monitoringUntil) > new Date()) { %>
+        <p class="hint" style="margin:4px 0 0;color:var(--success)">Активен до <%= new Date(site.monitoringUntil).toLocaleDateString('ru-RU') %></p>
+      <% } %>
+    </div>
+    <button type="button" class="btn<%= site.monitoringUntil && new Date(site.monitoringUntil) > new Date() ? '-ghost' : '' %>" id="monitorBtn"><%= site.monitoringUntil && new Date(site.monitoringUntil) > new Date() ? 'Продлить на 30 дней' : 'Подключить за 4 500 ₽' %></button>
+  </div>
+  <div id="monitorOut" class="hint" style="margin-top:8px"></div>
+</section>
+
 <section class="card" style="margin-top:16px" id="seoAnalytics">
   <div style="display:flex;justify-content:space-between;gap:12px;align-items:start;flex-wrap:wrap">
     <div>
@@ -273,6 +287,30 @@
       });
     } catch(e) { out.textContent = "✗ " + (e.message || "Ошибка"); }
     finally { btn.disabled = false; btn.textContent = old; }
+  });
+})();
+</script>
+
+<script>
+(function(){
+  var btn = document.getElementById("monitorBtn");
+  var out = document.getElementById("monitorOut");
+  if (!btn) return;
+  btn.addEventListener("click", async function(){
+    btn.disabled = true; var old = btn.textContent; btn.textContent = "Считаю…";
+    try {
+      var qr = await fetch("/api/seo/quote", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url: "<%= site.url %>", service: "monitoring", pages: 1 }) });
+      var qd = await qr.json();
+      if (!qr.ok) throw new Error(qd.error || "Не удалось рассчитать");
+      var price = Number(qd.quote && qd.quote.priceRub || 0);
+      if (!confirm("Мониторинг на 30 дней. Стоимость: " + price.toLocaleString("ru-RU") + " ₽ с баланса. Подключить?")) { btn.disabled = false; btn.textContent = old; return; }
+      btn.textContent = "Подключаю…";
+      var r = await nbFetch("/api/seo/orders", { method: "POST", body: JSON.stringify({ service: "monitoring", siteId: "<%= site.id %>", pages: 1 }) });
+      var d = await r.json();
+      if (!r.ok) throw new Error(d.error || "Ошибка");
+      out.textContent = "✅ Мониторинг активен до " + new Date(d.monitoringUntil).toLocaleDateString("ru-RU");
+      setTimeout(function(){ location.reload(); }, 800);
+    } catch(e) { out.textContent = "✗ " + (e.message || "Ошибка"); btn.disabled = false; btn.textContent = old; }
   });
 })();
 </script>

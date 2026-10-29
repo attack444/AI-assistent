@@ -135,6 +135,7 @@ model SeoSite {
   gscSyncedAt       DateTime?
   yandexJson        String?  @db.Text
   yandexSyncedAt    DateTime?
+  monitoringUntil   DateTime?
   connections       SeoSiteConnection[]
   orders            SeoOrder[]
   audits            SeoSiteAudit[]
