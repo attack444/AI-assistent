@@ -1,7 +1,7 @@
 // Заказы SEO-услуг: оплата с баланса, выполнение, возврат при ошибке.
 const prisma = require("../db");
 const seoPricing = require("../seoPricing");
-const { addJob } = require("../queue");
+const { addJob, getJobStatus } = require("../queue");
 const seoSiteC = require("./seoSiteController");
 const seoServices = require("../seoServices");
 const optimizer = require("../seoSafeOptimizer");
@@ -89,8 +89,22 @@ async function list(req, res) {
 }
 
 async function get(req, res) {
-  const order = await prisma.seoOrder.findFirst({ where: { id: req.params.id, userId: req.user.id } });
+  let order = await prisma.seoOrder.findFirst({ where: { id: req.params.id, userId: req.user.id } });
   if (!order) return res.status(404).json({ error: "Заказ не найден" });
+  // Аудит выполняется в BullMQ: подтягиваем статус задачи и фиксируем результат.
+  if (order.status === "queued" && order.taskId && order.service === "audit") {
+    try {
+      const st = await getJobStatus("seoAudit", order.taskId);
+      if (st && (st.state === "completed" || st.state === "failed")) {
+        order = await prisma.seoOrder.update({
+          where: { id: order.id },
+          data: st.state === "completed"
+            ? { status: "done", resultJson: JSON.stringify({ audit: st.result || null }) }
+            : { status: "error", error: "Аудит не выполнен" },
+        });
+      }
+    } catch (e) { /* статус обновится позже */ }
+  }
   res.json({ ok: true, order });
 }
 

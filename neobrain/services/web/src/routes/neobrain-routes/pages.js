@@ -222,6 +222,24 @@ pages.get("/seo/orders", requireAuth, ah(async (req, res) => {
   });
 }));
 
+pages.get("/seo/orders/:id", requireAuth, ah(async (req, res) => {
+  const order = await prisma.seoOrder.findFirst({
+    where: { id: req.params.id, userId: req.user.id },
+    include: { site: { select: { id: true, name: true, domain: true, url: true, projectId: true } } },
+  });
+  if (!order) return res.status(404).render("partials/404", { title: "Заказ не найден", user: req.user });
+  let result = null;
+  try { result = order.resultJson ? JSON.parse(order.resultJson) : null; } catch (e) {}
+  res.render("neobrain/seo-order", {
+    title: "Заказ SEO-услуги — NeoBrain",
+    description: "Детали заказа SEO-услуги.",
+    noindex: true,
+    user: req.user,
+    order,
+    result,
+  });
+}));
+
 pages.get("/seo/content", requireAuth, ah(async (req, res) => {
   const sites = await prisma.seoSite.findMany({
     where: { ownerId: req.user.id, status: "verified" },

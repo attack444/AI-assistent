@@ -23,6 +23,7 @@
         <th style="text-align:left;padding:8px">Сайт</th>
         <th style="text-align:right;padding:8px">Сумма</th>
         <th style="text-align:left;padding:8px">Статус</th>
+        <th style="text-align:left;padding:8px"></th>
       </tr>
     </thead>
     <tbody>
@@ -37,6 +38,7 @@
           <span class="badge <%= o.status === 'done' ? 'badge-success' : '' %>"><%= labels[o.status] || o.status %></span>
           <% if (o.error) { %><div class="hint" style="max-width:280px"><%= o.error.slice(0, 120) %></div><% } %>
         </td>
+        <td style="padding:8px;border-top:1px solid var(--line)"><a class="btn-ghost" style="padding:4px 8px;white-space:nowrap" href="/neobrain/seo/orders/<%= o.id %>">Открыть →</a></td>
       </tr>
       <% }); %>
     </tbody>
