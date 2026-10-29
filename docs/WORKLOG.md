@@ -135,6 +135,11 @@
 
 ## 📅 История сессий
 
+### 2026-10-29 — Публичный кейс и FAQ-разметка
+- `/neobrain/seo-case`: реальный аудит neobrain.site, 100/100, что исправлено и как проверить.
+- FAQPage JSON-LD на четырёх посадочных страницах; Service JSON-LD проверен.
+- Кейс в sitemap (134 URL), все страницы 200; кейс 100/100.
+
 ### 2026-10-29 — Посадочные страницы под SEO-трафик
 - `/neobrain/uslugi/{audit,content,optimization,monitoring}` — отдельные страницы под услуги.
 - Уникальные title/description/H1, блоки «что входит», «кому подходит», FAQ, Service JSON-LD.

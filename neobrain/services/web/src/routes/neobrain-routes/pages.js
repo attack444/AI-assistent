@@ -288,6 +288,27 @@ pages.get("/seo/site/:id", requireAuth, ah(async (req, res) => {
   });
 }));
 
+// Публичный кейс: реальный аудит neobrain.site, без выдуманных цифр.
+pages.get("/seo-case", ah(async (req, res) => {
+  const redis = require("../../redis");
+  const { auditPageUrl } = require("../../utils/seoPageAudit");
+  let audit = null;
+  try {
+    const cached = await redis.get("seo-case:neobrain");
+    if (cached) audit = JSON.parse(cached);
+  } catch (e) {}
+  if (!audit) {
+    audit = await auditPageUrl("https://neobrain.site/").catch(() => null);
+    if (audit) redis.set("seo-case:neobrain", JSON.stringify(audit), "EX", 3600).catch(() => {});
+  }
+  res.render("neobrain/seo-case", {
+    title: "Кейс NeoBrain: SEO-аудит сайта на 100/100",
+    description: "Реальный аудит neobrain.site: 100/100, 0 ошибок, 133 страницы с уникальными метатегами. Что исправили и как проверить свой сайт.",
+    user: req.user,
+    audit,
+  });
+}));
+
 // Отдельные посадочные страницы под каждую SEO-услугу (поисковый трафик).
 const SEO_SERVICE_EXTRA = {
   audit: {
@@ -336,6 +357,7 @@ pages.get("/uslugi/:slug", ah(async (req, res) => {
     service,
     meta,
     services: SERVICES,
+    faqJson: JSON.stringify({"@context":"https://schema.org","@type":"FAQPage","mainEntity":meta.faq.map(function(f){return {"@type":"Question","name":f[0],"acceptedAnswer":{"@type":"Answer","text":f[1]}}})}),
   });
 }));
 

@@ -1,0 +1,59 @@
+<%- include('../partials/head', { title: title, user: user, site: 'neobrain', description: description }) %>
+<%- include('../partials/breadcrumbs', { breadcrumbs: [{ label: 'Главная', href: '/' }, { label: 'SEO-услуги', href: '/neobrain/uslugi' }, { label: 'Кейс NeoBrain' }] }) %>
+
+<section class="hero">
+  <h1>Кейс NeoBrain: как мы довели сайт до 100/100</h1>
+  <p class="lead">Не обещания, а текущий срез нашего собственного сайта: тот же аудит, который получают клиенты.</p>
+  <div class="cta">
+    <a class="btn" href="/neobrain/seo-tools">Проверить свой сайт</a>
+    <a class="btn-ghost" href="/neobrain/uslugi/audit">Как устроен аудит</a>
+  </div>
+</section>
+
+<% if (audit) { %>
+<section class="cards" style="margin-top:18px">
+  <div class="card"><div class="hint">SEO-оценка</div><div style="font-size:2.4rem;font-weight:800"><%= audit.score %><span style="font-size:1rem;color:var(--muted)">/100</span></div><div class="hint"><%= audit.grade || '' %></div></div>
+  <div class="card"><div class="hint">Ошибки</div><div style="font-size:2.4rem;font-weight:800;color:var(--danger)"><%= audit.counts ? audit.counts.error : 0 %></div></div>
+  <div class="card"><div class="hint">Предупреждения</div><div style="font-size:2.4rem;font-weight:800;color:var(--warning)"><%= audit.counts ? audit.counts.warn : 0 %></div></div>
+  <div class="card"><div class="hint">Проверок OK</div><div style="font-size:2.4rem;font-weight:800;color:var(--success)"><%= audit.counts ? audit.counts.ok : 0 %></div></div>
+</section>
+<p class="hint" style="margin-top:8px">Срез: <%= new Date().toLocaleString('ru-RU') %> · аудит обновляется раз в час.</p>
+<% } else { %>
+<div class="card"><p class="hint">Аудит временно недоступен — попробуйте позже.</p></div>
+<% } %>
+
+<section class="how-block">
+  <h2>Что было исправлено</h2>
+  <div class="how-grid">
+    <div class="how-step"><span class="num">1</span><h3>Логотип</h3><p>Слово «Neo» сливалось с фоном в светлой теме — заменили цвет, теперь бренд читается.</p></div>
+    <div class="how-step"><span class="num">2</span><h3>Favicon</h3><p>Корневой `/favicon.ico` отдавал 404 — добавили 301 на статичную иконку.</p></div>
+    <div class="how-step"><span class="num">3</span><h3>Title</h3><p>Укоротили слишком длинные и расширили слишком короткие заголовки страниц.</p></div>
+    <div class="how-step"><span class="num">4</span><h3>Alt</h3><p>Исправили баг аудита: изображения с alt больше не считаются «без alt».</p></div>
+    <div class="how-step"><span class="num">5</span><h3>Приватность</h3><p>SEO-кабинет и заказы закрыты `noindex` — в индекс попадают только публичные страницы.</p></div>
+  </div>
+</section>
+
+<section class="how-block">
+  <h2>Что проверяет аудит</h2>
+  <p class="lead">Тот же набор доступен на странице аудита: технические теги, индексация, ссылки, скорость, robots и sitemap.</p>
+  <div class="cards">
+    <div class="card"><h3>Индексация</h3><p>robots, canonical, sitemap, дубли.</p></div>
+    <div class="card"><h3>Метатеги</h3><p>title, description, H1, Open Graph.</p></div>
+    <div class="card"><h3>Контент</h3><p>alt, ссылки, структура заголовков.</p></div>
+    <div class="card"><h3>Доступность</h3><p>HTTPS, скорость ответа, ошибки.</p></div>
+  </div>
+</section>
+
+<section class="how-block">
+  <h2>Почему это важно</h2>
+  <p class="lead">SEO-аудит полезен только тогда, когда его выводы можно проверить и внедрить. Поэтому мы показываем не «магические 100 баллов», а конкретные проверки: что именно найдено, где это находится и что нужно исправить. Оценка 100/100 не означает «сайт всегда будет первым в поиске» — она означает, что базовые технические и контентные сигналы в порядке.</p>
+  <p class="lead">Дальше начинается работа с запросами, контентом и поведением пользователей. Аудит даёт стартовую точку, оптимизация убирает технические ошибки, контент закрывает спрос, а мониторинг помогает не потерять результат после следующего изменения на сайте.</p>
+</section>
+
+<section class="how-block">
+  <h2>Хотите так же?</h2>
+  <p class="lead">Начните с бесплатной проверки. Дальше — аудит, контент или оптимизация с оплатой с баланса.</p>
+  <div class="cta"><a class="btn" href="/neobrain/seo-tools">Проверить сайт бесплатно</a><a class="btn-ghost" href="/neobrain/uslugi">Все SEO-услуги</a></div>
+</section>
+
+<%- include('../partials/foot') %>
