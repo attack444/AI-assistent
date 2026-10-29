@@ -336,6 +336,7 @@ app.post("/api/analytics/track", ah(require("./controllers/projectAnalyticsContr
 // --- Общий REST API и админка (одинаковы для обоих доменов) ------------------
 // adminRoutes должен идти ПЕРЕД neobrain.api, потому что в нём есть
 // /api/admin/* роуты. neobrain.api не знает про /api/admin/* и вернёт 404.
+app.use("/api/game", require("./routes/gameAnalytics"));
 app.use("/", adminRoutes);
 app.use("/api", neobrain.api);
 

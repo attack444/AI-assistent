@@ -9,11 +9,9 @@ const { fetchPublic } = require("./utils/ssrf");
 
 const FILE = () => path.join(config.sitesRoot, ".seo-market.json");
 const SOURCES = [
-  "https://www.webcanape.ru/seo/",
-  "https://kokoc.com/seo/",
-  "https://krais.ru/seo/",
+  // Только автоматизированные SEO-платформы, без ручных агентств.
+  "https://pr-cy.ru/news/p/10268-obnovlenie-modulya-proverki-pozitsiy-i-novye-tseny-na-servis-pr-cy",
   "https://seopult.ru/",
-  "https://www.ashmanov.com/services/seo/",
 ];
 
 function strip(html) {
@@ -28,10 +26,10 @@ function strip(html) {
 
 function pricesFrom(text) {
   const out = [];
-  const re = /(?:от\s*)?(\d{1,3}(?:[ \u00a0]\d{3})+|\d{4,6})\s*(?:₽|руб(?:\.|лей)?)/gi;
+  const re = /(?:от\s*)?(\d{1,3}(?:[ \u00a0]\d{3})+(?:[.,]\d+)?|\d{4,6}(?:[.,]\d+)?)\s*(?:₽|руб(?:\.|лей)?)/gi;
   let m;
   while ((m = re.exec(text)) !== null) {
-    const n = Number(m[1].replace(/[ \u00a0]/g, ""));
+    const n = Number(m[1].replace(/[ \u00a0]/g, "").replace(",", "."));
     if (n >= 1000 && n <= 1000000) out.push(n);
   }
   return out;

@@ -9,6 +9,7 @@ const router = express.Router();
 const llm = require("../../llm");
 const seoServices = require("../../seoServices");
 const seoMarket = require("../../seoMarket");
+const seoSiteC = require("../../controllers/seoSiteController");
 
 // Предварительная смета SEO-услуги: реальная стоимость токенов из gateway,
 // без «средних цен с потолка». Рынок показываем отдельно как ориентир.
@@ -24,7 +25,7 @@ router.post("/seo/quote", rateLimit({ windowSec: 3600, max: 40 }), ah(async (req
     const m = await seoMarket.get();
     // Доля услуги от медианного месячного тарифа рынка. Это не «цена с потолка»:
     // база — публичные тарифы конкурентов, доля — объём конкретной работы.
-    const SHARE = { audit: 0.05, semantics: 0.15, onpage: 0.12, content: 0.10, local: 0.10, monitoring: 0.08, links: 0.04 };
+    const SHARE = { audit: 0.8, content: 0.6, optimization: 1.0, monitoring: 1.0 };
     const share = SHARE[service] || 0.08;
     const aiCost = Number(q.costRub || 0);
     let priceRub = aiCost;
@@ -49,6 +50,14 @@ router.post("/seo/quote", rateLimit({ windowSec: 3600, max: 40 }), ah(async (req
     res.status(502).json({ error: "Не удалось рассчитать смету: " + e.message.slice(0, 120) });
   }
 }));
+
+// SEO-сайты клиента: добавление, верификация, baseline-аудит.
+router.get("/seo/sites", requireAuth, ah(seoSiteC.listSites));
+router.post("/seo/sites", requireAuth, rateLimit({ windowSec: 3600, max: 20 }), ah(seoSiteC.addSite));
+router.get("/seo/sites/:id", requireAuth, ah(seoSiteC.getSite));
+router.post("/seo/sites/:id/verify", requireAuth, rateLimit({ windowSec: 600, max: 10 }), ah(seoSiteC.verifySite));
+router.post("/seo/sites/:id/audit", requireAuth, rateLimit({ windowSec: 600, max: 5 }), ah(seoSiteC.auditSite));
+router.delete("/seo/sites/:id", requireAuth, ah(seoSiteC.deleteSite));
 
 // Публичная быстрая проверка URL (title/description/h1/og) — без входа.
 router.post(

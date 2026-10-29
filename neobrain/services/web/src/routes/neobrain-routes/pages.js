@@ -191,6 +191,34 @@ pages.get("/plans", ah(async (req, res) => {
     statsReliable,
   });
 }));
+// SEO-кабинет: список сайтов и карточка сайта.
+pages.get("/seo/sites", requireAuth, ah(async (req, res) => {
+  const sites = await prisma.seoSite.findMany({
+    where: { ownerId: req.user.id },
+    orderBy: { createdAt: "desc" },
+  });
+  res.render("neobrain/seo-sites", {
+    title: "Мои SEO-сайты — NeoBrain",
+    description: "Добавьте сайт, подтвердите владение и получите аналитику SEO.",
+    user: req.user,
+    sites,
+  });
+}));
+
+pages.get("/seo/site/:id", requireAuth, ah(async (req, res) => {
+  const site = await prisma.seoSite.findFirst({ where: { id: req.params.id, ownerId: req.user.id } });
+  if (!site) return res.status(404).render("partials/404", { title: "Сайт не найден", user: req.user });
+  let audit = null;
+  try { audit = site.lastAuditJson ? JSON.parse(site.lastAuditJson) : null; } catch (e) {}
+  res.render("neobrain/seo-site", {
+    title: site.name + " — SEO-аналитика | NeoBrain",
+    description: "SEO-аналитика сайта: верификация, аудит, отчёты.",
+    user: req.user,
+    site,
+    audit,
+  });
+}));
+
 pages.get("/uslugi", ah(async (req, res) => {
   const reviews = await getApprovedReviews("uslugi", 10);
   const { SERVICES } = require("../../seoServices");

@@ -1,0 +1,120 @@
+<%- include('../partials/head', { title: title, user: user, site: 'neobrain', description: description }) %>
+<%- include('../partials/breadcrumbs', { breadcrumbs: [{ label: 'Главная', href: '/' }, { label: 'SEO', href: '/neobrain/uslugi' }, { label: 'Мои сайты', href: '/neobrain/seo/sites' }, { label: site.domain }] }) %>
+
+<section class="hero" style="padding-bottom:10px">
+  <div style="display:flex;justify-content:space-between;gap:12px;align-items:start;flex-wrap:wrap">
+    <div>
+      <h1 style="margin-bottom:4px"><%= site.name || site.domain %></h1>
+      <p class="lead" style="margin:0"><%= site.url %> · <span class="badge <%= site.status === 'verified' ? 'badge-success' : '' %>"><%= site.status === 'verified' ? 'владение подтверждено' : 'ожидает подтверждения' %></span></p>
+    </div>
+    <a class="btn-ghost" href="/neobrain/seo/sites">← Мои сайты</a>
+  </div>
+</section>
+
+<% if (site.status !== 'verified') { %>
+<section class="card" data-reveal>
+  <h2 style="margin-top:0;font-size:1.1rem">Подтвердите владение сайтом</h2>
+  <p class="hint">Выберите любой способ. После проверки откроются аналитика и отчёты.</p>
+
+  <div style="display:flex;gap:12px;flex-wrap:wrap;margin:14px 0">
+    <span class="badge">Токен: <code><%= site.verificationToken %></code></span>
+    <button type="button" class="btn-ghost" id="copyToken" style="padding:4px 10px">Скопировать</button>
+  </div>
+
+  <details open style="margin:10px 0">
+    <summary><b>DNS TXT</b> — рекомендуемый способ</summary>
+    <p class="hint">Добавьте TXT-запись у регистратора:</p>
+    <pre style="background:#0f1423;color:#cbd5e1;padding:10px;border-radius:8px;font-size:.78rem;overflow:auto">_neobrain.<%= site.domain %>  TXT  <%= site.verificationToken %></pre>
+    <button type="button" class="btn" data-verify="dns">Проверить DNS</button>
+  </details>
+
+  <details style="margin:10px 0">
+    <summary><b>Meta-тег</b> — в &lt;head&gt; главной</summary>
+    <pre style="background:#0f1423;color:#cbd5e1;padding:10px;border-radius:8px;font-size:.78rem;overflow:auto">&lt;meta name="neobrain-verify" content="<%= site.verificationToken %>"&gt;</pre>
+    <button type="button" class="btn" data-verify="meta">Проверить meta</button>
+  </details>
+
+  <details style="margin:10px 0">
+    <summary><b>HTML-файл</b> — в корне сайта</summary>
+    <p class="hint">Создайте файл <code>/neobrain-verify.txt</code> с содержимым:</p>
+    <pre style="background:#0f1423;color:#cbd5e1;padding:10px;border-radius:8px;font-size:.78rem"><%= site.verificationToken %></pre>
+    <button type="button" class="btn" data-verify="file">Проверить файл</button>
+  </details>
+
+  <div id="verifyMsg" class="hint" style="margin-top:10px"></div>
+</section>
+<% } else { %>
+
+<section class="card" data-reveal style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap">
+  <div>
+    <h2 style="margin:0 0 4px;font-size:1.05rem">Baseline-аудит</h2>
+    <p class="hint" style="margin:0">Проверим доступность, метатеги, индексацию, ссылки и скорость.</p>
+  </div>
+  <button type="button" class="btn" id="runAuditBtn">Запустить аудит</button>
+</section>
+
+<div id="auditResult" style="margin-top:16px">
+  <% if (audit) { %>
+    <div class="cards" style="grid-template-columns:repeat(auto-fill,minmax(180px,1fr))">
+      <div class="card"><div class="hint">SEO-оценка</div><div style="font-size:2rem;font-weight:800"><%= audit.score %><span style="font-size:1rem;color:var(--muted)">/100</span></div><div class="hint"><%= audit.grade %></div></div>
+      <div class="card"><div class="hint">Ошибки</div><div style="font-size:2rem;font-weight:800;color:var(--danger)"><%= audit.counts ? audit.counts.error : 0 %></div></div>
+      <div class="card"><div class="hint">Предупреждения</div><div style="font-size:2rem;font-weight:800;color:var(--warning)"><%= audit.counts ? audit.counts.warn : 0 %></div></div>
+      <div class="card"><div class="hint">OK</div><div style="font-size:2rem;font-weight:800;color:var(--success)"><%= audit.counts ? audit.counts.ok : 0 %></div></div>
+    </div>
+    <% if (audit.issues && audit.issues.length) { %>
+    <div class="card" style="margin-top:14px">
+      <h3 style="margin-top:0">Что поправить</h3>
+      <ul style="margin:0;padding-left:18px;color:var(--muted);line-height:1.6">
+        <% audit.issues.slice(0, 12).forEach(function(i) { %>
+        <li><b><%= i.level === 'error' ? 'Ошибка' : 'Внимание' %>:</b> <%= i.message %> <% if (i.hint) { %><span class="hint">— <%= i.hint %></span><% } %></li>
+        <% }); %>
+      </ul>
+    </div>
+    <% } %>
+    <p class="hint" style="margin-top:10px">Проверено: <%= new Date(site.lastAuditAt).toLocaleString('ru-RU') %></p>
+  <% } else { %>
+    <div class="card" style="text-align:center;padding:28px"><p class="hint" style="margin:0">Аудит ещё не запускался. Нажмите «Запустить аудит» — займёт до минуты.</p></div>
+  <% } %>
+</div>
+
+<section class="card" data-reveal style="margin-top:16px">
+  <h2 style="margin-top:0;font-size:1.05rem">Спросить агента</h2>
+  <p class="hint">Агент увидит результаты аудита и поможет составить план правок.</p>
+  <a class="btn" href="/neobrain/chat?<%= site.projectId ? 'project=' + site.projectId + '&' : '' %>prompt=<%= encodeURIComponent('Проверь SEO сайта ' + site.url + '. Результаты аудита: ' + (audit ? 'оценка ' + audit.score + '/100, ошибок ' + (audit.counts ? audit.counts.error : 0) : 'аудита ещё нет') + '. Составь план правок по приоритетам.') %>">Открыть чат с агентом →</a>
+</section>
+<% } %>
+
+<script>
+(function(){
+  var tokenBtn = document.getElementById("copyToken");
+  if (tokenBtn) tokenBtn.addEventListener("click", function(){
+    navigator.clipboard && navigator.clipboard.writeText("<%= site.verificationToken %>");
+    tokenBtn.textContent = "Скопировано";
+  });
+  var msg = document.getElementById("verifyMsg");
+  document.querySelectorAll("[data-verify]").forEach(function(b){
+    b.addEventListener("click", async function(){
+      b.disabled = true; var old = b.textContent; b.textContent = "Проверяю…";
+      try {
+        var r = await nbFetch("/api/seo/sites/<%= site.id %>/verify", { method: "POST", body: JSON.stringify({ method: b.dataset.verify }) });
+        var d = await r.json();
+        if (!r.ok) throw new Error(d.error || "Не подтверждено");
+        msg.textContent = "✅ Владение подтверждено. Обновляю…";
+        setTimeout(function(){ location.reload(); }, 600);
+      } catch(e) { msg.textContent = "✗ " + (e.message || "Ошибка"); b.disabled = false; b.textContent = old; }
+    });
+  });
+  var auditBtn = document.getElementById("runAuditBtn");
+  if (auditBtn) auditBtn.addEventListener("click", async function(){
+    auditBtn.disabled = true; auditBtn.textContent = "Проверяю сайт…";
+    try {
+      var r = await nbFetch("/api/seo/sites/<%= site.id %>/audit", { method: "POST", body: JSON.stringify({}) });
+      var d = await r.json();
+      if (!r.ok) throw new Error(d.error || "Ошибка аудита");
+      location.reload();
+    } catch(e) { alert(e.message || "Ошибка"); auditBtn.disabled = false; auditBtn.textContent = "Запустить аудит"; }
+  });
+})();
+</script>
+
+<%- include('../partials/foot') %>
