@@ -118,6 +118,27 @@
   <% } %>
 </section>
 
+<% if (typeof audits !== 'undefined' && audits && audits.length > 1) { %>
+<section class="card" style="margin-top:16px">
+  <h2 style="margin:0 0 8px;font-size:1.05rem">История аудитов</h2>
+  <div style="overflow:auto">
+    <table style="width:100%;border-collapse:collapse;font-size:.85rem">
+      <thead><tr><th style="text-align:left;padding:6px">Дата</th><th style="text-align:right;padding:6px">Оценка</th><th style="text-align:right;padding:6px">Ошибки</th><th style="text-align:right;padding:6px">Предупреждения</th></tr></thead>
+      <tbody>
+        <% audits.forEach(function(a) { var c = {}; try { c = JSON.parse(a.countsJson || "{}"); } catch(e) {} %>
+        <tr>
+          <td style="padding:6px;border-top:1px solid var(--line)"><%= new Date(a.createdAt).toLocaleString('ru-RU') %></td>
+          <td style="text-align:right;padding:6px;border-top:1px solid var(--line)"><b><%= a.score %></b>/100</td>
+          <td style="text-align:right;padding:6px;border-top:1px solid var(--line)"><%= c.error || 0 %></td>
+          <td style="text-align:right;padding:6px;border-top:1px solid var(--line)"><%= c.warn || 0 %></td>
+        </tr>
+        <% }); %>
+      </tbody>
+    </table>
+  </div>
+</section>
+<% } %>
+
 <section class="card" style="margin-top:16px">
   <h2 style="margin-top:0;font-size:1.05rem">Спросить агента</h2>
   <p class="hint">Агент увидит результаты аудита и поможет составить план правок.</p>
@@ -199,3 +220,4 @@
 </script>
 
 <%- include('../partials/foot') %>
+

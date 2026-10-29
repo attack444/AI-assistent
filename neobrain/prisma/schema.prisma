@@ -137,6 +137,7 @@ model SeoSite {
   yandexSyncedAt    DateTime?
   connections       SeoSiteConnection[]
   orders            SeoOrder[]
+  audits            SeoSiteAudit[]
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
 
@@ -190,6 +191,22 @@ model SeoOrder {
   @@index([userId, createdAt])
   @@index([siteId])
   @@map("seo_orders")
+}
+
+
+// История baseline/повторных аудитов SEO-сайта: динамика оценки и ошибок.
+model SeoSiteAudit {
+  id         String   @id @default(uuid())
+  siteId     String
+  site       SeoSite  @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  score      Int      @default(0)
+  grade      String?
+  countsJson String?  @db.Text
+  issuesJson String?  @db.Text
+  createdAt  DateTime @default(now())
+
+  @@index([siteId, createdAt])
+  @@map("seo_site_audits")
 }
 
 // -----------------------------------------------------------------------------

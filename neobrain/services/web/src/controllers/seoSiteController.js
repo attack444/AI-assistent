@@ -160,6 +160,15 @@ async function auditSite(req, res) {
       where: { id: site.id },
       data: { lastAuditAt: new Date(), lastAuditJson: JSON.stringify(audit) },
     });
+    await prisma.seoSiteAudit.create({
+      data: {
+        siteId: site.id,
+        score: Number(audit.score || 0),
+        grade: audit.grade || null,
+        countsJson: JSON.stringify(audit.counts || {}),
+        issuesJson: JSON.stringify((audit.issues || []).slice(0, 40)),
+      },
+    }).catch(() => {});
     // Отчёт на email — копия для клиента, как только данные собраны.
     const owner = await prisma.user.findUnique({ where: { id: site.ownerId }, select: { email: true } }).catch(() => null);
     if (owner && owner.email) {

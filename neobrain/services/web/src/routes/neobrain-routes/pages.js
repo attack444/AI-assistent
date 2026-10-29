@@ -234,6 +234,12 @@ pages.get("/seo/site/:id", requireAuth, ah(async (req, res) => {
     where: { siteId: site.id },
     select: { provider: true, expiresAt: true, updatedAt: true },
   });
+  const audits = await prisma.seoSiteAudit.findMany({
+    where: { siteId: site.id },
+    orderBy: { createdAt: "desc" },
+    take: 10,
+    select: { id: true, score: true, grade: true, countsJson: true, createdAt: true },
+  });
   res.render("neobrain/seo-site", {
     title: site.name + " — SEO-аналитика | NeoBrain",
     description: "SEO-аналитика сайта: верификация, аудит, отчёты.",
@@ -244,6 +250,7 @@ pages.get("/seo/site/:id", requireAuth, ah(async (req, res) => {
     gsc,
     yandex,
     connections,
+    audits,
   });
 }));
 
