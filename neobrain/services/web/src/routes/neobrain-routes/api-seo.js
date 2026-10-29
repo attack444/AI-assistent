@@ -10,6 +10,7 @@ const llm = require("../../llm");
 const seoServices = require("../../seoServices");
 const seoMarket = require("../../seoMarket");
 const seoSiteC = require("../../controllers/seoSiteController");
+const seoIntegrC = require("../../controllers/seoIntegrationsController");
 
 // Предварительная смета SEO-услуги: реальная стоимость токенов из gateway,
 // без «средних цен с потолка». Рынок показываем отдельно как ориентир.
@@ -50,6 +51,12 @@ router.post("/seo/quote", rateLimit({ windowSec: 3600, max: 40 }), ah(async (req
     res.status(502).json({ error: "Не удалось рассчитать смету: " + e.message.slice(0, 120) });
   }
 }));
+
+// OAuth GSC/GA4 + Яндекс.Вебмастер.
+router.get("/seo/sites/:id/integrations", requireAuth, ah(seoIntegrC.status));
+router.get("/seo/integrations/:provider/start", requireAuth, ah(seoIntegrC.start));
+router.get("/integrations/:provider/callback", ah(seoIntegrC.callback));
+router.post("/seo/sites/:id/sync/:provider", requireAuth, rateLimit({ windowSec: 600, max: 6 }), ah(seoIntegrC.sync));
 
 // SEO-сайты клиента: добавление, верификация, baseline-аудит.
 router.get("/seo/sites", requireAuth, ah(seoSiteC.listSites));

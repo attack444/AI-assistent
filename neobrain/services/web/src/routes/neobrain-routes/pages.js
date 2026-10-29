@@ -225,7 +225,15 @@ pages.get("/seo/site/:id", requireAuth, ah(async (req, res) => {
   const site = await prisma.seoSite.findFirst({ where: { id: req.params.id, ownerId: req.user.id } });
   if (!site) return res.status(404).render("partials/404", { title: "Сайт не найден", user: req.user });
   let audit = null;
+  let gsc = null;
+  let yandex = null;
   try { audit = site.lastAuditJson ? JSON.parse(site.lastAuditJson) : null; } catch (e) {}
+  try { gsc = site.gscJson ? JSON.parse(site.gscJson) : null; } catch (e) {}
+  try { yandex = site.yandexJson ? JSON.parse(site.yandexJson) : null; } catch (e) {}
+  const connections = await prisma.seoSiteConnection.findMany({
+    where: { siteId: site.id },
+    select: { provider: true, expiresAt: true, updatedAt: true },
+  });
   res.render("neobrain/seo-site", {
     title: site.name + " — SEO-аналитика | NeoBrain",
     description: "SEO-аналитика сайта: верификация, аудит, отчёты.",
@@ -233,6 +241,9 @@ pages.get("/seo/site/:id", requireAuth, ah(async (req, res) => {
     user: req.user,
     site,
     audit,
+    gsc,
+    yandex,
+    connections,
   });
 }));
 

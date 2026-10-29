@@ -65,7 +65,8 @@ Scopes:
 1. `https://oauth.yandex.ru/client/new` → Web-сервис.
 2. Redirect URI: `https://neobrain.site/api/integrations/yandex/callback`.
 3. Доступ: Вебмастер (`webmaster:hostinfo`).
-4. Env: `YANDEX_CLIENT_ID`, `YANDEX_CLIENT_SECRET`.
+4. Env: `YANDEX_WEBMASTER_CLIENT_ID`, `YANDEX_WEBMASTER_CLIENT_SECRET`.
+   Важно: это отдельное OAuth-приложение Вебмастера, не приложение входа Яндекс ID.
 
 После ключей: эндпоинты `/api/integrations/{google,yandex}/start` и `/callback`,
 хранение токенов (зашифровано), синхронизация запросов/кликов/позиций, отчёт по

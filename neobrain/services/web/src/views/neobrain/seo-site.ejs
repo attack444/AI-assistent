@@ -77,6 +77,47 @@
   <% } %>
 </div>
 
+<section class="card" data-reveal style="margin-top:16px" id="seoAnalytics">
+  <div style="display:flex;justify-content:space-between;gap:12px;align-items:start;flex-wrap:wrap">
+    <div>
+      <h2 style="margin:0 0 4px;font-size:1.05rem">Аналитика поиска</h2>
+      <p class="hint" style="margin:0">Google Search Console и Яндекс.Вебмастер: запросы, клики, показы, позиции.</p>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button type="button" class="btn-ghost" data-connect="google">Подключить Google</button>
+      <button type="button" class="btn-ghost" data-connect="yandex">Подключить Яндекс</button>
+    </div>
+  </div>
+  <div id="seoIntegrMsg" class="hint" style="margin-top:8px"></div>
+
+  <% if (gsc && gsc.rows && gsc.rows.length) { %>
+    <div style="display:flex;gap:16px;flex-wrap:wrap;margin:14px 0">
+      <div><div class="hint">Клики, 28 дней</div><b style="font-size:1.3rem"><%= Math.round(gsc.rows.reduce(function(s,r){return s + r.clicks},0)) %></b></div>
+      <div><div class="hint">Показы</div><b style="font-size:1.3rem"><%= Math.round(gsc.rows.reduce(function(s,r){return s + r.impressions},0)) %></b></div>
+      <div><div class="hint">Запросов</div><b style="font-size:1.3rem"><%= gsc.rows.length %></b></div>
+    </div>
+    <div style="overflow:auto">
+      <table style="width:100%;border-collapse:collapse;font-size:.85rem">
+        <thead><tr><th style="text-align:left;padding:6px">Запрос</th><th style="text-align:right;padding:6px">Клики</th><th style="text-align:right;padding:6px">Показы</th><th style="text-align:right;padding:6px">Позиция</th></tr></thead>
+        <tbody>
+          <% gsc.rows.slice(0,10).forEach(function(r) { %>
+          <tr><td style="padding:6px;border-top:1px solid var(--line)"><%= r.query %></td><td style="text-align:right;padding:6px;border-top:1px solid var(--line)"><%= r.clicks %></td><td style="text-align:right;padding:6px;border-top:1px solid var(--line)"><%= r.impressions %></td><td style="text-align:right;padding:6px;border-top:1px solid var(--line)"><%= Number(r.position || 0).toFixed(1) %></td></tr>
+          <% }); %>
+        </tbody>
+      </table>
+    </div>
+    <p class="hint" style="margin-top:8px">GSC: <%= gsc.period ? gsc.period.start + ' — ' + gsc.period.end : '' %> · обновлено <%= gsc.syncedAt ? new Date(gsc.syncedAt).toLocaleString('ru-RU') : '' %></p>
+    <button type="button" class="btn-ghost" data-sync="google" style="margin-top:8px">Обновить GSC</button>
+  <% } else if (connections && connections.some(function(c){return c.provider === 'google'})) { %>
+    <p class="hint" style="margin-top:12px">Google подключён. Нажмите «Обновить GSC», чтобы подтянуть запросы.</p>
+    <button type="button" class="btn" data-sync="google">Обновить GSC</button>
+  <% } %>
+
+  <% if (yandex && yandex.hosts && yandex.hosts.length) { %>
+    <p class="hint" style="margin-top:10px">Яндекс.Вебмастер: <%= yandex.hosts.length %> площадок · обновлено <%= yandex.syncedAt ? new Date(yandex.syncedAt).toLocaleString('ru-RU') : '' %></p>
+  <% } %>
+</section>
+
 <section class="card" data-reveal style="margin-top:16px">
   <h2 style="margin-top:0;font-size:1.05rem">Спросить агента</h2>
   <p class="hint">Агент увидит результаты аудита и поможет составить план правок.</p>
@@ -116,6 +157,43 @@
       if (!r.ok) throw new Error(d.error || "Ошибка аудита");
       location.reload();
     } catch(e) { alert(e.message || "Ошибка"); auditBtn.disabled = false; auditBtn.textContent = "Запустить аудит"; }
+  });
+})();
+</script>
+
+<script>
+(function(){
+  var msg = document.getElementById("seoIntegrMsg");
+  var siteId = "<%= site.id %>";
+  function say(t){ if (msg) msg.textContent = t; }
+  try {
+    var q = new URLSearchParams(location.search);
+    if (q.get("connected")) say("✅ " + q.get("connected") + " подключён. Нажмите «Обновить», чтобы подтянуть данные.");
+  } catch(e) {}
+
+  document.querySelectorAll("[data-connect]").forEach(function(b){
+    b.addEventListener("click", async function(){
+      b.disabled = true; var old = b.textContent; b.textContent = "Перехожу…";
+      try {
+        var r = await nbFetch("/api/seo/integrations/" + b.dataset.connect + "/start?siteId=" + encodeURIComponent(siteId));
+        var d = await r.json();
+        if (!r.ok) throw new Error(d.error || "OAuth не настроен");
+        location.href = d.url;
+      } catch(e) { say("✗ " + (e.message || "Ошибка")); b.disabled = false; b.textContent = old; }
+    });
+  });
+
+  document.querySelectorAll("[data-sync]").forEach(function(b){
+    b.addEventListener("click", async function(){
+      b.disabled = true; var old = b.textContent; b.textContent = "Синхронизирую…";
+      try {
+        var r = await nbFetch("/api/seo/sites/" + encodeURIComponent(siteId) + "/sync/" + b.dataset.sync, { method: "POST", body: "{}" });
+        var d = await r.json();
+        if (!r.ok) throw new Error(d.error || "Ошибка синхронизации");
+        say("✅ Данные обновлены");
+        setTimeout(function(){ location.reload(); }, 600);
+      } catch(e) { say("✗ " + (e.message || "Ошибка")); b.disabled = false; b.textContent = old; }
+    });
   });
 })();
 </script>

@@ -130,12 +130,38 @@ model SeoSite {
   lastAuditJson     String?  @db.Text
   lastContentAt     DateTime?
   lastContentJson   String?  @db.Text
+  gscJson           String?  @db.Text
+  gscSyncedAt       DateTime?
+  yandexJson        String?  @db.Text
+  yandexSyncedAt    DateTime?
+  connections       SeoSiteConnection[]
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
 
   @@unique([ownerId, domain])
   @@index([ownerId])
   @@map("seo_sites")
+}
+
+
+// OAuth-подключения SEO-сайта: GSC/GA4 и Яндекс.Вебмастер.
+// Токены хранятся только в зашифрованном виде (utils/tokenCrypto).
+model SeoSiteConnection {
+  id           String   @id @default(uuid())
+  siteId       String
+  site         SeoSite  @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  provider     String   // google | yandex
+  accessToken  String   @db.Text
+  refreshToken String?  @db.Text
+  expiresAt    DateTime?
+  scope        String?
+  externalId   String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@unique([siteId, provider])
+  @@index([siteId])
+  @@map("seo_site_connections")
 }
 
 // -----------------------------------------------------------------------------
