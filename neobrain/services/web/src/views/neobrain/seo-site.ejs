@@ -77,6 +77,19 @@
   <% } %>
 </div>
 
+<% if (site.projectId) { %>
+<section class="card" style="margin-top:16px" id="seoOptimize">
+  <div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap">
+    <div>
+      <h2 style="margin:0 0 4px;font-size:1.05rem">Оптимизация страниц</h2>
+      <p class="hint" style="margin:0">Title, description, charset, viewport, canonical, alt, robots.txt и sitemap — в тестовую копию, без изменения живого сайта.</p>
+    </div>
+    <button type="button" class="btn" id="optimizeBtn">Рассчитать и запустить</button>
+  </div>
+  <div id="optimizeOut" class="hint" style="margin-top:10px"></div>
+</section>
+<% } %>
+
 <section class="card" style="margin-top:16px" id="seoAnalytics">
   <div style="display:flex;justify-content:space-between;gap:12px;align-items:start;flex-wrap:wrap">
     <div>
@@ -215,6 +228,51 @@
         setTimeout(function(){ location.reload(); }, 600);
       } catch(e) { say("✗ " + (e.message || "Ошибка")); b.disabled = false; b.textContent = old; }
     });
+  });
+})();
+</script>
+
+<script>
+(function(){
+  var btn = document.getElementById("optimizeBtn");
+  var out = document.getElementById("optimizeOut");
+  if (!btn) return;
+  var siteId = "<%= site.id %>";
+  var projectId = "<%= site.projectId %>";
+  btn.addEventListener("click", async function(){
+    btn.disabled = true; var old = btn.textContent; btn.textContent = "Считаю…";
+    try {
+      var qr = await fetch("/api/seo/quote", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url: "<%= site.url %>", service: "optimization", pages: 1 }) });
+      var qd = await qr.json();
+      if (!qr.ok) throw new Error(qd.error || "Не удалось рассчитать");
+      var price = Number(qd.quote && qd.quote.priceRub || 0);
+      if (!confirm("Оптимизация в тестовой копии. Стоимость: " + price.toLocaleString("ru-RU") + " ₽ с баланса. Запустить?")) { btn.disabled = false; btn.textContent = old; return; }
+      btn.textContent = "Применяю…";
+      var r = await nbFetch("/api/seo/orders", { method: "POST", body: JSON.stringify({ service: "optimization", siteId: siteId, pages: 1 }) });
+      var d = await r.json();
+      if (!r.ok) throw new Error(d.error || "Ошибка");
+      var o = d.optimization || {};
+      out.innerHTML = "<b>В тестовую копию внесено:</b> " + ((o.changes || []).join(", ") || "изменений нет");
+      var p = document.createElement("pre");
+      p.style.cssText = "margin-top:10px;max-height:220px;overflow:auto;background:#0f1423;color:#cbd5e1;padding:10px;border-radius:8px;font-size:.72rem;white-space:pre-wrap";
+      p.textContent = o.diff || "Различий в index.html нет.";
+      out.appendChild(p);
+      var row = document.createElement("div"); row.style.cssText = "margin-top:10px;display:flex;gap:8px;flex-wrap:wrap";
+      row.innerHTML = "<a class='btn-ghost' href='" + (o.url || "#") + "' target='_blank' rel='noopener'>Открыть тестовую копию ↗</a><button type='button' class='btn' id='optPublish'>Опубликовать</button>";
+      out.appendChild(row);
+      var pub = document.getElementById("optPublish");
+      pub.addEventListener("click", async function(){
+        pub.disabled = true; pub.textContent = "Публикую…";
+        try {
+          var pr = await nbFetch("/api/projects/" + encodeURIComponent(projectId) + "/staging/promote", { method: "POST", body: "{}" });
+          var pd = await pr.json();
+          if (!pr.ok) throw new Error(pd.error || "Ошибка публикации");
+          nbFlash("Опубликовано", "success");
+          setTimeout(function(){ location.reload(); }, 700);
+        } catch(e) { alert(e.message || "Ошибка"); pub.disabled = false; pub.textContent = "Опубликовать"; }
+      });
+    } catch(e) { out.textContent = "✗ " + (e.message || "Ошибка"); }
+    finally { btn.disabled = false; btn.textContent = old; }
   });
 })();
 </script>

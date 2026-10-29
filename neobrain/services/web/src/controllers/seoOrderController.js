@@ -4,16 +4,20 @@ const seoPricing = require("../seoPricing");
 const { addJob } = require("../queue");
 const seoSiteC = require("./seoSiteController");
 const seoServices = require("../seoServices");
+const optimizer = require("../seoSafeOptimizer");
 
 async function create(req, res) {
   const service = String(req.body && req.body.service || "");
   const siteId = String(req.body && req.body.siteId || "");
   if (!seoServices.bySlug(service)) return res.status(400).json({ error: "Неизвестная услуга" });
-  if (!["audit", "content"].includes(service)) return res.status(400).json({ error: "Эта услуга пока оформляется через агента" });
+  if (!["audit", "content", "optimization"].includes(service)) return res.status(400).json({ error: "Эта услуга пока оформляется через агента" });
 
   const site = await prisma.seoSite.findFirst({ where: { id: siteId, ownerId: req.user.id } });
   if (!site) return res.status(404).json({ error: "Сайт не найден" });
   if (site.status !== "verified") return res.status(400).json({ error: "Сначала подтвердите владение сайтом" });
+  if (service === "optimization" && !site.projectId) {
+    return res.status(400).json({ error: "Оптимизация доступна для сайтов NeoBrain. Для внешнего сайта выберите аудит или контент." });
+  }
 
   const opts = {
     topic: String(req.body.topic || "").trim().slice(0, 300),
@@ -50,6 +54,19 @@ async function create(req, res) {
         data: { status: "done", resultJson: JSON.stringify({ content }) },
       });
       return res.status(201).json({ ok: true, order: done, content, priceRub: price });
+    }
+    if (service === "optimization") {
+      const project = await prisma.project.findFirst({
+        where: { id: site.projectId, ownerId: req.user.id },
+        select: { id: true, name: true, slug: true, domain: true },
+      });
+      if (!project) throw new Error("Проект NeoBrain не найден");
+      const result = await optimizer.apply(project);
+      const done = await prisma.seoOrder.update({
+        where: { id: order.id },
+        data: { status: "done", resultJson: JSON.stringify({ optimization: result }) },
+      });
+      return res.status(201).json({ ok: true, order: done, optimization: result, priceRub: price });
     }
     const taskId = await addJob("seoAudit", { userId: req.user.id, projectId: null, urls: [site.url], orderId: order.id });
     const queued = await prisma.seoOrder.update({ where: { id: order.id }, data: { status: "queued", taskId: String(taskId) } });
