@@ -11,7 +11,7 @@ function pickAll(html, re) {
   const rx = new RegExp(re.source, re.flags.includes("g") ? re.flags : re.flags + "g");
   let m;
   while ((m = rx.exec(html)) !== null && out.length < 50) {
-    out.push((m[1] || "").trim().replace(/\s+/g, " ").slice(0, 200));
+    out.push((m[1] || m[0] || "").trim().replace(/\s+/g, " ").slice(0, 200));
   }
   return out;
 }
@@ -52,7 +52,7 @@ function extractSeo(html, baseUrl) {
   // === Контент ===
   const imgs = pickAll(html, /<img\b[^>]*>/gi);
   const imgCount = imgs.length;
-  const imgWithAlt = imgs.filter((t) => /alt=["'][^"']+["']/i.test(t)).length;
+  const imgWithAlt = imgs.filter((t) => /\balt\s*=/i.test(t)).length;
   const imgWithoutAlt = imgCount - imgWithAlt;
   const links = pickAll(html, /<a\b[^>]*href=["']([^"']+)["']/gi);
   const linkCount = links.length;
