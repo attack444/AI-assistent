@@ -18,6 +18,13 @@ for (const vp of [
   test.describe(`visual ${vp.name}`, () => {
     test.use({ viewport: { width: vp.width, height: vp.height } });
 
+    test.beforeEach(async ({ context }) => {
+      // Тема «auto» зависит от времени суток — для скриншотов фиксируем светлую.
+      await context.addCookies([
+        { name: "nb_theme_neobrain", value: "light", domain: "neobrain.site", path: "/" },
+      ]);
+    });
+
     for (const c of CASES) {
       test(`${c.name}`, async ({ page }) => {
         // Внешние виджеты (VK ID) могут грузиться с разной задержкой — маскируем.

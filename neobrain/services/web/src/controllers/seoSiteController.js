@@ -258,4 +258,53 @@ async function latestContent(req, res) {
   res.json({ ok: true, content });
 }
 
-module.exports = { addSite, listSites, getSite, verifySite, auditSite, deleteSite, normalizeUrl, generateContent, latestContent };
+// Ядро генерации: используется и прямым endpoint, и оплаченным заказом.
+async function generateContentForSite(site, opts) {
+  const topic = String(opts.topic || "").trim().slice(0, 300);
+  const keywords = String(opts.keywords || "").trim().slice(0, 500);
+  const tone = String(opts.tone || "деловой").slice(0, 40);
+  const words = Math.max(500, Math.min(Number(opts.words) || 900, 2000));
+  if (topic.length < 3) throw new Error("Опишите тему статьи");
+
+  const system = [
+    "Ты — SEO-редактор. Напиши статью для сайта " + site.url + ".",
+    "Верни СТРОГО JSON без markdown:",
+    '{"title":"до 60 символов","metaDescription":"140–160 символов","h1":"заголовок статьи","slug":"latin-slug","html":"готовый HTML статьи с h2/h3, списками и CTA","text":"краткое описание для клиента"}',
+    "Требования: русский язык, тон " + tone + ", объём около " + words + " слов, без воды и переспама.",
+    "Не выдумывай цены, адреса и факты. Если данных нет — используй нейтральные формулировки.",
+    "Ключевые слова: " + (keywords || "подбери сам по теме") + ".",
+  ].join("\n");
+
+  const r = await llm.complete({
+    taskType: "seo-content",
+    temperature: 0.6,
+    userId: site.ownerId,
+    projectId: site.projectId || undefined,
+    messages: [
+      { role: "system", content: system },
+      { role: "user", content: "Тема: " + topic + "\nСайт: " + site.url },
+    ],
+  });
+  const raw = String(r.text || "");
+  const m = raw.match(/\{[\s\S]*\}/);
+  let parsed = null;
+  if (m) { try { parsed = JSON.parse(m[0]); } catch (e) { /* fallback */ } }
+  if (!parsed || !parsed.html) parsed = { title: topic.slice(0, 60), metaDescription: "", h1: topic, slug: "seo-article", html: "<p>" + raw.replace(/</g, "&lt;").slice(0, 20000) + "</p>", text: "Черновик" };
+  const content = {
+    title: String(parsed.title || topic).slice(0, 80),
+    metaDescription: String(parsed.metaDescription || "").slice(0, 200),
+    h1: String(parsed.h1 || topic).slice(0, 160),
+    slug: String(parsed.slug || "seo-article").toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80) || "seo-article",
+    html: String(parsed.html || "").slice(0, 60000),
+    text: String(parsed.text || "").slice(0, 2000),
+    topic, words, costRub: Number(r.costRub || 0), model: r.model || null,
+    generatedAt: new Date().toISOString(),
+  };
+  await prisma.seoSite.update({
+    where: { id: site.id },
+    data: { lastContentAt: new Date(), lastContentJson: JSON.stringify(content) },
+  });
+  return content;
+}
+
+module.exports = { addSite, listSites, getSite, verifySite, auditSite, deleteSite, normalizeUrl, generateContent, latestContent, generateContentForSite };

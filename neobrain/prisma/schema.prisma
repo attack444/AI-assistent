@@ -84,6 +84,7 @@ model User {
 
   chatSessions AgentChatSession[]
   seoSites          SeoSite[]
+  seoOrders         SeoOrder[]
 
   @@map("users")
   // Онбординг: показали ли пользователю поздравление «первый сайт готов».
@@ -135,6 +136,7 @@ model SeoSite {
   yandexJson        String?  @db.Text
   yandexSyncedAt    DateTime?
   connections       SeoSiteConnection[]
+  orders            SeoOrder[]
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
 
@@ -162,6 +164,32 @@ model SeoSiteConnection {
   @@unique([siteId, provider])
   @@index([siteId])
   @@map("seo_site_connections")
+}
+
+
+// -----------------------------------------------------------------------------
+//  ЗАКАЗЫ SEO-УСЛУГ. Оплата с единого баланса: hold/charge/refund.
+//  audit — ставится в очередь; content — генерируется сразу; monitoring — ручной.
+// -----------------------------------------------------------------------------
+model SeoOrder {
+  id         String   @id @default(uuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  siteId     String?
+  site       SeoSite? @relation(fields: [siteId], references: [id], onDelete: SetNull)
+  service    String
+  amountRub  Decimal  @db.Decimal(12, 2)
+  status     String   @default("paid") // paid | queued | running | done | error | refunded
+  inputJson  String?  @db.Text
+  resultJson String?  @db.Text
+  error      String?  @db.Text
+  taskId     String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([userId, createdAt])
+  @@index([siteId])
+  @@map("seo_orders")
 }
 
 // -----------------------------------------------------------------------------

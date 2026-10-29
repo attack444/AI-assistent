@@ -11,6 +11,8 @@ const seoServices = require("../../seoServices");
 const seoMarket = require("../../seoMarket");
 const seoSiteC = require("../../controllers/seoSiteController");
 const seoIntegrC = require("../../controllers/seoIntegrationsController");
+const seoPricing = require("../../seoPricing");
+const seoOrderC = require("../../controllers/seoOrderController");
 
 // Предварительная смета SEO-услуги: реальная стоимость токенов из gateway,
 // без «средних цен с потолка». Рынок показываем отдельно как ориентир.
@@ -20,31 +22,18 @@ router.post("/seo/quote", rateLimit({ windowSec: 3600, max: 40 }), ah(async (req
   const pages = Math.max(1, Math.min(Number(req.body && req.body.pages) || 1, 500));
   if (!/^https?:\/\//i.test(url)) return res.status(400).json({ error: "Укажите URL сайта" });
   if (!seoServices.bySlug(service)) return res.status(400).json({ error: "Неизвестная услуга" });
-  const expectedOutputTokens = Math.min(8000, 700 + pages * 120);
   try {
-    const q = await llm.quote({ taskType: "seo", inputText: "SEO " + service + " " + url + " pages=" + pages, expectedOutputTokens });
-    const m = await seoMarket.get();
-    // Доля услуги от медианного месячного тарифа рынка. Это не «цена с потолка»:
-    // база — публичные тарифы конкурентов, доля — объём конкретной работы.
-    const SHARE = { audit: 0.8, content: 0.6, optimization: 1.0, monitoring: 1.0 };
-    const share = SHARE[service] || 0.08;
-    const aiCost = Number(q.costRub || 0);
-    let priceRub = aiCost;
-    let breakdown = { aiCostRub: aiCost, marketMedianRub: null, share, pagesFactor: 1, marketPartRub: null };
-    if (m && m.medianRub) {
-      const pagesFactor = Math.min(1.5, 1 + Math.max(0, pages - 10) / 100);
-      const marketPart = m.medianRub * share * pagesFactor;
-      priceRub = Math.max(aiCost, marketPart);
-      breakdown = { aiCostRub: aiCost, marketMedianRub: m.medianRub, share, pagesFactor: Number(pagesFactor.toFixed(2)), marketPartRub: Math.round(marketPart) };
-    }
-    priceRub = Math.round(priceRub / 10) * 10;
+    const q = await seoPricing.quote(service, pages, url);
     res.json({
       ok: true,
-      quote: { costRub: Number(priceRub), priceRub: Number(priceRub), aiCostRub: aiCost, model: q.model || null, markup: q.markup || null, pages, service },
-      breakdown,
-      market: m && m.medianRub ? { medianRub: m.medianRub, sample: m.sample, updatedAt: m.updatedAt } : null,
-      note: m && m.medianRub
-        ? "Смета = доля услуги от медианы публичных тарифов рынка, но не ниже себестоимости токенов. Фиксируется до запуска."
+      quote: {
+        costRub: q.priceRub, priceRub: q.priceRub, aiCostRub: q.aiCostRub,
+        model: q.model, markup: q.markup, pages: q.pages, service: q.service,
+      },
+      breakdown: q.breakdown,
+      market: q.market,
+      note: q.market
+        ? "Смета = доля услуги от медианы публичных тарифов автоматизированных платформ, но не ниже себестоимости токенов. Фиксируется до запуска."
         : "Рынок ещё не собран: показана себестоимость токенов. Финальная цена — после аудита.",
     });
   } catch (e) {
@@ -67,6 +56,9 @@ router.post("/seo/sites/:id/audit", requireAuth, rateLimit({ windowSec: 600, max
 router.delete("/seo/sites/:id", requireAuth, ah(seoSiteC.deleteSite));
 router.post("/seo/sites/:id/content", requireAuth, rateLimit({ windowSec: 600, max: 5 }), ah(seoSiteC.generateContent));
 router.get("/seo/sites/:id/content", requireAuth, ah(seoSiteC.latestContent));
+router.post("/seo/orders", requireAuth, rateLimit({ windowSec: 600, max: 10 }), ah(seoOrderC.create));
+router.get("/seo/orders", requireAuth, ah(seoOrderC.list));
+router.get("/seo/orders/:id", requireAuth, ah(seoOrderC.get));
 
 // Публичная быстрая проверка URL (title/description/h1/og) — без входа.
 router.post(

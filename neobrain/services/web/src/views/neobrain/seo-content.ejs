@@ -3,7 +3,7 @@
 
 <section class="hero" style="padding-bottom:10px">
   <h1>Контент под SEO</h1>
-  <p class="lead">Опишите тему — ИИ соберёт статью, title, description и HTML. Оплата по фактическому расходу токенов, без подписки.</p>
+  <p class="lead">Опишите тему — ИИ соберёт статью, title, description и HTML. Стоимость фиксируется до запуска, оплата с баланса.</p>
 </section>
 
 <% if (!sites || !sites.length) { %>
@@ -14,11 +14,11 @@
 </section>
 <% } else { %>
 
-<section class="card">
+<section class="card" data-reveal>
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px" class="seo-content-grid">
     <label>Сайт
       <select id="contentSite" style="width:100%;padding:10px 12px;margin-top:6px;border-radius:9px;border:1px solid var(--line);background:var(--input-bg);color:var(--ink)">
-        <% sites.forEach(function(s) { %><option value="<%= s.id %>" data-project="<%= s.projectId || '' %>"><%= s.name || s.domain %> — <%= s.domain %></option><% }); %>
+        <% sites.forEach(function(s) { %><option value="<%= s.id %>" data-project="<%= s.projectId || '' %>" data-url="<%= s.url %>"><%= s.name || s.domain %> — <%= s.domain %></option><% }); %>
       </select>
     </label>
     <label>Объём, слов
@@ -35,8 +35,9 @@
         <option value="деловой">Деловой</option><option value="дружелюбный">Дружелюбный</option><option value="экспертный">Экспертный</option><option value="продающий">Продающий</option>
       </select>
     </label>
-    <div style="display:flex;align-items:flex-end"><button type="button" class="btn" id="contentGenBtn" style="width:100%">Сгенерировать</button></div>
+    <div style="display:flex;align-items:flex-end"><button type="button" class="btn" id="contentGenBtn" style="width:100%">Оплатить и сгенерировать</button></div>
   </div>
+  <div id="contentPrice" class="hint" style="margin-top:8px">Считаю стоимость…</div>
   <div id="contentMsg" class="hint" style="margin-top:10px"></div>
 </section>
 
@@ -73,6 +74,20 @@
     var wanted = new URLSearchParams(location.search).get("site");
     if (wanted) siteSelect.value = wanted;
   } catch (e) {}
+  async function loadPrice() {
+    var opt = siteSelect.options[siteSelect.selectedIndex];
+    var url = opt && opt.dataset ? opt.dataset.url : "";
+    var priceEl = document.getElementById("contentPrice");
+    if (!url || !priceEl) return;
+    try {
+      var r = await fetch("/api/seo/quote", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url: url, service: "content", pages: 1 }) });
+      var d = await r.json();
+      if (r.ok && d.quote) priceEl.textContent = "Стоимость: " + Number(d.quote.priceRub).toLocaleString("ru-RU") + " ₽ с баланса · фиксируется до запуска";
+      else priceEl.textContent = "Стоимость рассчитается перед оплатой";
+    } catch (e) { priceEl.textContent = "Стоимость рассчитается перед оплатой"; }
+  }
+  siteSelect.addEventListener("change", loadPrice);
+  loadPrice();
   function esc(s){ return String(s || "").replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
   btn.addEventListener("click", async function(){
     var siteId = document.getElementById("contentSite").value;
@@ -82,15 +97,15 @@
     var tone = document.getElementById("contentTone").value;
     var msg = document.getElementById("contentMsg");
     if (!topic) { msg.textContent = "Опишите тему статьи"; return; }
-    btn.disabled = true; btn.textContent = "Пишу…"; msg.textContent = "Генерирую статью, это может занять до минуты…";
+    btn.disabled = true; btn.textContent = "Оплачиваю…"; msg.textContent = "Списываю стоимость и генерирую статью. Это может занять до минуты…";
     try {
-      var r = await nbFetch("/api/seo/sites/" + siteId + "/content", { method: "POST", body: JSON.stringify({ topic: topic, keywords: keywords, words: words, tone: tone }) });
+      var r = await nbFetch("/api/seo/orders", { method: "POST", body: JSON.stringify({ service: "content", siteId: siteId, topic: topic, keywords: keywords, words: words, tone: tone }) });
       var d = await r.json();
       if (!r.ok) throw new Error(d.error || "Ошибка");
       current = d.content;
       document.getElementById("contentTitle").textContent = current.title;
       document.getElementById("contentMeta").textContent = current.metaDescription || "";
-      document.getElementById("contentCost").textContent = "Расход: " + Number(current.costRub || 0).toFixed(2) + " ₽ · " + (current.model || "");
+      document.getElementById("contentCost").textContent = "Оплачено: " + Number(d.priceRub || 0).toLocaleString("ru-RU") + " ₽ · токены: " + Number(current.costRub || 0).toFixed(2) + " ₽ · " + (current.model || "");
       document.getElementById("contentSource").textContent = current.html;
       var doc = "<!doctype html><html lang='ru'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>" + esc(current.title) + "</title><style>body{font:16px/1.65 -apple-system,Segoe UI,Roboto,Arial,sans-serif;max-width:760px;margin:32px auto;padding:0 18px;color:#111}h1{font-size:2rem}</style></head><body><h1>" + esc(current.h1) + "</h1>" + current.html + "</body></html>";
       document.getElementById("contentPreview").srcdoc = doc;
@@ -101,7 +116,7 @@
       msg.textContent = "✅ Готово";
       document.getElementById("contentResult").scrollIntoView({ behavior: "smooth" });
     } catch(e) { msg.textContent = "✗ " + (e.message || "Ошибка"); }
-    finally { btn.disabled = false; btn.textContent = "Сгенерировать"; }
+    finally { btn.disabled = false; btn.textContent = "Оплатить и сгенерировать"; }
   });
   var dl = document.getElementById("contentDownload");
   if (dl) dl.addEventListener("click", function(){
