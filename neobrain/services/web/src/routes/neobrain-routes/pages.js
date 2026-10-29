@@ -106,7 +106,7 @@ pages.get("/", ah(async (req, res) => {
     itemUrl: "https://neobrain.site/",
   });
   return res.render("neobrain/home", {
-    title: "ИИ-агент для правок сайта — правки и деплой за минуты | NeoBrain",
+    title: "ИИ-агент для правок сайта — деплой за минуты | NeoBrain",
     description: "Опишите задачу по-русски: ИИ-агент внесёт правку в код, соберёт и выложит сайт за минуты. 100 ₽ на баланс после входа, без абонемента.",
     user: req.user,
     reviews,
@@ -531,7 +531,7 @@ pages.get("/guides/first-apk", (req, res) =>
 // Справочный центр: список статей и отдельная статья (публичные, индексируются).
 pages.get("/help", (req, res) => {
   res.render("neobrain/help", {
-    title: "Помощь — NeoBrain",
+    title: "Помощь по сайтам, деплою и SEO — NeoBrain",
     description: "Справочный центр NeoBrain: создание сайта, деплой, домен и SSL, бэкапы, оплата, чеки и НПД.",
     user: req.user,
     categories: helpCenter.categories(),
