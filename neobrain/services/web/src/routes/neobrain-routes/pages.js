@@ -206,6 +206,22 @@ pages.get("/seo/sites", requireAuth, ah(async (req, res) => {
   });
 }));
 
+pages.get("/seo/orders", requireAuth, ah(async (req, res) => {
+  const orders = await prisma.seoOrder.findMany({
+    where: { userId: req.user.id },
+    orderBy: { createdAt: "desc" },
+    take: 100,
+    include: { site: { select: { name: true, domain: true } } },
+  });
+  res.render("neobrain/seo-orders", {
+    title: "Заказы SEO-услуг — NeoBrain",
+    description: "История заказов SEO-услуг и статусы.",
+    noindex: true,
+    user: req.user,
+    orders,
+  });
+}));
+
 pages.get("/seo/content", requireAuth, ah(async (req, res) => {
   const sites = await prisma.seoSite.findMany({
     where: { ownerId: req.user.id, status: "verified" },
