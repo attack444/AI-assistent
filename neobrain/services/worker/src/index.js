@@ -350,6 +350,12 @@ const TRACKER_HTML = (projectId) => `
 <script src="https://neobrain.site/static/neobrain/js/track.js?v=2" data-project="${projectId}"></script>
 `;
 
+// Виджет-консультант для посетителей сайта (2026-10-29).
+const WIDGET_HTML = (projectId) => `
+<!-- neobrain-widget: AI-консультант на сайте клиента -->
+<script src="https://neobrain.site/static/neobrain/js/site-widget.js?v=1" data-project="${projectId}" defer></script>
+`;
+
 // Проставляет водяной знак + трекер в КАЖДЫЙ .html-файл сайта, перед </body>.
 // Идемпотентно: проверяем маркеры neobrain-watermark / data-project.
 async function injectWatermark(dir, projectId) {
@@ -377,6 +383,15 @@ async function injectWatermark(dir, projectId) {
         html = /<\/body>/i.test(html)
           ? html.replace(/<\/body>/i, `${tracker}\n</body>`)
           : html + tracker;
+        changed = true;
+      }
+
+      // 3) Виджет-консультант (если ещё нет)
+      if (projectId && !html.includes("neobrain-widget")) {
+        const widget = WIDGET_HTML(projectId);
+        html = /<\/body>/i.test(html)
+          ? html.replace(/<\/body>/i, `${widget}\n</body>`)
+          : html + widget;
         changed = true;
       }
 

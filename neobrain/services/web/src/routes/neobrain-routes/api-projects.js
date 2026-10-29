@@ -60,6 +60,7 @@ router.post("/projects/:id/domain/reissue-ssl", requireAuth, ah(projC.reissueSsl
 router.get("/projects/:id/staging", requireAuth, ah(projC.stagingStatus));
 router.post("/projects/:id/staging", requireAuth, ah(projC.stagingCreate));
 router.post("/projects/:id/staging/promote", requireAuth, ah(projC.stagingPromote));
+router.post("/projects/:id/care/apply-safe", requireAuth, ah(projC.applySafeFixes));
 
 // Бэкапы сайта
 router.get("/projects/:id/care", requireAuth, ah(async (req, res) => {

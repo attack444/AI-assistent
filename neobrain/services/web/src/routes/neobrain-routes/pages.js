@@ -193,16 +193,20 @@ pages.get("/plans", ah(async (req, res) => {
 }));
 pages.get("/uslugi", ah(async (req, res) => {
   const reviews = await getApprovedReviews("uslugi", 10);
+  const { SERVICES } = require("../../seoServices");
+  const market = await require("../../seoMarket").get().catch(() => null);
   const reviewSchemaObj = reviewSchema({
     reviews,
     itemName: "NeoBrain — SEO с ИИ (автоматический)",
     itemUrl: "https://neobrain.site/neobrain/uslugi",
   });
   res.render("neobrain/uslugi", {
-    title: "SEO с ИИ — аудит и правки в коде | NeoBrain",
-    description: "ИИ-агент анализирует 20+ параметров и вносит правки в код. Бесплатная проверка страницы, оплата по факту.",
+    title: "SEO-услуги с ИИ — аудит, семантика, контент | NeoBrain",
+    description: "SEO-услуги для любого сайта: технический аудит, семантика, контент, on-page и мониторинг. ИИ + проверка, оплата с баланса.",
     user: req.user,
     reviews,
+    services: SERVICES,
+    market,
     reviewSchemaJson: reviewSchemaObj ? JSON.stringify(reviewSchemaObj) : null,
   });
 }));

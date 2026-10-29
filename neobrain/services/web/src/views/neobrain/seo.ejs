@@ -42,3 +42,14 @@
 </section>
 <script src="/static/neobrain/js/seo.js?v=1"></script>
 <%- include('../partials/foot') %>
+
+
+<script>
+(function(){
+  try {
+    var u = new URLSearchParams(location.search).get("url");
+    var el = document.getElementById("urls");
+    if (u && el && !el.value.trim()) el.value = u;
+  } catch (e) {}
+})();
+</script>

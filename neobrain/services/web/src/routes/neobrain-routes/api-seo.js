@@ -6,6 +6,49 @@ const {
   requireAuth, validate, rateLimit, enforceQuota, requireBalance, ah,
 } = require("./_shared");
 const router = express.Router();
+const llm = require("../../llm");
+const seoServices = require("../../seoServices");
+const seoMarket = require("../../seoMarket");
+
+// Предварительная смета SEO-услуги: реальная стоимость токенов из gateway,
+// без «средних цен с потолка». Рынок показываем отдельно как ориентир.
+router.post("/seo/quote", rateLimit({ windowSec: 3600, max: 40 }), ah(async (req, res) => {
+  const url = String(req.body && req.body.url || "").trim();
+  const service = String(req.body && req.body.service || "audit");
+  const pages = Math.max(1, Math.min(Number(req.body && req.body.pages) || 1, 500));
+  if (!/^https?:\/\//i.test(url)) return res.status(400).json({ error: "Укажите URL сайта" });
+  if (!seoServices.bySlug(service)) return res.status(400).json({ error: "Неизвестная услуга" });
+  const expectedOutputTokens = Math.min(8000, 700 + pages * 120);
+  try {
+    const q = await llm.quote({ taskType: "seo", inputText: "SEO " + service + " " + url + " pages=" + pages, expectedOutputTokens });
+    const m = await seoMarket.get();
+    // Доля услуги от медианного месячного тарифа рынка. Это не «цена с потолка»:
+    // база — публичные тарифы конкурентов, доля — объём конкретной работы.
+    const SHARE = { audit: 0.05, semantics: 0.15, onpage: 0.12, content: 0.10, local: 0.10, monitoring: 0.08, links: 0.04 };
+    const share = SHARE[service] || 0.08;
+    const aiCost = Number(q.costRub || 0);
+    let priceRub = aiCost;
+    let breakdown = { aiCostRub: aiCost, marketMedianRub: null, share, pagesFactor: 1, marketPartRub: null };
+    if (m && m.medianRub) {
+      const pagesFactor = Math.min(1.5, 1 + Math.max(0, pages - 10) / 100);
+      const marketPart = m.medianRub * share * pagesFactor;
+      priceRub = Math.max(aiCost, marketPart);
+      breakdown = { aiCostRub: aiCost, marketMedianRub: m.medianRub, share, pagesFactor: Number(pagesFactor.toFixed(2)), marketPartRub: Math.round(marketPart) };
+    }
+    priceRub = Math.round(priceRub / 10) * 10;
+    res.json({
+      ok: true,
+      quote: { costRub: Number(priceRub), priceRub: Number(priceRub), aiCostRub: aiCost, model: q.model || null, markup: q.markup || null, pages, service },
+      breakdown,
+      market: m && m.medianRub ? { medianRub: m.medianRub, sample: m.sample, updatedAt: m.updatedAt } : null,
+      note: m && m.medianRub
+        ? "Смета = доля услуги от медианы публичных тарифов рынка, но не ниже себестоимости токенов. Фиксируется до запуска."
+        : "Рынок ещё не собран: показана себестоимость токенов. Финальная цена — после аудита.",
+    });
+  } catch (e) {
+    res.status(502).json({ error: "Не удалось рассчитать смету: " + e.message.slice(0, 120) });
+  }
+}));
 
 // Публичная быстрая проверка URL (title/description/h1/og) — без входа.
 router.post(

@@ -77,6 +77,8 @@ function csrfCheck(req, res, next) {
     fullPath.startsWith("/api/track-error/") || // Error Tracking (внешний вызов)
     fullPath === "/api/analytics/track" ||      // Beacon трекера клиентских сайтов (2026-10-25)
     fullPath === "/api/analytics/event"         // Beacon событий платформы
+    || fullPath.startsWith("/api/widget/")       // виджет-консультант на сайтах клиентов
+    || fullPath === "/api/seo/quote"             // публичная смета SEO-услуг
   ) {
     return next(); 
   }

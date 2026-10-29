@@ -15,6 +15,8 @@ const { csrfCheck, ah, errorC } = require("./neobrain-routes/_shared");
 //  REST API. Всё изменяющее — под CSRF-проверкой и rate-limit.
 // =============================================================================
 const api = express.Router();
+// Виджет-консультант на сайтах клиентов: публичный CORS-эндпоинт, без CSRF.
+api.use("/widget", require("./neobrain-routes/api-widget"));
 api.use(csrfCheck); // защита от CSRF на всех POST/PUT/DELETE
 
 // --- Модульные роуты (рефакторинг 2026-10-24) ---

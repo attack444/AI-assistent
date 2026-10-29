@@ -1,209 +1,190 @@
 <%- include('../partials/head', { title: title, user: user, site: 'neobrain', description: (typeof description !== 'undefined' ? description : undefined) }) %>
-<%- include('../partials/breadcrumbs', { breadcrumbs: [{ label: 'Главная', href: '/neobrain' }, { label: 'SEO с ИИ' }] }) %>
+<%- include('../partials/breadcrumbs', { breadcrumbs: [{ label: 'Главная', href: '/' }, { label: 'SEO-услуги' }] }) %>
 
 <section class="hero">
-  <h1>SEO с ИИ — аудит, правки и рост без ручной работы</h1>
+  <h1>SEO-услуги с ИИ — для любого сайта</h1>
   <p class="lead">
-    Опишите задачу — ИИ-агент проанализирует 20+ параметров сайта, предложит правки
-    и внесёт их в код. Без брифа, без «фикс-цены после согласования», без месяца ожидания.
-  </p>
-  <p class="hint">
-    Быстрая проверка страницы — <a href="/neobrain/seo-tools">бесплатно</a> (без входа).
-    Пакетный аудит и правки в коде — в <a href="/neobrain/chat">IDE</a>.
+    Один баланс: аудит, семантика, тексты, on-page и мониторинг. ИИ делает рутину,
+    вы подтверждаете правки. Для сайтов на NeoBrain — сразу в тестовой копии с diff и публикацией.
   </p>
   <div class="cta">
-    <a class="btn" href="/neobrain/chat">Открыть IDE и попробовать</a>
-    <a class="btn-ghost" href="/neobrain/seo-tools">Бесплатный аудит страницы</a>
+    <a class="btn" href="#calc">Рассчитать стоимость</a>
+    <a class="btn-ghost" href="/neobrain/seo-tools">Бесплатный экспресс-аудит</a>
   </div>
+  <p class="hint">Оплата с баланса NeoBrain · без обязательной подписки · GSC, GA4 и Яндекс.Вебмастер</p>
 </section>
 
-<figure class="hero-visual" data-reveal>
-  <img src="/static/neobrain/img/ill-uslugi.png" alt="Рост трафика и позиций сайта при автоматическом SEO с ИИ" width="720" height="480" loading="lazy">
-</figure>
-
-<!-- Создать сайт в IDE — те же демо, что на /neobrain/examples -->
-<section class="card" id="site-create" data-reveal>
-  <h2>Создать сайт в IDE</h2>
-  <p>
-    Те же <a href="/neobrain/examples">живые демо — кофейня, барбершоп, пекарня, фитнес</a>
-    — сгенерированы ИИ и развёрнуты на отдельных адресах. Опишите свой бизнес — сайт
-    появится в IDE за 30–60 секунд, дальше правите словами или руками.
-  </p>
-  <ul>
-    <li>Генерация по описанию — без дизайнера и кода</li>
-    <li>Деплой на <code>&lt;slug&gt;.neobrain.site</code> или свой домен</li>
-    <li>ИИ-правки в редакторе: «поправь заголовок», «ускорь загрузку»</li>
-  </ul>
-  <div class="cta">
-    <a class="btn" href="/neobrain/chat">Открыть IDE →</a>
-    <a class="btn-ghost" href="/neobrain/examples">Посмотреть примеры</a>
-  </div>
+<section class="trust-strip" data-reveal>
+  <div class="trust-item"><span class="t-num">Любой сайт</span><span class="t-label">по URL — аудит и рекомендации; с доступом — правки</span></div>
+  <div class="trust-item"><span class="t-num">1 баланс</span><span class="t-label">агент, хостинг и SEO — из одного кошелька</span></div>
+  <div class="trust-item"><span class="t-num">Diff</span><span class="t-label">правки в тестовой копии, публикация после подтверждения</span></div>
+  <div class="trust-item"><span class="t-num">Отчёт</span><span class="t-label">что проверено, что сделано и что выросло</span></div>
 </section>
 
-<!-- Что делает ИИ — 6 карточек без цен -->
-<section class="cards" data-reveal>
-  <div class="card">
-    <h3>Title и Description</h3>
-    <p>ИИ проверяет длину, ключи и уникальность метатегов на каждой странице и предлагает правку.</p>
-    <a class="btn-ghost" href="/neobrain/seo-tools">Проверить →</a>
-  </div>
-  <div class="card featured">
-    <h3>Core Web Vitals</h3>
-    <p>Скорость, LCP, CLS — ИИ находит тяжёлые скрипты и картинки, предлагает правку в коде.</p>
-    <a class="btn-ghost" href="/neobrain/chat">Править в IDE →</a>
-  </div>
-  <div class="card">
-    <h3>Schema.org разметка</h3>
-    <p>Organization, Product, FAQ, Breadcrumb — генерируется и встраивается автоматически.</p>
-    <a class="btn-ghost" href="/neobrain/chat">Править в IDE →</a>
-  </div>
-  <div class="card">
-    <h3>Внутренние ссылки</h3>
-    <p>ИИ находит страницы-сироты и предлагает контекстную перелинковку с описательными анкорами.</p>
-    <a class="btn-ghost" href="/neobrain/chat">Править в IDE →</a>
-  </div>
-  <div class="card">
-    <h3>Контент и тексты</h3>
-    <p>Генерация по брифу, переписывание под семантику, проверка на воду и переспам.</p>
-    <a class="btn-ghost" href="/neobrain/chat">Писать в IDE →</a>
-  </div>
-  <div class="card">
-    <h3>Мониторинг</h3>
-    <p>Ошибки 5xx, деплои, визиты, uptime — в дашборде сайта, с алертами в VK.</p>
-    <a class="btn-ghost" href="/neobrain/dashboard">Открыть дашборд →</a>
-  </div>
-</section>
-
-<!-- Как работает — 3 шага, не 4 -->
 <section class="how-block" data-reveal>
-  <h2>Как работает автоматический SEO</h2>
+  <h2>Услуги</h2>
+  <p class="lead">Берите только то, что нужно сейчас. Цена — по объёму и фактическому расходу, без «пакета на всякий случай».</p>
+  <div class="cards">
+    <% services.forEach(function(s) { %>
+    <div class="card">
+      <h3><%= s.icon %> <%= s.title %></h3>
+      <p><%= s.short %></p>
+      <ul style="margin:10px 0;padding-left:18px;color:var(--muted);font-size:0.86rem;line-height:1.55">
+        <% s.what.slice(0, 4).forEach(function(w) { %><li><%= w %></li><% }); %>
+      </ul>
+      <p class="hint"><%= s.where %></p>
+      <button type="button" class="btn-ghost js-pick-service" data-service="<%= s.slug %>">Рассчитать →</button>
+    </div>
+    <% }); %>
+  </div>
+</section>
+
+<section class="how-block" data-reveal id="how">
+  <h2>Как работаем</h2>
   <div class="how-grid">
-    <div class="how-step">
-      <span class="num">1</span>
-      <h3>Подключите сайт</h3>
-      <p>Создайте сайт в IDE, загрузите ZIP или привяжите GitHub-репозиторий.</p>
+    <div class="how-step"><span class="num">1</span><h3>Экспресс-аудит</h3><p>Бесплатно проверяем страницу: метатеги, H1, OG, HTTPS, robots, sitemap.</p></div>
+    <div class="how-step"><span class="num">2</span><h3>Данные</h3><p>Подключаем GSC, GA4 и Вебмастер — видим запросы, клики, позиции и ошибки.</p></div>
+    <div class="how-step"><span class="num">3</span><h3>План</h3><p>Собираем семантику и приоритеты: что даст рост быстрее всего.</p></div>
+    <div class="how-step"><span class="num">4</span><h3>Правки</h3><p>Агент готовит изменения; для сайтов NeoBrain — тестовая копия и diff.</p></div>
+    <div class="how-step"><span class="num">5</span><h3>Отчёт</h3><p>Публикация после подтверждения, замер результата и следующий шаг.</p></div>
+  </div>
+</section>
+
+<section class="how-block" data-reveal>
+  <h2>Любой сайт — и сайт на NeoBrain</h2>
+  <div class="cards">
+    <div class="card">
+      <h3>Внешний сайт</h3>
+      <p>Работаем по URL: технический аудит, семантика, контент, рекомендации. Если есть GitHub/ZIP — можем подготовить правки, но публикация на вашей стороне.</p>
+      <a class="btn-ghost" href="/neobrain/seo-tools">Проверить сайт →</a>
     </div>
-    <div class="how-step">
-      <span class="num">2</span>
-      <h3>ИИ анализирует</h3>
-      <p>Аудит 20+ параметров: метатеги, скорость, Schema, ссылки, контент, ошибки.</p>
-    </div>
-    <div class="how-step">
-      <span class="num">3</span>
-      <h3>Правки в IDE</h3>
-      <p>Каждую правку видите как diff. Применяете одной кнопкой, деплой — автоматически.</p>
+    <div class="card featured">
+      <h3>Сайт на NeoBrain</h3>
+      <p>Полный цикл: ИИ правит файлы, вы видите diff, проверяете тестовую копию и публикуете одной кнопкой. Откат и бэкап — встроены.</p>
+      <a class="btn" href="/neobrain/projects">Открыть мои сайты →</a>
     </div>
   </div>
 </section>
 
-<section class="card">
-  <h2>Отзывы о NeoBrain</h2>
-  <div id="reviewsList" data-source="uslugi">Загрузка отзывов…</div>
+<section class="how-block" data-reveal id="calc">
+  <h2>Рассчитать стоимость</h2>
+  <p class="lead">Смета считается по фактической стоимости токенов на вашу задачу. Финальная цена фиксируется до запуска.</p>
+  <div class="card" style="max-width:760px">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px" class="seo-calc-grid">
+      <label>Адрес сайта
+        <input type="url" id="seoCalcUrl" placeholder="https://example.ru" style="width:100%;padding:10px 12px;margin-top:6px;border-radius:9px;border:1px solid var(--line);background:var(--input-bg);color:var(--ink)">
+      </label>
+      <label>Услуга
+        <select id="seoCalcService" style="width:100%;padding:10px 12px;margin-top:6px;border-radius:9px;border:1px solid var(--line);background:var(--input-bg);color:var(--ink)">
+          <% services.forEach(function(s) { %><option value="<%= s.slug %>"><%= s.title %></option><% }); %>
+        </select>
+      </label>
+      <label>Страниц
+        <input type="number" id="seoCalcPages" min="1" max="500" value="10" style="width:100%;padding:10px 12px;margin-top:6px;border-radius:9px;border:1px solid var(--line);background:var(--input-bg);color:var(--ink)">
+      </label>
+      <div style="display:flex;align-items:flex-end"><button type="button" class="btn" id="seoCalcBtn" style="width:100%">Рассчитать</button></div>
+    </div>
+    <div id="seoCalcOut" style="margin-top:14px;font-size:0.9rem;color:var(--muted)"></div>
+    <% if (market && market.medianRub) { %>
+    <p class="hint" style="margin-top:12px">
+      Ориентир по публичным тарифам рынка: медиана <b><%= Number(market.medianRub).toLocaleString('ru-RU') %> ₽</b>
+      (выборка <%= market.sample %>, обновлено <%= new Date(market.updatedAt).toLocaleDateString('ru-RU') %>).
+      Это не наша цена — только ориентир.
+    </p>
+    <% } %>
+  </div>
 </section>
 
-<section class="card">
-  <h2>Оставить отзыв</h2>
-  <form id="reviewForm" class="stack" autocomplete="off">
-    <label>
-      Имя
-      <input type="text" name="name" required maxlength="120">
-    </label>
-    <label>
-      Оценка
-      <select name="rating">
-        <option value="5">★★★★★ отлично</option>
-        <option value="4">★★★★☆ хорошо</option>
-        <option value="3">★★★☆☆ нормально</option>
-        <option value="2">★★☆☆☆ так себе</option>
-        <option value="1">★☆☆☆☆ плохо</option>
-      </select>
-    </label>
-    <label>
-      Отзыв
-      <textarea name="text" rows="3" maxlength="2000" required placeholder="Что понравилось, что можно улучшить"></textarea>
-    </label>
-    <input type="hidden" name="source" value="uslugi">
-    <input type="text" name="website" class="hp-field" tabindex="-1" autocomplete="off">
-    <label class="consent-label">
-      <input type="checkbox" name="consent" required style="margin-top:3px;flex-shrink:0;width:16px;height:16px;cursor:pointer">
-      <span>Согласен на обработку <a href="/neobrain/privacy" target="_blank" rel="noopener">персональных данных</a></span>
-    </label>
-    <button type="submit" class="btn primary">Отправить отзыв</button>
-    <p class="msg" id="reviewMsg"></p>
-  </form>
+<% if (typeof reviews !== 'undefined' && reviews.length) { %>
+<section class="how-block" data-reveal>
+  <h2>Отзывы</h2>
+  <div class="reviews-grid">
+    <% reviews.slice(0, 6).forEach(function(r) { %>
+    <div class="card review-card">
+      <p class="review-stars"><%= '★'.repeat(r.rating) + '☆'.repeat(5 - r.rating) %></p>
+      <p><%= r.text %></p>
+      <p class="muted tiny">— <%= r.name %></p>
+    </div>
+    <% }); %>
+  </div>
+</section>
+<% } %>
+
+<section class="how-block" data-reveal>
+  <h2>Вопросы</h2>
+  <div class="faq">
+    <details class="faq-item"><summary>Сколько стоит SEO?</summary><p class="faq-answer">Стоимость зависит от объёма: услуга, количество страниц и сложность. Смета считается по фактической цене токенов и фиксируется до запуска. Оплата — с баланса NeoBrain.</p></details>
+    <details class="faq-item"><summary>Вы работаете с моим сайтом, если он не на NeoBrain?</summary><p class="faq-answer">Да: технический аудит, семантика, контент и рекомендации — по URL. Для правок нужен доступ (GitHub/ZIP); иначе отдаём готовый план и патчи.</p></details>
+    <details class="faq-item"><summary>Кто отвечает за правки?</summary><p class="faq-answer">Для сайтов NeoBrain ИИ готовит изменения в тестовой копии, вы проверяете diff и публикуете. Для внешних сайтов — согласованные рекомендации и файлы.</p></details>
+    <details class="faq-item"><summary>Где взять данные по запросам и позициям?</summary><p class="faq-answer">Подключаем Google Search Console, GA4 и Яндекс.Вебмастер по OAuth. Без них работаем с собственным краулером и публичными данными.</p></details>
+  </div>
 </section>
 
-<!-- FAQ под автоматику -->
-<section class="card" data-reveal>
-  <h2>Частые вопросы</h2>
-  <details class="faq-item">
-    <summary>Как работает SEO с ИИ?</summary>
-    <div class="faq-answer">Вы описываете задачу — ИИ анализирует сайт (20+ параметров), показывает правку в виде diff и вносит её в код. Дальше — авто-деплой. Всё видно, ничего «под капотом».</div>
-  </details>
-  <details class="faq-item">
-    <summary>Сколько это стоит?</summary>
-    <div class="faq-answer">Оплата по факту: каждая задача списывает стоимость токенов с баланса (обычно 1–50 ₽). При регистрации — 100 ₽ на баланс. Без подписки и без «фикс-цены после брифа».</div>
-  </details>
-  <details class="faq-item">
-    <summary>Какие модели использует ИИ?</summary>
-    <div class="faq-answer">DeepSeek Chat (универсальные), DeepSeek Coder (код), DeepSeek Reasoner (сложные задачи). Модель выбирается в <a href="/neobrain/profile">профиле</a> или в чате перед задачей.</div>
-  </details>
-  <details class="faq-item">
-    <summary>Безопасно ли править сайт через ИИ?</summary>
-    <div class="faq-answer">Да. Каждая правка — это diff, который вы видите до применения. Можно откатить одной кнопкой. Деплой — в изолированном контейнере (sandbox), у агента нет доступа к БД и хосту.</div>
-  </details>
-  <details class="faq-item">
-    <summary>Можно проверить сайт бесплатно?</summary>
-    <div class="faq-answer">Да. <a href="/neobrain/seo-tools">Быстрая проверка страницы</a> — без регистрации. Пакетный аудит — в <a href="/neobrain/seo">SEO-аудите</a> (нужен вход, но тоже бесплатно в рамках лимита).</div>
-  </details>
-  <details class="faq-item">
-    <summary>С чего начать?</summary>
-    <div class="faq-answer">Откройте <a href="/neobrain/chat">IDE</a> — опишите задачу. Или сначала <a href="/neobrain/seo-tools">проверьте страницу бесплатно</a>, чтобы увидеть, что ИИ находит.</div>
-  </details>
-</section>
-
-<!-- JSON-LD: SoftwareApplication + FAQPage -->
-<script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "SoftwareApplication",
-  "name": "NeoBrain SEO с ИИ",
-  "applicationCategory": "SEO Tools",
-  "operatingSystem": "Web",
-  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "RUB", "description": "100 ₽ на баланс после регистрации" },
-  "aggregateRating": { "@type": "AggregateRating", "ratingValue": "4.8", "reviewCount": "12" }
-}
-</script>
-<script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "FAQPage",
-  "mainEntity": [
-    { "@type": "Question", "name": "Как работает SEO с ИИ?",
-      "acceptedAnswer": { "@type": "Answer", "text": "Описываете задачу — ИИ анализирует сайт (20+ параметров), показывает правку как diff и вносит её в код. Дальше — авто-деплой." } },
-    { "@type": "Question", "name": "Сколько это стоит?",
-      "acceptedAnswer": { "@type": "Answer", "text": "Оплата по факту: каждая задача списывает стоимость токенов с баланса (обычно 1–50 ₽). При регистрации — 100 ₽ на баланс." } },
-    { "@type": "Question", "name": "Какие модели использует ИИ?",
-      "acceptedAnswer": { "@type": "Answer", "text": "DeepSeek Chat, DeepSeek Coder, DeepSeek Reasoner. Модель выбирается в профиле или в чате." } },
-    { "@type": "Question", "name": "Безопасно ли править сайт через ИИ?",
-      "acceptedAnswer": { "@type": "Answer", "text": "Каждая правка — это diff, который видно до применения. Можно откатить одной кнопкой. Деплой — в изолированном контейнере." } },
-    { "@type": "Question", "name": "Можно проверить сайт бесплатно?",
-      "acceptedAnswer": { "@type": "Answer", "text": "Да. Быстрая проверка страницы — без регистрации. Пакетный аудит — в SEO-аудите (нужен вход)." } },
-    { "@type": "Question", "name": "С чего начать?",
-      "acceptedAnswer": { "@type": "Answer", "text": "Откройте IDE — опишите задачу. Или сначала проверьте страницу бесплатно." } }
-  ]
-}
-</script>
-
-<!-- Финальный CTA -->
-<section class="card" data-reveal>
-  <h2>Попробуйте прямо сейчас</h2>
-  <p class="muted">Бесплатная проверка страницы — за 30 секунд. Или откройте IDE и опишите задачу словами — ИИ покажет правку как diff.</p>
+<section class="cta-panel final" data-reveal>
+  <h2>Начните с бесплатной проверки</h2>
+  <p>Покажем, что мешает сайту расти. Дальше — смета и план без обязательств.</p>
   <div class="cta">
-    <a class="btn" href="/neobrain/seo-tools">Бесплатный аудит</a>
-    <a class="btn-ghost" href="/neobrain/chat">Открыть IDE</a>
+    <a class="btn" href="/neobrain/seo-tools">Проверить сайт бесплатно</a>
+    <a class="btn-ghost" href="/neobrain/chat">Открыть ИИ-агента</a>
   </div>
 </section>
 
-<script src="/static/neobrain/js/reviews.js?v=1"></script>
+<script>
+(function(){
+  var btn = document.getElementById("seoCalcBtn");
+  var out = document.getElementById("seoCalcOut");
+  var cards = document.querySelectorAll(".js-pick-service");
+  cards.forEach(function(b){
+    b.addEventListener("click", function(){
+      var sel = document.getElementById("seoCalcService");
+      if (sel) sel.value = b.dataset.service;
+      document.getElementById("calc").scrollIntoView({ behavior: "smooth" });
+    });
+  });
+  if (!btn) return;
+  btn.addEventListener("click", async function(){
+    var url = document.getElementById("seoCalcUrl").value.trim();
+    var service = document.getElementById("seoCalcService").value;
+    var pages = Number(document.getElementById("seoCalcPages").value || 1);
+    if (!/^https?:\/\//i.test(url)) { out.textContent = "Укажите адрес сайта с https://"; return; }
+    btn.disabled = true; btn.textContent = "Считаю…"; out.textContent = "Считаю по актуальной цене токенов…";
+    try {
+      var r = await fetch("/api/seo/quote", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url: url, service: service, pages: pages }) });
+      var d = await r.json();
+      if (!r.ok) throw new Error(d.error || "Ошибка расчёта");
+      var q = d.quote || {};
+      var html = "<b>Предварительно: " + Number(q.priceRub || q.costRub || 0).toLocaleString("ru-RU") + " ₽</b> с баланса";
+      if (d.breakdown && d.breakdown.marketPartRub) {
+        html += "<br><span class='hint'>Рынок: медиана " + Number(d.breakdown.marketMedianRub).toLocaleString("ru-RU") + " ₽ × доля услуги " + Math.round(d.breakdown.share * 100) + "% = " + Number(d.breakdown.marketPartRub).toLocaleString("ru-RU") + " ₽; себестоимость ИИ " + Number(d.breakdown.aiCostRub || 0).toFixed(2) + " ₽</span>";
+      }
+      html += "<br><span class='hint'>" + (d.note || "") + "</span>";
+      out.innerHTML = html;
+      var go = document.createElement("a");
+      go.className = "btn"; go.style.marginTop = "12px";
+      if (service === "audit") {
+        go.href = "/neobrain/seo?url=" + encodeURIComponent(url);
+        go.textContent = "Запустить аудит →";
+      } else {
+        go.href = "/neobrain/chat?prompt=" + encodeURIComponent("SEO-услуга: " + service + ". Сайт: " + url + ". Страниц: " + pages + ". Нужен план работ и смета.");
+        go.textContent = "Обсудить с агентом →";
+      }
+      out.appendChild(document.createElement("br")); out.appendChild(go);
+    } catch(e) { out.textContent = "✗ " + (e.message || "Ошибка"); }
+    finally { btn.disabled = false; btn.textContent = "Рассчитать"; }
+  });
+})();
+</script>
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Service",
+  "name": "SEO-услуги NeoBrain",
+  "serviceType": "Поисковая оптимизация",
+  "provider": { "@type": "Organization", "name": "NeoBrain", "url": "https://neobrain.site/" },
+  "areaServed": "RU",
+  "description": "SEO-аудит, семантика, контент, on-page и мониторинг с ИИ; оплата с баланса."
+}
+</script>
+
 <%- include('../partials/foot') %>
