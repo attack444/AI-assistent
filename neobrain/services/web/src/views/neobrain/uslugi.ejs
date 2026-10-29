@@ -37,6 +37,7 @@
       <button type="button" class="btn-ghost js-pick-service" data-service="<%= s.slug %>">Рассчитать →</button>
       <% if (s.slug === 'content') { %><a class="btn-ghost" href="/neobrain/seo/content" style="margin-left:6px">Создать контент →</a><% } %>
       <% if (s.slug === 'audit') { %><a class="btn-ghost" href="/neobrain/seo/sites" style="margin-left:6px">Добавить сайт →</a><% } %>
+      <a class="btn-ghost" href="/neobrain/uslugi/<%= s.slug %>" style="margin-left:6px">Подробнее →</a>
     </div>
     <% }); %>
   </div>
