@@ -65,12 +65,13 @@ router.post("/projects/:id/staging/promote", requireAuth, ah(projC.stagingPromot
 router.get("/projects/:id/care", requireAuth, ah(async (req, res) => {
   const project = await prisma.project.findFirst({
     where: { id: req.params.id, ownerId: req.user.id },
-    select: { id: true, name: true, slug: true, domain: true, published: true, status: true },
+    select: { id: true, name: true, slug: true, domain: true, published: true, status: true, ownerId: true },
   });
   if (!project) return res.status(404).json({ error: "проект не найден" });
-  const { careReport, latestReport } = require("../../siteCare");
+  const { careReport, latestReport, aiPlan, latestAi } = require("../../siteCare");
   const report = req.query.latest === "1" ? await latestReport(project.id) : await careReport(project);
-  res.json({ ok: true, report });
+  const ai = req.query.latest === "1" ? await latestAi(project.id) : (req.query.ai === "1" && report ? await aiPlan(project, report) : null);
+  res.json({ ok: true, report, ai });
 }));
 router.get("/projects/:id/usage", requireAuth, ah(projC.usage));
 router.get("/projects/:id/backups", requireAuth, ah(projC.backupList));

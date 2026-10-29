@@ -199,7 +199,7 @@
       <h2 style="margin:0 0 4px;font-size:1rem">Ежедневный уход</h2>
       <p style="margin:0;color:var(--muted);font-size:0.8rem">Агент проверяет доступность, SEO, посещения и ошибки. Можно запускать вручную или доверить ежедневной проверке.</p>
     </div>
-    <button type="button" id="careBtn" class="btn">Проверить сейчас</button>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" id="careBtn" class="btn">Проверить сейчас</button><button type="button" id="careAiBtn" class="btn-ghost">Что исправить?</button></div>
   </div>
   <div id="careResult" style="margin-top:12px;font-size:0.85rem;color:var(--muted)">Нажмите «Проверить сейчас», чтобы увидеть отчёт.</div>
 </div>
@@ -445,6 +445,46 @@
     }
   });
 
+  function renderCareAi(ai) {
+    if (!ai || !careOut) return;
+    var box = document.createElement("div");
+    box.style.cssText = "margin-top:10px;padding-top:10px;border-top:1px solid var(--line)";
+    var html = "<b>AI-план:</b> " + escapeHtml(ai.summary || "");
+    if (ai.items && ai.items.length) {
+      html += "<div style='margin-top:8px;display:flex;flex-direction:column;gap:8px'>";
+      ai.items.forEach(function (it) {
+        var url = "/neobrain/chat?project=" + encodeURIComponent(pid) + "&prompt=" + encodeURIComponent(it.instruction || it.title || "");
+        html += "<div style='display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap'>" +
+          "<span>• <b>" + escapeHtml(it.title || "Правка") + "</b>" + (it.safe ? " <span class='badge badge-success'>безопасно</span>" : "") + "</span>" +
+          "<a class='btn-ghost' style='padding:4px 10px;font-size:0.78rem;white-space:nowrap' href='" + url + "'>Исправить в IDE →</a></div>";
+      });
+      html += "</div>";
+    }
+    box.innerHTML = html;
+    careOut.appendChild(box);
+  }
+
+  var careAiBtn = document.getElementById("careAiBtn");
+  if (careAiBtn) careAiBtn.addEventListener("click", async function () {
+    careAiBtn.disabled = true; careAiBtn.textContent = "Думаю…";
+    try {
+      var r = await nbFetch("/api/projects/" + pid + "/care?ai=1");
+      var d = await r.json();
+      if (!r.ok) throw new Error(d.error || "Не удалось получить план");
+      if (careOut) careOut.innerHTML = "";
+      if (d.report) {
+        var rep = d.report;
+        careOut.innerHTML = "Доступность: " + (rep.uptime && rep.uptime.ok ? "✅ работает" : "⚠️ не отвечает") +
+          (rep.seo ? " · SEO " + rep.seo.score + "/100" : "");
+      }
+      renderCareAi(d.ai);
+    } catch (e) {
+      if (careOut) careOut.innerHTML = "<span style='color:var(--danger)'>" + escapeHtml(e.message || "Ошибка") + "</span>";
+    } finally {
+      careAiBtn.disabled = false; careAiBtn.textContent = "Что исправить?";
+    }
+  });
+
   // Последний сохранённый отчёт ежедневного ухода
   async function loadLatestCare() {
     if (!careOut) return;
@@ -463,9 +503,11 @@
         rep.issues.slice(0, 3).forEach(function (i) { lines.push("• " + (i.message || "")); });
       }
       careOut.innerHTML = lines.join("<br>");
+      if (d.ai) renderCareAi(d.ai);
     } catch (e) { /* тихо */ }
   }
-  loadLatestCare();
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", loadLatestCare);
+  else loadLatestCare();
 
   // Бэкапы: список, создание, восстановление
   var backupList = document.getElementById("backupList");
