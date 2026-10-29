@@ -200,6 +200,7 @@ pages.get("/seo/sites", requireAuth, ah(async (req, res) => {
   res.render("neobrain/seo-sites", {
     title: "Мои SEO-сайты — NeoBrain",
     description: "Добавьте сайт, подтвердите владение и получите аналитику SEO.",
+    noindex: true,
     user: req.user,
     sites,
   });
@@ -213,6 +214,7 @@ pages.get("/seo/site/:id", requireAuth, ah(async (req, res) => {
   res.render("neobrain/seo-site", {
     title: site.name + " — SEO-аналитика | NeoBrain",
     description: "SEO-аналитика сайта: верификация, аудит, отчёты.",
+    noindex: true,
     user: req.user,
     site,
     audit,

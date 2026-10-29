@@ -382,6 +382,17 @@ app.use((req, res, next) => {
 });
 app.use("/", (req, res, next) => neobrain.pages(req, res, next)); // иначе → SaaS (splash или лендинг)
 
+// Браузеры и часть краулеров запрашивают /favicon.ico в корне, даже если
+// в <head> указан /static/... — отдаём тот же файл без 404.
+app.get("/favicon.ico", (req, res, next) => {
+  if (!String(req.hostname || "").includes("neobrain")) return next();
+  res.redirect(301, "/static/neobrain/img/favicon.ico");
+});
+app.get("/apple-touch-icon.png", (req, res, next) => {
+  if (!String(req.hostname || "").includes("neobrain")) return next();
+  res.redirect(301, "/static/neobrain/img/apple-touch-icon.png");
+});
+
 // 404 и обработчик ошибок.
 // Страница «не найдено» — по сайту: 5mb2.ru (или путь /games) → игровая тема,
 // иначе — SaaS-тема. Раньше всегда отдавался neobrain-шаблон даже на 5mb2.ru.
