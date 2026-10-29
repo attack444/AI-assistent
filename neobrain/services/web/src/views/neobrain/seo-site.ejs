@@ -80,7 +80,10 @@
 <section class="card" data-reveal style="margin-top:16px">
   <h2 style="margin-top:0;font-size:1.05rem">Спросить агента</h2>
   <p class="hint">Агент увидит результаты аудита и поможет составить план правок.</p>
-  <a class="btn" href="/neobrain/chat?<%= site.projectId ? 'project=' + site.projectId + '&' : '' %>prompt=<%= encodeURIComponent('Проверь SEO сайта ' + site.url + '. Результаты аудита: ' + (audit ? 'оценка ' + audit.score + '/100, ошибок ' + (audit.counts ? audit.counts.error : 0) : 'аудита ещё нет') + '. Составь план правок по приоритетам.') %>">Открыть чат с агентом →</a>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <a class="btn" href="/neobrain/chat?<%= site.projectId ? 'project=' + site.projectId + '&' : '' %>prompt=<%= encodeURIComponent('Проверь SEO сайта ' + site.url + '. Результаты аудита: ' + (audit ? 'оценка ' + audit.score + '/100, ошибок ' + (audit.counts ? audit.counts.error : 0) : 'аудита ещё нет') + '. Составь план правок по приоритетам.') %>">Открыть чат с агентом →</a>
+    <a class="btn-ghost" href="/neobrain/seo/content?site=<%= site.id %>">Сгенерировать контент →</a>
+  </div>
 </section>
 <% } %>
 

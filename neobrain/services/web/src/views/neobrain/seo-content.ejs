@@ -1,0 +1,116 @@
+<%- include('../partials/head', { title: title, user: user, site: 'neobrain', description: description }) %>
+<%- include('../partials/breadcrumbs', { breadcrumbs: [{ label: 'Главная', href: '/' }, { label: 'SEO', href: '/neobrain/uslugi' }, { label: 'Контент' }] }) %>
+
+<section class="hero" style="padding-bottom:10px">
+  <h1>Контент под SEO</h1>
+  <p class="lead">Опишите тему — ИИ соберёт статью, title, description и HTML. Оплата по фактическому расходу токенов, без подписки.</p>
+</section>
+
+<% if (!sites || !sites.length) { %>
+<section class="card" style="text-align:center;padding:32px">
+  <h2 style="margin-top:0">Сначала добавьте сайт</h2>
+  <p class="hint">Контент генерируется под конкретный сайт: домен, тематика, перелинковка.</p>
+  <a class="btn" href="/neobrain/seo/sites">Добавить сайт →</a>
+</section>
+<% } else { %>
+
+<section class="card" data-reveal>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px" class="seo-content-grid">
+    <label>Сайт
+      <select id="contentSite" style="width:100%;padding:10px 12px;margin-top:6px;border-radius:9px;border:1px solid var(--line);background:var(--input-bg);color:var(--ink)">
+        <% sites.forEach(function(s) { %><option value="<%= s.id %>" data-project="<%= s.projectId || '' %>"><%= s.name || s.domain %> — <%= s.domain %></option><% }); %>
+      </select>
+    </label>
+    <label>Объём, слов
+      <input id="contentWords" type="number" min="500" max="2000" value="900" style="width:100%;padding:10px 12px;margin-top:6px;border-radius:9px;border:1px solid var(--line);background:var(--input-bg);color:var(--ink)">
+    </label>
+    <label style="grid-column:1/-1">Тема статьи
+      <input id="contentTopic" type="text" placeholder="Например: как выбрать кофемашину для офиса" maxlength="300" style="width:100%;padding:10px 12px;margin-top:6px;border-radius:9px;border:1px solid var(--line);background:var(--input-bg);color:var(--ink)">
+    </label>
+    <label style="grid-column:1/-1">Ключевые слова
+      <input id="contentKeywords" type="text" placeholder="кофемашина для офиса, аренда кофемашин" maxlength="500" style="width:100%;padding:10px 12px;margin-top:6px;border-radius:9px;border:1px solid var(--line);background:var(--input-bg);color:var(--ink)">
+    </label>
+    <label>Тон
+      <select id="contentTone" style="width:100%;padding:10px 12px;margin-top:6px;border-radius:9px;border:1px solid var(--line);background:var(--input-bg);color:var(--ink)">
+        <option value="деловой">Деловой</option><option value="дружелюбный">Дружелюбный</option><option value="экспертный">Экспертный</option><option value="продающий">Продающий</option>
+      </select>
+    </label>
+    <div style="display:flex;align-items:flex-end"><button type="button" class="btn" id="contentGenBtn" style="width:100%">Сгенерировать</button></div>
+  </div>
+  <div id="contentMsg" class="hint" style="margin-top:10px"></div>
+</section>
+
+<section id="contentResult" hidden style="margin-top:18px">
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;gap:10px;align-items:start;flex-wrap:wrap">
+      <div>
+        <h2 id="contentTitle" style="margin:0 0 6px;font-size:1.2rem">Результат</h2>
+        <p id="contentMeta" class="hint" style="margin:0"></p>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button type="button" class="btn-ghost" id="contentDownload">Скачать HTML</button>
+        <a class="btn-ghost" id="contentChat" href="/neobrain/chat">Обсудить с агентом</a>
+      </div>
+    </div>
+    <p class="hint" id="contentCost" style="margin:10px 0 0"></p>
+  </div>
+  <div class="card" style="margin-top:12px;padding:0;overflow:hidden">
+    <iframe id="contentPreview" title="Предпросмотр статьи" sandbox="" style="width:100%;height:520px;border:0;background:#fff"></iframe>
+  </div>
+  <details class="card" style="margin-top:12px">
+    <summary style="cursor:pointer">Исходный HTML</summary>
+    <pre id="contentSource" style="white-space:pre-wrap;max-height:380px;overflow:auto;font-size:.75rem;color:var(--muted)"></pre>
+  </details>
+</section>
+
+<script>
+(function(){
+  var btn = document.getElementById("contentGenBtn");
+  if (!btn) return;
+  var current = null;
+  var siteSelect = document.getElementById("contentSite");
+  try {
+    var wanted = new URLSearchParams(location.search).get("site");
+    if (wanted) siteSelect.value = wanted;
+  } catch (e) {}
+  function esc(s){ return String(s || "").replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
+  btn.addEventListener("click", async function(){
+    var siteId = document.getElementById("contentSite").value;
+    var topic = document.getElementById("contentTopic").value.trim();
+    var keywords = document.getElementById("contentKeywords").value.trim();
+    var words = Number(document.getElementById("contentWords").value || 900);
+    var tone = document.getElementById("contentTone").value;
+    var msg = document.getElementById("contentMsg");
+    if (!topic) { msg.textContent = "Опишите тему статьи"; return; }
+    btn.disabled = true; btn.textContent = "Пишу…"; msg.textContent = "Генерирую статью, это может занять до минуты…";
+    try {
+      var r = await nbFetch("/api/seo/sites/" + siteId + "/content", { method: "POST", body: JSON.stringify({ topic: topic, keywords: keywords, words: words, tone: tone }) });
+      var d = await r.json();
+      if (!r.ok) throw new Error(d.error || "Ошибка");
+      current = d.content;
+      document.getElementById("contentTitle").textContent = current.title;
+      document.getElementById("contentMeta").textContent = current.metaDescription || "";
+      document.getElementById("contentCost").textContent = "Расход: " + Number(current.costRub || 0).toFixed(2) + " ₽ · " + (current.model || "");
+      document.getElementById("contentSource").textContent = current.html;
+      var doc = "<!doctype html><html lang='ru'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>" + esc(current.title) + "</title><style>body{font:16px/1.65 -apple-system,Segoe UI,Roboto,Arial,sans-serif;max-width:760px;margin:32px auto;padding:0 18px;color:#111}h1{font-size:2rem}</style></head><body><h1>" + esc(current.h1) + "</h1>" + current.html + "</body></html>";
+      document.getElementById("contentPreview").srcdoc = doc;
+      document.getElementById("contentResult").hidden = false;
+      var opt = siteSelect.options[siteSelect.selectedIndex];
+      var project = opt && opt.dataset ? opt.dataset.project : "";
+      document.getElementById("contentChat").href = "/neobrain/chat" + (project ? "?project=" + encodeURIComponent(project) : "");
+      msg.textContent = "✅ Готово";
+      document.getElementById("contentResult").scrollIntoView({ behavior: "smooth" });
+    } catch(e) { msg.textContent = "✗ " + (e.message || "Ошибка"); }
+    finally { btn.disabled = false; btn.textContent = "Сгенерировать"; }
+  });
+  var dl = document.getElementById("contentDownload");
+  if (dl) dl.addEventListener("click", function(){
+    if (!current) return;
+    var html = "<!doctype html><html lang='ru'><head><meta charset='utf-8'><title>" + esc(current.title) + "</title><meta name='description' content='" + esc(current.metaDescription).replace(/'/g, "&#39;") + "'></head><body><h1>" + esc(current.h1) + "</h1>" + current.html + "</body></html>";
+    var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([html], {type:"text/html;charset=utf-8"})); a.download = (current.slug || "seo-article") + ".html"; a.click();
+  });
+})();
+</script>
+<% } %>
+
+<%- include('../partials/foot') %>

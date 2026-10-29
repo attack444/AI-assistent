@@ -206,6 +206,21 @@ pages.get("/seo/sites", requireAuth, ah(async (req, res) => {
   });
 }));
 
+pages.get("/seo/content", requireAuth, ah(async (req, res) => {
+  const sites = await prisma.seoSite.findMany({
+    where: { ownerId: req.user.id, status: "verified" },
+    orderBy: { createdAt: "desc" },
+    select: { id: true, name: true, domain: true, url: true, projectId: true },
+  });
+  res.render("neobrain/seo-content", {
+    title: "Контент под SEO — NeoBrain",
+    description: "Сгенерируйте статью под SEO: title, description, структура и HTML.",
+    noindex: true,
+    user: req.user,
+    sites,
+  });
+}));
+
 pages.get("/seo/site/:id", requireAuth, ah(async (req, res) => {
   const site = await prisma.seoSite.findFirst({ where: { id: req.params.id, ownerId: req.user.id } });
   if (!site) return res.status(404).render("partials/404", { title: "Сайт не найден", user: req.user });

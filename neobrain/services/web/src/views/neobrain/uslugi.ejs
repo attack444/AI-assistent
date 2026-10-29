@@ -10,7 +10,7 @@
   <div class="cta">
     <a class="btn" href="#calc">Рассчитать стоимость</a>
     <a class="btn-ghost" href="/neobrain/seo-tools">Бесплатный экспресс-аудит</a>
-    <a class="btn-ghost" href="/neobrain/seo/sites">Добавить сайт / мои сайты</a>
+    <a class="btn-ghost" href="/neobrain/seo/sites">Мои SEO-сайты</a>
   </div>
   <p class="hint">Оплата с баланса NeoBrain · без обязательной подписки · GSC, GA4 и Яндекс.Вебмастер</p>
 </section>
@@ -35,6 +35,8 @@
       </ul>
       <p class="hint"><%= s.where %></p>
       <button type="button" class="btn-ghost js-pick-service" data-service="<%= s.slug %>">Рассчитать →</button>
+      <% if (s.slug === 'content') { %><a class="btn-ghost" href="/neobrain/seo/content" style="margin-left:6px">Создать контент →</a><% } %>
+      <% if (s.slug === 'audit') { %><a class="btn-ghost" href="/neobrain/seo/sites" style="margin-left:6px">Добавить сайт →</a><% } %>
     </div>
     <% }); %>
   </div>
