@@ -141,10 +141,16 @@ async function fix(req, res) {
 }
 
 // --- GET /api/integrations/status/:queue/:id — статус фоновой задачи ---
+// Владелец проверяется: ключ API принадлежит пользователю (requireApiKey
+// кладёт его в req.user), а id задач BullMQ перебираются по инкременту.
 async function taskStatus(req, res) {
-  const { getJobStatus } = require("../queue");
+  const { getJobStatusForUser } = require("../queue");
   const map = { "seo-audit": "seoAudit", "game-release": "gameRelease", deploy: "deploy" };
-  const status = await getJobStatus(map[req.params.queue] || req.params.queue, req.params.id);
+  const status = await getJobStatusForUser(
+    map[req.params.queue] || req.params.queue,
+    req.params.id,
+    req.user
+  );
   res.json(status);
 }
 

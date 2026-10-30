@@ -1,29 +1,100 @@
 # =============================================================================
-#  CD: при пуше в main — деплой на VPS по SSH.
+#  CD: пуш в `main` = релиз. Деплой запускается ТОЛЬКО после зелёных тестов.
+#
+#  Как это работает:
+#    1. job `test` поднимает Postgres + Redis и гоняет тесты (то же, что ci.yml);
+#    2. job `deploy` имеет `needs: test` — если тесты упали, деплой НЕ стартует
+#       вообще (в логах будет «skipped»);
+#    3. deploy заходит по SSH и запускает на сервере deploy.sh
+#       (git pull → сборка 3 образов → миграции БД → stack deploy → smoke);
+#    4. отдельным шагом проверяется живость через /health уже на самом VPS.
+#
+#  Рабочий процесс: правим в ветке `dev`, пушим туда (деплоя нет, только CI),
+#  когда готово — merge в `main` + push. Слияние и есть ваше «выпускаем».
+#
+#  ВАЖНО: тестовый job здесь дублирует ci.yml намеренно. `needs:` работает
+#  только внутри одного файла workflow, поэтому деплой не может «подождать»
+#  отдельный ci.yml. Дублирование 30 строк — цена гарантии, что в прод не
+#  уедет сломанный коммит.
 #
 #  ЧТО НАСТРОИТЬ (GitHub → Settings → Secrets and variables → Actions):
 #    SSH_HOST        — IP или домен VPS (напр. 77.91.94.29)
 #    SSH_USER        — пользователь (root)
 #    SSH_KEY         — приватный SSH-ключ (весь текст ключа)
-#    SSH_PORT        — порт SSH (2222 для этого сервера)
-#
-#  Логика: заходим по SSH и запускаем на сервере реальный деплой:
-#    /opt/ai-helper/project/deploy/deploy.sh
+#    SSH_PORT        — порт SSH (2222 для этого сервера; НЕ 22)
 # =============================================================================
 name: deploy
 
 on:
   push:
     branches: [main]
-  workflow_dispatch: {} # можно запустить вручную из вкладки Actions
+  workflow_dispatch: {} # ручной запуск из вкладки Actions
 
 jobs:
-  deploy:
+  # --- 1. Тесты. Пока этот job не зелёный, deploy не запустится -------------
+  test:
     runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: neobrain
+          POSTGRES_PASSWORD: neobrain
+          POSTGRES_DB: neobrain_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U neobrain"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+
+    env:
+      DATABASE_URL: postgresql://neobrain:neobrain@127.0.0.1:5432/neobrain_test?schema=public
+      TEST_DATABASE_URL: postgresql://neobrain:neobrain@127.0.0.1:5432/neobrain_test?schema=public
+      REDIS_URL: redis://127.0.0.1:6379
+      TEST_REDIS_URL: redis://127.0.0.1:6379/15
+      UPLOADS_ROOT: /tmp/uploads
+      SITES_ROOT: /tmp/sites
+
     steps:
       - uses: actions/checkout@v4
 
-      - name: Deploy over SSH (real deploy.sh на VPS)
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Юнит-тесты llm-gateway
+        working-directory: neobrain
+        run: node scripts/test-gateway.js
+
+      - name: Установка зависимостей web
+        working-directory: neobrain/services/web
+        run: npm ci --no-audit --no-fund
+
+      - name: Prisma generate + миграции тестовой БД
+        working-directory: neobrain/services/web
+        run: |
+          npx prisma generate --schema=../../prisma/schema.prisma
+          npx prisma migrate deploy --schema=../../prisma/schema.prisma
+
+      - name: Интеграционные тесты web (Jest + Supertest)
+        working-directory: neobrain/services/web
+        run: npm test
+
+  # --- 2. Деплой. needs: test — обязательное условие ------------------------
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Deploy over SSH (deploy.sh на VPS)
         uses: appleboy/ssh-action@v1.2.0
         with:
           host: ${{ secrets.SSH_HOST }}
@@ -31,9 +102,11 @@ jobs:
           key: ${{ secrets.SSH_KEY }}
           port: ${{ secrets.SSH_PORT }}
           script: |
+            set -e
             bash /opt/ai-helper/project/deploy/deploy.sh
 
-      # После деплоя — проверка живости ПО SSH (на самом VPS, а не на runner).
+      # Проверка живости ИМЕННО на VPS (не на runner): снаружи домен может
+      # отдаваться через Cloudflare и не отражать состояние контейнера.
       - name: Healthcheck neobrain (на VPS)
         uses: appleboy/ssh-action@v1.2.0
         with:
@@ -42,5 +115,4 @@ jobs:
           key: ${{ secrets.SSH_KEY }}
           port: ${{ secrets.SSH_PORT }}
           script: |
-            sleep 10
             curl -sf http://127.0.0.1:8080/health || (echo "Healthcheck FAILED" && exit 1)

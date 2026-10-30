@@ -114,10 +114,13 @@ smoke_test() {
   log "[4/4] Smoke-тест (health + главная)"
   local H=$(curl -s -o /dev/null -w "%{http_code}" --max-time 5 http://127.0.0.1:8080/health || echo "000")
   local P=$(curl -s -o /dev/null -w "%{http_code}" --max-time 10 http://127.0.0.1:8080/neobrain || echo "000")
-  if [[ "$H" == "200" && "$P" == "200" ]]; then
-    log "  ✅ health=$H, /neobrain=$P"
+  local R=$(curl -s -o /dev/null -w "%{http_code}" --max-time 10 http://127.0.0.1:8080/ || echo "000")
+  # /neobrain — осознанный 301 на / (pages.js: pages.get("/neobrain") → redirect).
+  # Раньше скрипт требовал здесь 200 и падал на КАЖДОМ успешном деплое.
+  if [[ "$H" == "200" && "$R" == "200" && ( "$P" == "200" || "$P" == "301" ) ]]; then
+    log "  ✅ health=$H, /=$R, /neobrain=$P"
   else
-    log "  ⚠️ health=$H, /neobrain=$P — проверь логи"
+    log "  ⚠️ health=$H, /=$R, /neobrain=$P — проверь логи"
     docker service logs "${STACK_NAME}_web" --tail 30 2>&1 | tail -30
     exit 1
   fi

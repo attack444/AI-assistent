@@ -194,6 +194,16 @@ services:
       SANDBOX_NETWORK: ${SANDBOX_NETWORK:-neobrain_sandbox_overlay}
       SITE_MEMORY_LIMIT: ${SITE_MEMORY_LIMIT:-200m}
       SITE_CPU_LIMIT: ${SITE_CPU_LIMIT:-0.1}
+      # --- Уведомления о завершении задач (worker → web) ---
+      # Без этих двух строк воркер молча не мог достучаться до web:
+      #   * WEB_INTERNAL_URL по умолчанию "http://neobrain-web:8080" — это
+      #     container_name из COMPOSE-топологии. В Swarm такого DNS-имени нет
+      #     (сервис зовётся `web`, как и LLM_GATEWAY_URL выше), поэтому fetch
+      #     падал с ENOTFOUND и письма «задача выполнена» не уходили;
+      #   * TASK_NOTIFY_TOKEN задавался только web-сервису, а worker брал
+      #     дефолт "task-notify-dev" → web отвечал 403 forbidden.
+      WEB_INTERNAL_URL: ${WEB_INTERNAL_URL:-http://web:8080}
+      TASK_NOTIFY_TOKEN: ${TASK_NOTIFY_TOKEN:-}
     secrets:
       - gateway_auth_token
     healthcheck:

@@ -1,17 +1,18 @@
 import { test, expect } from "@playwright/test";
+import { ADMIN_EMAIL, ADMIN_PASSWORD } from "./_creds";
 
 // Критический путь администратора: вход в CMS → добавление новости для
 // 5mb2.ru → публикация через очередь (worker) → новость реально появляется
 // на игровом сайте.
 //
-// Использует сидовый аккаунт slavasundukov887@yandex.ru/password123 (см.
+// Использует прод-админа (креды — из E2E_ADMIN_EMAIL / E2E_ADMIN_PASSWORD).
 // neobrain/scripts/seed.js) — прогон предполагает, что seed уже применён на
 // целевом окружении.
 
 test("админ публикует новость и она появляется на 5mb2.ru", async ({ page }) => {
   await page.goto("/neobrain/login");
-  await page.locator('#loginForm input[name="email"]').fill("slavasundukov887@yandex.ru");
-  await page.locator('#loginForm input[name="password"]').fill("password123");
+  await page.locator('#loginForm input[name="email"]').fill(ADMIN_EMAIL);
+  await page.locator('#loginForm input[name="password"]').fill(ADMIN_PASSWORD);
   await page.locator('#loginForm button[type="submit"]').click();
   await page.waitForURL(/\/neobrain\/cabinet/, { timeout: 15_000 });
 

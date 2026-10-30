@@ -1,133 +1,148 @@
-# NeoBrain Platform — Architecture
+# Архитектура NeoBrain
 
-**Date:** 2026-10-19 (updated)
-**Status:** Approved, in development
+**Обновлено:** 2026-10-30. Версии, порты и переменные — в [STACK.md](STACK.md);
+деплой и аварии — в [RUNBOOK.md](RUNBOOK.md).
 
-## 🎯 What we build
+## Что это
 
-AI-native platform: client talks to AI agent, agent writes code, platform
-publishes the result. One cycle: **idea → code → deploy → growth**.
+Один Express-процесс отдаёт **два сайта**: `neobrain.site` (SaaS) и `5mb2.ru`
+(игровая студия). Сайт выбирается по заголовку `Host`
+(`middleware/resolveSite`-подобная логика `isGamesHost` в `app.js`), плюс всегда
+доступны явные префиксы `/neobrain` и `/games` — удобно локально без двух
+доменов.
 
-**Reference products (ориентиры):**
-- **Cursor** — agent workspace, terminal for agent, sub-agents, verification
-- **Vercel** — deploy UX, two project types, subdomains + custom domain
-- **Railway** — runtime orchestration, resource pool, fair-share
+```
+                 ┌──────────── nginx (хост) ────────────┐
+   neobrain.site ─┤                                      ├─ 5mb2.ru
+                 └───────────────┬──────────────────────┘
+                                 │ :8080
+                         ┌───────▼────────┐
+                         │  neobrain_web  │  Express + EJS
+                         │  (Swarm)       │  страницы + REST API
+                         └───┬────────┬───┘
+              ┌──────────────┘        └──────────────┐
+      ┌───────▼────────┐                     ┌───────▼─────────┐
+      │ PostgreSQL 16  │                     │ Redis 7         │
+      │ (Prisma)       │                     │ кэш/сессии/очереди
+      └───────▲────────┘                     └───────▲─────────┘
+              │                                      │
+      ┌───────┴─────────┐                  ┌─────────┴────────┐
+      │ neobrain_worker │── BullMQ ───────▶│ neobrain_gateway│──▶ DeepSeek / Claude
+      │ (Swarm)         │                  │ (Swarm)         │
+      └─────────────────┘                  └──────────────────┘
+```
 
-## 🏗️ Two project types
+## Сервисы
 
-| Type | Name | Inside | For |
-|------|------|--------|-----|
-| `static` | 🌐 Website | Nginx serves files from `/opt/neobrain/deployed-sites/<id>/`. No containers. | Landings, business cards (90%) |
-| `dynamic` | ⚙️ Web Application | Docker container `app-<id>` + optional `db-<id>` and `redis-<id>`. Isolated in `neobrain_sandbox`. | Shops, CRM, API (10%) |
+### `services/web` — единственный публичный сервис
 
-## 📥 Code sources (3 options)
+- Express 4 + EJS (SSR, без сборки фронтенда), `app.js` собирает всё.
+- Порядок middleware: JSON/urlencoded → security-заголовки + CSRF-кука →
+  `loadUser` (сессия) → аналитика → статика `/static/*` → прокси `/p/*` →
+  health/sitemap → API (`/api`, `/api/admin`, `/games-api`) → страницы
+  `/neobrain`, `/games`, `/s` → корневой catch-all по домену → 404 → error
+  handler.
+- Роуты: `routes/neobrain.js` (API, 125 роутов, глобальный `csrfCheck`),
+  `routes/neobrain-routes/pages.js` (46 страниц), `routes/games.js` (23 роута
+  студии), `routes/admin.js` (43 роута, каждая мутация под `csrfCheck`),
+  `routes/siteRoutes.js` (`/s/:slug/*`).
+- Логика — в `controllers/` (~30 файлов), интеграции — `mailer.js`, `vk.js`,
+  `telegram.js` (**мёртвый**, Telegram отключён 2026-10-22), `notify.js`,
+  `robokassa.js`, `github.js`, `vk-oauth.js`, `yandex-oauth.js`, `seoOAuth.js`.
 
-1. **GitHub** — clone repository (most popular).
-2. **ZIP** — upload archive (universal).
-3. **AI** — generate from scratch with our agent (our edge).
+### `services/worker` — фоновые задачи
 
-## 🖥️ Agent Workspace (Cursor-like)
+BullMQ-очереди `deploy`, `seoAudit`, `gameRelease`. Деплой: клон репозитория →
+сборка → проверка кода → публикация → поддомен. Воркер **не** исполняет чужой
+код сам: он просит демон Docker поднять контейнер (DooD через
+`/var/run/docker.sock`), см. `DEPLOY_SANDBOX.md`.
 
-**Current:** `ide-layout.js` — sidebar (task history) + preview (site preview).
-**Tools (10):** `read_file`, `write_file`, `list_files`, `search_files`,
-`edit_file`, `create_plan`, `test_site`, `web_search`, `remember_memory`,
-`verify_code`.
+После каждой задачи воркер зовёт web (`/api/webhook/task-done`), чтобы тот
+отправил письмо владельцу. Адрес — `WEB_INTERNAL_URL`, токен —
+`TASK_NOTIFY_TOKEN`; **оба обязаны быть заданы в `docker-stack.yml`** (иначе
+в Swarm уведомления молча не работают — так было до 2026-10-30).
 
-**Target (Cursor-level):**
-1. **File tree** — project file tree (left panel)
-2. **Code editor** — Monaco or CodeMirror (center panel)
-3. **Terminal panel** — xterm.js (bottom panel), backed by tool `run_command`
-4. **Preview** — site preview (already exists)
-5. **Agent chat** — right panel (already exists)
+### `services/llm-gateway` — единственный вход к LLM
 
-## ⌨️ Agent Terminal
+Выбор модели по типу задачи, подсчёт токенов, стоимость в рублях (курс +
+наценка), fallback между провайдерами. Web и worker ходят только сюда,
+с bearer-токеном `GATEWAY_AUTH_TOKEN` (Docker secret).
 
-**New tool `run_command`** — execute shell commands in project workspace.
+## Сайты клиентов: два разных механизма
 
-- **Working dir:** `/data/sites/<projectId>/` — never `/` on host
-- **Limits:** timeout 30s, max output 10KB, path validation
-- **Security:** no access to `/var/run/docker.sock`, DB, host env
-- **Transport:** native tool (child_process.spawn) or MCP server — TBD in Phase 4.4
+Это место, где старая документация врала — фиксируем как есть.
 
-## 🎛️ Two orchestration loops
+| Тип проекта | Как обслуживается | Изоляция |
+|---|---|---|
+| `static` (≈90%) — **опубликованный** | **nginx на хосте**: для каждого сайта генерируется vhost в `/etc/nginx/sites-enabled/<slug>.conf` (свой SSL-сертификат, `location /` → файлы с диска) | процесса-приложения нет; изоляция — на уровне vhost |
+| `static` — **превью** `/p/<id>/` | процесс **web** отдаёт файлы через `express.static` (`deployProxy.js`) | CSP `sandbox` на ответе |
+| `dynamic` | отдельный контейнер `app-<id>` в сети `neobrain_sandbox_overlay`, web проксирует в него | контейнерная: `cap-drop`, лимиты памяти/CPU, отдельная сеть |
 
-### Loop A: Runtime (client apps)
-- **Resource pool** — shared server pool
-- **Fair-share scheduler** — one client can't exceed quota
-- **Tariff → limits** — Free 256MB/0.25CPU, Starter 512MB/0.5CPU, Pro 2GB/2CPU
-- **Circuit breaker** — 3 failures in 5min → stop + alert
-- **Metrics** — CPU%, RAM%, RPS per container
-- **Quotas** — max N projects per tier
+Публикация: `static` → атомарная замена папки + поддомен `<slug>.neobrain.site`
+(+ nginx-vhost и SSL через certbot); `dynamic` → пересоздание контейнера.
+Превью (черновик) всегда доступно на `/p/<projectId>/` и закрыто CSP
+`sandbox` — без него пользовательский JS получил бы доступ к cookie кабинета
+(это был реальный XSS, см. `AUDIT_2026-10-28.md`).
 
-### Loop B: Agent (AI agent)
-**Done:** Function Calling, MCP, Memory, Chat summary, test_site,
-search_files, retry loop, circuit breaker, Orchestrator (3.2),
-Model Router (3.3), Verification pipeline (3.4), AgentBudget (3.1),
-AgentTrace (3.1).
+Подробности — `neobrain/DEPLOY_SANDBOX.md` (читая, помните: контейнерная часть
+относится к `dynamic`).
 
-**Next:**
-1. **Sub-agents** — parallel (code + review)
-2. **Terminal tool** — `run_command`
-3. **Context budget** — max tokens/step
-4. **Tool budget** — max tool calls per task
-5. **Observability** — step traces: tokens, tools, timing
+## Данные
 
-## 🚀 Phases
+Одна БД `neobrain` на оба сайта, 45 таблиц. Границы:
 
-| # | Phase | Status |
-|---|-------|--------|
-| 1.1 | DB: `Project.type` (static/dynamic) | ✅ Done |
-| 1.2 | UI: type selection at project creation | ✅ Done |
-| 2 | Nginx static serving (no site-* containers) | ✅ Done |
-| 3.1 | AgentBudget + AgentTrace | ✅ Done |
-| 3.2 | Orchestrator (unified loop) | ✅ Done |
-| 3.3 | Model Router (fast/smart/code) | ✅ Done |
-| 3.4 | Verification pipeline (eslint + tsc + test) | ✅ Done |
-| **4.1** | **Worker: static/dynamic fork before static pipeline** | 🔄 **Current** |
-| 4.2 | `deployDynamic` (Node.js MVP) | ✅ Done |
-| 4.3 | `deployDynamic` (Python) | ✅ Done |
-| 4.4 | Sub-agents (Reviewer) + Terminal tool (`run_command`) | ✅ Done |
-| 5.1 | Auto-subdomains + SSL | ✅ Done |
-| 5.2 | Domain UI in cabinet | ✅ Done |
-| 5.3 | Custom client domain (DNS + SSL) | ⏳ |
-| 6.1 | Resource limits по тарифу | ✅ Done |
-| 6.2 | Quota проектов (Free/Starter/Pro) | ✅ Done |
-| 6.3 | Circuit breaker | ✅ Done |
-| 6.4 | Metrics (CPU/RAM) | ✅ Done |
+- **SaaS:** `users`, `projects`, `sessions`, `subscriptions`, `payments`,
+  `token_logs`, `seo_*`, `agent_*`, `leads`, `reviews`, `support_*`, `courses`,
+  `lessons`, `analytics_events`, `audit_events`.
+- **Игровой контур:** `game_users`, `game_sessions`, `game_wallets`,
+  `game_payments`, `game_scores`, `game_plays`, `game_achievements`,
+  `game_events` (телеметрия, добавлена 2026-10-30).
+- **Контент обоих сайтов:** `games`, `game_releases`, `pages_static`.
 
-## 🎛️ Runtime Orchestration (Phase 6)
+Клиенты NeoBrain (`User`) и игроки (`GameUser`) — **разные модели и разные
+сессии**. SSO между `neobrain.site` и `5mb2.ru` нет: `.site` и `.ru` — разные
+registrable-домены, одна cookie их не покроет (`middleware/authGame.js`).
 
-**All done.** Resource limits by tariff, quotas, circuit breaker, metrics.
+## ИИ-агент
 
-| Component | Implementation |
-|-----------|----------------|
-| **Resource limits** | `worker/index.js` → `PLAN_LIMITS` (free 256MB/0.25CPU/128pids, starter 512MB/0.5CPU/256pids, pro 2GB/2CPU/512pids) + `getResourceLimits(ownerId)` reads `subscription.plan` |
-| **Quotas** | `web/projectController.create` — Free 3, Starter 10, Pro 50 projects → 403 when exceeded |
-| **Circuit breaker** | `cron */5` — `circuit-breaker.sh` monitors `RestartCount` of `app-*`. `delta >= 3` in 5 min → `docker update --restart=no` + stop + `status=error` + alert |
-| **Metrics** | `cron */2` — `metrics.py` reads `docker stats` → Redis `metrics:app-<id>` (TTL 300s) → `GET /api/projects/:id/metrics` → UI in `/neobrain/projects` (`⚙️ CPU X% · RAM Y%`) |
+19 инструментов в `agentTools.js`: чтение/запись/правка файлов, поиск,
+`run_command`, `deploy_site`, `publish_site`, `site_care`, `web_search`,
+`remember`, `verify_code` и др.
 
-## 🤖 Sub-agents (Phase 4.4)
+Слой вокруг: `agentOrchestrator.js` (единый цикл), `agentModelRouter.js`
+(fast/smart/code), `agentBudget.js` (лимит стоимости шага), `agentTrace.js`
+(трейс шагов), `agentVerification.js` (eslint + html-validate +
+`code_validator`), `agentReviewer.js` (второй агент-ревьюер после правки кода).
+Вызовы LLM идут через gateway; списание — `llm.js` (`balanceRub.decrement`).
 
-**Reviewer** — second LLM agent runs after `write_file`/`edit_file` + `verify_code`:
+⚠️ Известная дыра (открыта): часть платных роутов не проверяет баланс —
+см. [AUDIT_2026-10-30.md](AUDIT_2026-10-30.md), п. 3.8.1.
 
-- `agentReviewer.js::reviewCode()` — separate `AgentBudget` (0.5₽ / 1 step / 30s)
-- `pickModel({taskType: "code-review"})` → smart (Claude) → cheap (DeepSeek) fallback
-- Finds: logic errors, error handling gaps, security issues, code quality (not style/syntax)
-- Issues → SSE `subagent_review` → block in chat with severity badges (`high`/`medium`/`low`)
-- **Runs for code regardless of verify_code**: .js/.jsx/.mjs/.cjs/.ts/.tsx/.py/.go/.rb/.php
-  (HTML/CSS/MD — skipped). Critical: ESLint checks syntax, reviewer checks logic/security
-- **Non-blocking**: even if reviewer finds issues, the main agent decides whether to fix or explain
+## Платежи
 
-## 🔒 Security
+Robokassa: создание счёта → подпись → Result URL
+(`POST/GET /api/payments/robokassa/result`, без CSRF) → атомарное списание
+(защита от двойного зачисления через `updateMany({status:"pending"})`) →
+баланс/подписка. Плюс VK-платежи для игр (`/api/payments/vk/notify`).
+Инвариант InvId — из последовательности `robokassa_inv_id_seq` (существует
+только в миграции, см. аудит).
 
-- **Self-heal:** every 15min checks containers/files, restores
-- **Auto-fix-statuses:** every 10min fixes statuses in DB
-- **Check-sites-http:** every 5min pings live sites, logs issues
-- **Cleanup-docker:** Sunday 4:00, clears build cache and dangling volumes
-- **Backups:** local every 30min + 3:00 nightly; offsite TBD
+## Безопасность
 
-## 📚 Related docs
+- CSRF — double-submit cookie (`csrf` + `X-CSRF-Token`), проверка на уровне
+  роутеров; исключены только внешние callback'и (Robokassa, VK, webhook,
+  beacon'ы) — список в `middleware/security.js`.
+- CSP + `X-Frame-Options` в `securityHeaders`; для игр `frame-ancestors`
+  разрешает VK/OK (иначе Mini Apps дают белый экран).
+- SSRF-защита — `utils/ssrf.js` (`fetchPublic`), используется для проверки
+  доменов и uptime.
+- Секреты — Docker secrets (/run/secrets) с fallback на env.
+- Публичные API-ключи — `api_keys`, bearer вместо куки (`/api/integrations/*`).
 
-- `PROJECT_RULES.md` — dev rules, critical constraints
-- `STATUS.md` — current task status
-- `MCP_SETUP.md` — MCP integration (Cursor → our tools)
+## Связанные документы
+
+- [STACK.md](STACK.md) — версии, сервисы, порты, переменные.
+- [RUNBOOK.md](RUNBOOK.md) — деплой, откат, миграции, инциденты.
+- [PROJECT_RULES.md](../PROJECT_RULES.md) — правила разработки (⚠️ написаны
+  в Compose-эпоху: инфраструктурную часть сверяйте со STACK.md).
+- `neobrain/DEPLOY_SANDBOX.md` — песочница `dynamic`-сайтов.

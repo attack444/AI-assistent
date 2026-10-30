@@ -54,8 +54,9 @@ services:
       - MYSQL_HOST=mysql
       - MYSQL_PORT=3306
       # Watchdog targets: проверки из контейнера app ходят по docker-сети ai-net,
-      # а не на 127.0.0.1 (панель=web:3000, 5mb2=neobrain-web:8080, витрина ai=публичный :80)
-      - WATCHDOG_PANEL_URL=http://web:3000/console/
+      # а не на 127.0.0.1 (5mb2=neobrain-web:8080, витрина ai=публичный :80).
+      # WATCHDOG_PANEL_URL убран 2026-10-30: панель /console (:3000) выведена
+      # из эксплуатации, watchdog больше её не проверяет.
       - WATCHDOG_API_URL=http://127.0.0.1:8502
       - WATCHDOG_BASE_URL=http://neobrain-web:8080
       - WATCHDOG_HOST_HEADER=5mb2.ru
@@ -63,36 +64,14 @@ services:
     networks:
       - ai-net
 
-  # ── Next.js control panel (файлы / сайты / чат / Studio IDE) ─
-  # basePath=/console собран прямо в образ (Dockerfile ARG BASE_PATH,
-  # default "/console") — это build-time значение, менять через
-  # `environment:` здесь бесполезно, нужен `docker compose build --build-arg
-  # BASE_PATH=...`. Так же смонтирован под /console/* на neobrain.site.
-  web:
-    build:
-      context: ../web
-      dockerfile: Dockerfile
-    container_name: ai-helper-web
-    restart: unless-stopped
-    mem_limit: 512m
-    mem_reservation: 128m
-    cpus: 1.0
-    ports:
-      - "127.0.0.1:3000:3000"
-    healthcheck:
-      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/console').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
-      interval: 30s
-      timeout: 5s
-      retries: 3
-      start_period: 30s
-    environment:
-      - API_INTERNAL_URL=http://app:8502
-      - PORT=3000
-      - HOSTNAME=0.0.0.0
-    depends_on:
-      - app
-    networks:
-      - ai-net
+  # ── Next.js control panel — УДАЛЕНА 2026-10-30 ───────────────
+  # Старая самописная панель (project/web, container ai-helper-web, :3000,
+  # смонтирована под /console/*) выведена из эксплуатации: управление идёт
+  # через кабинет neobrain.site и IDE /neobrain/chat, а прод — Docker Swarm,
+  # который этот compose не обслуживает.
+  # Исходники удалены из репозитория, nginx отдаёт /console → 410 Gone.
+  # Если когда-нибудь понадобится откат: git log -- project/web и
+  # /root/neobrain-site.conf.bak-* на сервере (бэкап nginx до правки).
 
   # ── PHP-FPM (WordPress / обычный хостинг) ───────────────────
   # ── PostgreSQL ────────────────────────────────────────────────

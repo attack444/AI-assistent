@@ -29,7 +29,8 @@ ORCHESTRATOR = Path(__file__).resolve().parent / "incident_orchestrator.py"
 DEFAULT_BASE = os.environ.get("WATCHDOG_BASE_URL", "http://127.0.0.1").rstrip("/")
 DEFAULT_HOST = os.environ.get("WATCHDOG_HOST_HEADER", "5mb2.ru")
 API_PORT = os.environ.get("WATCHDOG_API_PORT", "8502")
-PANEL_PORT = os.environ.get("WATCHDOG_PANEL_PORT", "3000")
+# PANEL_PORT/BASE_PATH больше не используются: панель (/console, :3000)
+# выведена из эксплуатации 2026-10-30.
 # Строгий TLS-контекст для внешних https-проверок (neobrain.site/utro) — цепочка + hostname.
 # Fallback без верификации создаётся лениво в _http (только при реальном сбое сертификата).
 _VERIFY_SSL = ssl.create_default_context()
@@ -168,7 +169,6 @@ def check_targets(
     base = (base_url or DEFAULT_BASE).rstrip("/")
     host = host or DEFAULT_HOST
     api_base = os.environ.get("WATCHDOG_API_URL", f"http://127.0.0.1:{API_PORT}").rstrip("/")
-    panel_url = os.environ.get("WATCHDOG_PANEL_URL", f"http://127.0.0.1:{PANEL_PORT}/console").rstrip("/") + "/"
 
     checks: List[Dict[str, Any]] = []
 
@@ -199,12 +199,12 @@ def check_targets(
         "llm_prefer_free": js.get("llm_prefer_free"),
     })
 
-    # 3) Панель Next
-    panel = _http(panel_url, timeout=10)
-    panel["id"] = "panel"
-    panel["priority"] = 1
-    panel["label"] = "Панель сервера"
-    checks.append(panel)
+    # 3) Панель Next — ВЫВЕДЕНА ИЗ ЭКСПЛУАТАЦИИ 2026-10-30.
+    # Старая самописная панель (project/web, :3000, /console) больше не нужна:
+    # NeoBrain переехал в Docker Swarm, управление идёт через кабинет
+    # neobrain.site и IDE /neobrain/chat. Проверка порта 3000 убрана, иначе
+    # watchdog каждые 2 минуты поднимал бы остановленный контейнер и писал
+    # ложные инциденты.
 
     # 4) 5mb2 homepage (NeoBrain games studio; проверки эндпоинта больше нет)
     site5 = _http(f"{base}/", host=host, timeout=15)
@@ -431,10 +431,7 @@ def safe_remediate(report: Dict[str, Any]) -> List[Dict[str, Any]]:
     restart: List[str] = []
     if "api" in failed or "deepseek" in failed:
         restart.append("ai-helper-app")
-    if "panel" in failed:
-        restart.append("ai-helper-web")
-        if "ai-helper-app" not in restart:
-            restart.append("ai-helper-app")
+    # Панель (ai-helper-web) выведена из эксплуатации 2026-10-30 — не поднимаем.
     # 5mb2.ru / neobrain.site / utro.neobrain.site обслуживаются neobrain-web (8080)
     if "5mb2" in failed or "neobrain" in failed or "utro" in failed:
         restart.append("neobrain-web")

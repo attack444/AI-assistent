@@ -4,7 +4,7 @@
 // =============================================================================
 const {
   express, prisma, projC, projFilesC, errorC, siteGenC,
-  requireAuth, validate, rateLimit, enforceQuota, ah,
+  requireAuth, validate, rateLimit, enforceQuota, requireBalance, ah,
 } = require("./_shared");
 const router = express.Router();
 
@@ -32,11 +32,14 @@ router.post("/projects/:id/unpublish", requireAuth, ah(projC.unpublish));
 // LLM возвращает JSON-мапу файлов, сервер пишет их в папку проекта и ставит
 // деплой source:"local" (worker): тот же пайплайн безопасности, что и ручная
 // сборка (watermark→validator→sandbox).
+// ПЛАТНО: до 2 вызовов llm.complete списывают balanceRub. Без requireBalance
+// баланс уходил в минус — enforceQuota ограничивает только КОЛИЧЕСТВО задач.
 router.post(
   "/projects/:id/generate",
   requireAuth,
   enforceQuota(),
   rateLimit({ windowSec: 60, max: 10 }),
+  requireBalance(0.01),
   validate(siteGenC.generateSchema),
   ah(siteGenC.generate)
 );

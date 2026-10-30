@@ -12,16 +12,43 @@ const util = require("util");
 const execFileAsync = util.promisify(execFile);
 const { validateCode } = require("./code_validator");
 
+// Пути считаем ОТ САМОГО МОДУЛЯ, а не от жёсткого "/app".
+//
+// Было: "/app/node_modules/.bin/eslint" и "/app/src/configs/...". Верно только
+// внутри web-контейнера (там WORKDIR=/app). На любой другой машине (локальная
+// разработка, CI, тесты) hasTool() возвращал false, проверка молча помечалась
+// `skipped` и агент считал код проверенным — то есть fake-success ровно в том
+// месте, где проверка нужна.
+//
+// Теперь: <services/web>/node_modules/.bin/* и <services/web>/src/configs/* —
+// одинаково верно и в контейнере (/app/node_modules, /app/src/configs), и локально.
+const CONFIGS_DIR = path.join(__dirname, "configs");
+
+// Запускаем не шимы из .bin (на Windows они .cmd и через execFile падают с
+// «spawn EINVAL», на Linux требуют +x и шебанг), а JS-точки входа тем же
+// node-процессом, что и приложение. Так одинаково работает в контейнере,
+// на Linux-хосте и на Windows, без shell и без DeprecationWarning DEP0190.
+const NODE_MODULES = path.join(__dirname, "..", "node_modules");
+
 const TOOL_PATHS = {
-  eslint: "/app/node_modules/.bin/eslint",
-  htmlValidate: "/app/node_modules/.bin/html-validate",
-  tsc: "/app/node_modules/.bin/tsc",
+  eslint: path.join(NODE_MODULES, "eslint", "bin", "eslint.js"),
+  htmlValidate: path.join(NODE_MODULES, "html-validate", "bin", "html-validate.mjs"),
+  tsc: path.join(NODE_MODULES, "typescript", "bin", "tsc"),
 };
 
 const CONFIG_PATHS = {
-  eslint: "/app/src/configs/eslint.config.js",
-  htmlValidate: "/app/src/configs/html-validate.json",
+  eslint: path.join(CONFIGS_DIR, "eslint.config.js"),
+  htmlValidate: path.join(CONFIGS_DIR, "html-validate.json"),
 };
+
+// Один раз на процесс сообщаем в лог, если инструмент не найден: пропуск
+// проверки — событие, о котором надо знать, а не тишина.
+const warnedMissing = new Set();
+function warnMissing(tool, p) {
+  if (warnedMissing.has(tool)) return;
+  warnedMissing.add(tool);
+  console.warn(`[agentVerification] инструмент ${tool} не найден (${p}) — проверка этого типа пропускается`);
+}
 
 // Проверяем, доступен ли инструмент.
 async function hasTool(toolPath) {
@@ -33,12 +60,18 @@ async function hasTool(toolPath) {
   }
 }
 
+// Запуск внешнего инструмента кроссплатформенно: тем же node, что и сервис,
+// с явной JS-точкой входа. Без shell → без проблем с .cmd/пробелами в пути.
+function execTool(cliPath, args, opts) {
+  return execFileAsync(process.execPath, [cliPath, ...args], opts);
+}
+
 // Запуск ESLint на папке проекта.
 async function runEslint(projectDir) {
   const ok = await hasTool(TOOL_PATHS.eslint);
-  if (!ok) return { tool: "eslint", skipped: true, reason: "not_installed", errors: [] };
+  if (!ok) { warnMissing("eslint", TOOL_PATHS.eslint); return { tool: "eslint", skipped: true, reason: "not_installed", errors: [] }; }
   try {
-    const { stdout, stderr } = await execFileAsync(
+    const { stdout, stderr } = await execTool(
       TOOL_PATHS.eslint,
       [
         "--no-config-lookup",
@@ -70,7 +103,7 @@ async function runEslint(projectDir) {
 // Запуск html-validate на index.html.
 async function runHtmlValidate(projectDir) {
   const ok = await hasTool(TOOL_PATHS.htmlValidate);
-  if (!ok) return { tool: "html-validate", skipped: true, reason: "not_installed", errors: [] };
+  if (!ok) { warnMissing("html-validate", TOOL_PATHS.htmlValidate); return { tool: "html-validate", skipped: true, reason: "not_installed", errors: [] }; }
   
   const indexPath = path.join(projectDir, "index.html");
   try {
@@ -80,7 +113,7 @@ async function runHtmlValidate(projectDir) {
   }
   
   try {
-    const { stdout } = await execFileAsync(
+    const { stdout } = await execTool(
       TOOL_PATHS.htmlValidate,
       ["--config", CONFIG_PATHS.htmlValidate, "--formatter", "json", "index.html"],
       { cwd: projectDir, maxBuffer: 1024 * 1024, timeout: 10000 }

@@ -7,8 +7,17 @@
 #    - авто-откат при провале healthcheck
 #    - docker service rollback <name> — откат одной командой
 #
+#  Порядок шагов (важен):
+#    1. git pull
+#    2. сборка образов
+#    2.5. infra (overlay-сеть + nginx snippets)
+#    3. МИГРАЦИИ БД — до пересоздания контейнеров, с дампом. Если миграция
+#       упала, работающий стек остаётся нетронутым.
+#    4. docker stack deploy + force-update сервисов
+#    5. ожидание 1/1 и smoke-тест
+#
 #  Использование:
-#    ./deploy.sh           # деплой текущего коммита
+#    ./deploy.sh             # деплой текущего коммита
 #    ./deploy.sh --rollback  # откат последнего деплоя
 # =============================================================================
 set -euo pipefail
@@ -17,6 +26,10 @@ APP_DIR="/opt/ai-helper"
 DEPLOY_DIR="$APP_DIR/project/deploy"
 STACK_NAME="neobrain"
 ENV_FILE="$APP_DIR/project/.env"
+# Overlay-сеть стека (external, создаётся при первичной настройке).
+STACK_NET="${STACK_NET:-neobrain_swarm_enc}"
+# Куда кладём дамп перед миграцией.
+BACKUP_DIR="${BACKUP_DIR:-/var/backups/neobrain}"
 
 log() { echo "[$(date '+%H:%M:%S')] $*"; }
 
@@ -63,14 +76,14 @@ PY
 
 # --- Git pull ---
 git_pull() {
-  log "[1/4] git pull origin main"
+  log "[1/5] git pull origin main"
   cd "$APP_DIR"
   git pull origin main
 }
 
 # --- Сборка образов ---
 build_images() {
-  log "[2/4] Сборка образов"
+  log "[2/5] Сборка образов"
   cd "$APP_DIR/neobrain"
   docker build -t deploy-neobrain-web:latest -f services/web/Dockerfile . > /dev/null
   docker build -t deploy-neobrain-gateway:latest -f services/llm-gateway/Dockerfile services/llm-gateway > /dev/null
@@ -78,9 +91,56 @@ build_images() {
   log "✅ Образы собраны"
 }
 
+# --- Миграции БД -------------------------------------------------------------
+# В Swarm миграции НЕ применяются автоматически: у сервиса web нет `command`,
+# `Dockerfile` заканчивается `CMD ["node","src/index.js"]`. Раньше шаг делали
+# руками и забывали — после деплоя кода с новой схемой прод отдавал 500.
+#
+# Теперь: проверяем статус -> при необходимости дамп -> migrate deploy.
+# Выполняется ДО stack deploy, поэтому упавшая миграция не трогает работающий
+# стек (контейнеры продолжают жить на старом коде и старой схеме).
+prisma_run() {
+  docker run --rm \
+    --network "$STACK_NET" \
+    -e NODE_ENV=production \
+    -e DATABASE_URL="postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/neobrain?schema=public" \
+    deploy-neobrain-web:latest \
+    npx prisma "$@" --schema=prisma/schema.prisma
+}
+
+db_migrate() {
+  log "[3/5] Миграции БД"
+  local OUT
+  OUT="$(prisma_run migrate status 2>&1 || true)"
+
+  if echo "$OUT" | grep -qiE "up to date|No pending migrations"; then
+    log "  ✅ неприменённых миграций нет"
+    return 0
+  fi
+
+  log "  ⏳ есть неприменённые миграции — делаю дамп перед изменением схемы"
+  mkdir -p "$BACKUP_DIR"
+  local DUMP="$BACKUP_DIR/pre-migrate-$(date '+%Y%m%d-%H%M%S').sql.gz"
+  if ! docker exec ai-helper-db pg_dump -U "$POSTGRES_USER" neobrain | gzip > "$DUMP"; then
+    log "  ❌ дамп не удался — миграцию не запускаю, стек не тронут"
+    exit 1
+  fi
+  log "  ✅ дамп: $DUMP ($(du -h "$DUMP" 2>/dev/null | cut -f1))"
+
+  if ! prisma_run migrate deploy; then
+    log "  ❌ migrate deploy упал — деплой остановлен, работающий стек не изменён"
+    log "     что смотреть:"
+    log "       docker exec ai-helper-db psql -U $POSTGRES_USER -d neobrain \\"
+    log "         -c 'select migration_name, finished_at, logs from _prisma_migrations order by started_at desc limit 5;'"
+    log "     восстановить из дампа: zcat $DUMP | docker exec -i ai-helper-db psql -U $POSTGRES_USER -d neobrain"
+    exit 1
+  fi
+  log "  ✅ миграции применены"
+}
+
 # --- Деплой ---
 deploy_stack() {
-  log "[3/4] docker stack deploy"
+  log "[4/5] docker stack deploy"
   cd "$DEPLOY_DIR"
   docker stack deploy -c docker-stack.yml "$STACK_NAME" --with-registry-auth
   log "✅ Stack отправлен в Swarm"
@@ -99,7 +159,7 @@ deploy_stack() {
 
 # --- Ожидание + smoke-тест ---
 wait_ready() {
-  log "[4/4] Ожидание готовности (до 120 сек)"
+  log "[5/5] Ожидание готовности (до 120 сек)"
   local TIMEOUT=120
   local START=$(date +%s)
   while true; do
@@ -122,13 +182,20 @@ wait_ready() {
   done
 
   # Smoke-тест через nginx.
-  # /neobrain теперь 301 → / (splash), поэтому принимаем 200 ИЛИ 301.
-  # /neobrain/ai-agent — публичный лендинг, 200 (проверяет, что SSR жив).
+  #
+  # ВАЖНО (исправлено 2026-10-30): проверка требовала 200 от /neobrain/ai-agent,
+  # но с 2026-10-27 этот путь отдаёт 301 → "/" (pages.js: pages.get("/ai-agent")
+  # res.redirect(301, "/")). То есть ЛЮБОЙ успешный деплой заканчивался
+  # «⚠️ … exit 1» и CD красил релиз в красный. Теперь:
+  #   * /health      — 200 (процесс жив);
+  #   * /            — 200 (SSR реально рендерит главную — этого достаточно);
+  #   * /neobrain    — 301 на / (осознанный канон, см. pages.js);
+  #   * /ai-agent    — 301 на / (то же).
   local H=$(curl -s -o /dev/null -w "%{http_code}" --max-time 5 http://127.0.0.1:8080/health || echo "000")
   local R=$(curl -s -o /dev/null -w "%{http_code}" --max-time 10 http://127.0.0.1:8080/ || echo "000")
   local P=$(curl -s -o /dev/null -w "%{http_code}" --max-time 10 http://127.0.0.1:8080/neobrain || echo "000")
   local A=$(curl -s -o /dev/null -w "%{http_code}" --max-time 10 http://127.0.0.1:8080/neobrain/ai-agent || echo "000")
-  if [[ "$H" == "200" && "$R" == "200" && ( "$P" == "200" || "$P" == "301" ) && "$A" == "200" ]]; then
+  if [[ "$H" == "200" && "$R" == "200" && ( "$P" == "200" || "$P" == "301" ) && ( "$A" == "200" || "$A" == "301" ) ]]; then
     log "  ✅ health=$H, /=$R, /neobrain=$P, /ai-agent=$A"
   else
     log "  ⚠️ health=$H, /=$R, /neobrain=$P, /ai-agent=$A"
@@ -139,7 +206,7 @@ wait_ready() {
 
 # --- Подготовка инфраструктуры (сеть + nginx snippets) ------------
 prepare_infra() {
-  log "[2.5/4] infra: overlay + nginx snippets"
+  log "[2.5/5] infra: overlay + nginx snippets"
   docker network create --driver overlay --attachable neobrain_sandbox_overlay 2>/dev/null || true
   if [ -d "$DEPLOY_DIR/nginx-snippets" ]; then
     cp -f "$DEPLOY_DIR"/nginx-snippets/*.conf /etc/nginx/snippets/ 2>/dev/null || true
@@ -158,6 +225,7 @@ main() {
   git_pull
   build_images
   prepare_infra
+  db_migrate
   deploy_stack
   wait_ready
   log "════════════════════════════════════════"

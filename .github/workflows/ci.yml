@@ -1,20 +1,29 @@
 # =============================================================================
-#  CI: автотесты экосистемы на каждый push/PR.
-#  Поднимает Postgres и Redis как сервисы, гоняет:
+#  CI: автотесты на каждый pull_request и на пуш в рабочую ветку.
+#
+#  Поднимает Postgres и Redis сервис-контейнерами, гоняет:
 #    - юнит-логику llm-gateway (цена/выбор модели/fallback);
 #    - интеграционные тесты web-API (Jest + Supertest).
-#  Зелёный CI — условие для деплоя (см. deploy.yml).
 #
-#  ВАЖНО: репозиторий один (корень /opt/ai-helper), поэтому workflow лежит в
-#  .github/workflows/ КОРНЯ, а не в neobrain/.github/ — иначе GitHub его
-#  не видит и CI никогда не запускается.
+#  ВАЖНО про связь с деплоем:
+#    * на push в `main` этот файл НЕ запускается специально — тесты для прода
+#      выполняет job `test` внутри `.github/workflows/deploy.yml`, потому что
+#      `needs:` работает только внутри одного workflow. Так деплой физически
+#      не может стартовать раньше зелёных тестов;
+#    * здесь остаются PR-проверки и прогон на рабочих ветках (например `dev`),
+#      чтобы видеть поломку до слияния в main.
+#
+#  В репозитории один корневой `.github/workflows/` — вложенные каталоги
+#  (например `neobrain/.github/`) GitHub не читает.
 # =============================================================================
 name: ci
 
 on:
-  push:
-    branches: [main]
   pull_request: {}
+  push:
+    branches-ignore:
+      - main # для main тесты выполняет deploy.yml (job test → needs)
+  workflow_dispatch: {}
 
 jobs:
   test:
@@ -43,11 +52,12 @@ jobs:
       TEST_DATABASE_URL: postgresql://neobrain:neobrain@127.0.0.1:5432/neobrain_test?schema=public
       REDIS_URL: redis://127.0.0.1:6379
       TEST_REDIS_URL: redis://127.0.0.1:6379/15
-      UPLOADS_ROOT: /tmp/uploads        # ← добавить
-      SITES_ROOT: /tmp/sites            # ← добавить
+      UPLOADS_ROOT: /tmp/uploads
+      SITES_ROOT: /tmp/sites
 
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
@@ -58,7 +68,9 @@ jobs:
 
       - name: Установка зависимостей web
         working-directory: neobrain/services/web
-        run: npm install --no-audit --no-fund
+        # npm ci, а не npm install: ставит ровно то, что в package-lock.json,
+        # и падает, если lock рассинхронизирован с package.json.
+        run: npm ci --no-audit --no-fund
 
       - name: Prisma generate + миграции тестовой БД
         working-directory: neobrain/services/web

@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { ADMIN_EMAIL, ADMIN_PASSWORD } from "./_creds";
 
 // Мобильные смоук-тесты: критичные пути (навигация, формы, регистрация)
 // на мобильных viewport — iPhone 13 и Pixel 7. AI-чат на мобильных не гоняем
@@ -57,8 +58,8 @@ function runMobileTests(deviceLabel: string) {
 
       // IDE доступен только после входа — логинимся сидовым админом.
       await page.goto("/neobrain/login");
-      await page.fill('#loginForm input[name="email"]', "slavasundukov887@yandex.ru");
-      await page.fill('#loginForm input[name="password"]', "password123");
+      await page.fill('#loginForm input[name="email"]', ADMIN_EMAIL);
+      await page.fill('#loginForm input[name="password"]', ADMIN_PASSWORD);
       await page.click('#loginForm button[type="submit"]');
       await page.waitForURL(/\/neobrain\/(onboarding|dashboard|chat)/, { timeout: 20_000 });
 

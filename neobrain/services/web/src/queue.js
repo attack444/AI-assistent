@@ -61,6 +61,69 @@ async function getJobStatus(queueName, jobId) {
   };
 }
 
+// -----------------------------------------------------------------------------
+//  Статус задачи С ПРОВЕРКОЙ ВЛАДЕЛЬЦА (закрывает IDOR).
+//
+//  Было: GET /api/tasks/:queue/:id и /api/integrations/status/:queue/:id
+//  отдавали job.returnvalue кому угодно — id задач в BullMQ автоинкрементные,
+//  то есть перебираются. Утекали результаты чужого SEO-аудита (URL, мета) и
+//  вывод learn-check. Плюс неизвестная очередь давала 500 вместо 404.
+//
+//  Правила доступа по очереди (соответствуют тому, кто эти задачи создаёт):
+//    seoAudit    — data.userId (его ставят ВСЕ три места постановки);
+//    deploy      — data.projectId → владелец проекта (в payload userId нет,
+//                  поэтому проверяем проект);
+//    gameRelease — только админ (контент CMS-уровня, data = { releaseId }).
+//  Админ видит любую задачу. «Не твоя» задача отвечает как несуществующая —
+//  чтобы не подтверждать чужой id.
+// -----------------------------------------------------------------------------
+const ALLOWED_TASK_QUEUES = new Set(["deploy", "seoAudit", "gameRelease"]);
+
+async function getJobStatusForUser(queueName, jobId, user) {
+  if (!ALLOWED_TASK_QUEUES.has(queueName)) return { state: "not_found" };
+  const queue = queues[queueName];
+  if (!queue) return { state: "not_found" };
+
+  let job;
+  try {
+    job = await queue.getJob(String(jobId));
+  } catch (e) {
+    return { state: "not_found" }; // некорректный id — не 500
+  }
+  if (!job) return { state: "not_found" };
+
+  const data = job.data || {};
+  const isAdmin = !!(user && user.role === "admin");
+  let allowed = isAdmin;
+
+  if (!allowed && user) {
+    if (queueName === "seoAudit") {
+      allowed = !!data.userId && String(data.userId) === String(user.id);
+    } else if (queueName === "deploy") {
+      if (data.projectId) {
+        const prisma = require("./db");
+        const owned = await prisma.project.findFirst({
+          where: { id: data.projectId, ownerId: user.id },
+          select: { id: true },
+        });
+        allowed = !!owned;
+      }
+    }
+    // gameRelease — только админ (allowed уже false)
+  }
+
+  if (!allowed) return { state: "not_found" };
+
+  const state = await job.getState();
+  return {
+    id: job.id,
+    state,
+    progress: job.progress,
+    result: job.returnvalue || null,
+    failedReason: job.failedReason || null,
+  };
+}
+
 // Выполнить код ученика в worker-песочнице и дождаться результата.
 // null = воркер недоступен/таймаут — вызывающий откатится на локальный запуск.
 async function runLearnPython(code, timeoutMs = 15000) {
@@ -77,4 +140,4 @@ async function runLearnPython(code, timeoutMs = 15000) {
   }
 }
 
-module.exports = { queues, addJob, getJobStatus, runLearnPython, connection, QueueEvents };
+module.exports = { queues, addJob, getJobStatus, getJobStatusForUser, runLearnPython, connection, QueueEvents };
