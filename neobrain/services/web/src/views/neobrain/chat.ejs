@@ -12,7 +12,10 @@ body, html { height: 100%; overflow: hidden; background: var(--bg); }
 .ide-layout {
   position: fixed !important; top: 0 !important; left: 0 !important; right: 0 !important; bottom: 0 !important;
   margin: 0 !important; height: 100dvh !important;
-  display: grid !important; grid-template-columns: 380px 290px minmax(0, 1fr) !important;
+  display: grid !important;
+  /* Ширины колонок вынесены в переменные, чтобы их можно было тянуть мышью
+     (js/ide-resizers.js). Значения по умолчанию — прежние 380 / 290. */
+  grid-template-columns: var(--ide-chat-w, 380px) var(--ide-explorer-w, 290px) minmax(0, 1fr) !important;
   grid-template-rows: 54px minmax(0, 1fr) !important;
   gap: 10px !important; padding: 0 10px 10px !important; box-sizing: border-box !important;
   z-index: 100 !important; background: var(--bg) !important;
@@ -566,6 +569,7 @@ window.CHAT_SETTINGS = {
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/markdown/markdown.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/htmlmixed/htmlmixed.min.js"></script>
 <script src="/static/neobrain/js/ide-layout.js?v=27"></script>
+<script src="/static/neobrain/js/ide-resizers.js?v=1"></script>
 <script src="/static/neobrain/js/chat.js?v=24"></script>
 <script src="/static/neobrain/js/deploy-panel.js?v=24"></script>
 <%- include('../partials/foot', { _hideFooter: true }) %>

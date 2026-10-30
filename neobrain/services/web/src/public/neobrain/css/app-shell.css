@@ -527,3 +527,50 @@
   text-align: left !important;
   letter-spacing: 0 !important;
 }
+
+/* =============================================================================
+   IDE: перетаскиваемые границы колонок (2026-10-30).
+   Ручки создаются скриптом public/neobrain/js/ide-resizers.js и стоят
+   абсолютно поверх промежутка между панелями — сама сетка не меняется,
+   поэтому вёрстка не «прыгает» при включении.
+   ============================================================================= */
+.ide-resizer {
+  position: absolute;
+  top: 54px;                 /* под верхней панелью */
+  bottom: 10px;
+  width: 10px;
+  margin-left: -5px;         /* центрируем на границе */
+  cursor: col-resize;
+  z-index: 60;
+  border-radius: 6px;
+  background: transparent;
+  transition: background .15s;
+  touch-action: none;
+}
+.ide-resizer::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 2px;
+  height: 34px;
+  border-radius: 2px;
+  background: var(--line);
+  opacity: 0;
+  transition: opacity .15s, background .15s;
+}
+.ide-resizer:hover::after,
+.ide-resizer:focus-visible::after,
+.ide-resizer.is-dragging::after { opacity: 1; background: var(--brand); }
+.ide-resizer:hover,
+.ide-resizer.is-dragging { background: color-mix(in srgb, var(--brand) 10%, transparent); }
+.ide-resizer:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+
+/* Пока тянем — убираем «мигание» выделения текста по всей странице. */
+body.ide-resizing, body.ide-resizing * { user-select: none !important; cursor: col-resize !important; }
+
+/* На узких экранах колонки идут друг под другом, тянуть нечего. */
+@media (max-width: 1100px) {
+  .ide-resizer { display: none !important; }
+}
