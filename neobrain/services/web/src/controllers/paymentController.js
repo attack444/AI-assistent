@@ -21,6 +21,11 @@ const PRODUCT_LABELS = {
   balance_topup: "Пополнение баланса NeoBrain",
   hosting_starter: "Хостинг NeoBrain Профи (30 дней)",
   hosting_agency: "Хостинг NeoBrain Агентство (30 дней)",
+  // Годовые варианты хостинга. Без них при period=year описание падало в
+  // месячную метку: человек платил за год (14 304 ₽), а в счёте Робокассы
+  // читал «Агентство (30 дней)». Это подрывает доверие в момент оплаты.
+  hosting_starter_year: "Хостинг NeoBrain Профи (12 месяцев)",
+  hosting_agency_year: "Хостинг NeoBrain Агентство (12 месяцев)",
 };
 
 // Годовая оплата: 12 месяцев со скидкой 20% (разовый платёж, без автопродления).
@@ -118,6 +123,9 @@ function resolveProduct(product, body) {
     meta.durationDays = YEAR_DURATION_DAYS;
     recurring = false;
     description = PRODUCT_LABELS[`${product}_year`] || description;
+    // Страховка на будущее: если у нового продукта нет годовой метки, нельзя
+    // показывать «(30 дней)» в счёте при сумме за 12 месяцев.
+    if (!/12\s*мес/.test(description)) description = description.replace("(30 дней)", "(12 месяцев)");
   } else if (meta.plan) {
     meta.period = "month";
     meta.durationDays = 30;
@@ -410,6 +418,7 @@ async function paymentStatus(_req, res) {
 }
 
 module.exports = {
+  PRODUCT_LABELS,
   createSchema,
   createCheckout,
   robokassaResult,
