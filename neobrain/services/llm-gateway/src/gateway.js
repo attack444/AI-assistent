@@ -18,14 +18,27 @@ const providers = {
 };
 
 // --- CIRCUIT BREAKER ------------------------------------------------------
-// Если провайдер вернул 401 (нет ключа) или 402 (нет баланса) — выключаем
-// его на 15 минут, чтобы не ждать таймаут на каждый запрос.
+// Если провайдер вернул 401 (нет ключа) или 402 (нет баланса) — помечаем его
+// «приоритетно нездоровым». Раньше такой провайдер ИСКЛЮЧАЛСЯ из цепочки
+// (hasKey возвращал false) на 15 минут: одна разовая ошибка глушила модель,
+// и все ответы уходили в mock — именно это произошло 2026-10-30, когда при
+// живом ключе чат отвечал «это ответ MOCK-провайдера».
+//
+// Теперь провайдер НЕ исключается: он просто ставится в конец цепочки (перед
+// mock) и пробуется снова. Успешный ответ сразу снимает пометку. Таймаут
+// снижен до 2 минут, чтобы разовая ошибка не влияла на пользователя долго.
 const DOWN_PROVIDERS = new Map(); // provider -> timestamp восстановления
-const DOWN_TIMEOUT_MS = 15 * 60 * 1000;
+const DOWN_TIMEOUT_MS = 2 * 60 * 1000;
 
 function markProviderDown(providerName, reason) {
   DOWN_PROVIDERS.set(providerName, { until: Date.now() + DOWN_TIMEOUT_MS, reason: reason || "temporary" });
-  console.warn("[gateway] Провайдер " + providerName + " выключен на 15 мин: " + (reason || "unknown"));
+  console.warn("[gateway] Провайдер " + providerName + " помечен нездоровым на 2 мин: " + (reason || "unknown"));
+}
+
+function markProviderUp(providerName) {
+  if (DOWN_PROVIDERS.delete(providerName)) {
+    console.log("[gateway] Провайдер " + providerName + " восстановлен — пометка снята");
+  }
 }
 
 function getProviderStatus(providerName) {
@@ -39,8 +52,8 @@ function getProviderStatus(providerName) {
 // Есть ли у нас реальный ключ для провайдера этой модели?
 function hasKey(modelId) {
   const p = MODELS[modelId]?.provider;
-  if (p === "deepseek") return !!process.env.DEEPSEEK_API_KEY && !getProviderStatus("deepseek").down;
-  if (p === "claude") return !!process.env.ANTHROPIC_API_KEY && !getProviderStatus("claude").down;
+  if (p === "deepseek") return !!process.env.DEEPSEEK_API_KEY;
+  if (p === "claude") return !!process.env.ANTHROPIC_API_KEY;
   return true; // mock всегда доступен
 }
 
@@ -60,6 +73,15 @@ function buildChain(primary) {
     if (m !== primary && hasKey(m)) chain.push(m);
   }
   if (!chain.includes("mock")) chain.push("mock"); // mock — последний рубеж
+  // Нездоровые провайдеры пробуем последними (mock — всегда в самом конце).
+  // Раньше они вообще исключались и «залипали» до истечения таймаута.
+  chain.sort((a, b) => {
+    if (a === "mock") return 1;
+    if (b === "mock") return -1;
+    const da = getProviderStatus(MODELS[a].provider).down ? 1 : 0;
+    const db = getProviderStatus(MODELS[b].provider).down ? 1 : 0;
+    return da - db;
+  });
   return chain;
 }
 
@@ -75,6 +97,7 @@ async function complete({ taskType = "default", messages = [], forceModel, tempe
     const provider = providers[MODELS[modelId].provider];
     try {
       const r = await provider.complete({ model: modelId, messages, temperature });
+      markProviderUp(MODELS[modelId].provider);
       return {
         ok: true,
         model: modelId,

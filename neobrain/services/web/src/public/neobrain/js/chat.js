@@ -535,6 +535,17 @@
       } catch (e) { /* не блокируем чат */ }
     }
 
+    // ГАРАНТИРОВАННОЕ применение ?project= (2026-10-30).
+    // Раньше applyUrlContext вызывалась только в цепочке
+    //   loadTaskToRepeat().then(applyUrlContext)
+    // и при незавершённом промисах проект не подхватывался: в шапке оставалось
+    // «Проект не выбран», чат отправлял запрос БЕЗ projectId, и агент не мог
+    // создавать файлы (resolveOwnedRepoDir(null) → null). Теперь вызываем ещё
+    // и по событию load — это не зависит от загрузки повторяемой задачи.
+    window.addEventListener("load", function () {
+      applyUrlContext();
+    });
+
     // Публикация сайта из IDE: draft → live (очередь deploy).
     const publishBtn = document.getElementById("publishBtn");
     if (publishBtn) publishBtn.addEventListener("click", async () => {
