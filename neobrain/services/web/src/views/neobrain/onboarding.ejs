@@ -57,17 +57,26 @@
     <div class="onb-msg" id="obMsg"></div>
     <div class="onb-actions">
       <button type="button" class="btn-ghost btn" id="obBack2">← Назад</button>
-      <button type="button" class="btn" id="obNext2">Создать черновик с ИИ →</button>
+      <button type="button" class="btn" id="obNext2">Создать сайт с ИИ →</button>
     </div>
   </div>
 
   <div class="onb-card" id="obCard3" hidden>
     <span class="badge">Шаг 3 из 3</span>
-    <h1 style="margin-top:10px">Черновик создан</h1>
-    <p class="onb-sub" id="obDoneText">Открываем редактор — останется проверить результат и опубликовать.</p>
+    <h1 style="margin-top:10px" id="obDoneTitle">Сайт готов</h1>
+    <p class="onb-sub" id="obDoneText">Проверьте превью — и опубликуйте на поддомене.</p>
+    <div id="obProgress" class="hint" style="margin:12px 0"></div>
+    <div id="obPreview" hidden style="margin:12px 0">
+      <iframe id="obFrame" title="Превью сайта" sandbox="allow-scripts allow-forms allow-modals" style="width:100%;height:420px;border:1px solid var(--line);border-radius:12px;background:#fff"></iframe>
+    </div>
+    <p class="hint" id="obAddress"></p>
     <div class="onb-actions">
       <a class="btn-ghost btn" href="/neobrain/dashboard">В кабинет</a>
-      <a class="btn" id="obOpenIde" href="/neobrain/chat">Открыть редактор →</a>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <a class="btn-ghost btn" id="obOpenSite" href="#" target="_blank" rel="noopener" hidden>Открыть сайт ↗</a>
+        <a class="btn-ghost btn" id="obOpenIde" href="/neobrain/chat">Открыть редактор</a>
+        <button type="button" class="btn" id="obPublish" disabled>Опубликовать →</button>
+      </div>
     </div>
   </div>
 </div>
@@ -101,43 +110,89 @@
   document.getElementById("obNext1").addEventListener("click", function () { step(2); });
   document.getElementById("obBack2").addEventListener("click", function () { step(1); });
 
+  function brief() {
+    var briefs = {
+      landing: "Структура: шапка с логотипом и меню, первый экран с оффером и кнопкой, 3–4 преимущества, услуги или тарифы, отзывы, форма заявки, контакты, футер.",
+      visitka: "Структура: шапка, блок о компании, услуги или меню, галерея, адрес, часы работы, контакты, форма заявки, футер.",
+      shop: "Структура: шапка с иконкой корзины, каталог карточек товаров с ценой и кнопкой «В корзину», доставка и оплата, контакты, футер.",
+      portfolio: "Структура: шапка, блок о себе, сетка работ или кейсов, навыки и услуги, контакты, футер."
+    };
+    return briefs[kind] || briefs.landing;
+  }
+
+  async function waitDeploy(taskId) {
+    for (var i = 0; i < 120; i++) {
+      await new Promise(function(r){ setTimeout(r, 1500); });
+      var r = await fetch("/api/tasks/deploy/" + encodeURIComponent(taskId));
+      var d = await r.json().catch(function(){ return {}; });
+      if (d.state === "completed") return d;
+      if (d.state === "failed") throw new Error(d.failedReason || "Сборка сайта не удалась");
+    }
+    throw new Error("Сайт собирается слишком долго. Откройте редактор и проверьте статус.");
+  }
+
   document.getElementById("obNext2").addEventListener("click", async function () {
     var name = document.getElementById("obName").value.trim();
     var desc = document.getElementById("obDesc").value.trim();
     if (!name) { msg.textContent = "Введите название сайта"; return; }
+    if (desc.length < 10) { msg.textContent = "Опишите сайт хотя бы парой фраз"; return; }
     msg.textContent = "";
     var btn = this;
-    btn.disabled = true;
-    btn.textContent = "Создаю черновик…";
+    btn.disabled = true; btn.textContent = "Генерирую сайт…";
+    var progress = document.getElementById("obProgress");
     try {
-      var res = await nbFetch("/api/projects", {
-        method: "POST",
-        body: JSON.stringify({ name: name, type: "static" }),
-      });
-      var data = {};
-      try { data = await res.json(); } catch (e) {}
+      var res = await nbFetch("/api/projects", { method: "POST", body: JSON.stringify({ name: name, type: "static" }) });
+      var data = await res.json().catch(function(){ return {}; });
       if (!res.ok) throw new Error(data.error || "Не удалось создать сайт");
       created = data.project || data;
-      var briefs = {
-        landing: "Структура: шапка с логотипом и меню, первый экран с оффером и кнопкой, 3–4 преимущества, услуги или тарифы, отзывы, форма заявки (имя и телефон), контакты, футер.",
-        visitka: "Структура: шапка, блок о компании, услуги или меню, фотографии-заглушки, адрес и карта, часы работы, контакты, футер.",
-        shop: "Структура: шапка с иконкой корзины, каталог карточек товаров с ценой и кнопкой «В корзину», блок доставки и оплаты, контакты. Реальная оплата не нужна.",
-        portfolio: "Структура: шапка, блок о себе, сетка работ или кейсов, навыки и услуги, контакты, футер."
-      };
-      var common = "Требования: адаптив от 390px, семантический HTML, аккуратная типографика, title и meta description, без lorem ipsum и текстов-заглушек, весь текст по-русски, стили в styles.css.";
-      var prompt = "Сделай сайт «" + name + "». " +
-        (desc ? "Описание: " + desc + ". " : "") +
-        (briefs[kind] || "Современный сайт с адаптивным дизайном. ") +
-        " " + common;
-      var q = "?project=" + encodeURIComponent(created.id) + "&prompt=" + encodeURIComponent(prompt);
-      document.getElementById("obOpenIde").href = "/neobrain/chat" + q;
-      document.getElementById("obDoneText").textContent = "Сайт «" + name + "» создан как черновик. Откройте редактор — агент уже получил описание задачи.";
       step(3);
+      document.getElementById("obDoneTitle").textContent = "Генерирую сайт";
+      document.getElementById("obDoneText").textContent = "Обычно это занимает 30–60 секунд.";
+      progress.textContent = "ИИ пишет структуру, тексты и стили…";
+      var prompt = "Сделай сайт «" + name + "». " + (desc ? "Описание: " + desc + ". " : "") + brief() + " Требования: адаптив от 390px, семантический HTML, аккуратная типографика, title и meta description, без lorem ipsum и заглушек, весь текст по-русски, стили отдельным файлом.";
+      var g = await nbFetch("/api/projects/" + encodeURIComponent(created.id) + "/generate", { method: "POST", body: JSON.stringify({ description: prompt, name: name, mode: "compact" }) });
+      var gd = await g.json().catch(function(){ return {}; });
+      if (!g.ok) throw new Error(gd.error || "Не удалось сгенерировать сайт");
+      progress.textContent = "Проверяю код и собираю сайт…";
+      await waitDeploy(gd.task_id);
+      progress.textContent = "Готово";
+      var st = await fetch("/api/projects/" + encodeURIComponent(created.id) + "/status");
+      var sd = await st.json().catch(function(){ return {}; });
+      var project = sd.project || {};
+      var preview = gd.previewUrl || project.deployUrl || ("/p/" + created.id + "/");
+      document.getElementById("obDoneTitle").textContent = "Сайт готов";
+      document.getElementById("obDoneText").textContent = "Проверьте превью и опубликуйте — адрес появится сразу.";
+      document.getElementById("obFrame").src = preview + "?t=" + Date.now();
+      document.getElementById("obPreview").hidden = false;
+      document.getElementById("obAddress").textContent = "Черновик: " + location.origin + preview;
+      document.getElementById("obOpenIde").href = "/neobrain/chat?project=" + encodeURIComponent(created.id) + "&prompt=" + encodeURIComponent(prompt);
+      document.getElementById("obPublish").disabled = false;
+      document.getElementById("obPublish").onclick = async function () {
+        var pub = this; pub.disabled = true; pub.textContent = "Публикую…";
+        try {
+          var pr = await nbFetch("/api/projects/" + encodeURIComponent(created.id) + "/publish", { method: "POST", body: "{}" });
+          var pd = await pr.json().catch(function(){ return {}; });
+          if (!pr.ok) throw new Error(pd.error || "Ошибка публикации");
+          if (pd.task_id) { progress.textContent = "Публикую на поддомене…"; await waitDeploy(pd.task_id); }
+          var st2 = await fetch("/api/projects/" + encodeURIComponent(created.id) + "/status");
+          var s2 = await st2.json().catch(function(){ return {}; });
+          var p2 = s2.project || {};
+          var url = p2.slug ? ("https://" + p2.slug + ".neobrain.site/") : "";
+          if (url) {
+            document.getElementById("obAddress").innerHTML = "Опубликовано: <a href='" + url + "' target='_blank' rel='noopener'>" + url + "</a>";
+            var os = document.getElementById("obOpenSite"); os.href = url; os.hidden = false;
+          }
+          progress.textContent = "Сайт опубликован";
+          pub.textContent = "Опубликовано";
+        } catch (e) { progress.textContent = "✗ " + (e.message || "Ошибка публикации"); pub.disabled = false; pub.textContent = "Опубликовать →"; }
+      };
     } catch (e) {
       msg.textContent = e.message || "Ошибка. Попробуйте ещё раз.";
+      document.getElementById("obDoneTitle").textContent = "Не получилось";
+      document.getElementById("obDoneText").textContent = "Сайт можно создать вручную в редакторе.";
+      document.getElementById("obPreview").hidden = true;
     } finally {
-      btn.disabled = false;
-      btn.textContent = "Создать черновик с ИИ →";
+      btn.disabled = false; btn.textContent = "Создать сайт с ИИ →";
     }
   });
 })();

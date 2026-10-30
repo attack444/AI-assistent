@@ -707,7 +707,7 @@ function hasPlaceholder(filename, content) {
   // в комментариях нормально писать пояснения вида "SVG-заглушка для fallback",
   // и это не должно валить деплой.
   const withoutHtmlComments = content.replace(/<!--[\s\S]*?-->/g, "");
-  if (/(?:остальн[а-я]*\s+аналогичн[а-я]*|здесь\s+будет|вставьт[а-я]*|допишит[а-я]*|заглушк[а-я]*|placeholder|lorem\s+ipsum|TODO|FIXME)/i.test(withoutHtmlComments)) return true;
+  if (/(?:остальн[а-я]*\s+аналогичн[а-я]*|здесь\s+будет|вставьт[а-я]*|допишит[а-я]*|заглушк[а-я]*|lorem\s+ipsum|TODO|FIXME)/i.test(withoutHtmlComments)) return true;
 }
 
 async function validateSiteFiles(destDir) {

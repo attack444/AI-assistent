@@ -107,11 +107,28 @@ function extractJson(text) {
 // Системный промпт: заставляем модель вернуть СТРОГО JSON-мапу файлов.
 // Промпт «настроен» на витринные демо (Block D.1): реалистичный контент,
 // современный дизайн, OG-теги, локальные пути галереи, аналитика-пиксель.
-function buildMessages(description) {
+function buildMessages(description, mode) {
+  if (mode === "compact") {
+    const compactSystem = [
+      "Ты — генератор компактного одностраничного сайта для малого бизнеса.",
+      "Верни СТРОГО JSON без markdown:",
+      '{"name":"Название","files":{"index.html":"...полный HTML..."}}',
+      "Только ОДИН файл index.html. Стили и JS — инлайном в <style> и <script>.",
+      "Требования: русский язык, реальные тексты без lorem ipsum и заглушек, адаптив от 390px, семантический HTML5, <html lang=\"ru\">, title, meta description, Open Graph, Schema.org LocalBusiness.",
+      "Секции: шапка, hero с оффером и кнопкой, 3 преимущества, услуги/цены, 2 отзыва, контакты с формой (фронт), футер.",
+      "Не используй внешние картинки, шрифты и CDN. Визуал — CSS-градиенты, inline SVG, эмодзи.",
+      "КРИТИЧНО: весь index.html не больше 12 КБ. Пиши компактно, без длинных FAQ и повторов.",
+      "Обязательно закрой </body> и </html>. Никаких многоточий, TODO и комментариев-заглушек.",
+    ].join("\n");
+    return [
+      { role: "system", content: compactSystem },
+      { role: "user", content: `Создай компактный сайт. Ниша и описание: ${description}` },
+    ];
+  }
   const system = [
     "Ты — генератор премиальных одностраничных сайтов-визиток для малого бизнеса. По описанию ниши создай ЦЕЛЫЙ сайт, достойный портфолио: реалистичный контент на русском, современный адаптивный дизайн, без внешних зависимостей.",
     "",
-    "КРАЙНЕ ВАЖНО — ЛАКОНИЧНОСТЬ: весь JSON-ответ не должен превышать ~18 КБ (≈6500 токенов), иначе он будет обрезан и сайт не соберётся. Пиши СЖАТО: короткие абзацы и заголовки, без повторов и воды, компактный CSS (переиспользуй классы, не дублируй блоки стилей), минимальные, но выразительные стили. Богатство контента достигай конкретикой, а не объёмом текста. «Компактно» значит «без лишнего объёма», но НЕ «сокращённо/с пропусками» — каждый файл обязан быть ПОЛНЫМ рабочим кодом.",
+    "КРАЙНЕ ВАЖНО — ЛАКОНИЧНОСТЬ: весь JSON-ответ не должен превышать ~14 КБ (≈5000 токенов), иначе он будет обрезан и сайт не соберётся. Пиши СЖАТО: короткие абзацы и заголовки, без повторов и воды, компактный CSS (переиспользуй классы, не дублируй блоки стилей), минимальные, но выразительные стили. Богатство контента достигай конкретикой, а не объёмом текста. «Компактно» значит «без лишнего объёма», но НЕ «сокращённо/с пропусками» — каждый файл обязан быть ПОЛНЫМ рабочим кодом.",
     "",
     "ЗАПРЕЩЕНО — ПЛЕЙСХОЛДЕРЫ И ЗАГЛУШКИ: НИКОГДА не вставляй в HTML/CSS/JS никаких пропусков и многоточий: ни «...», ни «/* ... компактно ... */», ни «/* … */», ни «// …», ни «<!-- … -->», ни «и т.д.», ни «остальное аналогично», ни «здесь будет …», ни «вставьте …», ни «допишите …», ни lorem ipsum, ни TODO, ни «заглушка/placeholder». Каждый файл (index.html, css/style.css, js/app.js) — ПОЛНЫЙ рабочий код без единого пропуска: все секции, все стили, весь JS целиком. Если места не хватает — сокращай формулировки контента, но код файла всегда полный. Файл с любым из этих маркеров будет забракован автоматической проверкой, и сайт НЕ задеплоится.",
     "",
@@ -150,7 +167,7 @@ function buildMessages(description) {
     "",
     "ФОРМА: без бэкенда — при сабмите покажи «Заявка отправлена!» и очисти поля (никаких fetch/ajax).",
     "",
-    "ОГРАНИЧЕНИЯ: не больше 6 файлов, суммарный JSON-ответ до ~18 КБ (критично!). index.html ~6-8 КБ, css/style.css ~4-6 КБ, js/app.js ~2-3 КБ. Не превышай — длинный ответ будет обрезан и сайт потеряется.",
+    "ОГРАНИЧЕНИЯ: не больше 6 файлов, суммарный JSON-ответ до ~14 КБ (критично!). index.html ~5-7 КБ, css/style.css ~3-4 КБ, js/app.js ~1.5-2.5 КБ. Не добавляй длинные FAQ и повторяющиеся секции. Не превышай — длинный ответ будет обрезан и сайт потеряется.",
     "",
     "Верни ТОЛЬКО JSON без markdown-обёртки и без пояснений, строго такого вида:",
     '{"name":"Название сайта","files":{"index.html":"…полный HTML…","css/style.css":"…CSS…","js/app.js":"…JS…"}}',
@@ -162,6 +179,39 @@ function buildMessages(description) {
   ];
 }
 
+
+// Модель просит images/1.jpg…images/6.jpg, но бинарные файлы не генерирует.
+// Подкладываем лёгкие SVG-заглушки и меняем расширение, чтобы галерея не была битой.
+function addPlaceholderImages(files) {
+  const idx = files.findIndex((f) => /^index\.html$/i.test(f.rel));
+  if (idx === -1) return files;
+  const nums = new Set();
+  for (const m of files[idx].content.matchAll(/images\/([1-6])\.(?:jpe?g|png)/gi)) nums.add(m[1]);
+  if (!nums.size) return files;
+  files[idx].content = files[idx].content.replace(/images\/([1-6])\.(?:jpe?g|png)/gi, "images/$1.svg");
+  const room = Math.max(0, MAX_FILES - files.length);
+  [...nums].slice(0, room).forEach((n) => {
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6366f1"/><stop offset="1" stop-color="#22d3ee"/></linearGradient></defs>
+<rect width="1200" height="800" fill="url(#g)"/><rect x="60" y="60" width="1080" height="680" rx="28" fill="#0f172a" opacity=".18"/>
+<text x="600" y="380" text-anchor="middle" fill="#fff" font-family="Arial,sans-serif" font-size="52" font-weight="700">Фото ${n}</text>
+<text x="600" y="440" text-anchor="middle" fill="#e2e8f0" font-family="Arial,sans-serif" font-size="26">замените на реальное изображение</text></svg>`;
+    files.push({ rel: "images/" + n + ".svg", content: svg });
+  });
+  return files;
+}
+
+// Проверка, что ответ модели не обрезан: иначе worker справедливо
+// забракует HTML с незакрытыми тегами, а клиент получит битый черновик.
+function assertCompleteHtml(files) {
+  const html = files.find((f) => /^index\.html$/i.test(f.rel));
+  if (!html) throw new Error("в сайте нет index.html");
+  const h = html.content;
+  if (!/<\/body\s*>/i.test(h) || !/<\/html\s*>/i.test(h)) {
+    throw new Error("HTML обрезан: нет закрывающих </body> и </html>");
+  }
+  if (/<!--[^>]*$/.test(h)) throw new Error("HTML обрезан внутри комментария");
+}
 
 function injectErrorTracker(files, projectId) {
   const trackerScript = `
@@ -196,12 +246,13 @@ window.addEventListener('error', function(e) {
 
 async function generate(req, res) {
   const { description, name: requestedName } = req.body;
+  const mode = req.body && req.body.mode === "compact" ? "compact" : "full";
   const userId = req.user.id;
   const project = await prisma.project.findFirst({ where: { id: req.params.id, ownerId: userId } });
   if (!project) return res.status(404).json({ error: "проект не найден" });
 
   const MAX_ATTEMPTS = 2;
-  let messages = buildMessages(description);
+  let messages = buildMessages(description, mode);
   let parsed = null;
   let files = null;
   let lastResult = null;
@@ -228,12 +279,14 @@ async function generate(req, res) {
 
     try {
       files = validateAndCollectFiles(parsed.files);
+      assertCompleteHtml(files);
+      files = addPlaceholderImages(files);
       files = injectErrorTracker(files, project.id); // Inject window.onerror tracker
     } catch (err) {
       lastError = "структура: " + err.message;
       if (attempt < MAX_ATTEMPTS) {
         messages.push({ role: "assistant", content: lastResult.text });
-        messages.push({ role: "user", content: "Нарушена структура ответа: " + err.message + ". Исправь и верни JSON заново." });
+        messages.push({ role: "user", content: "Нарушена структура ответа: " + err.message + ". Верни JSON заново КОРОЧЕ, обязательно закрой все теги в index.html." });
       }
       continue;
     }
@@ -243,7 +296,7 @@ async function generate(req, res) {
       lastError = "код: " + v.errors.slice(0, 3).join("; ");
       if (attempt < MAX_ATTEMPTS) {
         messages.push({ role: "assistant", content: lastResult.text });
-        messages.push({ role: "user", content: "Код содержит ошибки: " + v.errors.join("; ") + ". Исправь все ошибки и верни ПОЛНЫЙ JSON заново. Никаких плейсхолдеров, все теги должны быть закрыты." });
+        messages.push({ role: "user", content: "Код содержит ошибки: " + v.errors.join("; ") + ". Верни ПОЛНЫЙ JSON заново, но КОРОЧЕ: сократи тексты и CSS, обязательно закрой </body> и </html>. Никаких плейсхолдеров." });
       }
       continue;
     }
@@ -295,6 +348,8 @@ async function generate(req, res) {
     source: "local",
     name,
     files: files.map((f) => f.rel),
+    previewUrl: "/p/" + project.id + "/",
+    editorUrl: "/neobrain/chat?project=" + project.id,
     model: result.model,
     costRub: result.costRub,
   });
