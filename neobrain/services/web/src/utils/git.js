@@ -58,4 +58,29 @@ async function rollback(dir, steps = 1) {
   }
 }
 
-module.exports = { ensureGitRepo, commitChanges, rollback };
+async function logVersions(dir, limit = 20) {
+  try {
+    const out = await runGit(dir, ["log", "--pretty=format:%H%x1f%s%x1f%ci", "-n", String(Math.min(Math.max(Number(limit) || 20, 1), 50))]);
+    return out.trim().split("\n").filter(Boolean).map((line) => {
+      const [hash, subject, date] = line.split("\x1f");
+      return { hash, subject, date };
+    });
+  } catch (e) {
+    return [];
+  }
+}
+
+async function resetTo(dir, hash) {
+  if (!/^[0-9a-f]{7,40}$/i.test(String(hash || ""))) throw new Error("некорректный хеш версии");
+  await runGit(dir, ["reset", "--hard", hash]);
+  return { ok: true, hash };
+}
+
+async function undoLast(dir) {
+  const log = await logVersions(dir, 2);
+  if (log.length < 2) throw new Error("нет предыдущей версии");
+  await runGit(dir, ["reset", "--hard", "HEAD~1"]);
+  return { ok: true, restored: log[1].hash };
+}
+
+module.exports = { ensureGitRepo, commitChanges, rollback, logVersions, resetTo, undoLast };

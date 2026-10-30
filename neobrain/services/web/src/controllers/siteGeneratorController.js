@@ -201,6 +201,40 @@ function addPlaceholderImages(files) {
   return files;
 }
 
+// Компактная модель иногда ссылается на js/app.js, но не создаёт его.
+// Тогда .reveal остаётся opacity:0, и сайт выглядит пустым. Подкладываем
+// минимальный runtime и аварийное раскрытие блоков.
+function ensureRuntime(files) {
+  const htmlFile = files.find((f) => /^index\.html$/i.test(f.rel));
+  if (!htmlFile) return files;
+  const hasAppJs = files.some((f) => /^js\/app\.js$/i.test(f.rel));
+  const refsAppJs = /<script[^>]+src=["'](?:\/)?js\/app\.js["']/i.test(htmlFile.content);
+  if (refsAppJs && !hasAppJs) {
+    files.push({
+      rel: "js/app.js",
+      content: `(function(){
+  function reveal(){ document.querySelectorAll(".reveal").forEach(function(el){ el.classList.add("visible"); }); }
+  document.addEventListener("DOMContentLoaded", function(){
+    if ("IntersectionObserver" in window) {
+      var io = new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting){ e.target.classList.add("visible"); io.unobserve(e.target); } }); }, {threshold:.08});
+      document.querySelectorAll(".reveal").forEach(function(el){ io.observe(el); });
+    } else { reveal(); }
+    var b = document.querySelector("#burger,.burger");
+    var nav = document.querySelector("#nav,.nav");
+    if (b && nav) b.addEventListener("click", function(){ nav.classList.toggle("open"); b.setAttribute("aria-expanded", nav.classList.contains("open")); });
+    setTimeout(reveal, 1200);
+  });
+})();`
+    });
+  }
+  // Аварийное раскрытие: даже если JS не загрузился, контент не остаётся невидимым.
+  if (/<\/body>/i.test(htmlFile.content)) {
+    htmlFile.content = htmlFile.content.replace(/<\/body>/i,
+      '<script>setTimeout(function(){document.querySelectorAll(".reveal").forEach(function(e){e.classList.add("visible")});},900);</script>\n</body>');
+  }
+  return files;
+}
+
 // Проверка, что ответ модели не обрезан: иначе worker справедливо
 // забракует HTML с незакрытыми тегами, а клиент получит битый черновик.
 function assertCompleteHtml(files) {
@@ -281,6 +315,7 @@ async function generate(req, res) {
       files = validateAndCollectFiles(parsed.files);
       assertCompleteHtml(files);
       files = addPlaceholderImages(files);
+      files = ensureRuntime(files);
       files = injectErrorTracker(files, project.id); // Inject window.onerror tracker
     } catch (err) {
       lastError = "структура: " + err.message;
