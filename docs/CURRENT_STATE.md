@@ -1,29 +1,19 @@
 # NeoBrain — текущее состояние (снимок)
 
-**Обновлено:** 2026-10-27. Подробности и история — в [WORKLOG.md](WORKLOG.md).
+**Обновлено:** 2026-10-30 (аудит + правки). История — в [WORKLOG.md](WORKLOG.md),
+найденные проблемы и их статусы — в [AUDIT_2026-10-30.md](AUDIT_2026-10-30.md).
+
+> Это **снимок**, а не вечное состояние. Топология и адреса ниже сверены с
+> кодом на 2026-10-30; прод-данные (пользователи, проекты, cron, pgbouncer)
+> локально не проверяются.
 
 ## Что это
 
 Платформа для работы над сайтами клиентов: ИИ-агент в IDE + SEO-аудит +
 хостинг/деплой. Публичный вход — лендинг `/`, вход/регистрация —
-`/neobrain/login`. `5mb2.ru` — игровая студия на том же бэкенде.
-
-## Пользователи (прод)
-
-| Email | Роль | Зачем |
-|---|---|---|
-| slavasundukov887@yandex.ru | **admin** | основной аккаунт (пароль тестовый, см. e2e) |
-| slavasundukov887@gmail.com | client | второй аккаунт |
-| demo@neobrain.site | client | витрина демо-сайтов |
-
-## Демо-проекты (demo@neobrain.site)
-
-| Название | Тип | URL |
-|---|---|---|
-| Барбершоп «Классика» | static | barbershop-klassika.neobrain.site |
-| Кофейня «Утро» | static | kofeinia-utro-sait-vizitka.neobrain.site |
-| Пекарня «Зерно» | static | pekarnia-zerno.neobrain.site |
-| Фитнес-клуб «Импульс» | static | fitnes-klub-impul-s.neobrain.site |
+`/neobrain/login`. `5mb2.ru` — игровая студия на том же бэкенде и той же БД,
+но **со своей авторизацией игроков** (`GameUser`, host-only кука) — SSO между
+доменами нет.
 
 ## Страницы
 
@@ -34,31 +24,40 @@
 | `/neobrain/dashboard` | Кабинет | после входа |
 | `/neobrain/chat` | IDE + ИИ-агент | после входа |
 | `/neobrain/projects` | Сайты, деплой, домены | после входа |
-| `/neobrain/seo`, `/neobrain/seo-tools` | SEO | все |
+| `/neobrain/seo` | SEO-аудит | **только после входа** |
+| `/neobrain/seo-tools` | Бесплатные SEO-инструменты | все |
 | `/neobrain/learn` | Обучение | все |
 | `/neobrain/admin` | Админка | admin |
+| `/s/<slug>/dashboard` · `/analytics` · `/settings` | Кабинет конкретного сайта | владелец |
 | `/neobrain` | 301 на `/` | — |
-| 5mb2.ru | игровая студия | все |
+| 5mb2.ru | игровая студия (каталог, блог, игры) | все |
 
 ## Проверки
 
-| Что | Как | Статус |
+| Что | Как | Факт |
 |---|---|---|
-| Jest (web API) | `cd neobrain/services/web && npx jest --runInBand` | 95/95 |
-| Playwright e2e | `cd e2e && npx playwright test` (живой прод) | запускать вручную |
+| Синтаксис JS | `node --check` по 243 файлам | 0 ошибок |
+| Jest: юнит (без БД) | 7 файлов | **33 теста, проходят** |
+| Jest: всё | `api.test.js` + юнит | **объявлено 99 тестов**; для запуска нужны Postgres + Redis |
+| Playwright e2e | `e2e/` против живого прода | 30 файлов / 78 сценариев, запуск вручную |
+| Схема БД | `schema.prisma` ↔ миграции | 45 моделей ↔ 45 таблиц, 47 миграций — сходится |
 | UI-метрики | `node neobrain/scripts/ui-audit.js` | см. UI.md |
 
-Тестам нужны тестовая БД (`127.0.0.1:5433`) и Redis (`127.0.0.1:6379/15`) —
-см. `docs/RUNBOOK.md`.
+Юнит-тестам БД не нужна; интеграционным — PostgreSQL
+(`neobrain:neobrain@127.0.0.1:5432/neobrain_test`) и Redis (`.../15`).
+См. [RUNBOOK.md](RUNBOOK.md).
 
 ## Инфраструктура
 
 | Компонент | Где |
 |---|---|
-| web / worker / gateway | Docker Swarm stack `neobrain`, образы `deploy-neobrain-*:latest` |
-| PostgreSQL | контейнер `ai-helper-db`, доступ через `neobrain-pgbouncer` |
-| Redis | контейнер `ai-helper-redis` (алиас `redis` в overlay-сети) |
-| Деплой | `project/deploy/redeploy-neobrain.sh` (грузит `.env`, force-update) |
+| web / worker / gateway | Docker **Swarm** стек `neobrain`, сервисы `neobrain_web` / `neobrain_worker` / `neobrain_gateway`, образы `deploy-neobrain-*:latest` |
+| PostgreSQL | контейнер `ai-helper-db` (Compose), доступ через pgbouncer |
+| Redis | контейнер `ai-helper-redis`, БД `1` для neobrain |
+| Деплой (полный) | `project/deploy/deploy.sh` (его вызывает CD) |
+| Деплой (только web) | `project/deploy/redeploy-neobrain.sh` |
+| CD | `.github/workflows/deploy.yml` (push в `main` → SSH → `deploy.sh`) |
+| Миграции | **вручную**, см. RUNBOOK |
 | Бэкапы | `/var/backups/neobrain/` + Cloudflare R2 (`rclone r2:neobrain-backups`) |
 
 ## Cron (автоматика)
@@ -71,21 +70,27 @@
 | 03:00 | backup_neobrain | `/var/log/ai-helper/backup_neobrain.log` |
 | 04:00 | backup-offsite | `/var/log/ai-helper/backup-offsite.log` |
 
+Проверить на сервере: `crontab -l | grep ai-helper`.
+
 ## Ключевые файлы
 
 | Файл | Что |
 |---|---|
-| `neobrain/services/web/src/` | web: Express, роуты, контроллеры, EJS |
-| `neobrain/services/worker/src/index.js` | BullMQ-воркеры |
+| `neobrain/services/web/src/app.js` | сборка Express, порядок middleware, catch-all |
+| `neobrain/services/web/src/routes/` | `neobrain-routes/*`, `games.js`, `siteRoutes.js`, `admin.js` |
+| `neobrain/services/worker/src/index.js` | BullMQ-воркеры (`deploy`, `seoAudit`, `gameRelease`) |
 | `neobrain/services/llm-gateway/` | прокси к LLM |
-| `neobrain/prisma/schema.prisma` | схема БД |
-| `project/deploy/docker-stack.yml` | прод-стек |
+| `neobrain/prisma/schema.prisma` | схема БД (45 моделей) |
+| `project/deploy/docker-stack.yml` | прод-стек Swarm |
+| `project/deploy/deploy.sh` | канонический деплой |
 | `e2e/tests/` | Playwright |
 
 ## Правила
 
-1. Перед миграцией БД — `pg_dump`.
+1. Перед миграцией БД — `pg_dump` / `backup_neobrain.sh`.
 2. Боевой `DATABASE_URL` не передавать в `--shadow-database-url`.
 3. `.env` не `source` — только построчное чтение.
 4. После правки — rebuild + force-update, затем проверка страниц.
-5. 5mb2.ru не ломать: он на том же web-сервисе.
+5. 5mb2.ru не ломать: он на том же web-сервисе и той же БД.
+6. Прод — **Swarm**, не Compose: `docker compose up` ничего не обновит.
+

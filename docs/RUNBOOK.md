@@ -23,6 +23,17 @@ docker build -t deploy-neobrain-gateway:latest -f services/llm-gateway/Dockerfil
 
 # деплой + force-update web
 bash /opt/ai-helper/project/deploy/redeploy-neobrain.sh
+
+# ⚠️ redeploy-neobrain.sh обновляет ТОЛЬКО web и worker.
+# Если пересобирали gateway — обновите его отдельно, иначе останется старый:
+docker service update --force --image deploy-neobrain-gateway:latest neobrain_gateway
+```
+
+Полный путь (git pull + сборка всех трёх образов + stack deploy +
+force-update + smoke) — `deploy.sh`; его же вызывает CD:
+
+```bash
+bash /opt/ai-helper/project/deploy/deploy.sh
 ```
 
 Проверка после деплоя (все должны быть 200, `/neobrain` — 301):
@@ -45,9 +56,37 @@ docker logs --since 5m $(docker ps -q -f name=neobrain_web) 2>&1 | grep -iE "err
 
 ### Миграции БД
 
-Перед миграцией — дамп. `docker compose ... run --rm web npx prisma migrate deploy`
-(или `npx prisma migrate deploy --schema=prisma/schema.prisma` внутри контейнера).
+⚠️ **В прод-стеке миграции НЕ применяются автоматически.** У сервиса `web` в
+`docker-stack.yml` нет `command:`, `Dockerfile` заканчивается
+`CMD ["node","src/index.js"]`, `deploy.sh` миграции не запускает.
+Автомиграция есть только в `neobrain/docker-compose.yml` и
+`project/deploy/docker-compose.neobrain.yml` — они описывают локальный запуск
+и инфраструктуру, а не прод.
+
+Порядок:
+
+```bash
+# 1. ДАМП перед миграцией (обязательно)
+bash /opt/ai-helper/project/deploy/backup_neobrain.sh
+
+# 2. Применить миграции внутри работающего контейнера web.
+#    В Swarm контейнера "neobrain-web" НЕТ — ищем по префиксу сервиса:
+docker exec $(docker ps -q -f name=neobrain_web) \
+  npx prisma migrate deploy --schema=prisma/schema.prisma
+
+# 3. Проверить, что применилось
+docker exec $(docker ps -q -f name=neobrain_web) \
+  npx prisma migrate status --schema=prisma/schema.prisma
+```
+
+Ожидаемый вывод на шаге 2 — `All migrations have been successfully applied`
+или `No pending migrations`. Ошибка `P3009` означает **упавшую** миграцию:
+посмотрите `_prisma_migrations`, устраните причину и только потом повторяйте —
+`migrate deploy` сам её не пропустит.
+
 Никогда не передавать боевой `DATABASE_URL` в `--shadow-database-url`.
+Скрипты `safe-migrate.sh` и `smoke.sh` пока ищут контейнер `neobrain-web`
+(в Swarm его нет) — используйте команду выше.
 
 ## 2. Откат
 
@@ -159,6 +198,23 @@ docker exec neobrain-pgbouncer sh -c 'psql -h 127.0.0.1 -U aihelper -d neobrain 
 
 ```bash
 cd /opt/ai-helper/neobrain/services/web
-TEST_DATABASE_URL="postgresql://neobrain:neobrain@127.0.0.1:5433/neobrain_test?schema=public" \
-TEST_REDIS_URL="redis://127.0.0.1:6379/15" npx jest --runInBand --forceExit
+TEST_DATABASE_URL="postgresql://neobrain:neobrain@127.0.0.1:5432/neobrain_test?schema=public" \
+TEST_REDIS_URL="redis://127.0.0.1:6379/15" \
+UPLOADS_ROOT=/tmp/u SITES_ROOT=/tmp/s npx jest --runInBand --forceExit
+```
+
+Порт **5432** — как в CI (`ci.yml`), а не 5433 из старых заметок. Юнит-тесты,
+которым БД не нужна (7 файлов / 33 теста), гоняются и без Postgres — список
+в [AGENTS.md](../AGENTS.md), «Шаг 5».
+
+Если `prisma generate` падает с `ECONNRESET` к `binaries.prisma.sh` — это
+известная проблема (в `Dockerfile` она обходится зеркалом
+`PRISMA_ENGINES_MIRROR`); интеграционные тесты без сгенерированного клиента
+не запустятся.
+
+Таблица `game_events` (игровая телеметрия) появилась 2026-10-30 — если её нет,
+эндпоинт `POST /api/game/events` отдаёт 500. Проверка:
+
+```bash
+docker exec ai-helper-db psql -U aihelper -d neobrain -c "\d game_events"
 ```

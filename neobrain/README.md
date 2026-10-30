@@ -1,7 +1,21 @@
 # NeoBrain — единая экосистема: SaaS `neobrain` + студия игр `5mb2`
 
-Один VPS, один стек (Node.js + Docker), одна БД (PostgreSQL) и Redis, единый вход (SSO)
-между двумя разными доменами и аудиториями:
+> ## ⚠️ Раздел §10 «Фактический стек» и §11 про SSO устарели (2026-10-30)
+>
+> - Прод — **Docker Swarm** (`project/deploy/docker-stack.yml`), а не
+>   `docker-compose.prod.yml`; сеть называется `neobrain_swarm_enc`.
+> - CD **реализован**: `.github/workflows/deploy.yml` → `deploy.sh`.
+> - **Единого SSO между доменами НЕТ.** Клиенты NeoBrain — `User`, игроки
+>   5mb2 — `GameUser`/`GameSession` с host-only кукой (см.
+>   `src/middleware/authGame.js`). `.site` и `.ru` — разные registrable-домены.
+> - `project/sites/5mb2/` (WordPress) удалён из git 2026-08-15.
+>
+> Актуально: [docs/STACK.md](../docs/STACK.md) ·
+> [docs/RUNBOOK.md](../docs/RUNBOOK.md) ·
+> [docs/AUDIT_2026-10-30.md](../docs/AUDIT_2026-10-30.md).
+
+Один VPS, один стек (Node.js + Docker Swarm), одна БД (PostgreSQL) и Redis;
+две разные аудитории и **две независимые авторизации**:
 
 - **neobrain** — B2B SaaS: AI-агент (правки кода через diff), SEO-аудит, генерация мета-тегов,
   прозрачный биллинг токенов в рублях.
