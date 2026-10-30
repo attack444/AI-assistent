@@ -17,7 +17,10 @@ COPY services/worker/package-lock.json ./package-lock.json
 RUN npm ci
 
 COPY prisma ./prisma
-RUN npx prisma generate --schema=prisma/schema.prisma
+# binaries.prisma.sh периодически обрывает TLS из Docker-сетей. Зеркало
+# npmmirror отдаёт те же engine-файлы; повторяем генерацию на случай сбоя.
+ENV PRISMA_ENGINES_MIRROR=https://npmmirror.com/mirrors/prisma
+RUN for i in 1 2 3 4 5; do npx prisma generate --schema=prisma/schema.prisma && break || (echo "prisma generate retry $i" && sleep 5); done
 
 # --- Runtime ----------------------------------------------------------------
 FROM node:22-alpine
