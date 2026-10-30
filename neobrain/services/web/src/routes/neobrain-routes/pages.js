@@ -594,6 +594,30 @@ pages.get(
   "/chat",
   requireAuth,
   ah(async (req, res) => {
+    // АВТОВЫБОР ПРОЕКТА (2026-10-30).
+    // IDE берёт проект из ?project=<id> (см. public/neobrain/js/chat.js).
+    // Если открыть /neobrain/chat без параметра, в шапке висит «Проект не
+    // выбран», и агент физически не может создавать файлы: resolveOwnedRepoDir
+    // возвращает null, а write_file пишет в несуществующий каталог. Человек
+    // при этом видит ответ «вот лендинг, что внутри…» — описание без файлов.
+    //
+    // Теперь: если проекта нет в URL, подставляем самый свежий проект
+    // пользователя. Если проектов нет вообще — оставляем как есть (агенту
+    // покажем «выберите проект»), чтобы не создавать пустышки молча.
+    if (req.user && !req.query.project) {
+      const lastProject = await prisma.project.findFirst({
+        where: { ownerId: req.user.id },
+        orderBy: { createdAt: "desc" },
+        select: { id: true },
+      });
+      if (lastProject) {
+        const qs = new URLSearchParams();
+        qs.set("project", lastProject.id);
+        if (req.query.task) qs.set("task", String(req.query.task));
+        return res.redirect(`/neobrain/chat?${qs.toString()}`);
+      }
+    }
+
     const chatPlan = req.user ? Number(req.user.balanceRub || 0) > 0 : false;
     // Пользовательские настройки чата (модель, температура, тон, диалог) —
     // для инициализации панели настроек без лишнего запроса с фронта.
