@@ -20,6 +20,46 @@ body, html { height: 100%; overflow: hidden; background: var(--bg); }
   gap: 10px !important; padding: 0 10px 10px !important; box-sizing: border-box !important;
   z-index: 100 !important; background: var(--bg) !important;
 }
+
+/* -----------------------------------------------------------------------------
+   Ручки для перетаскивания границ колонок.
+
+   ВАЖНО: эти стили живут ЗДЕСЬ, а не в app-shell.css, потому что chat.ejs
+   подключает head БЕЗ _layout:'app' — app-shell.css на этой странице не
+   грузится вообще. Из-за этого первая версия ручек не работала: элементы
+   оставались grid-айтемами (width 380, height 0) и уезжали под футер,
+   поэтому pointerdown до них не доходил.
+   -------------------------------------------------------------------------- */
+.ide-resizer {
+  position: absolute !important;   /* вне сетки: иначе занимает ячейку */
+  top: 54px; bottom: 10px;
+  width: 10px;
+  margin-left: -5px;               /* центрируем на границе */
+  cursor: col-resize;
+  z-index: 150 !important;         /* выше панелей и глобалбара */
+  border-radius: 6px;
+  background: transparent;
+  transition: background .15s;
+  touch-action: none;
+}
+.ide-resizer::after {
+  content: "";
+  position: absolute; top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  width: 2px; height: 34px; border-radius: 2px;
+  background: var(--line); opacity: 0;
+  transition: opacity .15s, background .15s;
+}
+.ide-resizer:hover::after,
+.ide-resizer:focus-visible::after,
+.ide-resizer.is-dragging::after { opacity: 1; background: var(--brand); }
+.ide-resizer:hover,
+.ide-resizer.is-dragging { background: color-mix(in srgb, var(--brand) 12%, transparent); }
+.ide-resizer:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+
+body.ide-resizing, body.ide-resizing * { user-select: none !important; cursor: col-resize !important; }
+
+@media (max-width: 1100px) { .ide-resizer { display: none !important; } }
 .ide-globalbar {
   grid-column: 1 / -1; grid-row: 1; display: flex; align-items: center; gap: 10px;
   margin: 0 -10px; padding: 0 14px; background: var(--panel); border-bottom: 1px solid var(--line);
