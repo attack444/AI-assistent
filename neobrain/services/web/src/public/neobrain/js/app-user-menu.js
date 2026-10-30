@@ -27,37 +27,35 @@
   // =========================================================================
   const trigger = document.getElementById("appSearchInput");
   if (trigger) {
-    const overlay = el("div", "ux-overlay");
-    overlay.hidden = true;
-    const dialog = el("div", "ux-dialog");
-    dialog.innerHTML = `
-      <div class="ux-search-row">
-        <span class="ux-search-icon">⌕</span>
-        <input type="search" id="uxSearchInput" placeholder="Поиск: сайты, отчёты, история агента, разделы…" autocomplete="off">
-        <kbd>Esc</kbd>
-      </div>
-      <div class="ux-results" id="uxResults"><div class="ux-empty">Введите минимум 2 символа</div></div>`;
-    overlay.appendChild(dialog);
-    document.body.appendChild(overlay);
+    // 2026-10-30: поиск больше НЕ открывает модалку.
+    // Раньше по клику на поле появлялось отдельное окно с «Введите минимум
+    // 2 символа» — это выглядело как отдельная страница и мешало. Теперь поле
+    // в шапке работает как обычный поиск: под ним раскрывается список.
+    const wrap = trigger.closest(".app-search") || trigger.parentElement;
+    if (wrap) wrap.classList.add("app-search--live");
+    const panel = el("div", "app-search-panel");
+    panel.hidden = true;
+    const results = el("div", "app-search-results");
+    panel.appendChild(results);
+    if (wrap) wrap.appendChild(panel);
 
-    const input = dialog.querySelector("#uxSearchInput");
-    const results = dialog.querySelector("#uxResults");
+    const input = trigger;             // ввод — в самом поле шапки
     let items = [];
     let active = 0;
     let timer = null;
 
-    const close = () => { overlay.hidden = true; };
+    const HINT = "Начните вводить: сайты, отчёты, история агента, разделы";
+    const close = () => { panel.hidden = true; };
+    const hint = () => { results.innerHTML = '<div class="ux-empty">' + HINT + "</div>"; };
     const open = () => {
-      closeAll(overlay);
-      overlay.hidden = false;
-      input.value = "";
-      results.innerHTML = '<div class="ux-empty">Введите минимум 2 символа</div>';
-      setTimeout(() => input.focus(), 10);
+      if (typeof closeAll === "function") closeAll(null);
+      panel.hidden = false;
+      if (!items.length) hint();
     };
 
     async function search(q) {
       if (q.trim().length < 2) {
-        results.innerHTML = '<div class="ux-empty">Введите минимум 2 символа</div>';
+        hint();
         items = [];
         return;
       }
@@ -114,18 +112,21 @@
       } else if (e.key === "Escape") { close(); }
     });
 
-    overlay.addEventListener("click", (e) => { if (e.target === overlay) close(); });
+    // Клик мимо поля — закрыть список (поведение обычного поиска).
+    document.addEventListener("click", (e) => {
+      if (wrap && !wrap.contains(e.target)) close();
+    });
+    // Ctrl/⌘+K — фокус в поле поиска, без отдельного окна.
     document.addEventListener("keydown", (e) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
-        overlay.hidden ? open() : close();
+        input.focus();
       }
       if (e.key === "Escape") close();
     });
     trigger.addEventListener("focus", open);
     trigger.addEventListener("click", open);
-    const form = trigger.closest(".app-search");
-    if (form) form.addEventListener("click", open);
+    if (wrap) wrap.addEventListener("click", open);
   }
 
   function escapeHtml(s) {
