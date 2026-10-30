@@ -85,13 +85,18 @@ html-validate **в рантайме**, проверяя код, который �
 Отличается от прода: пароли по умолчанию, нет секретов Swarm, nginx внутри
 compose, а не на хосте.
 
-### Легаси (не участвует в прод-стеке NeoBrain)
+### Легаси (не участвует в прод-стеке NeoBrain, но **запущено** на сервере)
 
-| Компонент | Порт | Статус |
+| Компонент | Порт | Статус на 2026-10-30 |
 |---|---|---|
-| `project/` — Python AI Helper (Streamlit) | 8502 | легаси, в Swarm не входит |
-| `project/web/` — Next.js панель | 3000 (`/console`) | легаси, в Swarm не входит |
-| `project/vscode-extension/` | — | легаси-расширение, ходит на 8502 |
+| `ai-helper-app` — Python AI Helper | 127.0.0.1:8502 | контейнер `Up (healthy)`, nginx `sites-enabled/ai-helper` проксирует `/api/` |
+| `ai-helper-web` — Next.js панель | 127.0.0.1:3000 | контейнер `Up (healthy)`, nginx проксирует `/console` |
+| `neobrain-pgbouncer` | — | **остановлен** (`Exited`); приложение ходит в БД напрямую |
+| `neobrain-gateway` (compose-эпоха) | — | дубликат Swarm-сервиса `neobrain_gateway`, всё ещё `Up` |
+
+Ни один из них не пересобирается `deploy.sh` — правки Python/панели на прод
+таким путём не доезжают. Решение «выключать или возвращать в деплой» — за
+владельцем, см. [AUDIT_2026-10-30.md](AUDIT_2026-10-30.md), п. 3.9.
 
 ---
 
@@ -200,16 +205,42 @@ node scripts/sql-table-audit.js  # таблицы из сырого SQL vs schem
 
 ---
 
-## 9. Известные ограничения локальной копии
+## 9. Локальная копия: что работает без сервера
 
-1. **Нет Docker/Postgres/Redis** → `api.test.js` и все e2e локально не
-   запускаются. Проходят только юнит-тесты (33 шт.).
-2. **`npx prisma generate` падает** без доступа к `binaries.prisma.sh`
-   (`ECONNRESET`) → `@prisma/client` не инициализируется, `require("./src/app")`
-   и любые тесты с `db.js` падают. В Docker это решается зеркалом
-   `PRISMA_ENGINES_MIRROR` (см. `services/web/Dockerfile`).
-3. **Windows:** npm блокирует install-скрипты (allow-scripts) — Prisma
-   postinstall не выполняется; пути и запуск внешних бинарей
-   (`agentVerification.js`) сделаны кроссплатформенными 2026-10-30.
-4. Локальная копия — снимок сервера. Прод-данные (пользователи, проекты, cron,
-   pgbouncer) проверить отсюда нельзя.
+Проверено 2026-10-30 на самой копии:
+
+| Проверка | Работает? |
+|---|---|
+| `node --check` по всем JS | ✅ 243 файла |
+| `npm install` в `services/web` | ✅ ~650 пакетов, 3 мин |
+| `prisma generate` | ✅ **через зеркало** (см. ниже) |
+| Загрузка Express-приложения | ✅ `require("./src/app")` не падает |
+| Юнит-тесты без БД | ✅ **8 файлов / 39 тестов** |
+| `api.test.js`, e2e | ❌ нужны PostgreSQL + Redis (локально нет) |
+
+Ключевой момент — Prisma иначе не генерируется из-за блокировки
+`binaries.prisma.sh` (`ECONNRESET`). В `Dockerfile` это уже обходится зеркалом,
+и тот же приём работает локально:
+
+```bash
+cd neobrain/services/web
+PRISMA_ENGINES_MIRROR=https://npmmirror.com/mirrors/prisma \
+  npx prisma generate --schema=../../prisma/schema.prisma
+```
+
+Без БД приложение загрузится, но упадёт на первом запросе к базе. Варианты
+получить рабочую БД **без установки Docker**:
+
+1. **SSH-туннель к тестовой БД на сервере** (там есть контейнер `test-pg`,
+   опубликованный на `127.0.0.1:5433`):
+   ```bash
+   ssh -N -L 5433:127.0.0.1:5433 root@77.91.94.29
+   # в другом терминале:
+   TEST_DATABASE_URL='postgresql://neobrain:neobrain@127.0.0.1:5433/neobrain_test?schema=public'
+   ```
+   Это **тестовая** БД (`neobrain_test`), прод-данные не затрагиваются.
+2. **Docker Desktop локально** — чище всего: `docker compose -f neobrain/docker-compose.yml up postgres redis`.
+
+Windows-специфика: npm 11 не запускает install-скрипты (allow-scripts), поэтому
+Prisma postinstall не выполняется — после `npm install` нужно явно
+`prisma generate` (команда выше).

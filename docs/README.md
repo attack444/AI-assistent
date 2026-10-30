@@ -109,7 +109,8 @@ cd neobrain/services/web && NODE_ENV=test npx jest \
   tests/agentOrchestrator.test.js tests/learnChecks.test.js --runInBand
 
 # 3. Полный набор (нужны PostgreSQL + Redis)
-TEST_DATABASE_URL='postgresql://neobrain:neobrain@127.0.0.1:5432/neobrain_test?schema=public' \
+#    CI: Postgres 5432. Сервер: контейнеры test-pg (5433) + test-redis (6379).
+TEST_DATABASE_URL='postgresql://neobrain:neobrain@127.0.0.1:5433/neobrain_test?schema=public' \
 TEST_REDIS_URL='redis://127.0.0.1:6379/15' \
 UPLOADS_ROOT=/tmp/u SITES_ROOT=/tmp/s npx jest --runInBand --forceExit
 

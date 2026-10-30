@@ -1,8 +1,16 @@
 # RUNBOOK — деплой, откат, инциденты
 
-Сервер: `ssh root@77.91.94.29 -p 2222` → `/opt/ai-helper` (ветка `main` = прод).
+Сервер: `ssh -p 2222 root@77.91.94.29` → `/opt/ai-helper` (ветка `main` = прод).
 Прод-стек: Docker Swarm `neobrain` (web/worker/gateway) + compose-контейнеры
-`ai-helper-db`, `ai-helper-redis`, `neobrain-pgbouncer`.
+`ai-helper-db` (PostgreSQL), `ai-helper-redis` (Redis).
+
+> ⚠️ Проверено на сервере 2026-10-30: `neobrain-pgbouncer` **остановлен**
+> (`Exited (255)`, ~29 ч). Приложение ходит в БД напрямую (`db:5432` в
+> `DATABASE_URL`), пулер в пути не участвует. Если он нужен — поднимайте
+> отдельно и прописывайте в `DATABASE_URL` осознанно. В `docker ps` вы также
+> увидите `ai-helper-app` (8502) и `ai-helper-web` (3000) — легаси-контур,
+> который отдаётся nginx (`/etc/nginx/sites-enabled/ai-helper`), в Swarm-стек
+> он не входит и деплоем не обновляется.
 
 ## 1. Деплой кода
 
@@ -198,19 +206,25 @@ docker exec neobrain-pgbouncer sh -c 'psql -h 127.0.0.1 -U aihelper -d neobrain 
 
 ```bash
 cd /opt/ai-helper/neobrain/services/web
-TEST_DATABASE_URL="postgresql://neobrain:neobrain@127.0.0.1:5432/neobrain_test?schema=public" \
+# На СЕРВЕРЕ тестовая БД — контейнер test-pg на 127.0.0.1:5433,
+# тестовый Redis — test-redis на 127.0.0.1:6379.
+TEST_DATABASE_URL="postgresql://neobrain:neobrain@127.0.0.1:5433/neobrain_test?schema=public" \
 TEST_REDIS_URL="redis://127.0.0.1:6379/15" \
 UPLOADS_ROOT=/tmp/u SITES_ROOT=/tmp/s npx jest --runInBand --forceExit
 ```
 
-Порт **5432** — как в CI (`ci.yml`), а не 5433 из старых заметок. Юнит-тесты,
-которым БД не нужна (7 файлов / 33 теста), гоняются и без Postgres — список
-в [AGENTS.md](../AGENTS.md), «Шаг 5».
+Порт зависит от окружения: **5433 — тестовая БД на сервере** (`test-pg`),
+**5432 — сервис-контейнер в GitHub Actions** (`ci.yml`). Оба варианта рабочие.
 
-Если `prisma generate` падает с `ECONNRESET` к `binaries.prisma.sh` — это
-известная проблема (в `Dockerfile` она обходится зеркалом
-`PRISMA_ENGINES_MIRROR`); интеграционные тесты без сгенерированного клиента
-не запустятся.
+Юнит-тесты, которым БД не нужна (7 файлов / 33 теста), идут и без Postgres —
+список в [AGENTS.md](../AGENTS.md), «Шаг 5».
+
+Если `prisma generate` падает с `ECONNRESET` к `binaries.prisma.sh` — задайте
+зеркало, как в `Dockerfile`; локально это полностью решает проблему:
+
+```bash
+PRISMA_ENGINES_MIRROR=https://npmmirror.com/mirrors/prisma npx prisma generate --schema=../../prisma/schema.prisma
+```
 
 Таблица `game_events` (игровая телеметрия) появилась 2026-10-30 — если её нет,
 эндпоинт `POST /api/game/events` отдаёт 500. Проверка:

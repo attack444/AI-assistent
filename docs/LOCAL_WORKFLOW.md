@@ -44,45 +44,67 @@ docker service ps neobrain_worker --no-trunc | head -2
 
 ## Что реально работает локально
 
-Локальная копия **без Docker, PostgreSQL и Redis**. Из этого следует:
+Проверено на этой машине 2026-10-30 (без Docker, без Postgres/Redis):
 
 | Проверка | Работает? |
 |---|---|
-| `node --check` по любому JS | ✅ да, 243 файла проходят |
-| Юнит-тесты без БД (7 файлов / 33 теста) | ✅ да |
-| `api.test.js`, `learnGamification.test.js` | ❌ нужны Postgres + сгенерированный Prisma Client |
+| `node --check` по любому JS | ✅ 243 файла проходят |
+| `npm install` в `services/web` | ✅ ~650 пакетов, ~3 мин |
+| `prisma generate` | ✅ **через зеркало** (см. ниже) |
+| Загрузка приложения | ✅ `require("./src/app")` не падает |
+| Юнит-тесты без БД | ✅ **8 файлов / 39 тестов** |
+| `api.test.js` | ❌ нужна PostgreSQL |
 | Playwright e2e | ❌ гоняются против живого прода |
-| `npx prisma generate` | ❌ упирается в `binaries.prisma.sh` (`ECONNRESET`) |
-| `npm install` в `services/web` | ✅ да (650 пакетов, ~3 мин) |
 
 Команды:
 
 ```bash
-# юнит-тесты без БД
+# 0. Один раз: сгенерировать Prisma Client (локально нужен обходной путь)
 cd neobrain/services/web
+PRISMA_ENGINES_MIRROR=https://npmmirror.com/mirrors/prisma \
+  npx prisma generate --schema=../../prisma/schema.prisma
+
+# 1. Юнит-тесты без БД (8 файлов / 39 тестов)
 NODE_ENV=test npx jest tests/agentBudget.test.js tests/agentModelRouter.test.js \
   tests/robokassa.test.js tests/agentTrace.test.js tests/agentVerification.test.js \
-  tests/agentOrchestrator.test.js tests/learnChecks.test.js --runInBand
+  tests/agentOrchestrator.test.js tests/learnChecks.test.js \
+  tests/learnGamification.test.js --runInBand
 
-# аудит конфигурации и схемы (из корня репозитория)
+# 2. Аудит конфигурации и схемы (из корня репозитория)
 node scripts/env-audit.js
 node scripts/sql-table-audit.js
 ```
 
-### Про Prisma на локальной машине
+### Про Prisma и почему зеркало
 
-`npm install` под Windows не запускает postinstall-скрипты (npm 11,
-allow-scripts), поэтому `@prisma/client` остаётся неинициализированным.
-Плюс `prisma generate` пытается скачать движки с `binaries.prisma.sh`, а он
-недоступен. Итог: **любой** код, который делает `require("@prisma/client")`,
-локально падает с «did not initialize yet».
+`binaries.prisma.sh` локально отдаёт `ECONNRESET`, поэтому `prisma generate`
+без зеркала падает. Тот же приём уже используется в
+`services/web/Dockerfile` (`PRISMA_ENGINES_MIRROR=https://npmmirror.com/mirrors/prisma`).
+Задайте переменную один раз — Prisma Client сгенерируется, и приложение
+перестанет падать с «did not initialize yet».
 
-В Docker этой проблемы нет: `services/web/Dockerfile` задаёт
-`PRISMA_ENGINES_MIRROR=https://npmmirror.com/mirrors/prisma` и повторяет
-`prisma generate` до 5 раз.
+Windows: npm 11 не запускает postinstall-скрипты (allow-scripts), поэтому
+`prisma generate` после `npm install` нужно вызывать руками.
 
-Если нужен локальный сервер целиком — поднимайте через Docker
-(`neobrain/docker-compose.yml`), а не «голым» `node src/index.js`.
+### Как получить БД без установки Docker
+
+На сервере есть **тестовая** база в отдельном контейнере `test-pg`
+(`127.0.0.1:5433`, БД `neobrain_test`) и `test-redis` (`127.0.0.1:6379`).
+Прод-базу это не затрагивает:
+
+```bash
+# терминал 1 — держим туннель
+ssh -N -L 5433:127.0.0.1:5433 root@77.91.94.29
+
+# терминал 2 — полный набор тестов против тестовой БД
+cd neobrain/services/web
+TEST_DATABASE_URL='postgresql://neobrain:neobrain@127.0.0.1:5433/neobrain_test?schema=public' \
+TEST_REDIS_URL='redis://127.0.0.1:6379/15' \
+UPLOADS_ROOT=/tmp/u SITES_ROOT=/tmp/s npx jest --runInBand --forceExit
+```
+
+Альтернатива без сервера — Docker Desktop и
+`docker compose -f neobrain/docker-compose.yml up postgres redis`.
 
 ## Важно
 
