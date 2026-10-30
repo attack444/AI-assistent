@@ -23,3 +23,4 @@
 {"ts": "2026-10-28T03:00:08+00:00", "action": "cache_clean", "target": "/opt/ai-helper/project/__pycache__", "status": "ok", "detail": "удалён (регенерируемый кэш)", "hash": "2b6c6e9d6780619c8e6f17d9d673c20d008ccb328ee22a73f017528e4b0378d9"}
 {"ts": "2026-10-28T03:00:08+00:00", "action": "cache_clean", "target": "/opt/ai-helper/project/deploy/__pycache__", "status": "ok", "detail": "удалён (регенерируемый кэш)", "hash": "7e90a46f61dcc8a4f03413c2260eebb174f2782aa358bf741b3553ac029995ae"}
 {"ts": "2026-10-29T03:00:08+00:00", "action": "cache_clean", "target": "/opt/ai-helper/project/__pycache__", "status": "ok", "detail": "удалён (регенерируемый кэш)", "hash": "2b6c6e9d6780619c8e6f17d9d673c20d008ccb328ee22a73f017528e4b0378d9"}
+{"ts": "2026-10-30T03:00:08+00:00", "action": "cache_clean", "target": "/opt/ai-helper/project/__pycache__", "status": "ok", "detail": "удалён (регенерируемый кэш)", "hash": "2b6c6e9d6780619c8e6f17d9d673c20d008ccb328ee22a73f017528e4b0378d9"}

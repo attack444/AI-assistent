@@ -19,31 +19,6 @@
     <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
 <title>Океан 2048 — головоломка 2048</title>
     <link rel="stylesheet" href="css/styles.css">
-    <style>
-      /* UX-переделка: табы в модалке «Кошелёк» (Итерация 3). */
-      .chest-tabs {
-        display: flex; gap: 6px; flex-wrap: wrap;
-        margin: 12px 0 14px; justify-content: center;
-      }
-      .chest-tab {
-        background: rgba(0,0,0,.3); border: 1px solid rgba(255,255,255,.15);
-        color: #b8d4e8; padding: 8px 14px; border-radius: 999px;
-        font: inherit; font-size: .85rem; font-weight: 600; cursor: pointer;
-        transition: all .15s;
-      }
-      .chest-tab:hover { color: #ffd700; border-color: rgba(255,215,0,.4); }
-      .chest-tab.active {
-        background: linear-gradient(135deg, #ffd700, #00b8d4);
-        color: #04222e; border-color: transparent;
-      }
-      .chest-section[data-chest-tab-hidden] { display: none !important; }
-
-      /* UX-переделка: скрываем второстепенные статы в шапке.
-         Данные остаются в DOM (main.js их обновляет), но визуально
-         шапка компактнее — не горизонтальный скролл на мобильном.
-         Переехали в меню ☰ → «Статистика» (позже). */
-      .stat.hidden-stat { display: none !important; }
-    </style>
 </head>
 <body>
     <script>
@@ -94,13 +69,26 @@
         <header>
             <div class="header-top">
                 <h1 data-i18n="app.title">🌊 Океан 2048</h1>
+                <!-- Аватар и имя игрока (VK/Яндекс) — заполняется из SDK, скрыт на вебе -->
+                <div id="player-profile" class="player-profile" hidden>
+                    <img id="player-avatar" class="player-avatar" alt="" width="28" height="28">
+                    <span id="player-name" class="player-name"></span>
+                </div>
                 <div class="header-actions">
-                    <button id="pause-btn" class="btn btn-icon" title="Пауза" data-i18n-title="btn.pause" aria-label="Пауза" data-i18n-aria="btn.pause">⏸️</button>
-                    <button id="sound-btn" class="btn btn-icon" title="Звук вкл/выкл" data-i18n-title="btn.sound" aria-label="Звук вкл/выкл" data-i18n-aria="btn.sound">🔊</button>
-                    <button id="chest-btn" class="btn btn-icon" title="Сокровищница: сундук и обмен очков" data-i18n-title="btn.chest" aria-label="Сокровищница" data-i18n-aria="btn.chest">🎁</button>
-                    <button id="shop-btn" class="btn btn-icon" title="Рынок у рифа" data-i18n-title="btn.shop" aria-label="Магазин" data-i18n-aria="btn.shop">🛒</button>
-                    <button id="settings-btn" class="btn btn-icon" title="Настройки и достижения" data-i18n-title="btn.settings" aria-label="Настройки" data-i18n-aria="btn.settings">⚙️</button>
-                    <button id="fullscreen-btn" class="btn btn-icon" title="Полный экран" data-i18n-title="btn.fullscreen" aria-label="Полный экран" data-i18n-aria="btn.fullscreen">⛶</button>
+                    <button id="pause-btn" class="btn btn-icon" title="Пауза" data-i18n-title="btn.pause" aria-label="Пауза" data-i18n-aria="btn.pause"><span data-icon="pause"></span></button>
+                    <button id="sound-btn" class="btn btn-icon" title="Звук вкл/выкл" data-i18n-title="btn.sound" aria-label="Звук вкл/выкл" data-i18n-aria="btn.sound"><span data-icon="sound"></span></button>
+                    <div id="currency-mini" class="currency-mini" title="Жемчужины" data-i18n-title="stat.pearls" aria-label="Жемчужины"><span data-icon="pearl"></span><span id="doubloons-mini">0</span></div>
+                    <button id="menu-btn" class="btn btn-icon" title="Меню" data-i18n-title="btn.menu" aria-label="Меню" data-i18n-aria="btn.menu"><span data-icon="menu"></span></button>
+
+                    <!-- Выпадающее меню шапки: сокровищница, магазин, коллекции, профиль, настройки, фулскрин -->
+                    <div id="menu-dropdown" class="menu-dropdown" hidden>
+                        <button id="chest-btn" class="btn menu-item" title="Сокровищница" data-i18n-title="btn.chest"><span data-icon="chest"></span><span data-i18n="menu.chest">Сокровищница</span></button>
+                        <button id="shop-btn" class="btn menu-item" title="Магазин" data-i18n-title="btn.shop"><span data-icon="shop"></span><span data-i18n="menu.shop">Магазин</span></button>
+                        <button id="collection-btn" class="btn menu-item" title="Коллекции" data-i18n-title="btn.collection"><span data-icon="collection"></span><span data-i18n="menu.collection">Коллекции</span></button>
+                        <button id="profile-btn" class="btn menu-item" title="Профиль" data-i18n-title="btn.profile"><span data-icon="profile"></span><span data-i18n="menu.profile">Профиль</span></button>
+                        <button id="settings-btn" class="btn menu-item" title="Настройки" data-i18n-title="btn.settings"><span data-icon="settings"></span><span data-i18n="menu.settings">Настройки</span></button>
+                        <button id="fullscreen-btn" class="btn menu-item" title="Полный экран" data-i18n-title="btn.fullscreen"><span data-icon="fullscreen"></span><span data-i18n="menu.fullscreen">Полный экран</span></button>
+                    </div>
                 </div>
             </div>
 
@@ -117,29 +105,13 @@
                     <span class="label" data-i18n="stat.best">Рекорд</span>
                     <span id="best-score" class="value">0</span>
                 </div>
-                <div class="stat hidden-stat">
-                    <span class="label" data-i18n="stat.games">Партий</span>
-                    <span id="games-played" class="value">0</span>
-                </div>
-                <div class="stat hidden-stat">
+                <div class="stat">
                     <span class="label" data-i18n="stat.tile">Плитка</span>
                     <span id="best-tile" class="value">0</span>
                 </div>
-                <div class="stat hidden-stat">
+                <div class="stat">
                     <span class="label" data-i18n="stat.moves">Ходы</span>
                     <span id="moves" class="value">0</span>
-                </div>
-                <div class="stat hidden-stat">
-                    <span class="label" data-i18n="stat.streak">Серия</span>
-                    <span id="combo" class="value">0</span>
-                </div>
-                <div class="stat">
-                    <span class="label" data-i18n="stat.pearls">Жемчужины</span>
-                    <span id="doubloons" class="value">0</span>
-                </div>
-                <div class="stat" id="credits-stat" hidden title="5MB2 кредиты">
-                    <span class="label">Кредиты</span>
-                    <span id="credits-balance" class="value">0 ₡</span>
                 </div>
             </div>
 
@@ -147,12 +119,9 @@
                 <span id="level-name" class="level-name">🐚 Ракушка</span>
                 <span class="level-target-wrap"><span data-i18n="level.goal">Цель</span>: <strong id="level-target">256</strong></span>
             </div>
+            <!-- Прогресс к целевой плитке: видно, сколько осталось до победы -->
+            <div class="goal-track" id="goal-track" hidden aria-hidden="true"><span class="goal-fill" id="goal-fill"></span></div>
 
-            <!-- Режим игры: Глубины (основная игра) / Классика (чистый 2048) -->
-            <div class="mode-switch" role="tablist" aria-label="Режим игры">
-                <button id="mode-depth" class="mode-btn active" role="tab" aria-selected="true" data-i18n="mode.depths">🌊 Глубины</button>
-                <button id="mode-classic" class="mode-btn" role="tab" aria-selected="false" data-i18n="mode.classic">🎮 Классика</button>
-            </div>
         </header>
 
         <!-- ── Ежедневный вход (награда за визит) — модалка с подложкой:
@@ -160,7 +129,7 @@
         <div id="daily-login" class="modal-overlay daily-login" role="dialog" aria-modal="true">
             <div class="modal dl-modal">
                 <div class="dl-head">
-                    <span class="dl-title" data-i18n="dailyLogin.title">🎁 Ежедневный вход</span>
+                    <span class="dl-title"><span data-icon="chest"></span><span data-i18n="dailyLogin.title">Ежедневный вход</span></span>
                     <span class="dl-days" id="dl-days">День 1</span>
                     <span class="dl-week" id="dl-week"></span>
                     <button id="dl-claim-btn" class="btn btn-small dl-claim-btn" data-i18n="dailyLogin.claim" disabled>Забрать</button>
@@ -174,7 +143,7 @@
             <!-- Сюжетная миссия глубины 🎯 (Фаза 2: «Цель ≠ набери N»).
                  Прогресс-бар над доской: цель + награда за выполнение. -->
             <div id="mission-bar" class="mission-bar" hidden>
-                <span class="mission-icon" id="mission-icon" aria-hidden="true">🎯</span>
+                <span class="mission-icon" id="mission-icon" aria-hidden="true"><span data-icon="mission"></span></span>
                 <div class="mission-body">
                     <div class="mission-title" id="mission-title">Миссия</div>
                     <div class="mission-track" aria-hidden="true">
@@ -182,58 +151,71 @@
                     </div>
                     <div class="mission-caption" id="mission-caption"></div>
                 </div>
-                <button id="mission-claim" class="btn btn-small mission-claim" data-i18n="dailyLogin.claim" type="button" hidden>🎁 Забрать</button>
+                <button id="mission-claim" class="btn btn-small mission-claim" type="button" hidden><span data-icon="chest"></span><span data-i18n="dailyLogin.claim">Забрать</span></button>
             </div>
 
-            <!-- Индикатор прилива 🌊 (Фаза 2.5: «Глубина ядра»).
-                 Показывает, через сколько ходов вода поднимется и смоет нижний ряд. -->
-            <div id="tide-indicator" class="tide-indicator" hidden>
-                <span class="tide-emoji" aria-hidden="true">🌊</span>
-                <span class="tide-label" data-i18n="ind.tide">Прилив</span>
-                <span class="tide-bar" aria-hidden="true"><span class="tide-bar-fill" id="tide-bar-fill"></span></span>
-                <span class="tide-count" id="tide-count">–</span>
-            </div>
+            <!-- Индикаторы угроз (прилив 🌊 / водоворот 🌪️ / акула 🦈 / прилив-отлив 🌊↔️).
+                 Скомпонованы в одну компактную строку, чтобы не прижимать доску. -->
+            <div id="threat-hud" class="threat-hud">
+                <!-- Индикатор прилива 🌊 (Фаза 2.5: «Глубина ядра»).
+                     Показывает, через сколько ходов вода поднимется и смоет нижний ряд. -->
+                <div id="tide-indicator" class="tide-indicator" hidden>
+                    <span class="tide-emoji" data-icon="tide" aria-hidden="true"></span>
+                    <span class="tide-label" data-i18n="ind.tide">Прилив</span>
+                    <span class="tide-bar" aria-hidden="true"><span class="tide-bar-fill" id="tide-bar-fill"></span></span>
+                    <span class="tide-count" id="tide-count">–</span>
+                </div>
 
-            <!-- Индикатор «Ходы как ресурс» 🧮 (Фаза 2.5: «Глубина ядра»).
-                 Показывает, сколько бесполезных ходов подряд осталось до «водоворота»
-                 (смыв нижних рядов без возврата очков) — каждый свайп обязан давать результат. -->
-            <div id="threat-indicator" class="threat-indicator" hidden>
-                <span class="threat-emoji" aria-hidden="true">🌪️</span>
-                <span class="threat-label" data-i18n="ind.whirlpool">Водоворот</span>
-                <span class="threat-bar" aria-hidden="true"><span class="threat-bar-fill" id="threat-bar-fill"></span></span>
-                <span class="threat-count" id="threat-count">–</span>
-            </div>
+                <!-- Индикатор «Ходы как ресурс» 🧮 (Фаза 2.5: «Глубина ядра»).
+                     Показывает, сколько бесполезных ходов подряд осталось до «водоворота»
+                     (смыв нижних рядов без возврата очков) — каждый свайп обязан давать результат. -->
+                <div id="threat-indicator" class="threat-indicator" hidden>
+                    <span class="threat-emoji" data-icon="whirlpool" aria-hidden="true"></span>
+                    <span class="threat-label" data-i18n="ind.whirlpool">Водоворот</span>
+                    <span class="threat-bar" aria-hidden="true"><span class="threat-bar-fill" id="threat-bar-fill"></span></span>
+                    <span class="threat-count" id="threat-count">–</span>
+                </div>
 
-            <!-- Индикатор «Акула-охотник» 🦈 (Фаза 4.5: «Глубина ядра»).
-                 Показывает отсчёт до появления акулы / до её шага. Когда акула на доске,
-                 полоса отражает ходы до следующего шага, а счётчик — сколько плиток съедено. -->
-            <div id="shark-indicator" class="shark-indicator" hidden>
-                <span class="shark-emoji" aria-hidden="true">🦈</span>
-                <span class="shark-label" data-i18n="ind.shark">Акула</span>
-                <span class="shark-bar" aria-hidden="true"><span class="shark-bar-fill" id="shark-bar-fill"></span></span>
-                <span class="shark-count" id="shark-count">–</span>
-            </div>
+                <!-- Индикатор «Акула-охотник» 🦈 (Фаза 4.5: «Глубина ядра»).
+                     Показывает отсчёт до появления акулы / до её шага. Когда акула на доске,
+                     полоса отражает ходы до следующего шага, а счётчик — сколько плиток съедено. -->
+                <div id="shark-indicator" class="shark-indicator" hidden>
+                    <span class="shark-emoji" data-icon="shark" aria-hidden="true"></span>
+                    <span class="shark-label" data-i18n="ind.shark">Акула</span>
+                    <span class="shark-bar" aria-hidden="true"><span class="shark-bar-fill" id="shark-bar-fill"></span></span>
+                    <span class="shark-count" id="shark-count">–</span>
+                </div>
 
-            <!-- Индикатор «Прилив и отлив» 🌊↔️ (Фаза 5.5: «Глубина ядра»).
-                 Периодическая смена фаз: прилив (все плитки ×2) и отлив (все плитки ÷2,
-                 но не ниже 2). Показывает, какая фаза наступит следующей и через сколько
-                 ходов. Плитки-способности ⚡ при этом не меняются. -->
-            <div id="ebbtide-indicator" class="ebbtide-indicator" hidden>
-                <span class="ebbtide-emoji" id="ebbtide-emoji" aria-hidden="true">🌊</span>
-                <span class="ebbtide-label" id="ebbtide-label" data-i18n="ind.tide">Прилив</span>
-                <span class="ebbtide-bar" aria-hidden="true"><span class="ebbtide-bar-fill" id="ebbtide-bar-fill"></span></span>
-                <span class="ebbtide-count" id="ebbtide-count">–</span>
+                <!-- Индикатор «Прилив и отлив» 🌊↔️ (Фаза 5.5: «Глубина ядра»).
+                     Периодическая смена фаз: прилив (все плитки ×2) и отлив (все плитки ÷2,
+                     но не ниже 2). Показывает, какая фаза наступит следующей и через сколько
+                     ходов. Плитки-способности ⚡ при этом не меняются. -->
+                <div id="ebbtide-indicator" class="ebbtide-indicator" hidden>
+                    <span class="ebbtide-emoji" id="ebbtide-emoji" data-icon="ebbtide" aria-hidden="true"></span>
+                    <span class="ebbtide-label" id="ebbtide-label" data-i18n="ind.tide">Прилив</span>
+                    <span class="ebbtide-bar" aria-hidden="true"><span class="ebbtide-bar-fill" id="ebbtide-bar-fill"></span></span>
+                    <span class="ebbtide-count" id="ebbtide-count">–</span>
+                </div>
             </div>
 
             <!-- Режим «Челлендж» ⏱️ (Фаза 3): «N ходов на цель».
                  Показывает цель и сколько ходов осталось из лимита. Появляется только
                  когда игрок запустил челлендж с карты уровней. -->
             <div id="challenge-indicator" class="challenge-indicator" hidden>
-                <span class="challenge-emoji" aria-hidden="true">⏱️</span>
+                <span class="challenge-emoji" data-icon="sprint" aria-hidden="true"></span>
                 <span class="challenge-label" data-i18n="ind.challenge">Челлендж</span>
                 <span class="challenge-target-wrap"><span data-i18n="level.goal">Цель</span>: <strong id="challenge-target">256</strong></span>
                 <span class="challenge-bar" aria-hidden="true"><span class="challenge-bar-fill" id="challenge-bar-fill"></span></span>
                 <span class="challenge-count" id="challenge-count">–</span>
+            </div>
+
+            <!-- Режим «Спринт» ⏱️: собери 512 за 60 секунд. Таймер обратного отсчёта. -->
+            <div id="sprint-indicator" class="sprint-indicator" hidden>
+                <span class="sprint-emoji" data-icon="sprint" aria-hidden="true"></span>
+                <span class="sprint-label" data-i18n="ind.timer">Время</span>
+                <span class="sprint-target-wrap"><span data-i18n="level.goal">Цель</span>: <strong>512</strong></span>
+                <span class="sprint-bar" aria-hidden="true"><span class="sprint-bar-fill" id="sprint-bar-fill"></span></span>
+                <span class="sprint-count" id="sprint-count">60</span>
             </div>
 
             <!-- Обёртка доски: JS подгоняет её размер под свободную высоту экрана,
@@ -247,18 +229,18 @@
 
             <!-- Кнопки управления -->
             <div class="controls">
-                <button id="restart-btn"     class="btn btn-primary" data-i18n="ctrl.newGame">🔄 Новая игра</button>
-                <button id="undo-btn"        class="btn btn-ghost" data-i18n="ctrl.undo" disabled>↩ Отменить</button>
-                <button id="hint-btn"        class="btn btn-ghost" title="Подсветить лучший ход" data-i18n-title="ctrl.hint" data-i18n="ctrl.hint">💡 Подсказка</button>
-                <button id="level-select-btn" class="btn btn-secondary" data-i18n="ctrl.levels">📜 Уровни</button>
+                <button id="restart-btn"     class="btn btn-primary"><span data-icon="restart"></span><span data-i18n="ctrl.newGame">Новая игра</span></button>
+                <button id="undo-btn"        class="btn btn-ghost" disabled><span data-icon="undo"></span><span data-i18n="ctrl.undo">Отменить</span></button>
+                <button id="hint-btn"        class="btn btn-ghost" title="Подсветить лучший ход" data-i18n-title="ctrl.hint"><span data-icon="hint"></span><span data-i18n="ctrl.hint">Подсказка</span></button>
+                <button id="level-select-btn" class="btn btn-secondary"><span data-icon="levels"></span><span data-i18n="ctrl.levels">Уровни</span></button>
             </div>
 
             <!-- Бусты из лавки -->
             <div class="boost-bar" aria-label="Бусты">
-                <button id="boost-shuffle"   class="btn btn-ghost boost-btn" disabled title="Перемешать плитки" data-i18n-title="ctrl.shuffle">🔄 <span class="boost-count" id="boost-shuffle-count">0</span></button>
-                <button id="boost-bomb"      class="btn btn-ghost boost-btn" disabled title="Убрать наименьшую плитку — расчистить место" data-i18n-title="ctrl.bomb">💣 <span class="boost-count" id="boost-bomb-count">0</span></button>
-                <button id="boost-x2"        class="btn btn-ghost boost-btn" disabled title="Тройные очки: ×3 на 3 хода со слиянием" data-i18n-title="ctrl.x2">⚡ <span class="boost-count" id="boost-x2-count">0</span></button>
-                <button id="boost-lightning" class="btn btn-ghost boost-btn" disabled title="Молния: убрать 3 наименьшие плитки разом" data-i18n-title="ctrl.lightning">💫 <span class="boost-count" id="boost-lightning-count">0</span></button>
+                <button id="boost-shuffle"   class="btn btn-ghost boost-btn" disabled title="Перемешать плитки" data-i18n-title="ctrl.shuffle"><span data-icon="shuffle"></span><span class="boost-count" id="boost-shuffle-count">0</span></button>
+                <button id="boost-bomb"      class="btn btn-ghost boost-btn" disabled title="Убрать наименьшую плитку — расчистить место" data-i18n-title="ctrl.bomb"><span data-icon="bomb"></span><span class="boost-count" id="boost-bomb-count">0</span></button>
+                <button id="boost-x2"        class="btn btn-ghost boost-btn" disabled title="Тройные очки: ×3 на 3 хода со слиянием" data-i18n-title="ctrl.x2"><span data-icon="multiplier"></span><span class="boost-count" id="boost-x2-count">0</span></button>
+                <button id="boost-lightning" class="btn btn-ghost boost-btn" disabled title="Молния: убрать 3 наименьшие плитки разом" data-i18n-title="ctrl.lightning"><span data-icon="lightning"></span><span class="boost-count" id="boost-lightning-count">0</span></button>
             </div>
 
         </main>
@@ -271,6 +253,9 @@
 
     <!-- ── Конфетти и уведомления ──────────────────────────── -->
     <div id="confetti" class="confetti-layer" aria-hidden="true"></div>
+
+    <!-- Мини-баннеры угроз 🦈🌊🌪️: неблокирующие плашки в правом верхнем углу -->
+    <div id="threat-notifications" class="threat-stack" aria-live="polite"></div>
 
     <!-- ── Модальное окно: победа / конец игры ──────────────── -->
     <div id="game-modal" class="modal-overlay" role="dialog" aria-modal="true">
@@ -288,13 +273,13 @@
     <!-- ── Модальное окно: выбор уровня + ежедневная головоломка ── -->
     <div id="level-modal" class="modal-overlay" role="dialog" aria-modal="true">
         <div class="modal level-modal">
-            <h2 data-i18n="map.title">🗺️ Карта уровней</h2>
+            <h2><span data-icon="map"></span><span data-i18n="map.title">Карта уровней</span></h2>
 
             <!-- Ежедневная головоломка (Wordle-механика: одна доска на всех в день).
                  Обновляется раз в день, возвращает игрока завтра. -->
             <div class="daily-puzzle" id="daily-puzzle">
                 <div class="dp-head">
-                    <span class="dp-title" data-i18n="map.dailyPuzzle">🧩 Ежедневная головоломка</span>
+                    <span class="dp-title"><span data-icon="puzzle"></span><span data-i18n="map.dailyPuzzle">Ежедневная головоломка</span></span>
                     <span class="dp-date" id="dp-date"></span>
                 </div>
                 <div class="dp-desc" id="dp-desc"></div>
@@ -303,7 +288,8 @@
                     <span class="dp-stat"><span data-i18n="map.best">Лучший результат</span>: <strong id="dp-best">0</strong></span>
                     <span class="dp-stat dp-done" id="dp-done" hidden data-i18n="map.done">✓ Пройдено</span>
                 </div>
-                <button class="btn btn-primary" id="dp-play-btn" data-i18n="map.play">🌊 Играть</button>
+                <button class="btn btn-primary" id="dp-play-btn"><span data-icon="play"></span><span data-i18n="map.play">Играть</span></button>
+                <button class="btn btn-ghost" id="dp-share-btn" hidden><span data-icon="share"></span><span data-i18n="dp.share">Поделиться результатом</span></button>
             </div>
 
             <!-- Ежедневный турнир глубин 🏆 (онлайн): одна доска на всех в день,
@@ -311,7 +297,7 @@
                  лидерборд; пороговые призы в жемчужинах. Возвращает игрока завтра. -->
             <div class="daily-puzzle tournament-block" id="tournament-block">
                 <div class="dp-head">
-                    <span class="dp-title" data-i18n="map.tournament">🏆 Турнир глубин</span>
+                    <span class="dp-title"><span data-icon="trophy"></span><span data-i18n="map.tournament">Турнир глубин</span></span>
                     <span class="dp-date" id="tournament-date"></span>
                 </div>
                 <div class="dp-desc" id="tournament-desc"></div>
@@ -320,14 +306,14 @@
                     <span class="dp-stat"><span data-i18n="map.best">Лучший результат</span>: <strong id="tournament-best">0</strong></span>
                 </div>
                 <div class="tournament-rewards" id="tournament-rewards"></div>
-                <button class="btn btn-primary" id="tournament-play-btn" data-i18n="map.join">🌊 Участвовать</button>
+                <button class="btn btn-primary" id="tournament-play-btn"><span data-icon="play"></span><span data-i18n="map.join">Участвовать</span></button>
             </div>
 
             <!-- Дуэль дня ⚔️ (асинхронная): та же доска у всех, вызов друга на бой.
                  Счёт соперника приходит через vk_request_key (requestKey вызова). -->
             <div class="daily-puzzle duel-block" id="duel-block">
                 <div class="dp-head">
-                    <span class="dp-title" data-i18n="map.duel">⚔️ Дуэль дня</span>
+                    <span class="dp-title"><span data-icon="swords"></span><span data-i18n="map.duel">Дуэль дня</span></span>
                     <span class="dp-date" id="duel-date"></span>
                 </div>
                 <div class="dp-desc" id="duel-desc"></div>
@@ -337,15 +323,15 @@
                 </div>
                 <div class="duel-opponent" id="duel-opponent" hidden></div>
                 <div class="duel-stats" id="duel-stats"></div>
-                <button class="btn btn-primary" id="duel-play-btn" data-i18n="map.play">🌊 Играть</button>
-                <button class="btn btn-secondary" id="duel-challenge-btn" data-i18n="map.challengeFriend" hidden>⚔️ Вызвать друга</button>
+                <button class="btn btn-primary" id="duel-play-btn"><span data-icon="play"></span><span data-i18n="map.play">Играть</span></button>
+                <button class="btn btn-secondary" id="duel-challenge-btn" hidden><span data-icon="swords"></span><span data-i18n="map.challengeFriend">Вызвать друга</span></button>
             </div>
 
             <!-- Режим «Челлендж» ⏱️ (Фаза 3): «N ходов на цель».
                  Для каждого уровня — цель и лимит ходов, награда за прохождение. -->
             <div class="challenge-block" id="challenge-block">
                 <div class="ch-head">
-                    <span class="ch-title" data-i18n="map.challengeTitle">⏱️ Челлендж: собери за N ходов</span>
+                    <span class="ch-title"><span data-icon="sprint"></span><span data-i18n="map.challengeTitle">Челлендж: собери за N ходов</span></span>
                     <span class="ch-badge" id="ch-badge" hidden></span>
                 </div>
                 <div class="ch-desc" id="ch-desc"></div>
@@ -357,7 +343,7 @@
                  Награда — жемчужины за первое прохождение недели. -->
             <div class="weekly-block" id="weekly-block">
                 <div class="ch-head">
-                    <span class="ch-title" data-i18n="map.weekly">📅 Еженедельный челлендж</span>
+                    <span class="ch-title"><span data-icon="calendar"></span><span data-i18n="map.weekly">Еженедельный челлендж</span></span>
                     <span class="ch-week" id="weekly-week"></span>
                 </div>
                 <div class="ch-desc" id="weekly-desc"></div>
@@ -365,7 +351,7 @@
                     <div class="ch-goal"><span data-i18n="level.goal">Цель</span>: <strong id="weekly-target">—</strong></div>
                     <div class="ch-moves" id="weekly-moves"></div>
                     <div class="ch-reward" id="weekly-reward"></div>
-                    <button class="btn btn-primary" id="weekly-play-btn" data-i18n="map.play" type="button">🌊 Играть</button>
+                    <button class="btn btn-primary" id="weekly-play-btn" type="button"><span data-icon="play"></span><span data-i18n="map.play">Играть</span></button>
                 </div>
             </div>
 
@@ -378,128 +364,137 @@
                 </svg>
                 <div class="dm-nodes" id="dm-nodes"></div>
                 <div class="dm-legend">
-                    <span data-i18n="map.legend.locked">🔒 Закрыто</span><span data-i18n="map.legend.available">🌊 Доступно</span><span data-i18n="map.legend.done">✅ Пройдено</span><span data-i18n="map.legend.current">📌 Сейчас</span>
+                    <span><span data-icon="lock"></span><span data-i18n="map.legend.locked">Закрыто</span></span><span><span data-icon="depths"></span><span data-i18n="map.legend.available">Доступно</span></span><span><span data-icon="check"></span><span data-i18n="map.legend.done">Пройдено</span></span><span><span data-icon="pin"></span><span data-i18n="map.legend.current">Сейчас</span></span>
                 </div>
             </div>
             <div class="levels-grid" id="levels-grid"></div>
-            <button class="btn btn-ghost" id="close-level-modal" data-i18n="btn.close">✕ Закрыть</button>
+            <button class="btn btn-ghost" id="close-level-modal"><span data-icon="close"></span><span data-i18n="btn.close">Закрыть</span></button>
         </div>
     </div>
 
     <!-- ── Модальное окно: настройки ────────────────────────── -->
     <div id="settings-modal" class="modal-overlay" role="dialog" aria-modal="true">
         <div class="modal settings-modal">
-            <h2 data-i18n="settings.title">⚙️ Настройки</h2>
+            <h2><span data-icon="settings"></span><span data-i18n="settings.title">Настройки</span></h2>
 
             <div class="setting-group">
                 <div class="setting-label"><span data-i18n="settings.theme">Тема</span> <span class="setting-price" id="theme-price-hint"></span></div>
                 <div class="setting-options" id="theme-options">
-                    <button class="btn btn-ghost setting-btn" data-theme="dark" data-price="0" data-i18n="theme.dark">🌙 Тёмная</button>
-                    <button class="btn btn-ghost setting-btn" data-theme="light" data-price="250" data-i18n="theme.light">☀️ Светлая</button>
-                    <button class="btn btn-ghost setting-btn" data-theme="autumn" data-price="0" data-i18n="theme.autumn">🍁 Осень</button>
-                    <button class="btn btn-ghost setting-btn" data-theme="forest" data-price="450" data-i18n="theme.forest">🌲 Лес</button>
-                    <button class="btn btn-ghost setting-btn" data-theme="sunset" data-price="1500" data-i18n="theme.sunset">🌅 Закат</button>
-                    <button class="btn btn-ghost setting-btn" data-theme="abyss" data-price="5000" data-i18n="theme.abyss">🌌 Глубина</button>
+                    <button class="btn btn-ghost setting-btn" data-theme="dark" data-price="0"><span data-icon="moon"></span><span class="setting-text" data-i18n="theme.dark">Тёмная</span></button>
+                    <button class="btn btn-ghost setting-btn" data-theme="light" data-price="250"><span data-icon="sun"></span><span class="setting-text" data-i18n="theme.light">Светлая</span></button>
+                    <button class="btn btn-ghost setting-btn" data-theme="autumn" data-price="0"><span data-icon="leaf"></span><span class="setting-text" data-i18n="theme.autumn">Осень</span></button>
+                    <button class="btn btn-ghost setting-btn" data-theme="forest" data-price="450"><span data-icon="tree"></span><span class="setting-text" data-i18n="theme.forest">Лес</span></button>
+                    <button class="btn btn-ghost setting-btn" data-theme="sunset" data-price="1500"><span data-icon="sunset"></span><span class="setting-text" data-i18n="theme.sunset">Закат</span></button>
+                    <button class="btn btn-ghost setting-btn" data-theme="abyss" data-price="5000"><span data-icon="abyss"></span><span class="setting-text" data-i18n="theme.abyss">Глубина</span></button>
+                    <button class="btn btn-ghost setting-btn" data-theme="sakura" data-price="0" data-seasonal="1"><span data-icon="sakura"></span><span class="setting-text" data-i18n="theme.sakura">Сакура</span></button>
+                    <button class="btn btn-ghost setting-btn" data-theme="darkwater" data-price="0" data-seasonal="1"><span data-icon="tide"></span><span class="setting-text" data-i18n="theme.darkwater">Тёмная вода</span></button>
+                    <button class="btn btn-ghost setting-btn" data-theme="northpole" data-price="0" data-seasonal="1"><span data-icon="snow"></span><span class="setting-text" data-i18n="theme.northpole">Северный полюс</span></button>
                 </div>
             </div>
 
             <div class="setting-group">
                 <div class="setting-label"><span data-i18n="settings.skin">Скин плиток</span> <span class="setting-price" id="skin-price-hint"></span></div>
                 <div class="setting-options" id="skin-options">
-                    <button class="btn btn-ghost setting-btn" data-skin="gold" data-price="0" data-i18n="skin.gold">🥇 Золото</button>
-                    <button class="btn btn-ghost setting-btn" data-skin="wood" data-price="300" data-i18n="skin.wood">🪵 Дерево</button>
-                    <button class="btn btn-ghost setting-btn" data-skin="gem" data-price="600" data-i18n="skin.gem">💎 Камни</button>
-                    <button class="btn btn-ghost setting-btn" data-skin="ice" data-price="800" data-i18n="skin.ice">🧊 Лёд</button>
-                    <button class="btn btn-ghost setting-btn" data-skin="fire" data-price="800" data-i18n="skin.fire">🔥 Пламя</button>
-                    <button class="btn btn-ghost setting-btn" data-skin="storm" data-price="800" data-i18n="skin.storm">🌊 Шторм</button>
-                    <button class="btn btn-ghost setting-btn" data-skin="pearl" data-price="10000" data-i18n="skin.pearl">🐚 Жемчужина глубин</button>
-                    <button class="btn btn-ghost setting-btn" data-skin="abyss" data-price="25000" data-i18n="skin.abyss">🕳️ Бездна</button>
-                    <button class="btn btn-ghost setting-btn" data-skin="kraken" data-price="50000" data-i18n="skin.kraken">🐙 Кракен</button>
+                    <button class="btn btn-ghost setting-btn" data-skin="gold" data-price="0"><span data-icon="gold"></span><span class="setting-text" data-i18n="skin.gold">Золото</span></button>
+                    <button class="btn btn-ghost setting-btn" data-skin="wood" data-price="300"><span data-icon="wood"></span><span class="setting-text" data-i18n="skin.wood">Дерево</span></button>
+                    <button class="btn btn-ghost setting-btn" data-skin="gem" data-price="600"><span data-icon="gem"></span><span class="setting-text" data-i18n="skin.gem">Камни</span></button>
+                    <button class="btn btn-ghost setting-btn" data-skin="ice" data-price="800"><span data-icon="ice"></span><span class="setting-text" data-i18n="skin.ice">Лёд</span></button>
+                    <button class="btn btn-ghost setting-btn" data-skin="fire" data-price="800"><span data-icon="fire"></span><span class="setting-text" data-i18n="skin.fire">Пламя</span></button>
+                    <button class="btn btn-ghost setting-btn" data-skin="storm" data-price="800"><span data-icon="storm"></span><span class="setting-text" data-i18n="skin.storm">Шторм</span></button>
+                    <button class="btn btn-ghost setting-btn" data-skin="pearl" data-price="10000"><span data-icon="shell"></span><span class="setting-text" data-i18n="skin.pearl">Жемчужина глубин</span></button>
+                    <button class="btn btn-ghost setting-btn" data-skin="abyss" data-price="25000"><span data-icon="hole"></span><span class="setting-text" data-i18n="skin.abyss">Бездна</span></button>
+                    <button class="btn btn-ghost setting-btn" data-skin="kraken" data-price="50000"><span data-icon="kraken"></span><span class="setting-text" data-i18n="skin.kraken">Кракен</span></button>
+                    <button class="btn btn-ghost setting-btn" data-skin="pumpkin" data-price="0" data-seasonal="1"><span data-icon="pumpkin"></span><span class="setting-text" data-i18n="skin.pumpkin">Тыква</span></button>
+                    <button class="btn btn-ghost setting-btn" data-skin="leviathan" data-price="0" data-collection="1"><span data-icon="whale"></span><span class="setting-text" data-i18n="skin.leviathan">Левиафан</span></button>
                 </div>
             </div>
 
             <div class="setting-group">
                 <label class="setting-toggle">
                     <input type="checkbox" id="settings-sound">
-                    <span data-i18n="settings.sound">🔊 Звук</span>
+                    <span><span data-icon="sound"></span> <span data-i18n="settings.sound">Звук</span></span>
                 </label>
                 <label class="setting-toggle">
                     <input type="checkbox" id="settings-music">
-                    <span data-i18n="settings.music">🎵 Музыка</span>
+                    <span><span data-icon="music"></span> <span data-i18n="settings.music">Музыка</span></span>
                 </label>
+                <div class="setting-range">
+                    <div class="setting-range-head">
+                        <span data-i18n="settings.sfxVolume">Громкость звуков</span>
+                        <output id="settings-sfx-value">80%</output>
+                    </div>
+                    <input type="range" id="settings-sfx-volume" min="0" max="100" step="5" value="80" aria-label="Громкость звуков">
+                </div>
+                <div class="setting-range">
+                    <div class="setting-range-head">
+                        <span data-i18n="settings.musicVolume">Громкость музыки</span>
+                        <output id="settings-music-value">70%</output>
+                    </div>
+                    <input type="range" id="settings-music-volume" min="0" max="100" step="5" value="70" aria-label="Громкость музыки">
+                </div>
                 <label class="setting-toggle">
                     <input type="checkbox" id="settings-infinity">
-                    <span data-i18n="settings.infinity">♾ Бесконечный режим — играть дальше после цели</span>
+                    <span><span data-icon="infinity"></span> <span data-i18n="settings.infinity">Бесконечный режим — играть дальше после цели</span></span>
                 </label>
             </div>
 
             <div class="setting-group">
-                <div class="setting-label" data-i18n="settings.music">🎵 Музыка</div>
+                <div class="setting-label"><span data-icon="music"></span><span data-i18n="settings.music">Музыка</span></div>
                 <div class="setting-options" id="music-options">
-                    <button class="btn btn-ghost setting-btn music-btn" data-track="ost" data-price="0" data-i18n="settings.track.ost">🎻 Оригинальный саундтрек</button>
-                    <button class="btn btn-ghost setting-btn music-btn" data-track="off" data-price="0" data-i18n="settings.track.off">🔇 Выкл</button>
+                    <button class="btn btn-ghost setting-btn music-btn" data-track="ost" data-price="0"><span data-icon="violin"></span><span data-i18n="settings.track.ost">Оригинальный саундтрек</span></button>
+                    <button class="btn btn-ghost setting-btn music-btn" data-track="off" data-price="0"><span data-icon="soundOff"></span><span data-i18n="settings.track.off">Выкл</span></button>
                 </div>
-                <div class="setting-hint" data-i18n="settings.musicHint">🎻 «Grand Dark Waltz» (Kevin MacLeod) звучит во всей игре, а «Ancient Mystery Waltz» — в турнире и дуэлях. Музыка — готовая запись, от темы не зависит.</div>
+                <div class="setting-hint"><span data-icon="violin"></span><span data-i18n="settings.musicHint">«Grand Dark Waltz» (Kevin MacLeod) звучит во всей игре, а «Ancient Mystery Waltz» — в турнире и дуэлях. Музыка — готовая запись, от темы не зависит.</span></div>
             </div>
 
             <div class="setting-group">
-                <div class="setting-label" data-i18n="settings.accessibility">♿ Доступность</div>
+                <div class="setting-label"><span data-icon="largeText"></span><span data-i18n="settings.accessibility">Доступность</span></div>
                 <div class="setting-options">
-                    <button class="btn btn-ghost setting-btn" id="settings-animspeed" data-i18n="settings.fastAnim">⚡ Быстрые анимации</button>
+                    <button class="btn btn-ghost setting-btn" id="settings-animspeed"><span data-icon="fastAnim"></span><span data-i18n="settings.fastAnim">Быстрые анимации</span></button>
                 </div>
                 <label class="setting-toggle">
                     <input type="checkbox" id="settings-large-text">
-                    <span data-i18n="settings.largeText">🔍 Крупный текст</span>
+                    <span><span data-icon="largeText"></span> <span data-i18n="settings.largeText">Крупный текст</span></span>
                 </label>
             </div>
 
             <div class="setting-group">
                 <div class="setting-label" data-i18n="settings.saves">Сохранения</div>
                 <div class="setting-options">
-                    <button class="btn btn-ghost" id="export-btn" data-i18n="settings.export">💾 Экспорт</button>
-                    <button class="btn btn-ghost" id="import-btn" data-i18n="settings.import">📂 Импорт</button>
-                    <button class="btn btn-ghost" id="install-btn" data-i18n="settings.install" hidden>⬇️ Установить</button>
+                    <button class="btn btn-ghost" id="export-btn"><span data-icon="export"></span><span data-i18n="settings.export">Экспорт</span></button>
+                    <button class="btn btn-ghost" id="import-btn"><span data-icon="import"></span><span data-i18n="settings.import">Импорт</span></button>
+                    <button class="btn btn-ghost" id="install-btn" hidden><span data-icon="download"></span><span data-i18n="settings.install">Установить</span></button>
                 </div>
                 <input type="file" id="import-file" accept="application/json,.json" hidden>
             </div>
 
             <div class="setting-group">
-                <div class="setting-label" data-i18n="settings.daily">📅 Ежедневные задания</div>
-                <div class="daily-list" id="daily-list"></div>
-            </div>
-
-            <div class="setting-group">
-                <div class="setting-label" data-i18n="settings.community">🌐 Сообщество</div>
+                <div class="setting-label"><span data-icon="invite"></span><span data-i18n="settings.community">Сообщество</span></div>
                 <div class="setting-options">
-                    <button class="btn btn-ghost" id="leaderboard-btn" data-i18n="settings.leaderboard">🏆 Таблица лидеров</button>
-                    <button class="btn btn-ghost" id="share-btn" data-i18n="settings.share">📣 Поделиться</button>
+                    <button class="btn btn-ghost" id="leaderboard-btn"><span data-icon="trophy"></span><span data-i18n="settings.leaderboard">Таблица лидеров</span></button>
+                    <button class="btn btn-ghost" id="share-btn"><span data-icon="share"></span><span data-i18n="settings.share">Поделиться</span></button>
                     <!-- Фаза 2: соцмеханики VK — видны только на платформе VK (main.js) -->
-                    <button class="btn btn-ghost" id="invite-btn" data-i18n="settings.invite" hidden>👥 Пригласить друзей</button>
-                    <button class="btn btn-ghost" id="request-btn" data-i18n="settings.request" hidden>💪 Вызвать друга</button>
-                    <button class="btn btn-ghost" id="story-btn" data-i18n="settings.story" hidden>📸 История</button>
-                    <button class="btn btn-ghost" id="favorites-btn" data-i18n="settings.favorites" hidden>⭐ В избранное (+50 🦪)</button>
-                    <button class="btn btn-ghost" id="home-screen-btn" data-i18n="settings.homescreen" hidden>📱 На главный экран (+50 🦪)</button>
+                    <button class="btn btn-ghost" id="invite-btn" hidden><span data-icon="invite"></span><span data-i18n="settings.invite">Пригласить друзей</span></button>
+                    <button class="btn btn-ghost" id="request-btn" hidden><span data-icon="request"></span><span data-i18n="settings.request">Вызвать друга</span></button>
+                    <button class="btn btn-ghost" id="story-btn" hidden><span data-icon="camera"></span><span data-i18n="settings.story">История</span></button>
+                    <button class="btn btn-ghost" id="favorites-btn" hidden><span data-icon="star"></span><span data-i18n="settings.favorites">В избранное</span> <span data-icon="pearl"></span><span>+50</span></button>
+                    <button class="btn btn-ghost" id="home-screen-btn" hidden><span data-icon="phone"></span><span data-i18n="settings.homescreen">На главный экран</span> <span data-icon="pearl"></span><span>+50</span></button>
                 </div>
             </div>
 
-            <div class="setting-group">
-                <div class="setting-label" data-i18n="settings.achievements">🏆 Достижения</div>
-                <div class="achievements-grid" id="achievements-grid"></div>
-            </div>
-
             <div class="setting-group credits">
-                <div class="setting-label" data-i18n="settings.soundtrack">🎻 Саундтрек</div>
-                <p class="setting-note"><span data-i18n="settings.credits">«Grand Dark Waltz» и «Ancient Mystery Waltz» — Kevin MacLeod (incompetech.com), лицензия</span> <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.</p>
+                <div class="setting-label"><span data-icon="violin"></span><span data-i18n="settings.soundtrack">Саундтрек</span></div>
+                <p class="setting-note"><span data-i18n="settings.credits">«Grand Dark Waltz» и «Ancient Mystery Waltz» — Kevin MacLeod (incompetech.com), лицензия</span> CC BY 4.0.</p>
             </div>
 
-            <button class="btn btn-ghost" id="close-settings-btn" data-i18n="btn.close">✕ Закрыть</button>
+            <button class="btn btn-ghost" id="close-settings-btn"><span data-icon="close"></span><span data-i18n="btn.close">Закрыть</span></button>
         </div>
     </div>
 
     <!-- ── Модальное окно: таблица лидеров ────────────────────── -->
     <div id="leaderboard-modal" class="modal-overlay" role="dialog" aria-modal="true">
         <div class="modal leaderboard-modal">
-            <h2 data-i18n="leaderboard.title">🏆 Таблица лидеров</h2>
+            <h2><span data-icon="trophy"></span><span data-i18n="leaderboard.title">Таблица лидеров</span></h2>
             <p class="modal-message" data-i18n="leaderboard.subtitle">Лучшие исследователи глубин океана</p>
             <div class="leaderboard-list" id="leaderboard-list"></div>
             <button class="btn btn-ghost" id="close-leaderboard-btn" data-i18n="btn.close">✕ Закрыть</button>
@@ -509,12 +504,12 @@
     <!-- ── Модальное окно: пауза ─────────────────────────────── -->
     <div id="pause-overlay" class="modal-overlay" role="dialog" aria-modal="true">
         <div class="modal">
-            <div class="modal-icon">⏸️</div>
+            <div class="modal-icon"><span data-icon="pause"></span></div>
             <h2 class="modal-title" data-i18n="pause.title">Пауза</h2>
             <p class="modal-message" data-i18n="pause.message">Передохни, ныряльщик!</p>
             <div class="modal-actions">
-                <button class="btn btn-primary" id="resume-btn" data-i18n="pause.resume">▶ Продолжить</button>
-                <button class="btn btn-ghost" id="pause-restart-btn" data-i18n="pause.restart">🔄 Заново</button>
+                <button class="btn btn-primary" id="resume-btn"><span data-icon="play"></span><span data-i18n="pause.resume">Продолжить</span></button>
+                <button class="btn btn-ghost" id="pause-restart-btn"><span data-icon="restart"></span><span data-i18n="pause.restart">Заново</span></button>
             </div>
         </div>
     </div>
@@ -522,11 +517,11 @@
     <!-- ── Модальное окно: подтверждение перезапуска ─────────── -->
     <div id="confirm-modal" class="modal-overlay" role="dialog" aria-modal="true">
         <div class="modal">
-            <div class="modal-icon">⚠️</div>
+            <div class="modal-icon"><span data-icon="warning"></span></div>
             <h2 class="modal-title" data-i18n="confirm.title">Начать заново?</h2>
             <p class="modal-message" data-i18n="confirm.message">Текущий прогресс партии будет потерян. Ты уверен, ныряльщик?</p>
             <div class="modal-actions">
-                <button class="btn btn-primary" id="confirm-restart-yes" data-i18n="confirm.yes">🔄 Да, заново</button>
+                <button class="btn btn-primary" id="confirm-restart-yes"><span data-icon="restart"></span><span data-i18n="confirm.yes">Да, заново</span></button>
                 <button class="btn btn-ghost" id="confirm-restart-no" data-i18n="confirm.no">✕ Отмена</button>
             </div>
         </div>
@@ -535,66 +530,117 @@
     <!-- ── Модальное окно: рынок у рифа ──────────────────── -->
     <div id="shop-modal" class="modal-overlay" role="dialog" aria-modal="true">
         <div class="modal shop-modal">
-            <h2 data-i18n="shop.title">🪸 Рынок у рифа</h2>
-            <div class="shop-balance"><span data-i18n="shop.balance">Жемчужины</span>: <strong id="shop-doubloons">0</strong> 🦪</div>
+            <h2><span data-icon="coral"></span><span data-i18n="shop.title">Рынок у рифа</span></h2>
+            <div class="shop-balance"><span data-i18n="shop.balance">Жемчужины</span>: <strong id="shop-doubloons">0</strong> <span data-icon="pearl"></span></div>
             <div class="shop-tabs" id="shop-tabs">
-                <button class="btn btn-small shop-tab active" data-cat="boost" data-i18n="shop.boosts">🔄 Бусты</button>
-                <button class="btn btn-small shop-tab" data-cat="perk" data-i18n="shop.perks">💎 Перки</button>
-                <button class="btn btn-small shop-tab" data-cat="skin" data-i18n="shop.skins">🎨 Скины</button>
-                <button class="btn btn-small shop-tab" data-cat="theme" data-i18n="shop.themes">🌙 Темы</button>
+                <button class="btn btn-small shop-tab active" data-cat="boost"><span data-icon="shuffle"></span><span data-i18n="shop.boosts">Бусты</span></button>
+                <button class="btn btn-small shop-tab" data-cat="perk"><span data-icon="diamond"></span><span data-i18n="shop.perks">Перки</span></button>
+                <button class="btn btn-small shop-tab" data-cat="skin"><span data-icon="gallery"></span><span data-i18n="shop.skins">Скины</span></button>
+                <button class="btn btn-small shop-tab" data-cat="theme"><span data-icon="moon"></span><span data-i18n="shop.themes">Темы</span></button>
             </div>
             <div class="shop-grid" id="shop-grid"></div>
-            <button class="btn btn-ghost" id="close-shop-btn" data-i18n="btn.close">✕ Закрыть</button>
+            <button class="btn btn-ghost" id="close-shop-btn"><span data-icon="close"></span><span data-i18n="btn.close">Закрыть</span></button>
         </div>
     </div>
 
     <!-- ── Модальное окно: сокровищница (сундук, обмен, донат) ─ -->
     <div id="chest-modal" class="modal-overlay" role="dialog" aria-modal="true">
         <div class="modal chest-modal">
-            <h2 data-i18n="chest.title">🎁 Сокровищница</h2>
+            <h2><span data-icon="chest"></span><span data-i18n="chest.title">Сокровищница</span></h2>
 
-            <div class="chest-tabs" role="tablist" id="chest-tabs">
-                <button type="button" class="chest-tab active" data-chest-target="chest" role="tab">🗝️ Сундук</button>
-                <button type="button" class="chest-tab" data-chest-target="exchange" role="tab">🔄 Обмен</button>
-                <button type="button" class="chest-tab" data-chest-target="credits" role="tab">💳 Кредиты</button>
-                <button type="button" class="chest-tab" data-chest-target="donate" role="tab">💎 Донат</button>
-            </div>
-
-            <div class="chest-section" data-chest-tab="chest">
+            <div class="chest-section">
                 <div class="chest-head">
-                    <span class="chest-title" data-i18n="chest.depthsChest">🗝️ Сундук глубин</span>
-                    <span class="chest-cost" id="chest-cost">1500</span> 🦪
+                    <span class="chest-title"><span data-icon="key"></span><span data-i18n="chest.depthsChest">Сундук глубин</span></span>
+                    <span class="chest-cost" id="chest-cost">1500</span> <span data-icon="pearl"></span>
                 </div>
                 <div class="chest-guarantee" id="chest-guarantee">Легендарка: 6%</div>
                 <div class="chest-reward" id="chest-reward"></div>
                 <div class="chest-opened"><span data-i18n="chest.opened">Открыто</span>: <strong id="chest-opened">0</strong></div>
-                <button class="btn btn-primary" id="open-chest-btn" data-i18n="chest.open">🎲 Открыть сундук</button>
+                <button class="btn btn-primary" id="open-chest-btn"><span data-icon="chest"></span><span data-i18n="chest.open">Открыть сундук</span></button>
             </div>
 
-            <div class="chest-section" data-chest-tab="exchange" data-chest-tab-hidden>
+            <div class="chest-section">
                 <div class="chest-head">
-                    <span class="chest-title" data-i18n="chest.exchange">🔄 Обмен очков</span>
+                    <span class="chest-title"><span data-icon="shuffle"></span><span data-i18n="chest.exchange">Обмен очков</span></span>
                 </div>
                 <div class="exchange-row">
                     <span><span data-i18n="stat.score">Очки</span>: <strong id="exchange-score">0</strong></span>
-                    <span class="exchange-rate" id="exchange-rate">Первые 10 🦪 сегодня по 200 очков</span>
+                    <span class="exchange-rate" id="exchange-rate">Первые 10 <span data-icon="pearl"></span> сегодня по 200 очков</span>
                 </div>
                 <div class="exchange-row">
-                    <span><span data-i18n="chest.exchangedToday">Обменяно сегодня</span>: <strong id="exchange-used">0 🦪</strong></span>
+                    <span><span data-i18n="chest.exchangedToday">Обменяно сегодня</span>: <strong id="exchange-used">0 <span data-icon="pearl"></span></strong></span>
                 </div>
-                <div class="exchange-note" data-i18n="chest.exchangeNote">💡 Очки начисляются за каждую завершённую партию — в любом режиме. Курс растёт: первые 10 🦪 дня по 200 очков, дальше по 400, после 30 — по 800. Лимита нет.</div>
-                <button class="btn btn-primary" id="exchange-btn" data-i18n="chest.exchangeAll">🔄 Обменять все очки</button>
+                <div class="exchange-note"><span data-icon="hint"></span><span data-i18n="chest.exchangeNote">Очки начисляются за каждую завершённую партию — в любом режиме. Курс растёт: первые 10 🦪 дня по 200 очков, дальше по 400, после 30 — по 800. Лимита нет.</span></div>
+                <button class="btn btn-primary" id="exchange-btn"><span data-icon="shuffle"></span><span data-i18n="chest.exchangeAll">Обменять все очки</span></button>
             </div>
 
-            <div class="chest-section" data-chest-tab="donate" data-chest-tab-hidden>
+            <div class="chest-section" id="donate-section" hidden>
                 <div class="chest-head">
-                    <span class="chest-title" data-i18n="chest.donate">💎 Донат</span>
+                    <span class="chest-title"><span data-icon="diamond"></span><span data-i18n="chest.donate">Пополнить</span></span>
                 </div>
                 <div class="donate-grid" id="donate-grid"></div>
                 <div class="donate-info" id="donate-info"></div>
             </div>
 
-            <button class="btn btn-ghost" id="close-chest-btn" data-i18n="btn.close">✕ Закрыть</button>
+            <button class="btn btn-ghost" id="close-chest-btn"><span data-icon="close"></span><span data-i18n="btn.close">Закрыть</span></button>
+        </div>
+    </div>
+
+    <!-- ── Модальное окно: коллекции / альбомы ────────────── -->
+    <div id="collection-modal" class="modal-overlay" role="dialog" aria-modal="true">
+        <div class="modal collection-modal">
+            <h2><span data-icon="collection"></span><span data-i18n="collection.title">Коллекции</span></h2>
+            <div class="collection-tabs" id="collection-tabs">
+                <button class="btn btn-small collection-tab active" data-cat="creatures"><span data-icon="creatures"></span><span data-i18n="collection.creatures">Существа</span></button>
+                <button class="btn btn-small collection-tab" data-cat="gallery"><span data-icon="gallery"></span><span data-i18n="collection.gallery">Галерея</span></button>
+            </div>
+            <div class="collection-body" id="collection-body"></div>
+            <button class="btn btn-primary" id="collection-claim-btn"></button>
+            <button class="btn btn-ghost" id="close-collection-btn" data-i18n="btn.close">✕ Закрыть</button>
+        </div>
+    </div>
+
+    <!-- ── Модальное окно: профиль игрока ────────────────── -->
+    <div id="profile-modal" class="modal-overlay" role="dialog" aria-modal="true">
+        <div class="modal profile-modal">
+            <h2><span data-icon="profile"></span><span data-i18n="profile.title">Профиль</span></h2>
+            <div class="profile-rank" id="profile-rank"></div>
+            <div class="profile-stats" id="profile-stats"></div>
+            <div class="profile-chart-title"><span data-icon="trophy"></span><span data-i18n="profile.chartTitle">Рекорды по уровням</span></div>
+            <div class="profile-chart" id="profile-chart"></div>
+
+            <div class="setting-group">
+                <div class="setting-label"><span data-icon="calendar"></span><span data-i18n="settings.daily">Ежедневные задания</span></div>
+                <div class="daily-list" id="daily-list"></div>
+            </div>
+
+            <div class="setting-group">
+                <div class="setting-label"><span data-icon="trophy"></span><span data-i18n="settings.achievements">Достижения</span></div>
+                <div class="achievements-grid" id="achievements-grid"></div>
+            </div>
+
+            <!-- Сезонный ивент 🎃🎄🌸🏆🦈: активен несколько дней, награды и модификаторы. -->
+            <div class="season-block" id="season-block" hidden>
+                <div class="season-head">
+                    <span class="season-title" id="season-title"></span>
+                    <span class="season-days" id="season-days"></span>
+                </div>
+                <div class="season-desc" id="season-desc"></div>
+                <div class="season-actions" id="season-actions"></div>
+            </div>
+
+            <!-- Постадийный ивент «Осенний шторм» ⛈️: этапы, прогресс-бар, таймер. -->
+            <div class="storm-block" id="storm-block" hidden>
+                <div class="storm-head">
+                    <span class="storm-title" id="storm-title"></span>
+                    <span class="storm-days" id="storm-days"></span>
+                </div>
+                <div class="storm-progress" id="storm-progress"></div>
+                <div class="storm-stages" id="storm-stages"></div>
+                <div class="storm-final" id="storm-final"></div>
+            </div>
+
+            <button class="btn btn-ghost" id="close-profile-btn" data-i18n="btn.close">✕ Закрыть</button>
         </div>
     </div>
 
@@ -602,24 +648,24 @@
     <div id="tutorial-modal" class="modal-overlay" role="dialog" aria-modal="true">
         <div class="modal tutorial-modal">
             <button class="tutorial-skip" id="tutorial-skip" aria-label="Пропустить обучение" data-i18n-aria="tutorial.skip" data-i18n="tutorial.skipBtn">Пропустить ✕</button>
-            <div class="modal-icon" id="tutorial-icon">🐬</div>
+            <div class="modal-icon" id="tutorial-icon"><span data-icon="dolphin"></span></div>
+            <div class="tutorial-demo" id="tutorial-demo" aria-hidden="true">
+                <span class="td-tile td-1">2</span>
+                <span class="td-tile td-2">2</span>
+                <span class="td-tile td-3">4</span>
+            </div>
             <h2 class="modal-title" id="tutorial-title" data-i18n="tutorial.welcome">Добро пожаловать в океан!</h2>
             <div class="tutorial-body" id="tutorial-body"></div>
+            <div class="tutorial-progress" id="tutorial-progress">1 / 4</div>
             <div class="tutorial-dots" id="tutorial-dots"></div>
             <div class="modal-actions tutorial-actions">
                 <button class="btn btn-ghost" id="tutorial-back" data-i18n="tutorial.back" hidden>← Назад</button>
                 <button class="btn btn-primary" id="tutorial-next" data-i18n="tutorial.next">Далее →</button>
-                <button class="btn btn-primary" id="tutorial-ok" data-i18n="tutorial.ok" hidden>Понятно, в путь! ⛵</button>
+                <button class="btn btn-primary" id="tutorial-ok" data-i18n="tutorial.ok" hidden>Понятно, в путь!</button>
             </div>
         </div>
     </div>
 
-    <script type="module" src="js/leaderboard-web.js?v=6"></script>
-    <script type="module" src="js/donate-web.js?v=2"></script>
-    <script type="module" src="js/game-menu.js?v=3"></script>
-    <script type="module" src="js/lang-web.js?v=2"></script>
-    <script type="module" src="js/chest-tabs.js?v=1"></script>
-    <script type="module" src="js/wallet-web.js?v=5"></script>
-    <script type="module" src="js/main.js?v=20261017fix"></script>
+    <script type="module" src="js/main.js"></script>
 </body>
 </html>

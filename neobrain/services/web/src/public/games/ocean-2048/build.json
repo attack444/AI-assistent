@@ -1,6 +1,6 @@
 {
   "platform": "vk",
   "version": "1.0.0",
-  "jsModules": 30,
+  "jsModules": 35,
   "minified": true
 }
