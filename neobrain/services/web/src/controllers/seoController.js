@@ -4,7 +4,7 @@
 // =============================================================================
 const { z } = require("zod");
 const prisma = require("../db");
-const { addJob, getJobStatus } = require("../queue");
+const { addJob, getJobStatusForUser } = require("../queue");
 const llm = require("../llm");
 const cache = require("../middleware/cache");
 const { recordEvent } = require("../utils/analytics");
@@ -53,10 +53,12 @@ async function enqueueAudit(req, res) {
 }
 
 // Узнать статус фоновой задачи.
+// Проверка владельца обязательна: id задач BullMQ автоинкрементные, а
+// job.returnvalue содержит результат аудита (URL, мета). До правки любой
+// авторизованный мог перебрать id и прочитать чужой результат (IDOR).
 async function taskStatus(req, res) {
-  const { queue, id } = req.params;
   const map = { "seo-audit": "seoAudit", "game-release": "gameRelease", deploy: "deploy" };
-  const status = await getJobStatus(map[queue] || queue, id);
+  const status = await getJobStatusForUser(map[req.params.queue] || req.params.queue, req.params.id, req.user);
   res.json(status);
 }
 
