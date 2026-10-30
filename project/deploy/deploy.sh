@@ -84,6 +84,28 @@ git_pull() {
 # --- Сборка образов ---
 build_images() {
   log "[2/5] Сборка образов"
+
+  # ПРИЧИНА ПАДЕНИЙ CI (2026-10-30): кэш сборки разросся до 69 ГБ при 19 ГБ
+  # свободных на диске, и `docker build` падал с нехваткой места. Раньше это
+  # ловилось только глазами в логе GitHub Actions. Теперь чистим старый кэш
+  # перед сборкой и падаем РАНО и понятно, если места всё равно нет.
+  local free_gb
+  free_gb=$(df -Pk / | awk 'NR==2 {printf "%d", $4/1024/1024}')
+  log "  свободно на диске: ${free_gb} ГБ"
+  if [ "${free_gb}" -lt 5 ]; then
+    log "  слишком мало места — чищу кэш сборки"
+    docker builder prune -f --filter until=24h > /dev/null 2>&1 || true
+    free_gb=$(df -Pk / | awk 'NR==2 {printf "%d", $4/1024/1024}')
+    log "  после чистки: ${free_gb} ГБ"
+    if [ "${free_gb}" -lt 3 ]; then
+      log "  ❌ меньше 3 ГБ свободного места — сборка невозможна, деплой остановлен"
+      log "     освободите место: docker builder prune -f"
+      exit 1
+    fi
+  fi
+  # Раз в деплой подчищаем кэш старше 3 суток: он не нужен и только растёт.
+  docker builder prune -f --filter until=72h > /dev/null 2>&1 || true
+
   cd "$APP_DIR/neobrain"
   docker build -t deploy-neobrain-web:latest -f services/web/Dockerfile . > /dev/null
   docker build -t deploy-neobrain-gateway:latest -f services/llm-gateway/Dockerfile services/llm-gateway > /dev/null
@@ -142,6 +164,11 @@ db_migrate() {
 deploy_stack() {
   log "[4/5] docker stack deploy"
   cd "$DEPLOY_DIR"
+  # Запоминаем контейнер, который работает СЕЙЧАС: после обновления проверим,
+  # что он реально заменён (иначе см. защиту от ложного успеха в wait_ready).
+  OLD_WEB_CONTAINER=$(docker ps -q -f "name=${STACK_NAME}_web" | head -1)
+  log "  текущий web-контейнер: ${OLD_WEB_CONTAINER:-нет}"
+
   docker stack deploy -c docker-stack.yml "$STACK_NAME" --with-registry-auth
   log "✅ Stack отправлен в Swarm"
 
@@ -180,6 +207,36 @@ wait_ready() {
     fi
     sleep 3
   done
+
+  # --- Защита от ЛОЖНОГО УСПЕХА -------------------------------------------
+  # Реальный случай 2026-10-30: `docker stack deploy` не смог поднять задачи
+  # (образ не резолвился / упал healthcheck), Swarm откатился на старые задачи,
+  # а проверка «1/1» видела ЖИВЫЕ СТАРЫЕ контейнеры и объявляла успех. Smoke
+  # тоже проходил — на старом коде. Релиз «зелёный», изменений в проде нет.
+  #
+  # Поэтому требуем, чтобы задачи реально пересоздались: ждём контейнер,
+  # отличный от того, что работал до обновления.
+  if [[ -n "${OLD_WEB_CONTAINER:-}" ]]; then
+    local NEW_WEB="" waited=0
+    while [[ $waited -lt 180 ]]; do
+      NEW_WEB=$(docker ps -q -f "name=${STACK_NAME}_web" | head -1)
+      if [[ -n "$NEW_WEB" && "$NEW_WEB" != "$OLD_WEB_CONTAINER" ]]; then
+        log "  ✅ web пересоздан ($OLD_WEB_CONTAINER → $NEW_WEB)"
+        break
+      fi
+      sleep 3
+      waited=$((waited + 3))
+    done
+    if [[ -z "$NEW_WEB" || "$NEW_WEB" == "$OLD_WEB_CONTAINER" ]]; then
+      log "  ❌ web НЕ пересоздан: контейнер ${OLD_WEB_CONTAINER} работает с прошлого релиза"
+      log "     это значит, что новые задачи не поднялись (Swarm откатился)."
+      log "     что смотреть:"
+      log "       docker service ps ${STACK_NAME}_web --no-trunc | head -5"
+      log "       docker service logs ${STACK_NAME}_web --tail 30"
+      log "     деплой считается НЕУСПЕШНЫМ — прод остался на старой версии."
+      exit 1
+    fi
+  fi
 
   # Smoke-тест через nginx.
   #
