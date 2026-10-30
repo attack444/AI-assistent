@@ -93,7 +93,11 @@ function resolveProduct(product, body) {
     meta.hosting = true;
     meta.period = "month";
     meta.durationDays = 30;
-    description = isAgency ? PRODUCT_LABELS.hosting_agency : PRODUCT_LABELS.hosting_starter;
+    // ⚠️ description здесь ставить НЕЛЬЗЯ: он объявлен ниже через `let`
+    // (см. «Год: 12 × цена…»), и обращение до объявления — TDZ-ReferenceError.
+    // Раньше тут была строка `description = isAgency ? … : …`, из-за чего
+    // покупка «Профи»/«Агентство» падала с 500 на самом дорогом CTA.
+    // Нужная метка и так подставится ниже из PRODUCT_LABELS[product].
     paymentObject = "service";
   } else if (product === "balance_topup") {
     // Любая сумма: 100…50 000 ₽. Никаких бонусов и подписок — 1:1 на баланс.
@@ -412,4 +416,7 @@ module.exports = {
   paymentSuccess,
   paymentFail,
   paymentStatus,
+  // Экспортируется для тестов: чистая функция, БД не трогает. Именно здесь
+  // был TDZ-баг с покупкой тарифа хостинга — нужен регресс-тест.
+  resolveProduct,
 };
