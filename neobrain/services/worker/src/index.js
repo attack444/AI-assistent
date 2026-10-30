@@ -359,6 +359,10 @@ const WIDGET_HTML = (projectId) => `
 // Проставляет водяной знак + трекер в КАЖДЫЙ .html-файл сайта, перед </body>.
 // Идемпотентно: проверяем маркеры neobrain-watermark / data-project.
 async function injectWatermark(dir, projectId) {
+  // 2026-10-30: рекламная плашка «Этот сайт создан ИИ на Neobrain.site за
+  // 30 секунд» УБРАНА по требованию владельца — перекрывала контент и не несла
+  // смысла для посетителя. Здесь же чистим уже опубликованные сайты: если в
+  // HTML осталась старая плашка, удаляем её при ближайшем деплое проекта.
   const entries = await fs.readdir(dir, { withFileTypes: true }).catch(() => []);
   for (const entry of entries) {
     const full = path.join(dir, entry.name);
@@ -369,12 +373,12 @@ async function injectWatermark(dir, projectId) {
       if (html == null) continue;
       let changed = false;
 
-      // 1) Водяной знак (если ещё нет)
-      if (!html.includes("neobrain-watermark")) {
-        html = /<\/body>/i.test(html)
-          ? html.replace(/<\/body>/i, `${WATERMARK_HTML}\n</body>`)
-          : html + WATERMARK_HTML;
-        changed = true;
+      // 1) Удаляем старый водяной знак (если он был вставлен раньше).
+      if (html.includes("neobrain-watermark")) {
+        const cleaned = html
+          .replace(/<!--\s*neobrain-watermark[^>]*-->[\s\S]*?<\/a>\s*/gi, "")
+          .replace(/<a\b[^>]*neobrain-watermark[\s\S]*?<\/a>\s*/gi, "");
+        if (cleaned !== html) { html = cleaned; changed = true; }
       }
 
       // 2) Трекер (если передан projectId и ещё нет)

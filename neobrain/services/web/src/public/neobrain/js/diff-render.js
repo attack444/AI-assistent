@@ -52,7 +52,22 @@
   }
 
   // Рендер обычного markdown-текста блоками.
+  // Модель иногда печатает вызов инструмента прямо в тексте ответа:
+  //   {"tool": "read_file", "args": {"path": "index.html"}}
+  // Для пользователя это шум: он видит внутренний протокол вместо результата.
+  // Сами вызовы приходят отдельными событиями tool_call и отображаются как
+  // «🔍 Читаю файл…», поэтому из текста такие строки вырезаем. Также убираем
+  // блоки ```json с одним объектом tool, если модель обернула вызов в код.
+  function stripToolCalls(text) {
+    return String(text || "")
+      .replace(/```[a-zA-Z]*\s*\n?\s*\{\s*"tool"\s*:[\s\S]*?\}\s*\n?```/g, "")
+      .replace(/^[ \t]*\{[ \t]*"tool"[ \t]*:.*\}[ \t]*$/gm, "")
+      .replace(/\n{3,}/g, "\n\n")
+      .trim();
+  }
+
   function renderMarkdown(text) {
+    text = stripToolCalls(text);
     const lines = text.split("\n");
     let html = "";
     let i = 0;
