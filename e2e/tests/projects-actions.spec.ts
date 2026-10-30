@@ -1,7 +1,8 @@
 import { test, expect } from "@playwright/test";
+import { ADMIN_EMAIL, ADMIN_PASSWORD } from "./_creds";
 
-const EMAIL = "slavasundukov887@yandex.ru";
-const PASSWORD = "password123";
+const EMAIL = ADMIN_EMAIL;
+const PASSWORD = ADMIN_PASSWORD;
 
 test.describe("Проекты: кнопки в карточке", () => {
   test.beforeEach(async ({ page }) => {

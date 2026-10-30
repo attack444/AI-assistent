@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { ADMIN_EMAIL, ADMIN_PASSWORD } from "./_creds";
 
 // Админка NeoBrain (/neobrain/admin/*): вход под админом и проверка, что все
 // разделы открываются и их формы/элементы управления на месте. Данные не
@@ -9,8 +10,8 @@ test("админка: все разделы открываются, формы �
 
   // Вход под админом
   await page.goto("/neobrain/login");
-  await page.locator('#loginForm input[name="email"]').fill("slavasundukov887@yandex.ru");
-  await page.locator('#loginForm input[name="password"]').fill("password123");
+  await page.locator('#loginForm input[name="email"]').fill(ADMIN_EMAIL);
+  await page.locator('#loginForm input[name="password"]').fill(ADMIN_PASSWORD);
   await page.locator('#loginForm button[type="submit"]').click();
   await page.waitForURL(/\/neobrain\/cabinet/, { timeout: 15_000 });
   // Меню админа появилось
