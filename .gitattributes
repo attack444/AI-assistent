@@ -1,0 +1,57 @@
+# =============================================================================
+#  Нормализация переводов строк.
+#
+#  Зачем: разработка идёт на Windows, а исполняется всё на Linux (Docker).
+#  У разработчика включён core.autocrlf=true, поэтому в рабочей копии файлы
+#  лежат с CRLF. Для bash-скриптов это классическая поломка:
+#    /opt/.../deploy.sh: line 2: $'\r': command not found
+#  Для Dockerfile CRLF тоже ломает парсинг инструкций.
+#
+#  Атрибуты ниже делают поведение детерминированным независимо от настроек
+#  git на конкретной машине: в репозитории — всегда LF (кроме Windows-хелперов),
+#  и при checkout тоже LF.
+# =============================================================================
+
+# Всё текстовое — LF.
+* text=auto eol=lf
+
+# Явно то, что исполняется на сервере/в контейнере.
+*.sh        text eol=lf
+*.bash      text eol=lf
+Dockerfile  text eol=lf
+*.conf      text eol=lf
+*.sql       text eol=lf
+*.yml       text eol=lf
+*.yaml      text eol=lf
+*.json      text eol=lf
+*.md        text eol=lf
+*.ejs       text eol=lf
+*.js        text eol=lf
+*.mjs       text eol=lf
+*.cjs       text eol=lf
+*.ts        text eol=lf
+*.css       text eol=lf
+*.html      text eol=lf
+.env.example text eol=lf
+
+# Windows-хелперы: cmd.exe ожидает CRLF.
+*.bat       text eol=crlf
+*.cmd       text eol=crlf
+*.ps1       text eol=crlf
+
+# Бинарные файлы — не трогать вообще (иначе git может «починить» их).
+*.png    binary
+*.jpg    binary
+*.jpeg   binary
+*.gif    binary
+*.ico    binary
+*.webp   binary
+*.woff   binary
+*.woff2  binary
+*.ttf    binary
+*.otf    binary
+*.mp3    binary
+*.ogg    binary
+*.zip    binary
+*.pdf    binary
+*.apk    binary

@@ -88,3 +88,7 @@ e2e/test-results/
 !.env.example
 !**/.env.example
 
+
+# Runtime-данные Python-скриптов: пишутся на СЕРВЕРЕ, в git не место
+# (иначе git pull в deploy.sh может встать на конфликте)
+project/*.jsonl

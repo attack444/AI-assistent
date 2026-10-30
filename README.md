@@ -45,9 +45,10 @@ docker build -t deploy-neobrain-web:latest -f services/web/Dockerfile .
 bash /opt/ai-helper/project/deploy/redeploy-neobrain.sh
 ```
 
-> **Миграции БД в проде вручную.** В Swarm `prisma migrate deploy` при старте
-> контейнера НЕ выполняется (в `docker-stack.yml` нет `command`). См.
-> [docs/RUNBOOK.md](docs/RUNBOOK.md#миграции-бд).
+> **Миграции БД применяются автоматически** шагом 3 из 5 в `deploy.sh`
+> (проверка статуса → дамп → `migrate deploy`), до пересоздания контейнеров.
+> Если миграция падает, работающий стек не трогается. Подробности —
+> [docs/RUNBOOK.md](docs/RUNBOOK.md), раздел «Миграции БД».
 
 ## Структура
 

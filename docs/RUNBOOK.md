@@ -14,6 +14,40 @@
 
 ## 1. Деплой кода
 
+### Как это устроено (модель релиза с 2026-10-30)
+
+Работа идёт в ветке **`dev`**, прод — **`main`**. Пуш в `main` запускает
+GitHub Actions, где сначала выполняется job `test`, и только при зелёном
+результате — job `deploy` (`needs: test`). Сломанный коммит до сервера не
+доедет.
+
+```bash
+# работа
+git checkout dev && git push origin dev      # деплоя нет, только CI
+
+# релиз
+git checkout main && git pull
+git merge --no-ff dev
+git push origin main                          # тесты → деплой
+```
+
+### Чек-лист релиза
+
+1. Локально: `node --check` по изменённым JS, прогнать тесты (см. «Тесты»
+   в конце документа).
+2. Если менялась схема — миграция лежит в `neobrain/prisma/migrations/`,
+   она идемпотентна (`IF NOT EXISTS`).
+3. `git checkout main && git merge --no-ff dev && git push origin main`.
+4. В GitHub → Actions убедиться, что `test` зелёный, а `deploy` запустился.
+5. В логе деплоя увидеть шаги `[1/5]…[5/5]` и строку
+   «неприменённых миграций нет» **или** «миграции применены» + путь к дампу.
+6. Проверить страницы (блок ниже) и `docker stack services neobrain` — все `1/1`.
+
+Если `test` упал — деплой не стартует вообще, прод остаётся на прошлой
+версии. Это нормальный исход: чиним тесты в `dev` и повторяем.
+
+### Деплой вручную (если CD недоступен)
+
 Swarm **не пересоздаёт задачи, если тег образа не изменился**. Поэтому после
 `docker build ... :latest` обязателен `docker service update --force` — он уже
 внутри `redeploy-neobrain.sh` и `deploy-stack.sh`. Если деплоите руками, не
@@ -64,37 +98,51 @@ docker logs --since 5m $(docker ps -q -f name=neobrain_web) 2>&1 | grep -iE "err
 
 ### Миграции БД
 
-⚠️ **В прод-стеке миграции НЕ применяются автоматически.** У сервиса `web` в
-`docker-stack.yml` нет `command:`, `Dockerfile` заканчивается
-`CMD ["node","src/index.js"]`, `deploy.sh` миграции не запускает.
-Автомиграция есть только в `neobrain/docker-compose.yml` и
-`project/deploy/docker-compose.neobrain.yml` — они описывают локальный запуск
-и инфраструктуру, а не прод.
+**Автоматически, шагом 3 из 5 в `deploy.sh`.** Порядок:
 
-Порядок:
+1. `prisma migrate status` внутри образа `deploy-neobrain-web:latest`;
+2. если неприменённых нет — шаг занимает пару секунд и пишет
+   «неприменённых миграций нет»;
+3. если есть — сначала `pg_dump` в
+   `/var/backups/neobrain/pre-migrate-<timestamp>.sql.gz`;
+4. затем `prisma migrate deploy`.
+
+Миграции применяются **до** `stack deploy`, поэтому упавшая миграция не
+трогает работающий стек: контейнеры продолжают жить на старом коде и старой
+схеме, а деплой завершается с `exit 1`. В логе будет дамп и команда
+восстановления.
+
+Почему не в контейнере при старте: у сервиса `web` в `docker-stack.yml` нет
+`command:`, а `Dockerfile` заканчивается `CMD ["node","src/index.js"]`.
+Автомиграция есть только в compose-файлах, которые в проде не используются.
+
+Ручной прогон (например, если нужно применить миграции без пересборки):
 
 ```bash
-# 1. ДАМП перед миграцией (обязательно)
+# 1. Дамп (обязательно)
 bash /opt/ai-helper/project/deploy/backup_neobrain.sh
 
-# 2. Применить миграции внутри работающего контейнера web.
-#    В Swarm контейнера "neobrain-web" НЕТ — ищем по префиксу сервиса:
-docker exec $(docker ps -q -f name=neobrain_web) \
+# 2. Применить внутри временного контейнера в сети стека
+docker run --rm --network neobrain_swarm_enc \
+  -e DATABASE_URL="postgresql://$POSTGRES_USER:$POSTGRES_PASSWORD@db:5432/neobrain?schema=public" \
+  deploy-neobrain-web:latest \
   npx prisma migrate deploy --schema=prisma/schema.prisma
 
-# 3. Проверить, что применилось
-docker exec $(docker ps -q -f name=neobrain_web) \
+# 3. Проверить
+docker run --rm --network neobrain_swarm_enc \
+  -e DATABASE_URL="postgresql://$POSTGRES_USER:$POSTGRES_PASSWORD@db:5432/neobrain?schema=public" \
+  deploy-neobrain-web:latest \
   npx prisma migrate status --schema=prisma/schema.prisma
 ```
 
-Ожидаемый вывод на шаге 2 — `All migrations have been successfully applied`
-или `No pending migrations`. Ошибка `P3009` означает **упавшую** миграцию:
-посмотрите `_prisma_migrations`, устраните причину и только потом повторяйте —
-`migrate deploy` сам её не пропустит.
+Ожидаемо: `All migrations have been successfully applied` /
+`Database schema is up to date`. Ошибка `P3009` означает **упавшую** ранее
+миграцию — смотрите `_prisma_migrations`, чините причину, и только потом
+повторяйте (`migrate deploy` её сам не пропустит).
 
 Никогда не передавать боевой `DATABASE_URL` в `--shadow-database-url`.
 Скрипты `safe-migrate.sh` и `smoke.sh` пока ищут контейнер `neobrain-web`
-(в Swarm его нет) — используйте команду выше.
+(в Swarm его нет) — используйте команды выше.
 
 ## 2. Откат
 

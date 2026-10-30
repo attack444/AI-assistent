@@ -57,7 +57,8 @@
 | Деплой (полный) | `project/deploy/deploy.sh` (его вызывает CD) |
 | Деплой (только web) | `project/deploy/redeploy-neobrain.sh` |
 | CD | `.github/workflows/deploy.yml` (push в `main` → SSH → `deploy.sh`) |
-| Миграции | **вручную**, см. RUNBOOK |
+| Миграции | автоматически в `deploy.sh` (шаг 3/5: статус → дамп → `migrate deploy`) |
+| Релиз | merge `dev` → `main`; пуш в `main` = тесты, затем деплой (`needs: test`) |
 | Бэкапы | `/var/backups/neobrain/` + Cloudflare R2 (`rclone r2:neobrain-backups`) |
 
 ## Cron (автоматика)

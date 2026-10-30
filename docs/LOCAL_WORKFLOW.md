@@ -22,15 +22,16 @@
 
 ```bash
 cd /opt/ai-helper
-bash project/deploy/from-git.sh     # git pull --ff-only + сборка web/worker + stack deploy
+bash project/deploy/from-git.sh     # = делегирует в deploy.sh
 ```
 
-`from-git.sh` собирает **web и worker** и вызывает `redeploy-neobrain.sh`.
-Gateway он не пересобирает — если меняли `services/llm-gateway`, собирайте
-и обновляйте его отдельно (см. `docs/RUNBOOK.md`).
+`from-git.sh` — тонкая обёртка: вся логика теперь в `deploy.sh`
+(`git pull` → сборка **трёх** образов → **миграции с дампом** → stack deploy →
+smoke). Раньше у него была своя ветка кода, из-за чего gateway оставался
+старым, а миграции не применялись — этот рассинхрон убран 2026-10-30.
 
-Полный путь со сборкой всех трёх образов и smoke-тестом —
-`bash project/deploy/deploy.sh` (его же вызывает CD на push в `main`).
+Обычно руками на сервере ничего запускать не нужно: пуш в `main` делает это
+через GitHub Actions.
 
 ## Проверка после деплоя
 

@@ -2,19 +2,33 @@
 # Деплой текущего main из Git на сервер.
 # Запускать на сервере: bash project/deploy/from-git.sh
 # Локально правим и пушим; сервер только подтягивает и собирает.
+#
+# ─────────────────────────────────────────────────────────────────────────────
+#  ЭТО ТОНКАЯ ОБЁРТКА НАД deploy.sh, а не отдельный путь деплоя.
+#
+#  Раньше здесь была своя логика: git pull + сборка web/worker + вызов
+#  redeploy-neobrain.sh. Из-за этого получалось ДВА разных деплоя с разным
+#  поведением:
+#    * gateway не собирался вовсе (старый образ оставался жить);
+#    * миграции БД не применялись;
+#    * smoke-тест не запускался.
+#  То есть «задеплоил через from-git» и «задеплоил через deploy.sh» давали
+#  разное состояние прода — ровно тот рассинхрон, которого надо избегать.
+#
+#  Теперь все пути ведут в deploy.sh: он делает git pull, собирает web/worker/
+#  gateway, применяет миграции (с дампом), обновляет стек и гоняет smoke.
+#  Если нужен быстрый путь без пересборки — это redeploy-neobrain.sh, и
+#  только когда образы уже собраны и схема БД не менялась.
+# ─────────────────────────────────────────────────────────────────────────────
 set -euo pipefail
 
 APP_DIR="${APP_DIR:-/opt/ai-helper}"
-cd "$APP_DIR"
+DEPLOY="$APP_DIR/project/deploy/deploy.sh"
 
-echo "[deploy] git pull"
-git pull --ff-only origin main
+if [[ ! -f "$DEPLOY" ]]; then
+  echo "!!! Не найден $DEPLOY — деплой невозможен" >&2
+  exit 1
+fi
 
-echo "[deploy] build web"
-docker build -t deploy-neobrain-web:latest -f neobrain/services/web/Dockerfile neobrain
-
-echo "[deploy] build worker"
-docker build -t deploy-neobrain-worker:latest -f neobrain/services/worker/Dockerfile neobrain
-
-echo "[deploy] stack"
-bash "$APP_DIR/project/deploy/redeploy-neobrain.sh"
+echo "[from-git] делегирую в deploy.sh (git pull + сборка 3 образов + миграции + stack + smoke)"
+exec bash "$DEPLOY"
