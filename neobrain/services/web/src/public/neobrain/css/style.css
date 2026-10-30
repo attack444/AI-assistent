@@ -4543,3 +4543,27 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea {
   .help-card-title { display: block; color: var(--ink); font-weight: 600; margin-bottom: 4px; }
   .help-card-summary { display: block; color: var(--muted); font-size: 0.82rem; line-height: 1.45; }
   .help-cat[hidden] { display: none; }
+
+/* =============================================================================
+   ПЛАВНАЯ СМЕНА ТЕМЫ (2026-10-30).
+   Раньше переключение «светлая/тёмная» перекрашивало страницу одним кадром —
+   выглядело как вспышка. Теперь цвет/фон/границы меняются согласованно, одной
+   длительностью, чтобы переход был равномерным по всему интерфейсу.
+   prefers-reduced-motion — уважаем настройку ОС (без анимации).
+   ============================================================================= */
+html, body {
+  transition: background-color .28s ease, color .28s ease;
+}
+body, .card, .panel, .app-topbar, .app-sidebar, .app-main, .site-header, .site-footer,
+.footer, .btn, .btn-ghost, .badge, .chip, .theme-switch, .ide-layout, .ide-main,
+.ide-explorer, .ide-preview, .ide-globalbar, .agent-chat, .agent-msg,
+input, textarea, select {
+  transition:
+    background-color .28s ease,
+    color .28s ease,
+    border-color .28s ease,
+    box-shadow .28s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  html, body, body *, input, textarea, select { transition: none !important; }
+}
