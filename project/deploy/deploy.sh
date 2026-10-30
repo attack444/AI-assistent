@@ -122,13 +122,20 @@ wait_ready() {
   done
 
   # Smoke-тест через nginx.
-  # /neobrain теперь 301 → / (splash), поэтому принимаем 200 ИЛИ 301.
-  # /neobrain/ai-agent — публичный лендинг, 200 (проверяет, что SSR жив).
+  #
+  # ВАЖНО (исправлено 2026-10-30): проверка требовала 200 от /neobrain/ai-agent,
+  # но с 2026-10-27 этот путь отдаёт 301 → "/" (pages.js: pages.get("/ai-agent")
+  # res.redirect(301, "/")). То есть ЛЮБОЙ успешный деплой заканчивался
+  # «⚠️ … exit 1» и CD красил релиз в красный. Теперь:
+  #   * /health      — 200 (процесс жив);
+  #   * /            — 200 (SSR реально рендерит главную — этого достаточно);
+  #   * /neobrain    — 301 на / (осознанный канон, см. pages.js);
+  #   * /ai-agent    — 301 на / (то же).
   local H=$(curl -s -o /dev/null -w "%{http_code}" --max-time 5 http://127.0.0.1:8080/health || echo "000")
   local R=$(curl -s -o /dev/null -w "%{http_code}" --max-time 10 http://127.0.0.1:8080/ || echo "000")
   local P=$(curl -s -o /dev/null -w "%{http_code}" --max-time 10 http://127.0.0.1:8080/neobrain || echo "000")
   local A=$(curl -s -o /dev/null -w "%{http_code}" --max-time 10 http://127.0.0.1:8080/neobrain/ai-agent || echo "000")
-  if [[ "$H" == "200" && "$R" == "200" && ( "$P" == "200" || "$P" == "301" ) && "$A" == "200" ]]; then
+  if [[ "$H" == "200" && "$R" == "200" && ( "$P" == "200" || "$P" == "301" ) && ( "$A" == "200" || "$A" == "301" ) ]]; then
     log "  ✅ health=$H, /=$R, /neobrain=$P, /ai-agent=$A"
   else
     log "  ⚠️ health=$H, /=$R, /neobrain=$P, /ai-agent=$A"

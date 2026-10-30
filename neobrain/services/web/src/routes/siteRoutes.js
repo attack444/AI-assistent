@@ -90,7 +90,10 @@ router.get("/:slug/analytics", async (req, res, next) => {
 });
 
 router.get("/:slug/settings", (req, res) => {
-  res.render("neobrain/site-analytics", {
+  // Было: рендерился шаблон site-analytics БЕЗ переменной `analytics` →
+  // EJS падал на `analytics.days` (ReferenceError) → 500 на каждое открытие.
+  // Теперь — отдельный шаблон настроек (только чтение, см. комментарий в нём).
+  res.render("neobrain/site-settings", {
     title: res.locals.activeSite.name + " — настройки",
     user: req.user,
     site: "neobrain",
@@ -98,6 +101,7 @@ router.get("/:slug/settings", (req, res) => {
     _layout: "app",
     activeSite: res.locals.activeSite,
     sites: res.locals.sites,
+    currentPath: "/s/" + res.locals.activeSite.slug + "/settings",
   });
 });
 

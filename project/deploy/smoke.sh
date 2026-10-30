@@ -39,7 +39,10 @@ check_http "https://5mb2.ru/static/games/ocean-2048/index.html" 200 "5mb2 игр
 
 log ""
 log "=== HTTP: neobrain.site ==="
-check_http "https://neobrain.site/neobrain" 200 "neobrain главная"
+# /neobrain — осознанный 301 на / (pages.js: pages.get("/neobrain") → redirect).
+# Раньше здесь ожидался 200, поэтому smoke всегда давал ложный FAIL.
+check_http "https://neobrain.site/" 200 "neobrain лендинг"
+check_http "https://neobrain.site/neobrain" 301 "neobrain → / (канон)"
 check_http "https://neobrain.site/neobrain/plans" 200 "neobrain тарифы"
 check_http "https://neobrain.site/neobrain/login" 200 "neobrain логин"
 

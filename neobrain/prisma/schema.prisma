@@ -1123,3 +1123,36 @@ model GamePlay {
   @@index([gameSlug, playedAt])
   @@map("game_plays")
 }
+
+// =============================================================================
+//  АНОНИМНАЯ ИГРОВАЯ АНАЛИТИКА (POST /api/game/events).
+//
+//  Пишется напрямую сырым SQL из routes/gameAnalytics.js — поэтому имена
+//  колонок здесь snake_case (created_at), в отличие от остальных моделей.
+//  Персональных данных нет: анонимный player (localStorage), session, платформа.
+//
+//  ВАЖНО: таблица game_events до 2026-10-30 отсутствовала и в схеме, и в
+//  миграциях — эндпоинт приёма событий падал с 500 «relation does not exist».
+//  Модель добавлена, чтобы `prisma migrate deploy` создавал таблицу и чтобы
+//  схема и БД не расходились.
+// =============================================================================
+
+model GameEvent {
+  id       String  @id
+  name     String // app_open | game_start | level_win | shop_buy | ... (см. KNOWN_EVENTS)
+  platform String  @default("web") // web | vk | yandex | crazygames
+  player   String? // анонимный id игрока из localStorage
+  session  String? // id запуска игры
+  version  String? // версия сборки игры (колонка именно version, не v)
+  mode     String?
+  level    Int?
+  score    Int?
+  params   Json? // остальные параметры события
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([name, createdAt])
+  @@index([platform, createdAt])
+  @@index([createdAt])
+  @@map("game_events")
+}

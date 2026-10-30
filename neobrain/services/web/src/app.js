@@ -416,8 +416,12 @@ app.use(ah(async (req, res) => {
   }
   res.status(404).render(isGames ? "games/404" : "partials/404", base);
 }));
-app.use((err, req, res, _next) => {
+app.use((err, req, res, next) => {
   console.error("[web] ошибка:", err);
+  // Ответ уже начат (SSE /api/agent/run/stream, прокси сайтов клиентов):
+  // res.status().json() бросит ERR_HTTP_HEADERS_SENT. Отдаём ошибку дальше,
+  // чтобы Express просто разорвал соединение, а не упал в обработчике.
+  if (res.headersSent) return next(err);
   // Алерт админу о 5xx (VK), не чаще одного раза в 5 минут на тип ошибки.
   try {
     const redis = require("./redis");
