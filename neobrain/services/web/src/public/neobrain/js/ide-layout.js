@@ -640,3 +640,102 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 });
+
+// --- Версии проекта и откат -------------------------------------------------
+(function(){
+  var modal = document.getElementById("ideVersionsModal");
+  var list = document.getElementById("ideVersionsList");
+  var msg = document.getElementById("ideVersionsMsg");
+  var btn = document.getElementById("ideVersionsBtn");
+  if (!modal || !btn) return;
+  function esc(x){ return String(x || "").replace(/[&<>"]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];}); }
+  function close(){ modal.hidden = true; }
+  function reload(){ var id = window.__ideActiveProjectId; if (id && window.loadProjectPreview) window.loadProjectPreview(id, true); }
+  async function open(){
+    var id = window.__ideActiveProjectId;
+    if (!id) { if (window.showToast) showToast("Сначала выберите проект", "error"); return; }
+    modal.hidden = false; msg.textContent = "Загружаю историю…"; list.innerHTML = "";
+    try {
+      var r = await fetch("/api/projects/" + encodeURIComponent(id) + "/versions");
+      var d = await r.json();
+      if (!r.ok) throw new Error(d.error || "Ошибка");
+      var vs = d.versions || [];
+      msg.textContent = vs.length ? "Выберите версию, к которой вернуть проект." : "История пока пуста — сделайте первую правку агентом.";
+      list.innerHTML = vs.map(function(v, i){
+        return "<div style='display:flex;justify-content:space-between;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)'>" +
+          "<div style='min-width:0'><div style='font-size:.84rem;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap'>" + esc(v.subject) + "</div>" +
+          "<div class='hint' style='font-size:.72rem'>" + esc(v.hash.slice(0,8)) + " · " + esc(v.date) + "</div></div>" +
+          "<button type='button' class='btn-ghost' data-restore='" + esc(v.hash) + "' style='padding:4px 10px;white-space:nowrap'>" + (i === 0 ? "Текущая" : "Вернуть") + "</button></div>";
+      }).join("");
+      list.querySelectorAll("[data-restore]").forEach(function(b){
+        if (b.textContent === "Текущая") { b.disabled = true; return; }
+        b.addEventListener("click", async function(){
+          if (!confirm("Вернуть проект к версии " + b.dataset.restore.slice(0,8) + "? Текущие незакоммиченные правки будут потеряны.")) return;
+          b.disabled = true; b.textContent = "Возвращаю…";
+          try {
+            var rr = await fetch("/api/projects/" + encodeURIComponent(id) + "/versions/" + encodeURIComponent(b.dataset.restore) + "/restore", { method: "POST", headers: { "Content-Type": "application/json", "X-CSRF-Token": (document.cookie.split("; ").find(function(c){return c.indexOf("csrf=")===0})||"").split("=")[1] || "" }, body: "{}" });
+            var dd = await rr.json();
+            if (!rr.ok) throw new Error(dd.error || "Ошибка");
+            if (window.showToast) showToast("Версия восстановлена", "success");
+            close(); reload();
+          } catch(e) { alert(e.message || "Ошибка"); b.disabled = false; b.textContent = "Вернуть"; }
+        });
+      });
+    } catch(e) { msg.textContent = "✗ " + (e.message || "Не удалось загрузить историю"); }
+  }
+  btn.addEventListener("click", open);
+  document.getElementById("ideVersionsClose").addEventListener("click", close);
+  modal.addEventListener("click", function(e){ if (e.target === modal) close(); });
+  var undo = document.getElementById("ideUndoLastBtn");
+  if (undo) undo.addEventListener("click", async function(){
+    var id = window.__ideActiveProjectId;
+    if (!id) return;
+    if (!confirm("Отменить последнюю правку агента? Проект вернётся к предыдущей версии.")) return;
+    undo.disabled = true; undo.textContent = "Откатываю…";
+    try {
+      var r = await fetch("/api/projects/" + encodeURIComponent(id) + "/rollback", { method: "POST", headers: { "Content-Type": "application/json", "X-CSRF-Token": (document.cookie.split("; ").find(function(c){return c.indexOf("csrf=")===0})||"").split("=")[1] || "" }, body: "{}" });
+      var d = await r.json();
+      if (!r.ok) throw new Error(d.error || "Ошибка");
+      if (window.showToast) showToast("Последняя правка отменена", "success");
+      close(); reload();
+    } catch(e) { alert(e.message || "Ошибка"); undo.disabled = false; undo.textContent = "Отменить последнюю правку"; }
+  });
+})();
+
+// --- Визуальная проверка ----------------------------------------------------
+(function(){
+  var modal = document.getElementById("ideVisualModal");
+  var body = document.getElementById("ideVisualBody");
+  var btn = document.getElementById("ideVisualBtn");
+  if (!modal || !btn) return;
+  function esc(x){ return String(x || "").replace(/[&<>"]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];}); }
+  function close(){ modal.hidden = true; }
+  async function run(){
+    var id = window.__ideActiveProjectId;
+    if (!id) { if (window.showToast) showToast("Сначала выберите проект", "error"); return; }
+    modal.hidden = false; body.innerHTML = "<p class='hint'>Делаю скриншоты и проверяю вёрстку…</p>";
+    try {
+      var r = await fetch("/api/projects/" + encodeURIComponent(id) + "/visual-check", { method: "POST", headers: { "Content-Type": "application/json", "X-CSRF-Token": (document.cookie.split("; ").find(function(c){return c.indexOf("csrf=")===0})||"").split("=")[1] || "" }, body: "{}" });
+      var d = await r.json();
+      if (!r.ok) throw new Error(d.error || "Ошибка проверки");
+      var views = d.views || [];
+      var html = "<p class='hint'>Проверено: " + esc(d.checkedAt || "") + "</p>";
+      views.forEach(function(v){
+        var m = v.metrics || {};
+        var issues = [];
+        if (m.overflowX) issues.push("горизонтальное переполнение");
+        if (m.brokenImages) issues.push("битых картинок: " + m.brokenImages);
+        if (v.errors && v.errors.length) issues.push("ошибок в консоли: " + v.errors.length);
+        html += "<div style='margin:14px 0'><b style='text-transform:capitalize'>" + esc(v.kind) + "</b> · " +
+          esc(m.innerWidth) + "px · H1: " + esc(m.h1 || "—") + "<br>" +
+          "<span class='hint'>" + (issues.length ? "⚠️ " + esc(issues.join("; ")) : "✅ переполнения и битых картинок нет") + "</span>" +
+          "<div style='margin-top:8px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff'>" +
+          "<img src='" + esc(v.image) + "' alt='Скриншот " + esc(v.kind) + "' style='display:block;width:100%;height:auto'></div></div>";
+      });
+      body.innerHTML = html;
+    } catch(e) { body.innerHTML = "<p class='hint' style='color:var(--danger)'>✗ " + esc(e.message || "Ошибка") + "</p>"; }
+  }
+  btn.addEventListener("click", run);
+  document.getElementById("ideVisualClose").addEventListener("click", close);
+  modal.addEventListener("click", function(e){ if (e.target === modal) close(); });
+})();

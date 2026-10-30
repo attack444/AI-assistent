@@ -324,6 +324,54 @@ async function rollback(req, res) {
 }
 
 
+// История версий проекта (Git) и восстановление выбранной версии.
+async function versions(req, res) {
+  const project = await prisma.project.findFirst({ where: { id: req.params.id, ownerId: req.user.id }, select: { id: true } });
+  if (!project) return res.status(404).json({ error: "проект не найден" });
+  const dir = path.join(config.sitesRoot, project.id);
+  await gitUtils.ensureGitRepo(dir).catch(() => {});
+  const list = await gitUtils.logVersions(dir, 30);
+  res.json({ ok: true, versions: list });
+}
+
+async function restoreVersion(req, res) {
+  const project = await prisma.project.findFirst({ where: { id: req.params.id, ownerId: req.user.id } });
+  if (!project) return res.status(404).json({ error: "проект не найден" });
+  const dir = path.join(config.sitesRoot, project.id);
+  try {
+    await gitUtils.resetTo(dir, req.params.hash);
+    let taskId = null;
+    if (project.status === "live") {
+      taskId = await addJob("deploy", { projectId: project.id, source: "local", type: project.type }).catch(() => null);
+      await prisma.project.update({ where: { id: project.id }, data: { status: "deploying", lastError: null } });
+    }
+    res.json({ ok: true, restored: req.params.hash, task_id: taskId });
+  } catch (e) {
+    res.status(400).json({ error: e.message });
+  }
+}
+
+// Визуальная проверка: скриншоты + переполнение/битые картинки.
+async function visualCheck(req, res) {
+  try {
+    const visual = require("../visualCheck");
+    const data = await visual.checkProject(req.params.id, req.user.id);
+    res.json({ ok: true, ...data });
+  } catch (e) {
+    res.status(502).json({ error: e.message.slice(0, 240) });
+  }
+}
+
+async function visualImage(req, res) {
+  const project = await prisma.project.findFirst({ where: { id: req.params.id, ownerId: req.user.id }, select: { id: true } });
+  if (!project) return res.status(404).end();
+  const visual = require("../visualCheck");
+  const file = await visual.screenshotPath(project.id, req.params.kind);
+  res.sendFile(file, { headers: { "Cache-Control": "no-store" } }, (err) => {
+    if (err) res.status(404).end();
+  });
+}
+
 // --- Домены (поддомен + свой домен) ---
 
 // GET /api/projects/:id/domain — статус домена проекта.
@@ -937,4 +985,4 @@ module.exports = {
   getVisits,
   getDeploys, list, create, deploy, createSchema, deployZip, deployLocal, status, remove, rollback, listMemory, deleteMemory, getDomain, setDomain, domainStatus, reissueSsl, stagingStatus, stagingCreate, stagingPromote, usage, applySafeFixes,
   backupCreate, backupList, backupRestore,
-  publish, unpublish };
+  publish, unpublish, versions, restoreVersion, visualCheck, visualImage };

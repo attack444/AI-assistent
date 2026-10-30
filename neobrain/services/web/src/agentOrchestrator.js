@@ -214,6 +214,26 @@ async function runAgentLoop({
           extraFeedback = `\n\n[СИСТЕМА] ✅ Код прошёл проверки (test_site + ESLint + html-validate).`;
         }
 
+        // Визуальная проверка: скриншоты + переполнение/битые картинки/ошибки.
+        if (projectId && userId) {
+          onEvent({ type: "tool_call", tool: "visual_check", args: {} });
+          const visual = await getRunTool()("visual_check", {}, { projectDir, projectId, userId });
+          if (visual && visual.ok) {
+            const problems = [];
+            for (const v of visual.views || []) {
+              const m = v.metrics || {};
+              if (m.overflowX) problems.push(`${v.kind}: горизонтальное переполнение`);
+              if (m.brokenImages) problems.push(`${v.kind}: битых картинок ${m.brokenImages}`);
+              if (v.errors && v.errors.length) problems.push(`${v.kind}: ошибок в консоли ${v.errors.length}`);
+            }
+            if (problems.length) {
+              extraFeedback += `\n\n[СИСТЕМА] ⚠️ Визуальная проверка нашла проблемы:\n- ${problems.join("\n- ")}\nПроверь вёрстку и исправь. Скриншоты сохранены.`;
+            } else {
+              extraFeedback += `\n\n[СИСТЕМА] ✅ Визуальная проверка: переполнения, битых картинок и ошибок консоли нет.`;
+            }
+          }
+        }
+
         // Sub-agent Reviewer (Phase 4.4): запускаем для КОДА независимо от
         // verify_code. Причина:
         //  - verify_code (ESLint+html-validate) проверяет синтаксис/структуру

@@ -400,6 +400,22 @@ async function injectWatermark(dir, projectId) {
   }
 }
 
+// Файлы деплоя пишет worker (root), а web-агент работает под node (uid 1000).
+// Без смены владельца агент не может редактировать сайт: EACCES.
+async function chownTree(dir, uid = 1000, gid = 1000) {
+  try {
+    const st = await fs.lstat(dir);
+    await fs.chown(dir, uid, gid).catch(() => {});
+    if (!st.isDirectory()) return;
+    const entries = await fs.readdir(dir, { withFileTypes: true });
+    for (const e of entries) {
+      const full = path.join(dir, e.name);
+      await fs.chown(full, uid, gid).catch(() => {});
+      if (e.isDirectory()) await chownTree(full, uid, gid);
+    }
+  } catch (e) { /* не критично для деплоя */ }
+}
+
 async function findSiteRoot(dir) {
   for (const sub of ["", "public", "dist", "build"]) {
     const candidate = sub ? path.join(dir, sub) : dir;
@@ -1222,6 +1238,8 @@ new Worker(
       // Поддомен НЕ создаём автоматически — это делает только publish
       // (кнопка «Опубликовать» в UI). Деплой = черновик, доступен по /p/<id>/.
       await job.updateProgress(100);
+      // Отдаём файлы пользователю node, чтобы агент мог их править.
+      await chownTree(destDir, 1000, 1000);
       // Webhook-уведомление владельцу проекта (ТЗ П.5).
       notifyTaskDone({
         task: "deploy",

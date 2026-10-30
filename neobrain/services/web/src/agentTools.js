@@ -13,6 +13,7 @@ const prisma = require("./db");
 const siteCare = require("./siteCare");
 const { assertPublicUrl, fetchPublic } = require("./utils/ssrf");
 const { addJob } = require("./queue");
+const gitUtils = require("./utils/git");
 const util = require("util");
 const execFileAsync = util.promisify(execFile);
 
@@ -402,6 +403,36 @@ async function siteCareTool(context) {
 }
 
 // Загрузить публичную страницу/документацию по URL (SSRF-safe, без куки).
+async function visualCheckTool(context) {
+  if (!context || !context.projectId || !context.userId) return { ok: false, error: "проект не выбран" };
+  try {
+    const { checkProject } = require("./visualCheck");
+    return { ok: true, ...(await checkProject(context.projectId, context.userId)) };
+  } catch (e) {
+    return { ok: false, error: String(e.message || e).slice(0, 240) };
+  }
+}
+
+async function listVersionsTool(context) {
+  const dir = context && context.projectDir;
+  if (!dir) return { ok: false, error: "проект не выбран" };
+  await gitUtils.ensureGitRepo(dir).catch(() => {});
+  return { ok: true, versions: await gitUtils.logVersions(dir, 30) };
+}
+
+async function undoLastTool(context) {
+  const dir = context && context.projectDir;
+  if (!dir) return { ok: false, error: "проект не выбран" };
+  try {
+    const r = await gitUtils.undoLast(dir);
+    let taskId = null;
+    if (context.projectId) taskId = await addJob("deploy", { projectId: context.projectId, source: "local" });
+    return { ok: true, restored: r.restored, taskId: taskId ? String(taskId) : null };
+  } catch (e) {
+    return { ok: false, error: e.message };
+  }
+}
+
 async function fetchUrl(args) {
   const url = String(args && args.url || "").trim();
   try {
@@ -482,6 +513,9 @@ async function runTool(toolName, args, context) {
     case "project_status": return projectStatusTool(context);
     case "deploy_site": return deploySiteTool(context);
     case "publish_site": return publishSiteTool(context);
+    case "visual_check": return visualCheckTool(context);
+    case "list_versions": return listVersionsTool(context);
+    case "undo_last_change": return undoLastTool(context);
     default: return { ok: false, error: `Инструмент ${toolName} не найден` };
   }
 }

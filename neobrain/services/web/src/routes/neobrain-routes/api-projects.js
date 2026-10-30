@@ -52,6 +52,10 @@ router.get("/projects/:id/deploys", requireAuth, ah(projC.getDeploys));
 // Удаление проекта: запись БД + папка SITES_ROOT/<id>, а Sandbox-контейнер
 // site-<id> снимает worker (задача action:"delete").
 router.post("/projects/:id/rollback", requireAuth, ah(projC.rollback));
+router.get("/projects/:id/versions", requireAuth, ah(projC.versions));
+router.post("/projects/:id/visual-check", requireAuth, ah(projC.visualCheck));
+router.get("/projects/:id/visual/:kind", requireAuth, ah(projC.visualImage));
+router.post("/projects/:id/versions/:hash/restore", requireAuth, ah(projC.restoreVersion));
 router.get("/projects/:id/domain", requireAuth, ah(projC.getDomain));
 router.get("/projects/:id/domain-status", requireAuth, ah(projC.domainStatus));
 router.post("/projects/:id/domain/reissue-ssl", requireAuth, ah(projC.reissueSsl));
