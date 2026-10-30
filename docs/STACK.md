@@ -90,7 +90,7 @@ compose, а не на хосте.
 | Компонент | Порт | Статус на 2026-10-30 |
 |---|---|---|
 | `ai-helper-app` — Python AI Helper | 127.0.0.1:8502 | контейнер `Up (healthy)`, nginx `sites-enabled/ai-helper` проксирует `/api/` |
-| `ai-helper-web` — Next.js панель | 127.0.0.1:3000 | контейнер `Up (healthy)`, nginx проксирует `/console` |
+| `ai-helper-web` — Next.js панель | ~~3000~~ | **удалена 2026-10-30:** контейнер остановлен, `/console` → `410 Gone`, исходники `project/web/` убраны из репозитория, watchdog её больше не проверяет |
 | `neobrain-pgbouncer` | — | **остановлен** (`Exited`); приложение ходит в БД напрямую |
 | `neobrain-gateway` (compose-эпоха) | — | дубликат Swarm-сервиса `neobrain_gateway`, всё ещё `Up` |
 
