@@ -74,15 +74,13 @@ const paidLimiter = makeDailyLimiter({
 async function chatTierGate(req, res, next) {
   if (!req.user) {
     req.chatTier = "guest";
-    return guestLimiter(req, res, next);
+    return guestLimiter(req, res, next); // демо без аккаунта
   }
   const balance = Number(req.user.balanceRub || 0);
-  if (balance > 0) {
-    req.chatTier = "paid";
-    return paidLimiter(req, res, next);
-  }
-  req.chatTier = "free";
-  return freeLimiter(req, res, next);
+  // Для вошедших нет дневных квот: единственный лимит — баланс.
+  // При нулевом балансе run/runStream вернут 402 до вызова модели.
+  req.chatTier = balance > 0 ? "paid" : "free";
+  return next();
 }
 
 // Денежная квота по тарифу убрана: расход ограничен балансом (requireBalance).

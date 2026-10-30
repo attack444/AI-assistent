@@ -767,6 +767,10 @@
               else if (toolName === "create_plan") actionText = "📋 Составляю план действий...";
               else if (toolName === "test_site") actionText = "🧪 Тестирую страницу в виртуальном браузере...";
               else if (toolName === "web_search") actionText = "🌐 Ищу в интернете: " + (event.args?.query || "") + "...";
+              else if (toolName === "fetch_url") actionText = "🌐 Читаю страницу...";
+              else if (toolName === "project_status") actionText = "📦 Проверяю статус проекта...";
+              else if (toolName === "deploy_site") actionText = "🚀 Собираю и деплою сайт...";
+              else if (toolName === "publish_site") actionText = "🌍 Публикую сайт...";
               else if (toolName === "reviewer") actionText = "🔍 Ревьюер проверяет код" + (fileName ? " " + fileName : "") + "...";
               
               metaDiv.textContent = actionText;

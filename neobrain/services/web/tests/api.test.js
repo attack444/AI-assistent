@@ -356,7 +356,7 @@ describe("AI-агент (gateway замокан)", () => {
       .send({ email: "poor@test.local", password: "password123", consent: true });
     const run = await agent.post("/api/agent/run").set("X-CSRF-Token", csrf)
       .send({ instruction: "почини баг", diffText: "y" });
-    expect(run.status).toBe(200);
+    expect(run.status).toBe(402); // без баланса ИИ недоступен
   });
 
   test("repoDir от клиента игнорируется — не читаем произвольные каталоги сервера", async () => {
@@ -765,21 +765,16 @@ describe("Трёхуровневый лимит ИИ-чата (/api/agent/run)",
     expect(res.status).toBe(429);
   });
 
-  test("зарегистрирован без подписки: 5 запросов проходят, 6-й — 429", async () => {
+  test("зарегистрирован без баланса: ИИ недоступен (402), дневных квот нет", async () => {
     const agent = request.agent(app);
     const csrf = await getCsrf(agent);
     const regFree = await agent.post("/api/auth/register").set("X-CSRF-Token", csrf)
       .send({ email: "freechat@test.local", password: "password123" , consent: true });
     await prisma.user.update({ where: { id: regFree.body.user.id }, data: { balanceRub: 0 } });
-    for (let i = 0; i < 5; i++) {
-      const res = await agent.post("/api/agent/run").set("X-CSRF-Token", csrf).send({ instruction: `задача ${i}` });
-      expect(res.status).toBe(200);
-    }
-    const blocked = await agent.post("/api/agent/run").set("X-CSRF-Token", csrf).send({ instruction: "6-я" });
-    expect(blocked.status).toBe(429);
-    expect(blocked.body.code).toBe("quota_exceeded");
-    expect(fetchCalls.length).toBe(5);
-    expect(fetchCalls[0].forceModel).toBe("deepseek-chat"); // тоже бесплатная модель
+    const res = await agent.post("/api/agent/run").set("X-CSRF-Token", csrf).send({ instruction: "задача" });
+    expect(res.status).toBe(402);
+    expect(res.body.error).toContain("баланс");
+    expect(fetchCalls.length).toBe(0); // до модели не дошли
   });
 
   test("платный тариф: количество запросов не ограничено (>5 подряд проходят)", async () => {
@@ -801,7 +796,7 @@ describe("Трёхуровневый лимит ИИ-чата (/api/agent/run)",
     expect(fetchCalls[0].forceModel).toBe("deepseek-chat");
   });
 
-  test("тариф хостинга не снимает лимит ИИ: план starter, баланс 0 → 5 запросов", async () => {
+  test("тариф хостинга без баланса не включает ИИ: план starter, баланс 0 → 402", async () => {
     const agent = request.agent(app);
     const csrf = await getCsrf(agent);
     const reg = await agent.post("/api/auth/register").set("X-CSRF-Token", csrf)
@@ -811,14 +806,9 @@ describe("Трёхуровневый лимит ИИ-чата (/api/agent/run)",
     await prisma.subscription.create({
       data: { userId, plan: "starter", status: "active", startedAt: new Date(), expiresAt: new Date(Date.now() + 30 * 86400000) },
     });
-
-    for (let i = 0; i < 5; i++) {
-      const res = await agent.post("/api/agent/run").set("X-CSRF-Token", csrf).send({ instruction: `задача ${i}` });
-      expect(res.status).toBe(200);
-    }
-    const blocked = await agent.post("/api/agent/run").set("X-CSRF-Token", csrf).send({ instruction: "6-я" });
-    expect(blocked.status).toBe(429);
-    expect(fetchCalls.length).toBe(5);
+    const res = await agent.post("/api/agent/run").set("X-CSRF-Token", csrf).send({ instruction: "задача" });
+    expect(res.status).toBe(402);
+    expect(fetchCalls.length).toBe(0);
   });
 
   test("/api/agent/quote бесплатен и не считается в дневной лимит гостя", async () => {

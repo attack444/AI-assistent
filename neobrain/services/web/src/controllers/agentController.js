@@ -23,6 +23,7 @@ const config = require("../config");
 const prisma = require("../db");
 const { collectDiff, diffToPrompt } = require("../utils/diff");
 const { runTool } = require("../agentTools");
+const { buildProjectContext } = require("../agentProjectContext");
 const mcp = require("../mcpClient");
 const gitUtils = require("../utils/git");
 const { AgentBudget } = require("../agentBudget");
@@ -80,8 +81,10 @@ async function resolveOwnedRepoDir(projectId, userId) {
   const project = await prisma.project.findFirst({ where: { id: projectId, ownerId: userId } });
   if (!project) return null;
   const dir = path.join(config.sitesRoot, projectId);
-  const hasGit = await fs.promises.access(path.join(dir, ".git")).then(() => true).catch(() => false);
-  return hasGit ? dir : null;
+  // Важно: локальные/ZIP-проекты могут быть без .git — агент всё равно
+  // должен видеть файлы. Git инициализируется перед работой в run/runStream.
+  const exists = await fs.promises.access(dir).then(() => true).catch(() => false);
+  return exists ? dir : null;
 }
 
 function attachmentsToPrompt(attachments) {
@@ -92,6 +95,16 @@ function attachmentsToPrompt(attachments) {
   );
 }
 
+// Модель иногда возвращает tool call как «финальный текст» (без выполнения).
+// Такой ответ нельзя кэшировать: иначе он навсегда останется вместо результата.
+function isToolCallText(text) {
+  try {
+    const t = String(text || "").trim().replace(/^```(json)?\n?/, "").replace(/\n?```$/, "");
+    const p = JSON.parse(t);
+    return !!(p && p.tool && p.args);
+  } catch (e) { return false; }
+}
+
 // Системный промпт — понятный, человеческий. Отвечай обычным текстом/markdown;
 // diff — ТОЛЬКО когда задача про правку кода, и в блоке ```diff. Раньше промпт
 // требовал отвечать патчем всегда, из-за чего даже «привет» превращался в
@@ -99,11 +112,11 @@ function attachmentsToPrompt(attachments) {
 function systemPromptFor(tone, hasCodeContext, mcpTools = []) {
   const base =
     tone === "engineer"
-      ? "Ты — лаконичный senior-инженер в чате NeoBrain. Отвечай по делу, без воды, на русском языке."
-      : "Ты — дружелюбный и аккуратный ИИ-ассистент NeoBrain. Отвечаешь понятным русским языком, как живой собеседник.";
+      ? "Ты — лаконичный senior-инженер в чате NeoBrain. Отвечай по делу, без воды, на языке пользователя."
+      : "Ты — дружелюбный и аккуратный ИИ-ассистент NeoBrain. Отвечай понятно, как живой собеседник, на языке пользователя.";
   const codeRules =
     "Если задача связана с изменением кода, приложи готовую правку отдельным блоком в ```diff. " +
-    "Простые вопросы и объяснения оформляй обычным текстом или markdown (заголовки, списки, код в ```).";
+    "Простые вопросы и объяснения оформляй обычным текстом или markdown (заголовки, списки, код в ```). Язык ответа — язык пользователя.";
   
   let mcpRules = "";
   if (mcpTools && mcpTools.length > 0) {
@@ -124,24 +137,37 @@ function systemPromptFor(tone, hasCodeContext, mcpTools = []) {
       '{"tool": "remember", "args": {"content": "факт о проекте", "category": "fact"}}\n' +
       '{"tool": "run_command", "args": {"command": "npm", "args": ["install", "express"], "cwd": "."}}\n' +
       '{"tool": "site_care", "args": {}}\n' +
+      '{"tool": "fetch_url", "args": {"url": "https://..."}}\n' +
+      '{"tool": "project_status", "args": {}}\n' +
+      '{"tool": "deploy_site", "args": {}}\n' +
+      '{"tool": "publish_site", "args": {}}\n' +
       "site_care: проверяет опубликованный сайт — uptime, SEO-оценку, посещения и ошибки. Используй для ежедневного ухода и перед правками.\n" +
+      "fetch_url: читает публичную страницу/документацию. project_status/deploy_site/publish_site: состояние, сборка и публикация проекта.\n" +
       'run_command: одна команда за вызов (без &&, ;, |, $()). Разрешены: npm, npx, node, yarn, pnpm, python, python3, pip, pip3, git, ls, cat, grep, find, head, tail, wc, mkdir, touch, rm, cp, mv, echo, pwd, date, which. Аргументы не могут быть абсолютными путями или содержать .. . Если нужно две команды — вызови run_command дважды.\n' +
       "ВАЖНО: Если клиент сообщает важную информацию о проекте (дизайн, предпочтения, ограничения), сохрани это через remember.\n" +
       "ВАЖНО: Если задача сложная (больше 2 шагов), сначала вызови create_plan, чтобы показать план. После изменения HTML/JS обязательно вызови test_site, чтобы проверить, что страница работает без ошибок. Если тест упал — исправь ошибки и вызови test_site снова. Если нужна актуальная информация, документация или примеры кода — используй web_search.\n" +
       "После вызова инструмента ты получишь результат. Когда задача будет выполнена, верни обычный текстовый ответ."
     : "";
 
-  return `${base} ${codeRules}${toolRules}${mcpRules}` + (hasCodeContext ? " Пользователь прислал изменения кода (diff) — учти их в ответе." : "");
+  const generalTools = hasCodeContext
+    ? ""
+    : "\n\nДоступны инструменты без проекта: " +
+      '{"tool": "web_search", "args": {"query": "..."}}\n' +
+      '{"tool": "fetch_url", "args": {"url": "https://..."}}\n' +
+      "Верни СТРОГО JSON без markdown, если нужен инструмент.\n";
+  return `${base} ${codeRules}${toolRules}${generalTools}${mcpRules}` + (hasCodeContext ? " Пользователь прислал изменения кода (diff) — учти их в ответе." : "");
 }
 
 // Построить сообщения для модели: system + история диалога + новый запрос
 // (с diff/вложениями). Возвращает массив сообщений для gateway.
 async function buildMessages({ instruction, diffText, attachments, userId, projectId, history, settings }) {
   const ownedRepoDir = await resolveOwnedRepoDir(projectId, userId);
+  const projectContext = ownedRepoDir ? await buildProjectContext(ownedRepoDir).catch(() => "") : "";
   let userContent;
   if (ownedRepoDir) {
-    const diff = await collectDiff(ownedRepoDir); // берём git diff из репозитория
-    userContent = diffToPrompt(diff, instruction);
+    let diff = { base: "HEAD", files: [], fileCount: 0 };
+    try { diff = await collectDiff(ownedRepoDir); } catch (e) { /* ещё не git-репозиторий */ }
+    userContent = diff.files && diff.files.length ? diffToPrompt(diff, instruction) : `Задача: ${instruction}`;
   } else if (diffText) {
     userContent = diffToPrompt({ files: [{ file: "changes", status: "M", patch: diffText }] }, instruction);
   } else {
@@ -164,7 +190,9 @@ async function buildMessages({ instruction, diffText, attachments, userId, proje
   const tone = settings?.tone || internal.systemPreset;
   const hasCodeContext = Boolean(ownedRepoDir || diffText);
   const mcpTools = await mcp.listAllTools().catch(() => []);
-  const system = (internal.systemPromptOverride || systemPromptFor(tone, hasCodeContext, mcpTools)) + projectMemoryPrompt;
+  const system = (internal.systemPromptOverride || systemPromptFor(tone, hasCodeContext, mcpTools)) +
+    (projectContext ? "\n\nСНИМОК ПРОЕКТА (актуальные файлы):\n" + projectContext : "") +
+    projectMemoryPrompt;
 
   const messages = [{ role: "system", content: system }];
 
@@ -179,6 +207,20 @@ async function buildMessages({ instruction, diffText, attachments, userId, proje
 
 // Какая модель ответит: гость/бесплатный → FREE_TIER_MODEL (настройка),
 // платный → выбор пользователя из профиля или внутренняя по умолчанию.
+async function getBalanceRub(userId) {
+  if (!userId) return null;
+  const u = await prisma.user.findUnique({ where: { id: userId }, select: { balanceRub: true } }).catch(() => null);
+  return u ? Number(u.balanceRub || 0) : 0;
+}
+
+function budgetFor(balance) {
+  return new AgentBudget({
+    maxSteps: 10000,
+    maxDurationMs: 24 * 60 * 60 * 1000,
+    maxCostRub: balance == null ? 1e9 : Math.max(0, balance),
+  });
+}
+
 async function resolveModel(req) {
   const forced = forceModelForTier(req); // guest/free
   if (forced) return forced;
@@ -299,6 +341,8 @@ async function run(req, res) {
   try {
     const { projectId, instruction, diffText, attachments, history, settings } = req.body;
     const userId = req.user?.id || null;
+    const balance = await getBalanceRub(userId);
+    if (userId && balance <= 0) return res.status(402).json({ error: "Недостаточно баланса. Пополните счёт." });
     const messages = await buildMessages({ instruction, diffText, attachments, userId, projectId, history, settings });
     // Model Router: выбираем модель по типу задачи, тарифу, доступности
     const forceModelRaw = await resolveModel(req);
@@ -314,7 +358,7 @@ async function run(req, res) {
     const forceModel = modelPick.model;
 
     // Бюджет и трейс задачи (Этап 3, agent-оркестрация)
-    const budget = new AgentBudget();
+    const budget = budgetFor(balance);
     const trace = new AgentTrace({ userId, projectId, instruction, model: forceModel || "default" });
     trace.event("start", { instruction: instruction?.slice(0, 100), model: forceModel, reason: modelPick.reason });
 
@@ -324,7 +368,7 @@ async function run(req, res) {
     // 1) Кэш: одинаковый запрос не оплачиваем повторно.
     const cacheKey = cache.key("agent", messages);
     const cached = await cache.get(cacheKey);
-    if (cached) {
+    if (cached && !isToolCallText(cached.text)) {
       await llm.logCached({ taskType: "agent", model: cached.model, userId, projectId });
       recordEvent(req, res, "agent_task", { cached: true });
       return res.json({ ...cached, cached: true });
@@ -345,7 +389,7 @@ async function run(req, res) {
       budget,
       trace,
       useStream: false,
-      maxAttempts: 3,
+      maxAttempts: 8,
       strictValidation: true,
     });
 
@@ -373,7 +417,7 @@ async function run(req, res) {
     }
 
     // 3) Кладём в кэш на сутки + сохраняем в историю задач (для кабинета).
-    await cache.set(cacheKey, result);
+    if (!isToolCallText(result.text)) await cache.set(cacheKey, result);
     await saveAgentTask({
       userId,
       projectId,
@@ -408,8 +452,10 @@ async function runStream(req, res) {
   // получил обычный JSON 400, а не обрывок стрима.
   let forceModel;
   let temperature;
-  // Бюджет и трейс (Этап 3)
-  const budget = new AgentBudget();
+  const balance = await getBalanceRub(userId);
+  if (userId && balance <= 0) return res.status(402).json({ error: "Недостаточно баланса. Пополните счёт." });
+  // Бюджет и трейс (Этап 3): единственный лимит — баланс клиента.
+  const budget = budgetFor(balance);
   const trace = new AgentTrace({ userId, projectId, instruction, model: "pending" });
   try {
     const forceModelRaw = await resolveModel(req);
@@ -442,7 +488,7 @@ async function runStream(req, res) {
 
     const cacheKey = cache.key("agent", messages);
     const cached = await cache.get(cacheKey);
-    if (cached) {
+    if (cached && !isToolCallText(cached.text)) {
       await llm.logCached({ taskType: "agent", model: cached.model, userId, projectId });
       send({ type: "delta", delta: cached.text });
       send({ type: "done", ...cached, cached: true });
@@ -465,7 +511,7 @@ async function runStream(req, res) {
       trace,
       onEvent: send,
       useStream: true,
-      maxAttempts: 3,
+      maxAttempts: 8,
       strictValidation: true,
     });
 

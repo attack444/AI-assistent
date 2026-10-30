@@ -185,7 +185,7 @@ async function runAgentLoop({
     }
 
     // --- 4) Выполняем инструмент ------------------------------------
-    if (toolCall && projectDir) {
+    if (toolCall) {
       onEvent({ type: "tool_call", tool: toolCall.tool, args: toolCall.args });
       const toolStart = Date.now();
       const toolResult = await getRunTool()(toolCall.tool, toolCall.args, { projectDir, projectId, userId });

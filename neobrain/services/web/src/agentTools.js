@@ -11,6 +11,8 @@ const mcp = require("./mcpClient");
 const { execFile } = require("child_process");
 const prisma = require("./db");
 const siteCare = require("./siteCare");
+const { assertPublicUrl, fetchPublic } = require("./utils/ssrf");
+const { addJob } = require("./queue");
 const util = require("util");
 const execFileAsync = util.promisify(execFile);
 
@@ -399,6 +401,58 @@ async function siteCareTool(context) {
   return { ok: true, report: await siteCare.careReport(project) };
 }
 
+// Загрузить публичную страницу/документацию по URL (SSRF-safe, без куки).
+async function fetchUrl(args) {
+  const url = String(args && args.url || "").trim();
+  try {
+    await assertPublicUrl(url);
+    const r = await fetchPublic(url, { timeoutMs: 15000, redirects: 4 });
+    const ct = String(r.headers.get("content-type") || "");
+    const raw = await r.text();
+    if (!/text|json|xml|html/i.test(ct)) return { ok: false, error: "не текстовый ответ: " + ct, status: r.status };
+    const text = raw
+      .replace(/<script[\s\S]*?<\/script>/gi, " ")
+      .replace(/<style[\s\S]*?<\/style>/gi, " ")
+      .replace(/<[^>]+>/g, " ")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 18000);
+    const title = (raw.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1];
+    return { ok: true, url, status: r.status, title: title ? title.trim().slice(0, 200) : null, text };
+  } catch (e) {
+    return { ok: false, error: String(e.message || e).slice(0, 240) };
+  }
+}
+
+async function ownedProject(context) {
+  if (!context || !context.projectId) return null;
+  return prisma.project.findFirst({
+    where: { id: context.projectId, ...(context.userId ? { ownerId: context.userId } : {}) },
+    select: { id: true, name: true, slug: true, domain: true, status: true, published: true, deployUrl: true, lastDeployedAt: true, lastError: true },
+  });
+}
+
+async function projectStatusTool(context) {
+  const p = await ownedProject(context);
+  if (!p) return { ok: false, error: "проект не выбран" };
+  return { ok: true, project: p };
+}
+
+async function deploySiteTool(context) {
+  const p = await ownedProject(context);
+  if (!p) return { ok: false, error: "проект не выбран" };
+  const taskId = await addJob("deploy", { projectId: p.id, source: "local" });
+  return { ok: true, taskId: String(taskId), queue: "deploy", message: "Деплой запущен" };
+}
+
+async function publishSiteTool(context) {
+  const p = await ownedProject(context);
+  if (!p) return { ok: false, error: "проект не выбран" };
+  if (p.status !== "live") return { ok: false, error: "сначала задеплойте проект" };
+  const taskId = await addJob("deploy", { projectId: p.id, action: "publish" });
+  return { ok: true, taskId: String(taskId), queue: "deploy", message: "Публикация запущена" };
+}
+
 async function runTool(toolName, args, context) {
   // Обработка MCP-инструментов (формат: mcp__serverName__toolName)
   const projectDir = context.projectDir || context;
@@ -424,6 +478,10 @@ async function runTool(toolName, args, context) {
     case "verify_code": return verifyCode(projectDir, args);
     case "run_command": return runCommand(projectDir, args);
     case "site_care": return siteCareTool(context);
+    case "fetch_url": return fetchUrl(args);
+    case "project_status": return projectStatusTool(context);
+    case "deploy_site": return deploySiteTool(context);
+    case "publish_site": return publishSiteTool(context);
     default: return { ok: false, error: `Инструмент ${toolName} не найден` };
   }
 }
