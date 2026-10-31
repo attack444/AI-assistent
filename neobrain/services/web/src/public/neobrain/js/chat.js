@@ -723,9 +723,18 @@
               fullText += event.delta;
               answerEl.innerHTML = window.renderAgentAnswer(fullText);
               
-              // Авто-обновление IDE после генерации
+              // Авто-обновление IDE после генерации.
+              // Раньше вызывалось на КАЖДЫЙ delta стрима — дерево файлов и
+              // iframe дёргались десятки раз за ответ, и IDE подвисала.
+              // Теперь дебаунс: одно обновление через 700 мс после последнего
+              // куска текста.
               if (window.loadProjectPreview && window.__ideActiveProjectId) {
-                window.loadProjectPreview(window.__ideActiveProjectId, true);
+                clearTimeout(window.__idePreviewRefreshT);
+                window.__idePreviewRefreshT = setTimeout(function () {
+                  if (window.loadProjectPreview && window.__ideActiveProjectId) {
+                    window.loadProjectPreview(window.__ideActiveProjectId, true);
+                  }
+                }, 700);
               }
               if (window.Prism) Prism.highlightAllUnder(answerEl);
               enhanceCodeBlocks(answerEl);
