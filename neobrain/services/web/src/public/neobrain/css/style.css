@@ -217,12 +217,14 @@ canvas{max-width:100%}
 .agent-msg-ai{align-self:flex-start;background:var(--badge-bg);color:var(--ink);border-bottom-left-radius:4px;max-width:96%}
 .agent-msg-attach{margin-top:6px;font-size:.78rem;opacity:.85}
 .agent-msg-meta{margin-top:8px;font-size:.76rem;color:var(--muted)}
-/* П.1.4: строки «что изменилось» под ответом агента. */
-.agent-patches{margin-top:10px;display:flex;flex-direction:column;gap:4px}
-.agent-patch{display:flex;gap:8px;align-items:baseline;font-size:.8rem;line-height:1.4}
-.agent-patch-icon{flex:0 0 auto;opacity:.9}
-.agent-patch-path{font-family:"JetBrains Mono",ui-monospace,Consolas,monospace;font-size:.78rem;color:var(--ink);word-break:break-all}
-.agent-patch-meta{color:var(--muted);font-size:.76rem}
+/* П.1.4: строки «что изменилось» под ответом агента.
+   В узком пузыре путь и мета не помещаются в одну строку — раскладываем
+   в две: имя файла (одна строка, с ellipsis при переполнении) и детали под ним. */
+.agent-patches{margin-top:10px;display:flex;flex-direction:column;gap:6px}
+.agent-patch{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:8px;row-gap:1px;align-items:center;font-size:.8rem;line-height:1.35;min-width:0}
+.agent-patch-icon{grid-column:1;grid-row:1 / span 2;opacity:.9}
+.agent-patch-path{grid-column:2;grid-row:1;font-family:"JetBrains Mono",ui-monospace,Consolas,monospace;font-size:.78rem;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.agent-patch-meta{grid-column:2;grid-row:2;color:var(--muted);font-size:.74rem;overflow-wrap:anywhere}
 .agent-patch-meta .ap-add{color:#16a34a}
 .agent-patch-meta .ap-del{color:#dc2626}
 .agent-typing{color:var(--muted);font-style:italic}
