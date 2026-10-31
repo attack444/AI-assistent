@@ -567,8 +567,17 @@
         const res = await nbFetch("/api/projects");
         if (!res.ok) return;
         const { projects } = await res.json();
-        const proj = (projects || []).find((x) => x.id === projectId);
+        // Ссылка могла вести на удалённый проект: не оставляем чат без
+        // проекта (иначе IDE/проводник/превью пустые). Берём первый доступный.
+        const proj = (projects || []).find((x) => x.id === projectId) || (projects || [])[0];
         if (!proj) return;
+        if (proj.id !== projectId) {
+          try {
+            const u = new URL(location.href);
+            u.searchParams.set("project", proj.id);
+            history.replaceState(null, "", u);
+          } catch (e) { /* ignore */ }
+        }
         attachedProjectId = proj.id;
         window.attachedProjectId = proj.id;
         attachedProjectName = proj.name;

@@ -4,6 +4,7 @@
 // =============================================================================
 const fs = require("fs/promises");
 const path = require("path");
+const { safeJoinReal } = require("./utils/safePath");
 const { validateCode } = require("./code_validator");
 const { verifyProject } = require("./agentVerification");
 const { JSDOM } = require("jsdom");
@@ -17,18 +18,10 @@ const gitUtils = require("./utils/git");
 const util = require("util");
 const execFileAsync = util.promisify(execFile);
 
-// Проверка, что путь не выходит за пределы projectDir (защита от ../).
-function safePath(projectDir, relPath) {
-  const resolved = path.resolve(projectDir, relPath);
-  if (!resolved.startsWith(path.resolve(projectDir))) {
-    throw new Error("Доступ запрещён: путь вне проекта");
-  }
-  return resolved;
-}
-
+// Проверка пути — через safeJoinReal (лексика + realpath против symlink).
 async function readFile(projectDir, args) {
   try {
-    const filePath = safePath(projectDir, args.path);
+    const filePath = await safeJoinReal(projectDir, args.path);
     const content = await fs.readFile(filePath, "utf8");
     return { ok: true, content };
   } catch (err) {
@@ -38,7 +31,7 @@ async function readFile(projectDir, args) {
 
 async function writeFile(projectDir, args) {
   try {
-    const filePath = safePath(projectDir, args.path);
+    const filePath = await safeJoinReal(projectDir, args.path);
     
     // Валидируем код ПЕРЕД записью (используем наш валидатор)
     const ext = args.path.split(".").pop().toLowerCase();
@@ -59,7 +52,7 @@ async function writeFile(projectDir, args) {
 
 async function listFiles(projectDir, args) {
   try {
-    const dirPath = safePath(projectDir, args.path || ".");
+    const dirPath = await safeJoinReal(projectDir, args.path || ".");
     const files = await fs.readdir(dirPath, { withFileTypes: true });
     return {
       ok: true,
@@ -78,7 +71,8 @@ async function searchFiles(projectDir, args) {
     
     // BusyBox grep в Alpine не знает --exclude-dir. Ищем по всему,
     // затем фильтруем node_modules/.git в JS (проекты маленькие — быстро).
-    const { stdout } = await execFileAsync("grep", ["-rn", query, "."], {
+    // "-e" — чтобы query, начинающийся с "-", не был воспринят как опция grep.
+    const { stdout } = await execFileAsync("grep", ["-rn", "-e", String(query), "."], {
       cwd: projectDir,
       maxBuffer: 5 * 1024 * 1024,
     });
@@ -97,7 +91,7 @@ async function searchFiles(projectDir, args) {
 
 async function editFile(projectDir, args) {
   try {
-    const filePath = safePath(projectDir, args.path);
+    const filePath = await safeJoinReal(projectDir, args.path);
     let content = await fs.readFile(filePath, "utf8");
     
     if (!content.includes(args.old_string)) {
@@ -135,7 +129,7 @@ async function createPlan(projectDir, args) {
 async function testSite(projectDir, args) {
   const htmlPath = args.html_file || "index.html";
   try {
-    const targetPath = safePath(projectDir, htmlPath);
+    const targetPath = await safeJoinReal(projectDir, htmlPath);
     const htmlContent = await fs.readFile(targetPath, "utf8");
 
     const errors = [];
@@ -150,7 +144,10 @@ async function testSite(projectDir, args) {
 
     const dom = new JSDOM(htmlContent, {
       runScripts: "dangerously",
-      resources: "usable",
+      // Раньше resources:"usable" — JSDOM тянул внешние script/img/css с
+      // произвольных URL: проект агента мог сходить на внутренний адрес
+      // (SSRF) или раскрыть IP сервера. Внешние ресурсы не нужны: проверяем
+      // разметку и inline-скрипты.
       virtualConsole,
       url: "http://localhost/",
     });
@@ -356,7 +353,7 @@ async function runCommand(projectDir, args) {
     }
     let cwd;
     try {
-      cwd = safePath(projectDir, cwdRel);
+      cwd = await safeJoinReal(projectDir, cwdRel);
     } catch (e) {
       return { ok: false, error: "cwd вне проекта: " + e.message };
     }
@@ -517,7 +514,19 @@ async function runTool(toolName, args, context) {
     case "web_search": return webSearch(projectDir, args);
     case "remember": return rememberMemory(context, args);
     case "verify_code": return verifyCode(projectDir, args);
-    case "run_command": return runCommand(projectDir, args);
+    case "run_command":
+      // ВРЕМЕННО (до Фазы 3, песочница): выполнение команд в web-контейнере
+      // даёт RCE в процессе с доступом к файлам других проектов. Включается
+      // только осознанно: ENABLE_RUN_COMMAND=1 (dev) — в проде выключено.
+      if (process.env.ENABLE_RUN_COMMAND !== "1") {
+        return {
+          ok: false,
+          error:
+            "Выполнение команд временно отключено до песочницы (Фаза 3). " +
+            "Создавай/правь файлы инструментами и проверяй их через test_site/verify_code.",
+        };
+      }
+      return runCommand(projectDir, args);
     case "site_care": return siteCareTool(context);
     case "fetch_url": return fetchUrl(args);
     case "project_status": return projectStatusTool(context);

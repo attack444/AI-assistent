@@ -76,24 +76,25 @@ router.use((req, res, next) => {
   next();
 });
 
-// Кэш типов проектов (60 сек), чтобы не дёргать БД на каждый запрос.
-const typeCache = new Map();
-const TYPE_TTL_MS = 60_000;
+// Кэш метаданных проекта (30 сек), чтобы не дёргать БД на каждый ассет.
+// В кэше именно то, что нужно для доступа: тип, публикация, владелец.
+const metaCache = new Map();
+const META_TTL_MS = 30_000;
 
-async function getProjectType(projectId) {
-  const cached = typeCache.get(projectId);
-  if (cached && Date.now() - cached.at < TYPE_TTL_MS) return cached.type;
+async function getProjectMeta(projectId) {
+  const cached = metaCache.get(projectId);
+  if (cached && Date.now() - cached.at < META_TTL_MS) return cached.meta;
   try {
-    const row = await prisma.project.findUnique({
+    const meta = await prisma.project.findUnique({
       where: { id: projectId },
-      select: { type: true },
+      select: { type: true, published: true, ownerId: true },
     });
-    const type = row?.type || "static";
-    typeCache.set(projectId, { type, at: Date.now() });
-    return type;
+    if (meta) metaCache.set(projectId, { meta, at: Date.now() });
+    return meta; // null — проекта нет
   } catch (err) {
-    // При сбое БД — безопасный дефолт: static (файлы с диска)
-    return "static";
+    // Fail-closed: при сбое БД не раздаём файлы (не знаем, черновик или нет).
+    console.error("[deploy-proxy] не удалось прочитать проект:", err.message);
+    return undefined;
   }
 }
 
@@ -101,8 +102,19 @@ router.use("/:projectId", async (req, res) => {
   const { projectId } = req.params;
   if (!SAFE_PROJECT_ID.test(projectId)) return res.status(404).send("Not found");
 
+  const meta = await getProjectMeta(projectId);
+  if (meta === undefined) return res.status(503).type("html").send(STUB_HTML);
+  if (!meta) return res.status(404).send("Not found");
+
+  // ЧЕРНОВИК (не опубликован) виден только владельцу. Раньше /p/<id>/ отдавал
+  // файлы любого проекта без проверки — это утечка исходников по угаданному/
+  // подсмотренному UUID. Опубликованные сайты остаются публичными.
+  if (!meta.published && (!req.user || req.user.id !== meta.ownerId)) {
+    return res.status(404).send("Not found");
+  }
+
   // Per-project routing: static → файлы с диска, dynamic → контейнер.
-  const type = await getProjectType(projectId);
+  const type = meta.type || "static";
 
   if (type === "dynamic" && MODE === "container") {
     return proxyToContainer(req, res, projectId, type);

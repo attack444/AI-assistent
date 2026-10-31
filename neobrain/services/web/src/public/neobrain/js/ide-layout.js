@@ -31,9 +31,31 @@ document.addEventListener("DOMContentLoaded", () => {
         return q || window.attachedProjectId || window.__ideActiveProjectId || "";
       } catch (e) { return ""; }
     }
-    function apply() {
-      var id = pid();
-      if (!id) return;
+    async function apply() {
+      var wanted = pid();
+      if (!wanted) return;
+      var id = wanted;
+      // Проект из URL проверяем по списку своих проектов: ссылка на удалённый
+      // проект не должна оставлять IDE в «Проект не выбран». Если такого нет —
+      // открываем первый доступный и правим URL, чтобы F5 не возвращал ошибку.
+      try {
+        var res = await fetch("/api/projects");
+        if (res.ok) {
+          var data = await res.json();
+          var projects = (data && data.projects) || [];
+          var proj = projects.find(function (p) { return p.id === wanted; }) || projects[0];
+          if (!proj) return; // проектов нет — оставляем пустое состояние
+          if (proj.id !== wanted) {
+            try {
+              var u = new URL(location.href);
+              u.searchParams.set("project", proj.id);
+              history.replaceState(null, "", u);
+            } catch (e) { /* ignore */ }
+          }
+          id = proj.id;
+        }
+      } catch (e) { /* сеть — ниже попробуем открыть как есть */ }
+      if (window.__ideActiveProjectId === id && currentPreviewProjectId === id) return;
       window.__ideActiveProjectId = id;
       window.attachedProjectId = id;
       var chip = document.querySelector(".ide-project");
@@ -286,7 +308,32 @@ async function loadProjectPreview(projectId, forceReload = false) {
 
   try {
     const res = await fetch(`/api/projects/${projectId}/status`);
-    const d = await res.json();
+    const d = await res.json().catch(() => ({}));
+    // Проект из ссылки мог быть удалён. Раньше в этом случае оставалось
+    // «белое» превью и пустой проводник без объяснения — говорим прямо.
+    if (!res.ok || !d.project) {
+      window.__ideActiveProjectId = null;
+      currentPreviewProjectId = null;
+      if (frame) { frame.src = "about:blank"; frame.hidden = true; frame.style.display = "none"; }
+      if (titleBar) titleBar.style.display = "none";
+      if (files) {
+        files.innerHTML =
+          '<div style="padding:32px 20px;text-align:center;color:#8892b0">' +
+          '<div style="font-size:2.5rem;margin-bottom:12px;opacity:0.6">🔍</div>' +
+          '<div style="font-size:0.95rem;font-weight:600;color:#e2e8f0;margin-bottom:8px">Проект не найден</div>' +
+          '<div style="font-size:0.8rem;line-height:1.6;max-width:240px;margin:0 auto">Возможно, он удалён. Выберите другой проект.</div>' +
+          "</div>";
+      }
+      const explorerSub404 = document.getElementById("ideExplorerSub");
+      if (explorerSub404) explorerSub404.textContent = "— проект не найден";
+      if (empty) {
+        empty.hidden = false;
+        empty.innerHTML = "Проект не найден или удалён — выберите другой проект";
+      }
+      const chip404 = document.getElementById("ideGlobalProject");
+      if (chip404) chip404.textContent = "Проект не выбран";
+      return;
+    }
     const chip = document.getElementById("ideGlobalProject");
     if (d.project && chip) {
       chip.textContent = "📁 " + d.project.name;
@@ -310,6 +357,11 @@ async function loadProjectPreview(projectId, forceReload = false) {
         previewSrc = `https://${d.project.slug}.neobrain.site/`;
       } else if (d.project.deployUrl) {
         previewSrc = d.project.deployUrl;
+      } else {
+        // Статический черновик: файлы лежат в SITES_ROOT и отдаются /p/<id>/
+        // (доступ — только владельцу, см. deployProxy). Раньше без deployUrl
+        // превью оставалось пустым/белым.
+        previewSrc = `/p/${projectId}/`;
       }
     }
     const urlEl = document.getElementById("idePreviewUrl");

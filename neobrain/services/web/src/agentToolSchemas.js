@@ -126,12 +126,17 @@ const TOOLS = [
 
 /** Массив схем для передачи в gateway.complete({ tools }). */
 function getAgentTools() {
-  return TOOLS;
+  // run_command до Фазы 3 (песочница) выключен: модель не должна даже
+  // пытаться выполнять команды в web-контейнере. В dev включается явно.
+  const runCommandEnabled = process.env.ENABLE_RUN_COMMAND === "1";
+  return runCommandEnabled
+    ? TOOLS
+    : TOOLS.filter((t) => t.function.name !== "run_command");
 }
 
 /** Имена инструментов, доступных через нативные вызовы. */
 function getAgentToolNames() {
-  return TOOLS.map((t) => t.function.name);
+  return getAgentTools().map((t) => t.function.name);
 }
 
 module.exports = { getAgentTools, getAgentToolNames };
