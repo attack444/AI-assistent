@@ -1,23 +1,23 @@
 {
-  "date": "2026-10-31T08:54:59.241Z",
-  "projectId": "8210e105-2d1b-4650-a3ff-a49e87813cb5",
+  "date": "2026-10-31T09:00:23.249Z",
+  "projectId": "6f6a00f7-9b4c-4c8d-aaec-0dba841bbbfc",
   "results": [
     {
       "id": "static-page",
       "pass": true,
       "httpStatus": 200,
       "why": "about.html",
-      "ms": 4427,
-      "cost": 0.2978,
-      "replied": "Готово — создал `about.html`: - заголовок «О нас» (`<h1>`);"
+      "ms": 9018,
+      "cost": 0.2892,
+      "replied": "Готово — создал `about.html`: заголовок «О нас» и абзац текс"
     },
     {
       "id": "css-file",
       "pass": true,
       "httpStatus": 200,
       "why": "styles.css",
-      "ms": 5309,
-      "cost": 0.3673,
+      "ms": 6449,
+      "cost": 0.3539,
       "replied": "Готово — создан файл `styles.css` с базовыми стилями: - **`"
     },
     {
@@ -25,27 +25,27 @@
       "pass": true,
       "httpStatus": 200,
       "why": "utils.js",
-      "ms": 4950,
-      "cost": 0.3209,
-      "replied": "Готово — создал `utils.js`: - функция `sum(a, b)` с JSDoc-о"
+      "ms": 6331,
+      "cost": 0.3064,
+      "replied": "Готово — создал `utils.js`: - `sum(a, b)` — возвращает сумм"
     },
     {
       "id": "python-script",
       "pass": true,
       "httpStatus": 200,
       "why": "rename_files.py",
-      "ms": 27035,
-      "cost": 1.9919,
-      "replied": "Исправил high/medium замечания в `rename_files.py`: - **Pat"
+      "ms": 26737,
+      "cost": 1.9899,
+      "replied": "Исправил все критичные замечания в `rename_files.py`: - **P"
     },
     {
       "id": "readme",
       "pass": true,
       "httpStatus": 200,
       "why": "README.md",
-      "ms": 6931,
-      "cost": 0.8019,
-      "replied": "Готово — создал `README.md`. Что внутри: - Краткое описание"
+      "ms": 7261,
+      "cost": 0.7777,
+      "replied": "Создал `README.md`: описание проекта, дерево файлов, поля ша"
     }
   ]
 }
