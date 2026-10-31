@@ -97,7 +97,9 @@ async function runCommandInSandbox(rawData) {
   const projectDir = path.join(SITES_ROOT, projectId);
   const hostProjectDir = path.join(SITES_HOST_DIR, projectId);
   try {
-    await fs.access(hostProjectDir);
+    // Проверяем путь ВНУТРИ контейнера worker (/data/sites), а не хостовый:
+    // хостовый /opt/neobrain/deployed-sites нужен только Docker-демону для -v.
+    await fs.access(projectDir);
   } catch {
     return { ok: false, error: "каталог проекта не найден", exitCode: null };
   }
