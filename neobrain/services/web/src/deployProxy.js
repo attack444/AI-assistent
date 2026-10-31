@@ -1,7 +1,9 @@
 const http = require("http");
 const path = require("path");
+const fs = require("fs/promises");
 const express = require("express");
 const prisma = require("./db");
+const { cleanPreviewHtml } = require("./previewHtml");
 
 const MODE = process.env.DEPLOY_SANDBOX_MODE || "static";
 const SITES_ROOT = process.env.SITES_ROOT || "/data/sites";
@@ -118,6 +120,18 @@ router.use("/:projectId", async (req, res) => {
 
   if (type === "dynamic" && MODE === "container") {
     return proxyToContainer(req, res, projectId, type);
+  }
+
+  // Превью в IDE просит ?preview=1: отдаём index.html с серверной чисткой
+  // (реклама/виджет/трекер) и темой IDE. Делаем это на сервере, потому что
+  // CSP sandbox делает origin iframe непрозрачным для родителя.
+  if (req.query.preview === "1" && (req.path === "/" || req.path === "/index.html")) {
+    const indexPath = path.join(SITES_ROOT, projectId, "index.html");
+    const html = await fs.readFile(indexPath, "utf8").catch(() => null);
+    if (html == null) return res.status(404).send("Not found");
+    res.set("Cache-Control", "no-store");
+    res.type("html").send(cleanPreviewHtml(html, req.query.theme));
+    return;
   }
 
   // static (или dynamic без container-режима) → отдаём файлы с диска.
