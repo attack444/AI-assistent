@@ -348,7 +348,8 @@ async function exportZip(req, res) {
   if (!project) return res.status(404).json({ error: "проект не найден" });
 
   const dir = path.join(config.sitesRoot, project.id);
-  if (!fs.existsSync(dir)) return res.status(404).json({ error: "в проекте пока нет файлов" });
+  // fs здесь — promises-API (нет existsSync): проверяем доступ через access.
+  try { await fs.access(dir); } catch { return res.status(404).json({ error: "в проекте пока нет файлов" }); }
 
   const zip = new AdmZip();
   zip.addLocalFolder(dir);
