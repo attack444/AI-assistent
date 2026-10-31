@@ -169,10 +169,53 @@ async function evaluateFileChanges({ projectDir, beforeSnapshot, instruction, lo
   };
 }
 
+// Информация о файле до/после записи — для события patch (п.1.4).
+// signature — sha1 содержимого: по нему отличаем реальную правку от
+// перезаписи теми же байтами.
+async function readFileInfo(projectDir, relPath) {
+  const root = path.resolve(projectDir);
+  const full = path.resolve(root, String(relPath || ""));
+  if (full !== root && !full.startsWith(root + path.sep)) {
+    return { exists: false, size: 0, lines: 0, signature: null };
+  }
+  const st = await fsp.stat(full).catch(() => null);
+  if (!st || !st.isFile()) return { exists: false, size: 0, lines: 0, signature: null };
+  const buf = await fsp.readFile(full).catch(() => null);
+  if (!buf) return { exists: true, size: st.size, lines: null, signature: null };
+  let lines = 0;
+  for (let i = 0; i < buf.length; i++) if (buf[i] === 10) lines++;
+  if (buf.length > 0 && buf[buf.length - 1] !== 10) lines++;
+  return {
+    exists: true,
+    size: st.size,
+    lines,
+    signature: crypto.createHash("sha1").update(buf).digest("hex"),
+  };
+}
+
+// Компактное описание изменения файла для SSE-события patch.
+function buildPatchEvent(pathRel, before, after) {
+  const deltaLines =
+    before.lines != null && after.lines != null ? after.lines - before.lines : null;
+  return {
+    type: "patch",
+    path: pathRel,
+    created: !before.exists && after.exists,
+    beforeSize: before.size,
+    afterSize: after.size,
+    beforeLines: before.lines,
+    afterLines: after.lines,
+    deltaLines,
+    sizeDelta: after.size - before.size,
+  };
+}
+
 module.exports = {
   snapshotProject,
   diffProjectSnapshots,
   instructionExpectsChanges,
   evaluateFileChanges,
+  readFileInfo,
+  buildPatchEvent,
   SKIP_DIRS,
 };

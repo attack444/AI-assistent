@@ -23,6 +23,7 @@
 // =============================================================================
 
 const { getAgentTools } = require("./agentToolSchemas");
+const { readFileInfo, buildPatchEvent } = require("./agentChanges");
 
 // Ленивый импорт runTool: чтобы тесты Orchestrator могли работать
 // без jsdom (он нужен только для test_site/verify_code внутри runTool).
@@ -483,6 +484,15 @@ async function runAgentLoop({
 
       onEvent({ type: "tool_call", tool: call.name, args: call.args });
       const toolStart = Date.now();
+
+      // П.1.4: снимок файла ДО записи, чтобы после успешного вызова отдать
+      // клиенту компактное событие patch (путь, было/стало, строки).
+      const isWriteTool = call.name === "write_file" || call.name === "edit_file";
+      let beforeFileInfo = null;
+      if (projectDir && isWriteTool && call.args && call.args.path) {
+        beforeFileInfo = await readFileInfo(projectDir, call.args.path);
+      }
+
       let toolResult;
       if (call.argsError) {
         toolResult = { ok: false, error: call.argsError };
@@ -495,6 +505,24 @@ async function runAgentLoop({
         }
       }
       trace.toolCall(call.name, call.args, toolResult, Date.now() - toolStart);
+
+      // П.1.4: файл реально изменился → событие patch для UI.
+      if (beforeFileInfo && toolResult && toolResult.ok) {
+        const afterFileInfo = await readFileInfo(projectDir, call.args.path);
+        const changed =
+          beforeFileInfo.exists !== afterFileInfo.exists ||
+          beforeFileInfo.signature !== afterFileInfo.signature;
+        if (changed) {
+          const patch = buildPatchEvent(call.args.path, beforeFileInfo, afterFileInfo);
+          onEvent(patch);
+          trace.event("patch", {
+            path: patch.path,
+            created: patch.created,
+            sizeDelta: patch.sizeDelta,
+            deltaLines: patch.deltaLines,
+          });
+        }
+      }
 
       if (toolResult && toolResult.ok && (call.name === "write_file" || call.name === "edit_file")) {
         const written = call.args && call.args.path;
