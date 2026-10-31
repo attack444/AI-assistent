@@ -2,6 +2,9 @@
 // Открывает диалог, шлёт вопрос на /api/support/ask, показывает индикатор
 // "ИИ отвечает…" пока ждём ответ, выводит переписку в стиле мессенджера.
 (function () {
+  // В IDE виджет не нужен: он открывался поверх превью вторым чатом и мешал
+  // работе с агентом (2026-10-31). На остальных страницах — как было.
+  if (document.querySelector(".ide-layout")) return;
   const toggle = document.getElementById("supportToggle");
   const panel = document.getElementById("supportPanel");
   const closeBtn = document.getElementById("supportClose");

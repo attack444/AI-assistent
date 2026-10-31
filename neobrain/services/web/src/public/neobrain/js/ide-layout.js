@@ -198,7 +198,13 @@ function initPreviewTabs() {
     try {
       const content = f.cm.getValue();
       const r = await fetch(`/api/projects/${f.projectId}/file`, {
-        method: "PUT", headers: { "Content-Type": "application/json" },
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          // Без CSRF-заголовка сервер отвечает 403 — из-за этого кнопка 💾
+          // «не сохраняла» файл (проверено: тот же PUT через curl с CSRF — 200).
+          "X-CSRF-Token": (document.cookie.split("; ").find(function (c) { return c.indexOf("csrf=") === 0; }) || "").split("=")[1] || "",
+        },
         body: JSON.stringify({ path: f.path, content }),
       });
       const rd = await r.json();
