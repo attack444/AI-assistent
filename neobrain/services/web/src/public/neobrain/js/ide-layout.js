@@ -867,38 +867,86 @@ document.addEventListener("DOMContentLoaded", () => {
 })();
 
 /* =============================================================================
-   Чистое превью (2026-10-31).
+   Чистое превью + тема (2026-10-31).
    В старых проектах остались артефакты прошлых деплоев: рекламная плашка
-   «Этот сайт создан ИИ на Neobrain.site…», вставленный виджет поддержки и
-   прочие fixed-блоки. Хостинг мы больше не предоставляем, деплой отключён,
-   поэтому эти элементы не должны появляться и портить превью.
-   Превью — наш же домен, поэтому стиль можно внедрить прямо в iframe.
+   «Этот сайт создан ИИ на Neobrain.site…», виджет-консультант, трекер.
+   Хостинг снят — в превью им не место. Превью — наш домен, поэтому чистим
+   DOM и внедряем тему прямо в iframe.
+   Тема: страницы без своих стилей (например, «ZIP OK») получают фон/цвет
+   текущей темы IDE; страницы со своими стилями не перекрашиваем — авторский
+   дизайн важнее. `:where()` даёт нулевую специфичность, поэтому любой CSS
+   проекта перекрывает наши правила.
    ========================================================================== */
 (function cleanPreview() {
-  var CSS = [
+  var BASE_CSS = [
     'a[href*="neobrain.uslugi"]{display:none!important}',
     'a[href*="utm_source=watermark"]{display:none!important}',
-    '#supportToggle,#supportPanel,.support-toggle,.support-panel{display:none!important}',
     '[class*="neobrain-watermark"]{display:none!important}',
+    '#neobrain-widget-host{display:none!important}',
+    '#supportToggle,#supportPanel,.support-toggle,.support-panel{display:none!important}',
   ].join("\n");
+  var THEME_CSS = {
+    dark:
+      ":where(html){color-scheme:dark;background:#09090b}" +
+      ":where(body){background:transparent;color:#fafafa}",
+    light:
+      ":where(html){color-scheme:light;background:#f8fafc}" +
+      ":where(body){background:transparent;color:#0f172a}",
+  };
+  function themeName() {
+    return document.documentElement.getAttribute("data-theme") === "nb-light" ? "light" : "dark";
+  }
+  function ensureStyle(doc, head, id, css) {
+    var st = doc.getElementById(id);
+    if (!st) {
+      st = doc.createElement("style");
+      st.id = id;
+      head.appendChild(st);
+    }
+    if (st.textContent !== css) st.textContent = css;
+    return st;
+  }
   function apply(frame) {
     try {
       var doc = frame.contentDocument;
-      if (!doc || !doc.head) return;
-      if (doc.getElementById("nb-clean-preview")) return;
-      var st = doc.createElement("style");
-      st.id = "nb-clean-preview";
-      st.textContent = CSS;
-      doc.head.appendChild(st);
+      if (!doc || !doc.documentElement) return;
+      var head = doc.head || doc.documentElement;
+      // 1) Убираем артефакты хостинга (CSS + DOM).
+      ensureStyle(doc, head, "nb-clean-preview", BASE_CSS);
+      doc
+        .querySelectorAll(
+          'a[href*="utm_source=watermark"], #neobrain-widget-host, #supportToggle, #supportPanel, .support-toggle, .support-panel'
+        )
+        .forEach(function (el) { el.remove(); });
+      doc
+        .querySelectorAll('script[src*="site-widget.js"], script[src*="track.js"]')
+        .forEach(function (el) { el.remove(); });
+      // 2) Тема: только для страниц без собственного оформления.
+      ensureStyle(doc, head, "nb-preview-theme", THEME_CSS[themeName()]);
+      doc.documentElement.setAttribute("data-preview-theme", themeName());
     } catch (e) { /* cross-origin — молча пропускаем */ }
   }
+  function currentFrame() {
+    return document.getElementById("idePreviewFrame");
+  }
+  function applyAll() {
+    var frame = currentFrame();
+    if (frame) apply(frame);
+  }
   function hook() {
-    var frame = document.getElementById("idePreviewFrame");
+    var frame = currentFrame();
     if (!frame) return;
     frame.addEventListener("load", function () { setTimeout(function () { apply(frame); }, 60); });
     if (frame.src && frame.src !== "about:blank") setTimeout(function () { apply(frame); }, 300);
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", hook);
   else hook();
-  window.addEventListener("load", hook);
+  window.addEventListener("load", function () { hook(); applyAll(); });
+  // Переключение темы в IDE (common.js меняет data-theme на <html>).
+  if (window.MutationObserver) {
+    new MutationObserver(applyAll).observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-theme"],
+    });
+  }
 })();

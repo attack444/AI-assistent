@@ -627,11 +627,29 @@ pages.get(
         select: { id: true, name: true },
       });
       if (p) chatProject = p;
+      // Битая/устаревшая ссылка на проект: не рендерим IDE с пустым
+      // проводником и белым превью — уводим на самый свежий свой проект.
+      if (!p) {
+        const fallback = await prisma.project.findFirst({
+          where: { ownerId: req.user.id },
+          orderBy: { createdAt: "desc" },
+          select: { id: true },
+        });
+        if (fallback) {
+          const qs = new URLSearchParams();
+          qs.set("project", fallback.id);
+          if (req.query.task) qs.set("task", String(req.query.task));
+          return res.redirect(`/neobrain/chat?${qs.toString()}`);
+        }
+      }
     }
     const chatPlan = req.user ? Number(req.user.balanceRub || 0) > 0 : false;
     // Пользовательские настройки чата (модель, температура, тон, диалог) —
     // для инициализации панели настроек без лишнего запроса с фронта.
     const chatSettings = req.user ? await agentSettingsC.getUserSettings(req.user.id) : null;
+    // HTML страницы не кэшируем: иначе браузер держит старые ?v= у JS/CSS
+    // и правки превью/чата не доезжают до пользователя без жёсткого refresh.
+    res.set("Cache-Control", "no-store");
     res.render("neobrain/chat", {
       chatProject,
       title: "ИИ-агент для правок кода — NeoBrain",
