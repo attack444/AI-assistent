@@ -106,9 +106,17 @@ function normalizeNativeToolCalls(toolCalls, iteration) {
 }
 
 // Проверки после записи файла: синтаксис/вёрстка + визуал + reviewer.
+// webChecks — записан веб-файл (html/css/js/json): гоняем test_site+verify_code.
+// Для .py/.md/.csv веб-проверки бессмысленны и только сбивают модель ложными
+// ошибками (например, doctype в index.html, который она не трогала).
+// reviewedPaths — файлы, уже проверенные reviewer'ом в этой задаче: повторно
+// его не запускаем, иначе модель бесконечно «улучшает» файл (замер: 10 отзывов
+// по 10 замечаний на rename_files.py → 40 ₽ и 25 шагов).
 // Возвращает текст для модели (пустая строка — проблем нет и сказать нечего).
 async function postWriteChecks({
   writtenPaths,
+  webChecks,
+  reviewedPaths,
   projectDir,
   projectId,
   userId,
@@ -119,24 +127,41 @@ async function postWriteChecks({
   let extraFeedback = "";
   const runTool = getRunTool();
 
-  onEvent({ type: "tool_call", tool: "verify_code", args: {} });
-  const testRes = await runTool("test_site", { html_file: "index.html" }, projectDir);
-  const verifyRes = await runTool("verify_code", {}, projectDir);
-  const verifyOk = testRes.ok && verifyRes.ok;
-  const errs = [
-    ...(testRes.errors || (testRes.error ? [testRes.error] : [])),
-    ...(verifyRes.errors || []).map((e) => `${e.file}:${e.line} [${e.rule}] ${e.message}`),
-  ].filter(Boolean).slice(0, 5);
+  if (webChecks) {
+    let testRes = { ok: true };
+    let ranTestSite = false;
+    const hasIndex = (() => {
+      try {
+        return require("fs").existsSync(require("path").join(projectDir, "index.html"));
+      } catch {
+        return false;
+      }
+    })();
+    if (hasIndex) {
+      onEvent({ type: "tool_call", tool: "test_site", args: { html_file: "index.html" } });
+      testRes = await runTool("test_site", { html_file: "index.html" }, projectDir);
+      ranTestSite = true;
+    }
+    onEvent({ type: "tool_call", tool: "verify_code", args: {} });
+    const verifyRes = await runTool("verify_code", {}, projectDir);
+    const verifyOk = testRes.ok && verifyRes.ok;
+    const errs = [
+      ...(testRes.errors || (testRes.error ? [testRes.error] : [])),
+      ...(verifyRes.errors || []).map((e) => `${e.file}:${e.line} [${e.rule}] ${e.message}`),
+    ].filter(Boolean).slice(0, 5);
+    const checkedLabel = ranTestSite ? "test_site + verify_code" : "verify_code";
 
-  trace.verify({ ok: verifyOk, errors: errs });
-  if (!verifyOk) {
-    extraFeedback += `\n\n[СИСТЕМА] ⚠️ Найдены ошибки (test_site + verify_code):\n- ${errs.join("\n- ")}\nТы ОБЯЗАН исправить их.`;
-  } else {
-    extraFeedback += `\n\n[СИСТЕМА] ✅ Код прошёл проверки (test_site + ESLint + html-validate).`;
+    trace.verify({ ok: verifyOk, errors: errs });
+    if (!verifyOk) {
+      extraFeedback += `\n\n[СИСТЕМА] ⚠️ Найдены ошибки (${checkedLabel}):\n- ${errs.join("\n- ")}\nТы ОБЯЗАН исправить их.`;
+    } else {
+      extraFeedback += `\n\n[СИСТЕМА] ✅ Код прошёл проверки (${checkedLabel}).`;
+    }
   }
 
   // Визуальная проверка: скриншоты + переполнение/битые картинки/ошибки.
-  if (projectId && userId) {
+  // Только для веб-файлов: в python/markdown-задаче смотреть нечего.
+  if (webChecks && projectId && userId) {
     onEvent({ type: "tool_call", tool: "visual_check", args: {} });
     const visual = await runTool("visual_check", {}, { projectDir, projectId, userId });
     if (visual && visual.ok) {
@@ -166,6 +191,10 @@ async function postWriteChecks({
     .slice(0, 3);
 
   for (const writtenPath of reviewPaths) {
+    // Один отзыв на файл за задачу: повторный reviewer после каждой правки
+    // превращается в бесконечное «улучшение» (замер: 40 ₽ на одном скрипте).
+    if (reviewedPaths.has(writtenPath)) continue;
+
     let reviewContent = "";
     try {
       const fsProm = require("fs/promises");
@@ -175,6 +204,7 @@ async function postWriteChecks({
       /* файл не прочитать — пропускаем reviewer */
     }
     if (!reviewContent) continue;
+    reviewedPaths.add(writtenPath);
 
     console.log("[reviewer] start: " + writtenPath + " (" + reviewContent.length + " chars)");
     onEvent({ type: "tool_call", tool: "reviewer", args: { path: writtenPath } });
@@ -186,31 +216,37 @@ async function postWriteChecks({
       userId,
       projectId,
     });
+    // Низкоприоритетные (стиль/косметика) не пересылаем: они не стоят ещё
+    // одного круга правок, но именно из-за них цикл не сходился.
+    const issues = (Array.isArray(reviewRes.issues) ? reviewRes.issues : []).filter(
+      (i) => i && i.severity !== "low"
+    );
     console.log(
       "[reviewer] result: ok=" + reviewRes.ok +
-      " issues=" + ((reviewRes.issues || []).length) +
+      " issues=" + issues.length +
+      " (всего " + ((reviewRes.issues || []).length) + ")" +
       " model=" + (reviewRes.model || "?") +
       " cost=" + (reviewRes.costRub || 0)
     );
     trace.event("subagent_review", {
       ok: reviewRes.ok,
-      issuesCount: (reviewRes.issues || []).length,
+      issuesCount: issues.length,
       model: reviewRes.model,
       costRub: reviewRes.costRub,
       durationMs: Date.now() - reviewStart,
     });
-    if (reviewRes.ok && Array.isArray(reviewRes.issues) && reviewRes.issues.length > 0) {
+    if (reviewRes.ok && issues.length > 0) {
       onEvent({
         type: "subagent_review",
-        issues: reviewRes.issues,
+        issues,
         model: reviewRes.model,
         path: writtenPath,
       });
-      const formatted = reviewRes.issues
+      const formatted = issues
         .map((i) => `- [${i.severity}] строка ${i.line}: ${i.message}${i.suggestion ? " → " + i.suggestion : ""}`)
         .join("\n");
       extraFeedback += `\n\n[REVIEWER] Замечания к ${writtenPath}:\n${formatted}\n
-Исправь те, что считаешь критичными, или объясни, почему они не относятся к делу.`;
+Исправь только критичное (high/medium); косметику не трогай — задача важнее стиля.`;
     }
   }
 
@@ -259,7 +295,17 @@ async function runAgentLoop({
   let lastDoneEvent = null;
   let iterations = 0;
   let stopReason = null;
-  const seenToolCalls = new Set();
+  // Ключ ПОСЛЕДНЕГО вызова: цикл — это повтор подряд, а не «модель второй раз
+  // прочитала тот же файл после записи». Глобальный Set ловил ложные
+  // срабатывания (проверено приёмкой: read_file после write_file → стоп).
+  let lastToolCallKey = null;
+  // Файлы, для которых reviewer уже отработал (один отзыв на файл за задачу).
+  const reviewedPaths = new Set();
+  // Сколько ходов подряд модель только «исследует» проект (без записи файлов).
+  // Замер приёмки: README-задача уходила в чтение всех файлов и запуск тестов,
+  // 25 шагов ≈ 23 ₽. После 5 таких ходов мягко возвращаем модель к делу.
+  let toolTurnsWithoutWrite = 0;
+  let investigationNudged = false;
 
   for (let iteration = 0; iteration < iterationLimit; iteration++) {
     iterations = iteration + 1;
@@ -423,15 +469,17 @@ async function runAgentLoop({
         continue;
       }
 
-      // Защита от циклов: тот же инструмент с теми же аргументами дважды.
+      // Защита от циклов: тот же инструмент с теми же аргументами ПОДРЯД.
+      // (Повтор после другого вызова — нормальная работа: прочитать файл,
+      // записать, снова прочитать для проверки.)
       const dedupeKey = call.name + "\u0000" + stableStringify(call.args);
-      if (!call.argsError && seenToolCalls.has(dedupeKey)) {
+      if (!call.argsError && lastToolCallKey === dedupeKey) {
         loopDetected = call.name;
         stopReason = "loop_detected";
         trace.error("loop_detected: " + call.name);
         break;
       }
-      if (!call.argsError) seenToolCalls.add(dedupeKey);
+      lastToolCallKey = call.argsError ? null : dedupeKey;
 
       onEvent({ type: "tool_call", tool: call.name, args: call.args });
       const toolStart = Date.now();
@@ -468,18 +516,25 @@ async function runAgentLoop({
     }
 
     if (loopDetected) {
+      const saved = writtenPaths.length > 0;
       fullText =
         iterationText ||
-        `Остановился: модель повторно вызывает «${loopDetected}» с теми же аргументами, прогресса нет.`;
+        `Задача остановлена: модель повторно вызывает «${loopDetected}» с теми же аргументами — прогресса нет.` +
+          (saved ? " Изменения, сделанные до остановки, сохранены в проекте." : "");
       break;
     }
 
     // Проверки после записи — один раз на итерацию, после всех вызовов.
+    // Веб-проверки (test_site/verify_code/visual) имеют смысл только когда
+    // реально изменён веб-файл; reviewer — для любого кода.
     let extraFeedback = "";
     if (strictValidation && writtenPaths.length > 0) {
+      const webChecks = writtenPaths.some((p) => /\.(html?|css|js|mjs|cjs|json)$/i.test(p));
       try {
         extraFeedback = await postWriteChecks({
           writtenPaths,
+          webChecks,
+          reviewedPaths,
           projectDir,
           projectId,
           userId,
@@ -492,6 +547,20 @@ async function runAgentLoop({
         // выполненную задачу в 502.
         trace.error("post_write_checks_failed: " + err.message);
         extraFeedback = "";
+      }
+    }
+
+    // Мягкий возврат к делу, если модель только исследует проект.
+    if (writtenPaths.length > 0) {
+      toolTurnsWithoutWrite = 0;
+    } else {
+      toolTurnsWithoutWrite++;
+      if (!investigationNudged && toolTurnsWithoutWrite >= 5) {
+        investigationNudged = true;
+        extraFeedback +=
+          "\n\n[СИСТЕМА] Хватит исследования: структура проекта уже была в снимке. " +
+          "Если задача требует изменений — вызови write_file/edit_file сейчас. " +
+          "Если файлы уже изменены и задача выполнена — верни короткий итог без новых инструментов.";
       }
     }
 
@@ -511,7 +580,7 @@ async function runAgentLoop({
   }
 
   if (!fullText && stopReason === "loop_detected") {
-    fullText = "Остановился: повторный вызов инструмента с теми же аргументами.";
+    fullText = "Задача остановлена: повторный вызов инструмента с теми же аргументами.";
   }
   if (!fullText && iterations >= iterationLimit) {
     fullText = `Не удалось завершить задачу за ${iterationLimit} шагов — остановился, чтобы не тратить бюджет.`;

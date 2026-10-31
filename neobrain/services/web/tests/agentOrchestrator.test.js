@@ -1,9 +1,17 @@
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
+
+// Reviewer — отдельный LLM-вызов; в тестах подменяем, чтобы проверять
+// механику цикла, а не содержимое отзыва.
+jest.mock("../src/agentReviewer", () => ({
+  reviewCode: jest.fn(async () => ({ ok: true, issues: [], model: "mock", costRub: 0 })),
+}));
+
 const { AgentBudget } = require("../src/agentBudget");
 const { AgentTrace } = require("../src/agentTrace");
 const { runAgentLoop } = require("../src/agentOrchestrator");
+const { reviewCode } = require("../src/agentReviewer");
 
 function makeMockLLM(responses) {
   let idx = 0;
@@ -154,6 +162,72 @@ describe("agentOrchestrator", () => {
     expect(r.iterations).toBe(2);
     expect(r.fullText).toContain("list_files");
     expect(llm.seen.length).toBe(2);
+  });
+
+  test("повтор инструмента после другого вызова — не цикл", async () => {
+    const dir = tmpProject();
+    const llm = makeMockLLM([
+      { toolCalls: [nativeCall("list_files", { path: "." }, "call_1")] },
+      { toolCalls: [nativeCall("write_file", { path: "x.md", content: "x" }, "call_2")] },
+      { toolCalls: [nativeCall("list_files", { path: "." }, "call_3")] },
+      { text: "Готово." },
+    ]);
+    const r = await runAgentLoop({
+      llm, messages: [{ role: "user", content: "Посмотри, запиши, проверь" }],
+      projectDir: dir,
+      budget: makeBudget(), trace: makeTrace(), useStream: false,
+      strictValidation: false,
+    });
+    expect(r.stopReason).toBeNull();
+    expect(r.iterations).toBe(4);
+    expect(r.fullText).toBe("Готово.");
+    expect(fs.existsSync(path.join(dir, "x.md"))).toBe(true);
+  });
+
+  test("python-файл: веб-проверки пропускаются, reviewer — один раз на файл", async () => {
+    const dir = tmpProject();
+    reviewCode.mockClear();
+    const llm = makeMockLLM([
+      { toolCalls: [nativeCall("write_file", { path: "script.py", content: "print(1)\n" }, "c1")] },
+      { toolCalls: [nativeCall("write_file", { path: "script.py", content: "print(2)\n" }, "c2")] },
+      { text: "Готово." },
+    ]);
+    const events = [];
+    const r = await runAgentLoop({
+      llm, messages: [{ role: "user", content: "Создай скрипт" }],
+      projectDir: dir,
+      budget: makeBudget(), trace: makeTrace(), useStream: false,
+      onEvent: (ev) => events.push(ev),
+    });
+
+    expect(r.stopReason).toBeNull();
+    expect(r.fullText).toBe("Готово.");
+    const toolEvents = events.filter((e) => e.type === "tool_call").map((e) => e.tool);
+    expect(toolEvents).not.toContain("verify_code");
+    expect(toolEvents).not.toContain("test_site");
+    // Две записи одного файла — но отзыв ровно один (иначе цикл не сходится).
+    expect(reviewCode).toHaveBeenCalledTimes(1);
+  });
+
+  test("5 ходов без записи → модели напоминают вернуться к делу", async () => {
+    const dir = tmpProject();
+    const responses = ["a", "b", "c", "d", "e"].map((p, i) => ({
+      toolCalls: [nativeCall("list_files", { path: p }, "call_" + i)],
+    }));
+    responses.push({ text: "Готово." });
+    const llm = makeMockLLM(responses);
+    const r = await runAgentLoop({
+      llm, messages: [{ role: "user", content: "Сделай что-нибудь" }],
+      projectDir: dir,
+      budget: makeBudget(10), trace: makeTrace(), useStream: false,
+      strictValidation: false,
+    });
+    expect(r.iterations).toBe(6);
+    expect(r.fullText).toBe("Готово.");
+    const nudge = llm.seen[5].messages.find(
+      (m) => m.role === "user" && String(m.content).includes("Хватит исследования")
+    );
+    expect(nudge).toBeTruthy();
   });
 
   test("лимит итераций завершает задачу понятным сообщением", async () => {
