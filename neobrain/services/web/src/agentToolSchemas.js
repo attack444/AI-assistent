@@ -66,10 +66,10 @@ const TOOLS = [
         type: "object",
         properties: {
           path: { type: "string" },
-          search: { type: "string", description: "Точный фрагмент, который нужно найти" },
-          replace: { type: "string", description: "На что заменить найденный фрагмент" },
+          old_string: { type: "string", description: "Точный фрагмент, который нужно найти (посимвольно)" },
+          new_string: { type: "string", description: "На что заменить найденный фрагмент" },
         },
-        required: ["path", "search", "replace"],
+        required: ["path", "old_string", "new_string"],
       },
     },
   },
@@ -92,11 +92,17 @@ const TOOLS = [
     function: {
       name: "run_command",
       description:
-        "Выполнить команду в песочнице проекта (например, node --check файл или python script.py). Используй для проверки результата.",
+        "Выполнить команду в папке проекта (например, node --check utils.js или python script.py). Используй для проверки результата. Пиши имя программы в command, а параметры — в args.",
       parameters: {
         type: "object",
         properties: {
-          command: { type: "string", description: "Команда без обращения к внешней сети" },
+          command: { type: "string", description: "Имя программы: node, python, npm, git, ls и т.п. (без пробелов)" },
+          args: {
+            type: "array",
+            items: { type: "string" },
+            description: "Аргументы команды, например [\"--check\", \"utils.js\"]",
+          },
+          cwd: { type: "string", description: "Рабочая папка внутри проекта, по умолчанию \".\"" },
         },
         required: ["command"],
       },

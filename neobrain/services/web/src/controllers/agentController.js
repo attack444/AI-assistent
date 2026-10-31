@@ -138,7 +138,10 @@ function systemPromptFor(tone, hasCodeContext, mcpTools = []) {
   }
 
   const toolRules = hasCodeContext
-    ? "\n\nУ тебя есть доступ к файлам проекта. Если тебе нужно найти, прочитать, посмотреть или изменить файл, верни СТРОГО JSON без markdown-оберток:\n" +
+    ? "\n\nУ тебя есть инструменты для работы с файлами проекта: list_files, read_file, write_file, edit_file, search_files, run_command, create_plan. " +
+      "Вызывай их штатным механизмом вызова инструментов (function calling) — не описывай действие текстом вместо вызова. " +
+      "Задача считается выполненной только после того, как файлы проекта реально изменены.\n" +
+      "Если инструменты в этой модели недоступны — верни СТРОГО JSON без markdown-оберток:\n" +
       '{"tool": "search_files", "args": {"query": "текст для поиска"}}\n' +
       '{"tool": "read_file", "args": {"path": "путь/к/файлу"}}\n' +
       '{"tool": "list_files", "args": {"path": "."}}\n' +
@@ -405,7 +408,7 @@ async function run(req, res) {
       budget,
       trace,
       useStream: false,
-      maxAttempts: 8,
+      maxAttempts: 25,
       strictValidation: true,
     });
 
@@ -527,7 +530,7 @@ async function runStream(req, res) {
       trace,
       onEvent: send,
       useStream: true,
-      maxAttempts: 8,
+      maxAttempts: 25,
       strictValidation: true,
     });
 

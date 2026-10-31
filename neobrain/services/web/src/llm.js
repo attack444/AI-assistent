@@ -82,7 +82,10 @@ async function quote({ taskType, inputText, expectedOutputTokens }) {
 // Выполнить задачу через gateway и записать расход в token_logs.
 // cached-результат (см. middleware/cache.js И ai_cache ниже) логируем costRub=0.
 // temperature — опционально, «температура» генерации (см. настройки чата).
-async function complete({ taskType, messages, userId, projectId, forceModel, temperature }) {
+// tools — нативные описания инструментов (OpenAI/DeepSeek function calling);
+// без них модель не может вызывать write_file/edit_file, и агент «описывает»
+// работу вместо того, чтобы её делать.
+async function complete({ taskType, messages, userId, projectId, forceModel, temperature, tools }) {
   const cacheEligible = !forceModel && !CACHE_EXCLUDED_TASK_TYPES.has(taskType);
   if (cacheEligible) {
     const hit = await findCachedResponse(taskType, messages);
@@ -105,7 +108,7 @@ async function complete({ taskType, messages, userId, projectId, forceModel, tem
     signal: AbortSignal.timeout(30000),
     method: "POST",
     headers: gatewayHeaders(),
-    body: JSON.stringify({ taskType, messages, forceModel, temperature }),
+    body: JSON.stringify({ taskType, messages, forceModel, temperature, tools }),
   });
   if (!resp.ok) {
     const body = await resp.text();
@@ -148,7 +151,7 @@ async function complete({ taskType, messages, userId, projectId, forceModel, tem
 // {type:"delta"|"done"|"error", ...} — тот же контракт, что и у gateway,
 // плюс запись биллинга в token_logs/balanceRub после получения финального
 // события "done" (сумма токенов известна только когда ответ модели завершён).
-async function* completeStream({ taskType, messages, userId, projectId, forceModel, temperature }) {
+async function* completeStream({ taskType, messages, userId, projectId, forceModel, temperature, tools }) {
   const cacheEligible = !forceModel && !CACHE_EXCLUDED_TASK_TYPES.has(taskType);
   if (cacheEligible) {
     const hit = await findCachedResponse(taskType, messages);
@@ -171,7 +174,7 @@ async function* completeStream({ taskType, messages, userId, projectId, forceMod
   const resp = await fetch(`${config.llmGatewayUrl}/complete/stream`, {
     method: "POST",
     headers: gatewayHeaders(),
-    body: JSON.stringify({ taskType, messages, forceModel, temperature }),
+    body: JSON.stringify({ taskType, messages, forceModel, temperature, tools }),
   });
   if (!resp.ok || !resp.body) {
     const body = await resp.text().catch(() => "");
