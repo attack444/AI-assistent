@@ -58,16 +58,24 @@ describe("agentTools security", () => {
     expect(String(r.results || "")).toContain("a.txt");
   });
 
-  test("run_command выключен по умолчанию (до песочницы)", async () => {
-    const prev = process.env.ENABLE_RUN_COMMAND;
-    delete process.env.ENABLE_RUN_COMMAND;
+  test("run_command без проекта → понятная ошибка (не spawn в web)", async () => {
+    const project = tmpDir("agent-sec-cmd-");
+    const r = await runTool("run_command", { command: "ls" }, project);
+    expect(r.ok).toBe(false);
+    expect(String(r.error || "")).toContain("проекта");
+  });
+
+  test("DISABLE_RUN_COMMAND=1 — аварийный выключатель", async () => {
+    const prev = process.env.DISABLE_RUN_COMMAND;
+    process.env.DISABLE_RUN_COMMAND = "1";
     try {
-      const project = tmpDir("agent-sec-cmd-");
+      const project = tmpDir("agent-sec-cmd-off-");
       const r = await runTool("run_command", { command: "ls" }, project);
       expect(r.ok).toBe(false);
-      expect(String(r.error || "")).toContain("песочниц");
+      expect(String(r.error || "")).toContain("отключено");
     } finally {
-      if (prev !== undefined) process.env.ENABLE_RUN_COMMAND = prev;
+      if (prev === undefined) delete process.env.DISABLE_RUN_COMMAND;
+      else process.env.DISABLE_RUN_COMMAND = prev;
     }
   });
 });

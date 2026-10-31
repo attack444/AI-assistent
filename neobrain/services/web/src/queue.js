@@ -20,11 +20,15 @@ const queues = {
   gameRelease: new Queue("game-release", { connection }),
   deploy: new Queue("deploy", { connection }),
   learnCheck: new Queue("learn-check", { connection }),
+  run: new Queue("run", { connection }),
 };
 
 // Отдельное соединение для событий: QueueEvents блокирует соединение, и
 // делить его с Queue нельзя (иначе встают add/getJob).
 const learnCheckEvents = new QueueEvents("learn-check", {
+  connection: new IORedis(config.redisUrl, { maxRetriesPerRequest: null }),
+});
+const runEvents = new QueueEvents("run", {
   connection: new IORedis(config.redisUrl, { maxRetriesPerRequest: null }),
 });
 
@@ -140,4 +144,17 @@ async function runLearnPython(code, timeoutMs = 15000) {
   }
 }
 
-module.exports = { queues, addJob, getJobStatus, getJobStatusForUser, runLearnPython, connection, QueueEvents };
+// Выполнить команду агента в worker-песочнице и дождаться результата.
+// Возвращает {ok, exitCode, stdout, stderr, timedOut?, error?}.
+// Бросает при недоступности worker'а/таймауте ожидания — вызывающий (agentTools)
+// превращает это в понятную ошибку для модели.
+async function runCommandInSandbox(data, timeoutMs = 25000) {
+  const job = await queues.run.add("run", data, {
+    attempts: 1,
+    removeOnComplete: true,
+    removeOnFail: 100,
+  });
+  return await job.waitUntilFinished(runEvents, timeoutMs);
+}
+
+module.exports = { queues, addJob, getJobStatus, getJobStatusForUser, runLearnPython, runCommandInSandbox, connection, QueueEvents };

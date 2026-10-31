@@ -302,16 +302,12 @@ async function verifyCode(projectDir, args) {
 }
 
 // =============================================================================
-//  run_command — запуск одной команды в папке проекта (Phase 4.4).
-//  Безопасность:
-//    - execFile (без shell) — нет инъекций через ; | & $()
-//    - whitelist первой команды (npm/pip/git/ls/... )
-//    - аргументы: запрещены абсолютные пути и ".." (выход за проект)
-//    - cwd: только внутри projectDir (safePath)
-//    - timeout 30с, maxBuffer 1MB, вывод обрезается до 10KB для LLM
-//    - env фильтрован: PATH, HOME, NODE_ENV, LANG. Нет секретов (.env, DATABASE_URL)
-//  Один вызов = одна команда. Агент, которому нужно "npm install && npm run build",
-//  вызывает run_command дважды — так видны оба результата и нет shell-инъекций.
+//  run_command — одна команда в папке проекта, НО выполняется не в web, а в
+//  worker-песочнице (Фаза 3.2): docker run --network none, лимиты, только
+//  папка проекта, non-root, read-only root. web лишь валидирует и кладёт
+//  задачу в очередь `run`, затем ждёт результат.
+//  Валидация: whitelist первой команды, запрет абсолютных путей/"..", cwd
+//  внутри проекта. Реальная граница безопасности — контейнер.
 // =============================================================================
 const RUN_CMD_WHITELIST = new Set([
   "npm", "npx", "node", "yarn", "pnpm",
@@ -319,11 +315,8 @@ const RUN_CMD_WHITELIST = new Set([
   "git", "ls", "cat", "grep", "find", "head", "tail", "wc",
   "mkdir", "touch", "rm", "cp", "mv", "echo", "pwd", "date", "which",
 ]);
-const RUN_CMD_TIMEOUT_MS = 30_000;
-const RUN_CMD_MAX_BUFFER = 1024 * 1024;
-const RUN_CMD_MAX_OUTPUT = 10_000;
 
-async function runCommand(projectDir, args) {
+async function runCommand(projectDir, args, context) {
   try {
     let cmd = String(args.command || "").trim();
     let cmdArgs = Array.isArray(args.args) ? args.args.map(String) : [];
@@ -351,50 +344,27 @@ async function runCommand(projectDir, args) {
         return { ok: false, error: `Аргумент "${a}" содержит абсолютный путь или ".." — запрещено` };
       }
     }
-    let cwd;
     try {
-      cwd = await safeJoinReal(projectDir, cwdRel);
+      await safeJoinReal(projectDir, cwdRel);
     } catch (e) {
       return { ok: false, error: "cwd вне проекта: " + e.message };
     }
-    const { stdout, stderr } = await execFileAsync(cmd, cmdArgs, {
-      cwd,
-      timeout: RUN_CMD_TIMEOUT_MS,
-      maxBuffer: RUN_CMD_MAX_BUFFER,
-      env: {
-        PATH: process.env.PATH,
-        HOME: process.env.HOME || "/tmp",
-        NODE_ENV: process.env.NODE_ENV || "development",
-        LANG: "C.UTF-8",
-        LC_ALL: "C.UTF-8",
-        TERM: "dumb",
-        npm_config_cache: "/tmp/.npm",
-      },
-    });
-    const out = String(stdout || "").slice(0, RUN_CMD_MAX_OUTPUT);
-    const errOut = String(stderr || "").slice(0, RUN_CMD_MAX_OUTPUT);
-    return {
-      ok: true,
-      command: [cmd, ...cmdArgs].join(" "),
-      cwd: cwdRel,
-      stdout: out,
-      stderr: errOut,
-      truncated: (stdout || "").length > RUN_CMD_MAX_OUTPUT || (stderr || "").length > RUN_CMD_MAX_OUTPUT,
-    };
-  } catch (err) {
-    const code = err.code || err.status || null;
-    const stdout = String(err.stdout || "").slice(0, RUN_CMD_MAX_OUTPUT);
-    const stderr = String(err.stderr || "").slice(0, RUN_CMD_MAX_OUTPUT);
-    const message = String(err.message || "").slice(0, 500);
-    if (code === "ETIMEDOUT" || (err.killed && err.signal === "SIGTERM")) {
-      return { ok: false, error: `Команда прервана по таймауту (${RUN_CMD_TIMEOUT_MS / 1000}с)`, stdout, stderr };
+
+    const projectId = context && (context.projectId || context.id);
+    if (!projectId) {
+      return { ok: false, error: "Нет активного проекта для песочницы" };
     }
+
+    const queue = require("./queue");
+    const result = await queue.runCommandInSandbox(
+      { projectId, command: cmd, args: cmdArgs, cwd: cwdRel, timeoutMs: 20000 },
+      25000
+    );
+    return { ...result, command: [cmd, ...cmdArgs].join(" "), cwd: cwdRel };
+  } catch (err) {
     return {
       ok: false,
-      error: message,
-      exitCode: code,
-      stdout,
-      stderr,
+      error: "Песочница недоступна: " + String(err && err.message ? err.message : err).slice(0, 300),
     };
   }
 }
@@ -515,18 +485,12 @@ async function runTool(toolName, args, context) {
     case "remember": return rememberMemory(context, args);
     case "verify_code": return verifyCode(projectDir, args);
     case "run_command":
-      // ВРЕМЕННО (до Фазы 3, песочница): выполнение команд в web-контейнере
-      // даёт RCE в процессе с доступом к файлам других проектов. Включается
-      // только осознанно: ENABLE_RUN_COMMAND=1 (dev) — в проде выключено.
-      if (process.env.ENABLE_RUN_COMMAND !== "1") {
-        return {
-          ok: false,
-          error:
-            "Выполнение команд временно отключено до песочницы (Фаза 3). " +
-            "Создавай/правь файлы инструментами и проверяй их через test_site/verify_code.",
-        };
+      // Фаза 3.2: команда уходит в worker-песочницу (docker, без сети).
+      // Аварийный выключатель для владельца: DISABLE_RUN_COMMAND=1.
+      if (process.env.DISABLE_RUN_COMMAND === "1") {
+        return { ok: false, error: "Выполнение команд отключено администратором." };
       }
-      return runCommand(projectDir, args);
+      return runCommand(projectDir, args, context);
     case "site_care": return siteCareTool(context);
     case "fetch_url": return fetchUrl(args);
     case "project_status": return projectStatusTool(context);

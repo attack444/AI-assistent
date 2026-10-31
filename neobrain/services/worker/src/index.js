@@ -18,6 +18,7 @@ const { fetchPublic } = require("./ssrf");
 const { slugify } = require("./slugify");
 const { notifyTaskDone } = require("./notify-webhook");
 const { runPythonInSandbox } = require("./pythonSandbox");
+const { runCommandInSandbox } = require("./commandSandbox");
 
 const prisma = new PrismaClient();
 const connection = new IORedis(process.env.REDIS_URL || "redis://127.0.0.1:6379", {
@@ -1309,7 +1310,19 @@ new Worker("learn-check", async (job) => {
   return runPythonInSandbox(code);
 }, { connection });
 
-console.log("[worker] запущен, слушаю очереди: seo-audit, game-release, deploy, learn-check");
+// ---------------------------------------------------------------------------
+//  5) RUN: команды агента в песочнице (Фаза 3.2).
+//     web больше не делает spawn: он кладёт сюда {projectId, command, args,
+//     cwd, timeoutMs}, worker поднимает одноразовый контейнер без сети, с
+//     лимитами и только с папкой проекта. Результат возвращается как
+//     {ok, exitCode, stdout, stderr, timedOut?}.
+// ---------------------------------------------------------------------------
+new Worker("run", async (job) => runCommandInSandbox(job.data), {
+  connection,
+  concurrency: 2,
+}).on("failed", (job, err) => console.error("[run] упала", job?.id, err.message));
+
+console.log("[worker] запущен, слушаю очереди: seo-audit, game-release, deploy, learn-check, run");
 
 // Вспомогательная функция обращения к LLM-gateway (если задаче нужна модель).
 async function callGateway(taskType, messages) {
