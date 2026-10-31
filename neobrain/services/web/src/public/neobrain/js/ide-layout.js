@@ -297,7 +297,12 @@ async function loadProjectPreview(projectId, forceReload = false) {
         </div>`;
     }
     else {
-      files.innerHTML = d.tree.map(f => `<div class="ide-file-item" data-path="${esc(f.path)}">📄 ${esc(f.name || f.path)}</div>`).join("");
+      files.innerHTML = d.tree.map(f => {
+        // ВАЖНО: API отдаёт имя в f.name, а f.path может отсутствовать — из-за этого
+// data-path был пустым, клик по файлу ничего не открывал (редактор «не видно»).
+const fp = f.path || f.name || "";
+        return `<div class="ide-file-item" data-path="${esc(fp)}">📄 ${esc(f.name || fp)}</div>`;
+      }).join("");
       files.querySelectorAll(".ide-file-item").forEach(el => {
         el.addEventListener("click", async () => {
           files.querySelectorAll(".ide-file-item").forEach(i => i.classList.remove("active"));
