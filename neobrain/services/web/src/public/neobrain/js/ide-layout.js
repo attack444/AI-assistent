@@ -346,12 +346,41 @@ async function loadProjectPreview(projectId, forceReload = false) {
               mode: cmMode,
               theme: "monokai",
               lineNumbers: true,
-              readOnly: true,
+              readOnly: false,          // настоящий редактор, а не просмотр
               lineWrapping: false,
               indentUnit: 2,
               tabSize: 2,
             });
             setTimeout(() => cm.refresh(), 50);
+
+            // Сохранение: Ctrl/⌘+S или кнопка в шапке редактора.
+            // API уже существует: PUT /api/projects/:id/file { path, content }.
+            window.__ideEditorSave = async function () {
+              const pid = projectId || window.__ideActiveProjectId;
+              if (!pid) return;
+              const body = JSON.stringify({ path: el.dataset.path, content: cm.getValue() });
+              try {
+                const r = await fetch("/api/projects/" + encodeURIComponent(pid) + "/file", {
+                  method: "PUT",
+                  headers: {
+                    "Content-Type": "application/json",
+                    "X-CSRF-Token": (document.cookie.split("; ").find(function (c) { return c.indexOf("csrf=") === 0; }) || "").split("=")[1] || "",
+                  },
+                  body: body,
+                });
+                const d = await r.json().catch(function () { return {}; });
+                if (!r.ok) throw new Error(d.error || "Не удалось сохранить");
+                if (window.showToast) window.showToast("Сохранено: " + el.dataset.path, "success");
+              } catch (e) {
+                if (window.showToast) window.showToast(e.message, "error");
+              }
+            };
+            const saveBtn = document.getElementById("ideEditorSave");
+            if (saveBtn) saveBtn.onclick = window.__ideEditorSave;
+            cm.addKeyMap({
+              "Ctrl-S": function () { window.__ideEditorSave(); },
+              "Cmd-S": function () { window.__ideEditorSave(); },
+            });
 
             // Сохранить в глобал для обработчиков кнопок (навешаны один раз)
             window.__ideFile = {
