@@ -428,7 +428,9 @@
         container.appendChild(row);
         container._patchRows.set(key, row);
       }
-      row.querySelector(".agent-patch-path").textContent = key;
+      const pathEl = row.querySelector(".agent-patch-path");
+      pathEl.textContent = key;
+      pathEl.title = key; // полный путь при наведении: в узком пузыре он с ellipsis
       const meta = row.querySelector(".agent-patch-meta");
       const before = Number(evt.beforeSize) || 0;
       const after = Number(evt.afterSize) || 0;
