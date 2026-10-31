@@ -76,7 +76,48 @@ async function create(req, res) {
 
   // 2026-10-25: создать папку проекта + сгенерировать slug (для /s/<slug>/...)
   try {
-    await fs.mkdir(path.join(config.sitesRoot, project.id), { recursive: true });
+    const dir = path.join(config.sitesRoot, project.id);
+    await fs.mkdir(dir, { recursive: true });
+    // 2026-10-31: стартовый index.html. Новый проект должен открываться
+    // осмысленной страницей, а не пустым превью и не «ZIP OK» от старых
+    // прогонов. Агент перепишет этот файл по первой задаче; человеку же сразу
+    // видно, что проект создан и работает.
+    const starter = path.join(dir, "index.html");
+    try {
+      await fs.access(starter);
+    } catch {
+      const tpl = `<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>${String(name).replace(/[<>&]/g, "")}</title>
+  <style>
+    :root { color-scheme: light dark; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; display: grid; place-items: center;
+      font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      background: #0f172a; color: #e2e8f0; padding: 24px;
+    }
+    .card { max-width: 560px; text-align: center; }
+    h1 { font-size: clamp(1.6rem, 4vw, 2.4rem); margin: 0 0 12px; letter-spacing: -.02em; }
+    p { margin: 0 0 20px; color: #94a3b8; }
+    code { background: #1e293b; padding: 2px 6px; border-radius: 6px; font-size: .9em; }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <h1>${String(name).replace(/[<>&]/g, "")}</h1>
+    <p>Проект создан. Откройте чат и опишите задачу — агент напишет код и обновит эту страницу.</p>
+    <p><code>index.html</code> — стартовый файл, его можно менять в редакторе.</p>
+  </main>
+</body>
+</html>`;
+      await fs.writeFile(starter, tpl, "utf8").catch((e) => {
+        console.error("[create] starter:", e.message);
+      });
+    }
   } catch (e) {
     console.error("[create] mkdir:", e.message);
   }
