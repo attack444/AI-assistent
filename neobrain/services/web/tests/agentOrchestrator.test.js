@@ -123,6 +123,30 @@ describe("agentOrchestrator", () => {
     expect(JSON.parse(toolMsg.content).ok).toBe(true);
   });
 
+  test("запись файла → событие patch (путь, размер, строки)", async () => {
+    const dir = tmpProject();
+    const llm = makeMockLLM([
+      { toolCalls: [nativeCall("write_file", { path: "note.txt", content: "one\ntwo\n" })] },
+      { text: "Готово." },
+    ]);
+    const events = [];
+    const r = await runAgentLoop({
+      llm, messages: [{ role: "user", content: "Создай note.txt" }],
+      projectDir: dir,
+      budget: makeBudget(), trace: makeTrace(), useStream: false,
+      onEvent: (ev) => events.push(ev),
+      strictValidation: false,
+    });
+    const patch = events.find((e) => e.type === "patch");
+    expect(patch).toBeTruthy();
+    expect(patch.path).toBe("note.txt");
+    expect(patch.created).toBe(true);
+    expect(patch.afterSize).toBe(8);
+    expect(patch.afterLines).toBe(2);
+    expect(patch.deltaLines).toBe(2);
+    expect(r.trace.events.some((e) => e.type === "patch")).toBe(true);
+  });
+
   test("нативный tool call в стриме: файл создаётся, событие tool_call уходит клиенту", async () => {
     const dir = tmpProject();
     const llm = makeMockLLM([

@@ -403,6 +403,49 @@
       if (atBottom) messagesEl.scrollTop = messagesEl.scrollHeight;
     }
 
+    // П.1.4: строка «что изменилось» после записи файла. Одна строка на путь,
+    // повторные правки обновляют её, а не дублируются.
+    function fmtBytes(n) {
+      n = Number(n) || 0;
+      if (n < 1024) return n + " Б";
+      if (n < 1024 * 1024) return (n / 1024).toFixed(1) + " КБ";
+      return (n / (1024 * 1024)).toFixed(1) + " МБ";
+    }
+
+    function renderPatch(container, evt) {
+      if (!container || !evt || !evt.path) return;
+      container.hidden = false;
+      if (!container._patchRows) container._patchRows = new Map();
+      const key = String(evt.path);
+      let row = container._patchRows.get(key);
+      if (!row) {
+        row = document.createElement("div");
+        row.className = "agent-patch";
+        row.innerHTML =
+          '<span class="agent-patch-icon">📝</span>' +
+          '<span class="agent-patch-path"></span>' +
+          '<span class="agent-patch-meta"></span>';
+        container.appendChild(row);
+        container._patchRows.set(key, row);
+      }
+      row.querySelector(".agent-patch-path").textContent = key;
+      const meta = row.querySelector(".agent-patch-meta");
+      const before = Number(evt.beforeSize) || 0;
+      const after = Number(evt.afterSize) || 0;
+      const size = evt.created ? fmtBytes(after) : fmtBytes(before) + " → " + fmtBytes(after);
+      const label = evt.created ? "создан" : "изменён";
+      const d = Number(evt.deltaLines);
+      let linesHtml = "";
+      if (Number.isFinite(d) && d !== 0) {
+        linesHtml =
+          ' · <span class="' + (d > 0 ? "ap-add" : "ap-del") + '">' +
+          (d > 0 ? "+" + d : "−" + Math.abs(d)) + " строк</span>";
+      }
+      meta.innerHTML = escapeHtml(label + " · " + size) + linesHtml;
+      const atBottom = messagesEl.scrollHeight - messagesEl.scrollTop - messagesEl.clientHeight < 100;
+      if (atBottom) messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
+
     function makeCopyBtn() {
       const b = document.createElement("button");
       b.type = "button";
@@ -645,9 +688,12 @@
       answerEl.className = "agent-answer";
       answerEl.innerHTML = '<span class="agent-typing"><span class="typing-text">ИИ печатает</span><span class="typing-dots"><span></span><span></span><span></span></span></span>';
       const copyBtn = makeCopyBtn();
+      const patchesEl = document.createElement("div");
+      patchesEl.className = "agent-patches";
+      patchesEl.hidden = true;
       const metaDiv = document.createElement("div");
       metaDiv.className = "agent-msg-meta";
-      aiMsg.append(answerEl, copyBtn, metaDiv);
+      aiMsg.append(answerEl, copyBtn, patchesEl, metaDiv);
 
       // Эскалация "думает" -> "ещё думает" через 2 сек, если модель молчит.
       const slowTimer = setTimeout(() => {
@@ -758,6 +804,14 @@
               metaDiv.textContent =
                 event.model + " · " + event.promptTokens + "/" + event.outputTokens + " токенов · " +
                 event.costRub + " ₽ " + (event.cached ? "(из кэша, 0 ₽)" : "");
+              if (Array.isArray(event.changedFiles) && event.changedFiles.length) {
+                const n = event.changedFiles.length;
+                const word =
+                  n % 10 === 1 && n % 100 !== 11 ? "файл"
+                    : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? "файла"
+                      : "файлов";
+                metaDiv.textContent += " · 📝 " + n + " " + word;
+              }
               if (fullText) {
                 copyBtn.hidden = false;
                 copyBtn.dataset.text = fullText;
@@ -797,6 +851,18 @@
               metaDiv.style.color = "#7fe1f4";
               const _isAtBottomTool = messagesEl.scrollHeight - messagesEl.scrollTop - messagesEl.clientHeight < 100;
               if (_isAtBottomTool) messagesEl.scrollTop = messagesEl.scrollHeight;
+            } else if (event.type === "patch") {
+              // П.1.4: файл изменён — показываем строку под ответом и
+              // обновляем дерево/превью IDE, не дожидаясь конца ответа.
+              renderPatch(patchesEl, event);
+              if (window.loadProjectPreview && window.__ideActiveProjectId) {
+                clearTimeout(window.__idePreviewRefreshT);
+                window.__idePreviewRefreshT = setTimeout(function () {
+                  if (window.loadProjectPreview && window.__ideActiveProjectId) {
+                    window.loadProjectPreview(window.__ideActiveProjectId, true);
+                  }
+                }, 400);
+              }
             } else if (event.type === "subagent_review") {
               // Phase 4.4: второй агент (Reviewer) нашёл замечания — показываем
               // блоком под ответом ассистента. Не блокирует основной поток.

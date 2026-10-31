@@ -6,6 +6,8 @@ const {
   diffProjectSnapshots,
   instructionExpectsChanges,
   evaluateFileChanges,
+  readFileInfo,
+  buildPatchEvent,
 } = require("../src/agentChanges");
 
 function tmpProject() {
@@ -141,5 +143,36 @@ describe("agentChanges", () => {
     });
     expect(r.incomplete).toBe(true);
     expect(r.notice).toContain("записи не изменили содержимое файлов");
+  });
+
+  test("readFileInfo + buildPatchEvent: создание и правка", async () => {
+    const dir = tmpProject();
+    const missing = await readFileInfo(dir, "note.txt");
+    expect(missing.exists).toBe(false);
+
+    fs.writeFileSync(path.join(dir, "note.txt"), "one\ntwo\n");
+    const createdInfo = await readFileInfo(dir, "note.txt");
+    expect(createdInfo.exists).toBe(true);
+    expect(createdInfo.lines).toBe(2);
+
+    const created = buildPatchEvent("note.txt", missing, createdInfo);
+    expect(created.type).toBe("patch");
+    expect(created.created).toBe(true);
+    expect(created.beforeSize).toBe(0);
+    expect(created.afterLines).toBe(2);
+    expect(created.deltaLines).toBe(2);
+
+    fs.writeFileSync(path.join(dir, "note.txt"), "one\ntwo\nthree\n");
+    const editedInfo = await readFileInfo(dir, "note.txt");
+    const edited = buildPatchEvent("note.txt", createdInfo, editedInfo);
+    expect(edited.created).toBe(false);
+    expect(edited.deltaLines).toBe(1);
+    expect(edited.sizeDelta).toBeGreaterThan(0);
+  });
+
+  test("readFileInfo не выходит за пределы проекта", async () => {
+    const dir = tmpProject();
+    const r = await readFileInfo(dir, "../outside.txt");
+    expect(r.exists).toBe(false);
   });
 });
