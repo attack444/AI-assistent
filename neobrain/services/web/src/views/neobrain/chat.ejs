@@ -324,6 +324,9 @@ body.ide-resizing, body.ide-resizing * { user-select: none !important; cursor: c
       <button type="button" class="agent-icon-btn" id="ideHistoryBtn" title="История диалогов">☰</button>
       <button type="button" class="agent-icon-btn" id="ideVersionsBtn" title="Версии и откат">↶</button>
       <a href="/neobrain/projects" class="agent-icon-btn" title="Мои сайты">📁</a>
+      <!-- Экспорт работы: скачать проект ZIP (хостинг убираем — это основной
+           способ забрать результат, второй — пуш в GitHub). -->
+      <button type="button" class="agent-icon-btn" id="ideExportZipBtn" title="Скачать проект ZIP">⬇</button>
       <button type="button" class="agent-icon-btn" id="deployPanelBtn" title="Публикация: деплой и GitHub">🚀</button>
       <button type="button" class="agent-icon-btn agent-icon-btn--wide" id="publishBtn" title="Сделать сайт доступным по ссылке">Опубликовать</button>
       <button type="button" class="agent-icon-btn" id="settingsBtn" title="Настройки чата">⚙</button>
@@ -605,6 +608,25 @@ window.CHAT_SETTINGS = {
 <script src="/static/neobrain/js/ide-resizers.js?v=1"></script>
 <script src="/static/neobrain/js/chat.js?v=24"></script>
 <script src="/static/neobrain/js/deploy-panel.js?v=24"></script>
+<script>
+// Экспорт проекта в ZIP (2026-10-31).
+// Хостинг убираем из продукта, поэтому «скачать свою работу» — основной путь:
+// клиент забирает архив и распоряжается им сам. Второй путь — пуш в GitHub.
+(function () {
+  var btn = document.getElementById("ideExportZipBtn");
+  if (!btn) return;
+  btn.addEventListener("click", function () {
+    var pid = String(window.__ideActiveProjectId || window.attachedProjectId || "").trim();
+    if (!pid) {
+      if (window.showToast) window.showToast("Сначала выберите проект", "error");
+      return;
+    }
+    btn.disabled = true;
+    window.location.href = "/api/projects/" + encodeURIComponent(pid) + "/export";
+    setTimeout(function () { btn.disabled = false; }, 1500);
+  });
+})();
+</script>
 <%- include('../partials/foot', { _hideFooter: true }) %>
 </body>
 </html>

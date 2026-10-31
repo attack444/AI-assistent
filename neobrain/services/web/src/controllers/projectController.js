@@ -334,8 +334,44 @@ async function versions(req, res) {
   res.json({ ok: true, versions: list });
 }
 
-async function restoreVersion(req, res) {
-  const project = await prisma.project.findFirst({ where: { id: req.params.id, ownerId: req.user.id } });
+// =============================================================================
+//  Экспорт проекта ZIP-архивом (2026-10-31).
+//  Хостинг убираем из продукта, поэтому «забрать свою работу» — основной
+//  сценарий: клиент скачивает проект и распоряжается им сам (или пушит в
+//  GitHub). .git и staging-мусор в архив не попадают.
+// =============================================================================
+async function exportZip(req, res) {
+  const project = await prisma.project.findFirst({
+    where: { id: req.params.id, ownerId: req.user.id },
+    select: { id: true, name: true },
+  });
+  if (!project) return res.status(404).json({ error: "проект не найден" });
+
+  const dir = path.join(config.sitesRoot, project.id);
+  if (!fs.existsSync(dir)) return res.status(404).json({ error: "в проекте пока нет файлов" });
+
+  const zip = new AdmZip();
+  zip.addLocalFolder(dir);
+  // Служебное не отдаём: история git, staging загрузок, служебные каталоги.
+  zip.getEntries()
+    .filter((e) => /(^|\/)\.git(\/|$)/.test(e.entryName) || e.entryName.startsWith(".zip-staging") || e.entryName.startsWith(".backups"))
+    .forEach((e) => { try { zip.deleteFile(e.entryName); } catch { /* уже удалён вместе с каталогом */ } });
+
+  const buf = zip.toBuffer();
+  const MAX_BYTES = 50 * 1024 * 1024;
+  if (buf.length > MAX_BYTES) {
+    return res.status(413).json({ error: "Проект больше 50 МБ — заберите его через GitHub" });
+  }
+
+  const safeName = String(project.name || "project").replace(/[^\wа-яА-ЯёЁ-]+/g, "_").slice(0, 40) || "project";
+  res.setHeader("Content-Type", "application/zip");
+  res.setHeader("Content-Disposition", `attachment; filename="${encodeURIComponent(safeName)}.zip"`);
+  res.setHeader("Content-Length", buf.length);
+  res.setHeader("Cache-Control", "no-store");
+  return res.send(buf);
+}
+
+async function restoreVersion(req, res) {  const project = await prisma.project.findFirst({ where: { id: req.params.id, ownerId: req.user.id } });
   if (!project) return res.status(404).json({ error: "проект не найден" });
   const dir = path.join(config.sitesRoot, project.id);
   try {
@@ -981,6 +1017,7 @@ async function domainStatus(req, res) {
 }
 
 module.exports = {
+  exportZip,
   getMetrics,
   getVisits,
   getDeploys, list, create, deploy, createSchema, deployZip, deployLocal, status, remove, rollback, listMemory, deleteMemory, getDomain, setDomain, domainStatus, reissueSsl, stagingStatus, stagingCreate, stagingPromote, usage, applySafeFixes,

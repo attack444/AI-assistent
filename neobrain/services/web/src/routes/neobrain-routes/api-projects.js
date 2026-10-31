@@ -45,6 +45,9 @@ router.post(
 );
 
 // --- Статус и метрики проекта ---
+// Экспорт работы клиента: скачать проект ZIP-архивом (хостинг убираем,
+// поэтому это основной способ забрать результат).
+router.get("/projects/:id/export", requireAuth, ah(projC.exportZip));
 router.get("/projects/:id/analytics", requireAuth, ah(require("../../controllers/projectAnalyticsController").stats));
 router.get("/projects/:id/status", requireAuth, ah(projC.status));
 router.get("/projects/:id/metrics", requireAuth, ah(projC.getMetrics));
