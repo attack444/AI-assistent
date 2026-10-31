@@ -39,8 +39,10 @@ const createSchema = z.object({
     "education_support",
     "asset_source",
     "balance_topup",
-    "hosting_starter",
-    "hosting_agency",
+    // Хостинг больше не продаётся (2026-10-31): NeoBrain — IDE с ИИ-агентом,
+    // SEO и обучением. Продукты hosting_* убраны из допустимых, чтобы их
+    // нельзя было купить даже прямым запросом к API. Метки в PRODUCT_LABELS
+    // оставлены: по ним отображается история уже совершённых платежей.
   ]),
   amountRub: z.coerce.number().positive().max(500000).optional(),
   gameSlug: z.string().min(1).max(80).optional(),
