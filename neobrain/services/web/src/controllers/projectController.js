@@ -86,7 +86,10 @@ async function create(req, res) {
     try {
       await fs.access(starter);
     } catch {
-      const tpl = `<!doctype html>
+      // DOCTYPE заглавными: html-validate (doctype-style) требует именно так,
+      // иначе свежесозданный проект не проходит verify_code агента с первого
+      // же шага — модель начинает «чинить» index.html, который не трогала.
+      const tpl = `<!DOCTYPE html>
 <html lang="ru">
 <head>
   <meta charset="utf-8">

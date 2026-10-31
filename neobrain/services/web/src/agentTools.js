@@ -328,8 +328,18 @@ const RUN_CMD_MAX_OUTPUT = 10_000;
 
 async function runCommand(projectDir, args) {
   try {
-    const cmd = String(args.command || "").trim();
-    const cmdArgs = Array.isArray(args.args) ? args.args.map(String) : [];
+    let cmd = String(args.command || "").trim();
+    let cmdArgs = Array.isArray(args.args) ? args.args.map(String) : [];
+    // Модели часто кладут в command всю команду строкой ("node --check x.js").
+    // Разбираем её на программу + аргументы, чтобы такой вызов не падал на
+    // whitelist. Кавычки сохраняют аргументы с пробелами (echo "a b").
+    if (cmd && cmdArgs.length === 0 && /\s/.test(cmd)) {
+      const parts = (cmd.match(/"[^"]*"|'[^']*'|\S+/g) || []).map((p) =>
+        p.replace(/^(["'])(.*)\1$/, "$2")
+      );
+      cmd = parts.shift() || "";
+      cmdArgs = parts;
+    }
     const cwdRel = String(args.cwd || ".").trim() || ".";
 
     if (!cmd) return { ok: false, error: "Не указан command" };

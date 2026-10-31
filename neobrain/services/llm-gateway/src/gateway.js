@@ -132,7 +132,7 @@ async function complete({ taskType = "default", messages = [], forceModel, tempe
 // кусок клиенту — если модель начала отвечать и упала посередине, стрим
 // просто завершается ошибкой (переиграть с другой моделью посреди уже
 // показанного клиенту текста было бы хуже, чем честно сообщить об ошибке).
-async function* completeStream({ taskType = "default", messages = [], forceModel, temperature } = {}) {
+async function* completeStream({ taskType = "default", messages = [], forceModel, temperature, tools } = {}) {
   const primary = pickModel(taskType, forceModel);
   const chain = buildChain(primary);
 
@@ -142,7 +142,7 @@ async function* completeStream({ taskType = "default", messages = [], forceModel
     if (typeof provider.completeStream !== "function") continue;
     let startedStreaming = false;
     try {
-      for await (const chunk of provider.completeStream({ model: modelId, messages, temperature })) {
+      for await (const chunk of provider.completeStream({ model: modelId, messages, temperature, tools })) {
         if (chunk.done) {
           yield {
             type: "done",
@@ -152,6 +152,9 @@ async function* completeStream({ taskType = "default", messages = [], forceModel
             outputTokens: chunk.outputTokens,
             costRub: pricing.costRub(modelId, chunk.promptTokens, chunk.outputTokens),
             usedFallback: modelId !== primary,
+            // Нативные вызовы инструментов: модель может вернуть tool_calls
+            // вместо текста, работа продолжится в оркестраторе.
+            toolCalls: Array.isArray(chunk.toolCalls) ? chunk.toolCalls : [],
           };
           return;
         }

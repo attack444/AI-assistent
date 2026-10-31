@@ -64,12 +64,18 @@ async function complete({ model, messages, temperature, tools }) {
 // Потоковая версия: OpenAI-совместимый SSE-формат
 // (data: {"choices":[{"delta":{"content":"..."}}]}\n\n ... data: [DONE]).
 // Отдаёт куски текста по мере поступления; в конце — итоговую статистику.
-async function* completeStream({ model, messages, temperature }) {
+async function* completeStream({ model, messages, temperature, tools }) {
   const key = process.env.DEEPSEEK_API_KEY;
   if (!key) throw new Error("DEEPSEEK_API_KEY не задан");
 
   const body = { model, messages, stream: true, max_tokens: MAX_OUTPUT_TOKENS };
   if (typeof temperature === "number" && temperature >= 0 && temperature <= 2) body.temperature = temperature;
+  // Нативные вызовы инструментов и в стриме: без этого чат (он ходит через
+  // /complete/stream) не мог бы менять файлы, только объяснять.
+  if (Array.isArray(tools) && tools.length) {
+    body.tools = tools;
+    body.tool_choice = "auto";
+  }
 
   const resp = await fetchWithRetry(() => fetch(API_URL, {
       signal: AbortSignal.timeout(30000),
@@ -87,6 +93,9 @@ async function* completeStream({ model, messages, temperature }) {
   let buffer = "";
   let fullText = "";
   let usage = null;
+  // Вызовы инструментов приходят в стриме кусками: index → накопленный вызов
+  // (id/name приходят первым чанком, JSON-аргументы — по частям).
+  const toolCallsByIndex = new Map();
   while (true) {
     const { done, value } = await reader.read();
     if (done) break;
@@ -101,10 +110,26 @@ async function* completeStream({ model, messages, temperature }) {
         try {
           const obj = JSON.parse(payload);
           if (obj.usage) usage = obj.usage;
-          const delta = obj.choices?.[0]?.delta?.content || "";
+          const deltaObj = obj.choices?.[0]?.delta || {};
+          const delta = deltaObj.content || "";
           if (delta) {
             fullText += delta;
             yield { delta };
+          }
+          if (Array.isArray(deltaObj.tool_calls)) {
+            for (const tc of deltaObj.tool_calls) {
+              const idx = Number.isInteger(tc.index) ? tc.index : toolCallsByIndex.size;
+              const acc = toolCallsByIndex.get(idx) || {
+                id: "",
+                type: "function",
+                function: { name: "", arguments: "" },
+              };
+              if (tc.id) acc.id = tc.id;
+              if (tc.type) acc.type = tc.type;
+              if (tc.function?.name) acc.function.name = tc.function.name;
+              if (tc.function?.arguments) acc.function.arguments += tc.function.arguments;
+              toolCallsByIndex.set(idx, acc);
+            }
           }
         } catch {
           /* skip malformed chunk */
@@ -112,11 +137,16 @@ async function* completeStream({ model, messages, temperature }) {
       }
     }
   }
+  const toolCalls = [...toolCallsByIndex.entries()]
+    .sort((a, b) => a[0] - b[0])
+    .map(([, v]) => v)
+    .filter((tc) => tc.function && tc.function.name);
   yield {
     done: true,
     text: fullText,
     promptTokens: usage?.prompt_tokens ?? estimateTokens(messages.map((m) => m.content).join("\n")),
     outputTokens: usage?.completion_tokens ?? estimateTokens(fullText),
+    toolCalls,
   };
 }
 

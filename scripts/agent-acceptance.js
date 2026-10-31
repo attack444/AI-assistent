@@ -73,12 +73,23 @@ function diffSnapshots(before, after) {
 
   const csrf = () => (cookie.find((c) => c.startsWith('csrf=')) || '').split('=')[1] || '';
 
+  // CSRF — double-submit cookie. Первый POST без предварительного GET всегда
+  // получает 403 «CSRF-токен неверный» (куки ещё нет), из-за чего скрипт
+  // раньше не мог даже войти. GET страницы выдаёт куку csrf, дальше шлём её
+  // заголовком — как это делает браузер (см. nbFetch в common.js).
+  await req('/neobrain/login');
+
   // логин
-  await req('/api/auth/login', {
+  const loginRes = await req('/api/auth/login', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf() },
     body: JSON.stringify({ email: EMAIL, password: PW }),
   });
+  if (loginRes.status >= 400) {
+    const body = await loginRes.text().catch(() => '');
+    console.error(`логин не удался: ${loginRes.status} ${body.slice(0, 200)}`);
+    process.exit(1);
+  }
 
   let projectId = projectArg;
   if (!projectId) {
@@ -86,7 +97,22 @@ function diffSnapshots(before, after) {
     const d = await r.json().catch(() => ({}));
     projectId = (d.projects || [])[0] && d.projects[0].id;
   }
-  if (!projectId) { console.error('нет проекта: передайте --project=<id>'); process.exit(1); }
+  if (!projectId) {
+    // У нового аккаунта проектов нет — создаём приёмочный проект через API
+    // (тот же путь, что кнопка «Новый проект»), иначе проверять нечего.
+    const r = await req('/api/projects', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf() },
+      body: JSON.stringify({ name: 'Приёмка агента ' + new Date().toISOString().slice(0, 16) }),
+    });
+    const d = await r.json().catch(() => ({}));
+    projectId = d.project && d.project.id;
+    if (!projectId) {
+      console.error(`не удалось создать проект: ${r.status} ${JSON.stringify(d).slice(0, 200)}`);
+      process.exit(1);
+    }
+    console.log(`создан проект: ${projectId}`);
+  }
 
   const dir = path.join(sitesRoot, projectId);
   console.log(`проект: ${projectId}`);
@@ -99,15 +125,20 @@ function diffSnapshots(before, after) {
     const before = fs.existsSync(dir) ? snapshot(dir) : {};
     const started = Date.now();
     let text = '', cost = null;
+    let httpStatus = null;
+    let apiError = '';
     try {
       const r = await req('/api/agent/run', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf() },
         body: JSON.stringify({ instruction: t.prompt, projectId }),
       });
+      httpStatus = r.status;
       const d = await r.json().catch(() => ({}));
       text = String(d.text || '');
       cost = d.costRub != null ? d.costRub : null;
+      if (httpStatus >= 400) apiError = d.error || ('HTTP ' + httpStatus);
+      if (d.error) apiError = d.error;
     } catch (e) {
       results.push({ id: t.id, pass: false, why: 'ошибка запроса: ' + e.message });
       continue;
@@ -117,19 +148,20 @@ function diffSnapshots(before, after) {
     const touched = [...added, ...changed].filter((f) => t.expect.test(f));
     const pass = touched.length > 0;
     results.push({
-      id: t.id, pass,
-      why: pass ? touched.slice(0, 3).join(', ') : 'файлы не изменились',
+      id: t.id, pass, httpStatus,
+      why: pass ? touched.slice(0, 3).join(', ') : (apiError || 'файлы не изменились'),
       ms: Date.now() - started, cost,
       replied: text.slice(0, 60).replace(/\s+/g, ' '),
     });
-    console.log(`${pass ? 'PASS' : 'FAIL'}  ${t.id.padEnd(14)} ${pass ? touched.slice(0, 2).join(', ') : 'нет изменений файлов'}` +
+    console.log(`${pass ? 'PASS' : 'FAIL'}  ${t.id.padEnd(14)} ${pass ? touched.slice(0, 2).join(', ') : 'нет изменений файлов (' + (apiError || 'HTTP ' + httpStatus) + ')'}` +
       (cost != null ? `  ${cost} ₽` : ''));
   }
 
   const ok = results.filter((r) => r.pass).length;
   const totalCost = results.reduce((s, r) => s + (Number(r.cost) || 0), 0);
   console.log(`\nИтого: ${ok}/${results.length} задач создали файлы. Стоимость: ${totalCost.toFixed(4)} ₽`);
-  const outFile = path.join(__dirname, '..', 'docs', 'audit-shots', 'agent-acceptance.json');
+  const outFile = process.env.NB_REPORT
+    || path.join(__dirname, '..', 'docs', 'audit-shots', 'agent-acceptance.json');
   fs.mkdirSync(path.dirname(outFile), { recursive: true });
   fs.writeFileSync(outFile, JSON.stringify({ date: new Date().toISOString(), projectId, results }, null, 2));
   console.log('отчёт:', outFile);
