@@ -1039,10 +1039,22 @@ async function deployDynamicContainer({ projectId, sourceDir }) {
 new Worker(
   "deploy",
   async (job) => {
-    // zipStagingDir — сайт уже загружен и распакован веб-сервисом (см.
-    // projectController.deployZip): пропускаем git-клон, но дальше — тот же
-    // самый пайплайн (watermark, code_validator, песочница), что и для
-    // git-репозиториев, чтобы оба способа деплоя были одинаково безопасны.
+    // ХОСТИНГ УБРАН ИЗ ПРОДУКТА (2026-10-31).
+    // NeoBrain — IDE с ИИ-агентом, SEO и обучением; публикацию сайтов мы не
+    // предоставляем. Задачи deploy больше не выполняем: если старая задача
+    // всё же попала в очередь, честно логируем и завершаем без сборки образов
+    // (это экономит CPU/RAM и не создаёт контейнеры под клиентов).
+    console.warn(
+      "[worker] задача deploy проигнорирована: хостинг снят с продукта, projectId=" +
+        (job && job.data && job.data.projectId)
+    );
+    return { skipped: true, reason: "hosting_removed" };
+  }
+);
+
+new Worker(
+  "deploy-legacy-disabled",
+  async (job) => {
     const { projectId, repoUrl, zipStagingDir, source, action } = job.data;
     const isLocal = source === "local";
 
