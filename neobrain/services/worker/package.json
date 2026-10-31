@@ -13,7 +13,7 @@
   "dependencies": {
     "@prisma/client": "^6.2.1",
     "bullmq": "^5.34.5",
-    "eslint": "^9.17.0",
+    "eslint": "^10.13.0",
     "ioredis": "^5.4.2",
     "postcss": "^8.4.49"
   },
