@@ -1049,7 +1049,11 @@ new Worker(
         (job && job.data && job.data.projectId)
     );
     return { skipped: true, reason: "hosting_removed" };
-  }
+  },
+  // Без connection BullMQ бросает "Worker requires a connection" прямо на
+  // старте — и весь воркер падает (было: 0/1 и красный CD после сноса
+  // хостинга, когда обработчик переписали и опции потерялись).
+  { connection, concurrency: 1 }
 );
 
 new Worker(
