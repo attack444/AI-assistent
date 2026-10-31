@@ -17,6 +17,41 @@ document.addEventListener("DOMContentLoaded", () => {
   if (refreshBtn) refreshBtn.addEventListener("click", initSidebar);
   
   window.addEventListener("projectSelected", (e) => loadProjectPreview(e.detail.id));
+
+  // ДЕТЕРМИНИРОВАННЫЙ ЗАХВАТ ПРОЕКТА (2026-10-31).
+  // Раньше проект применялся инлайновым скриптом из шаблона и через
+  // applyUrlContext в chat.js — оба пути подводили: страница отдавалась без
+  // нужного скрипта, и IDE оставалась с «Проект не выбран», пустым проводником
+  // и недоступным редактором. Здесь берём id из URL/глобала при инициализации
+  // этого файла — он статический и кэш сбрасывается версией в подключении.
+  (function bootProject() {
+    function pid() {
+      try {
+        var q = new URLSearchParams(location.search).get("project");
+        return q || window.attachedProjectId || window.__ideActiveProjectId || "";
+      } catch (e) { return ""; }
+    }
+    function apply() {
+      var id = pid();
+      if (!id) return;
+      window.__ideActiveProjectId = id;
+      window.attachedProjectId = id;
+      var chip = document.querySelector(".ide-project");
+      if (chip) {
+        chip.classList.add("has-project");
+        var t = chip.textContent.trim();
+        if (!t || t.indexOf("не выбран") !== -1) chip.textContent = "Проект загружается…";
+      }
+      if (typeof window.loadProjectPreview === "function") window.loadProjectPreview(id, true);
+    }
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", function () { setTimeout(apply, 350); });
+    } else {
+      setTimeout(apply, 350);
+    }
+    window.addEventListener("load", function () { setTimeout(apply, 600); });
+  })();
+
   document.querySelectorAll("[data-pick-project]").forEach((b) => {
     b.addEventListener("click", () => {
       const attach = document.getElementById("attachBtn");
