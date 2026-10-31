@@ -1,4 +1,4 @@
-// Проверка редактора IDE: клик по реальному файлу (с data-path), редактирование, сохранение.
+// Проверка сохранения в редакторе IDE: файл -> ✏️ (режим правки) -> правка -> 💾 -> файл на диске.
 const path = require('node:path');
 const { chromium } = require(
   require.resolve('playwright', { paths: [path.join(__dirname, '..', 'e2e')] })
@@ -7,11 +7,16 @@ const { chromium } = require(
 const BASE = 'https://neobrain.site';
 const EMAIL = process.env.NB_EMAIL;
 const PW = process.env.NB_PW;
+const MARKER = 'save-check-' + Date.now();
 
 (async () => {
   if (!EMAIL || !PW) { console.error('нужны NB_EMAIL/NB_PW'); process.exit(1); }
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, ignoreHTTPSErrors: true });
+  const posts = [];
+  page.on('response', (r) => {
+    if (r.url().includes('/file') && r.request().method() === 'PUT') posts.push(r.status());
+  });
 
   await page.goto(`${BASE}/neobrain/login`, { waitUntil: 'domcontentloaded' });
   await page.fill('#loginForm input[name="email"]', EMAIL);
@@ -20,55 +25,41 @@ const PW = process.env.NB_PW;
   await page.waitForURL(/\/(cabinet|dashboard)/, { timeout: 20000 }).catch(() => {});
 
   await page.goto(`${BASE}/neobrain/chat`, { waitUntil: 'commit', timeout: 45000 });
-  await page.waitForSelector('.ide-file-item', { timeout: 30000 });
-  await page.waitForTimeout(1500);
+  await page.waitForSelector('.ide-file-item', { timeout: 40000 });
+  await page.waitForTimeout(2000);
 
-  const items = await page.evaluate(() =>
-    [...document.querySelectorAll('.ide-file-item')].map((e) => ({
-      path: e.dataset.path || '',
-      text: e.textContent.trim().slice(0, 40),
-    }))
-  );
-  console.log('элементы проводника:', JSON.stringify(items));
-
-  const target = items.find((i) => i.path);
-  if (!target) { console.log('НЕТ элементов с data-path'); await browser.close(); process.exit(2); }
-  console.log('открываю файл:', target.path);
-
-  // Кликаем по конкретному элементу через evaluate (без проблем с кавычками в селекторе)
-  await page.evaluate((p) => {
-    const el = [...document.querySelectorAll('.ide-file-item')].find((e) => e.dataset.path === p);
+  const file = await page.evaluate(() => {
+    const el = [...document.querySelectorAll('.ide-file-item')].find((e) => e.dataset.path);
     if (el) el.click();
-  }, target.path);
-  await page.waitForTimeout(2500);
-
-  const st = await page.evaluate(() => {
-    const pane = document.getElementById('ideEditorPane');
-    const wrap = document.querySelector('.CodeMirror');
-    const cm = wrap && wrap.CodeMirror;
-    const save = document.getElementById('ideSaveBtn');
-    return {
-      paneVisible: pane ? !pane.hidden : false,
-      cm: !!cm,
-      readOnly: cm ? cm.getOption('readOnly') : null,
-      saveVisible: save ? save.offsetParent !== null : false,
-      name: (document.getElementById('ideEditorFileName') || {}).textContent,
-    };
+    return el ? el.dataset.path : null;
   });
-  console.log('состояние редактора:', JSON.stringify(st));
+  console.log('файл:', file);
+  await page.waitForTimeout(2000);
 
-  const MARKER = 'editor-check-' + Date.now();
-  if (st.cm) {
-    await page.evaluate((m) => {
-      const w = document.querySelector('.CodeMirror');
-      w.CodeMirror.setValue('<!-- ' + m + ' -->');
-      const b = document.getElementById('ideSaveBtn');
-      if (b) b.click();
-    }, MARKER);
-    await page.waitForTimeout(2500);
-    console.log('MARKER=' + MARKER);
-    console.log('FILE=' + target.path);
-  }
-  await page.screenshot({ path: path.join(__dirname, '..', 'docs', 'audit-shots', 'live-editor.png') });
+  // Включаем режим правки (кнопка ✏️), затем правим и сохраняем
+  const edit = await page.evaluate(() => {
+    const b = document.getElementById('ideEditBtn');
+    if (!b) return 'нет ✏️';
+    b.click();
+    return 'ok';
+  });
+  console.log('режим правки:', edit);
+  await page.waitForTimeout(500);
+
+  const wrote = await page.evaluate((m) => {
+    const w = document.querySelector('.CodeMirror');
+    if (!w || !w.CodeMirror) return false;
+    w.CodeMirror.setValue('<!-- ' + m + ' -->');
+    const s = document.getElementById('ideSaveBtn');
+    if (!s) return false;
+    s.click();
+    return true;
+  }, MARKER);
+  console.log('правка + клик 💾:', wrote);
+
+  await page.waitForTimeout(3500);
+  console.log('PUT-ответы:', JSON.stringify(posts));
+  console.log('MARKER=' + MARKER);
+  console.log('FILE=' + file);
   await browser.close();
 })().catch((e) => { console.error('ERR', e.message); process.exit(1); });

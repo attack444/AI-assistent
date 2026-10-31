@@ -618,11 +618,22 @@ pages.get(
       }
     }
 
+    // Проект передаём в шаблон с сервера: клиентский разбор ?project= оказался
+    // ненадёжным (иногда не применялся), из-за чего проводник оставался пустым.
+    let chatProject = null;
+    if (req.user && req.query.project) {
+      const p = await prisma.project.findFirst({
+        where: { id: String(req.query.project), ownerId: req.user.id },
+        select: { id: true, name: true },
+      });
+      if (p) chatProject = p;
+    }
     const chatPlan = req.user ? Number(req.user.balanceRub || 0) > 0 : false;
     // Пользовательские настройки чата (модель, температура, тон, диалог) —
     // для инициализации панели настроек без лишнего запроса с фронта.
     const chatSettings = req.user ? await agentSettingsC.getUserSettings(req.user.id) : null;
     res.render("neobrain/chat", {
+      chatProject,
       title: "ИИ-агент для правок кода — NeoBrain",
       description: "Опишите задачу словами — ИИ-агент ответит в чате и внесёт правку в код в виде diff. Цена видна заранее, 3 бесплатных запроса в день без регистрации.",
       user: req.user,

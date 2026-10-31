@@ -627,6 +627,22 @@ window.CHAT_SETTINGS = {
   });
 })();
 </script>
-<%- include('../partials/foot', { _hideFooter: true }) %>
+<script>
+// Проект приходит с сервера (chatProject) и применяется здесь — детерминированно.
+// Клиентский разбор ?project= срабатывал не всегда: проводник оставался пустым.
+(function () {
+  var boot = <%- JSON.stringify(typeof chatProject !== "undefined" ? chatProject : null) %>;
+  if (!boot || !boot.id) return;
+  function apply() {
+    window.attachedProjectId = boot.id;
+    window.__ideActiveProjectId = boot.id;
+    var chip = document.querySelector(".ide-project");
+    if (chip) { chip.textContent = boot.name || "Проект"; chip.classList.add("has-project"); }
+    try { window.dispatchEvent(new CustomEvent("projectSelected", { detail: { id: boot.id } })); } catch (e) {}
+  }
+  if (document.readyState === "complete") setTimeout(apply, 250);
+  else window.addEventListener("load", function () { setTimeout(apply, 250); });
+})();
+</script><%- include('../partials/foot', { _hideFooter: true }) %>
 </body>
 </html>
