@@ -1622,7 +1622,7 @@ a.how-step:hover h3{color:var(--brand)}
   width: 100%;
   height: 100%;
   border: none;
-  background: #fff;
+  background: var(--bg, #0b1020);
 }
 .ide-files-tree {
   padding: 12px;
@@ -2185,13 +2185,13 @@ button:active, .btn:active {
 .ide-preview-content {
   flex: 1 !important;
   position: relative !important;
-  background: #fff !important; /* Белый фон для превью сайта */
+  background: var(--bg, #0b1020) !important; /* Фон превью — в тон темы IDE */
   border-radius: 0 0 8px 0 !important;
   overflow: hidden !important;
 }
 
 .ide-preview-empty {
-  color: #666 !important; /* Тёмный текст для белого фона */
+  color: var(--muted, #8892b0) !important;
   display: flex !important;
   flex-direction: column !important;
   align-items: center !important;
