@@ -109,7 +109,11 @@ async function runCommandInSandbox(rawData) {
   const workdir = cwd === "." ? "/work" : `/work/${cwd.replace(/^\.?\//, "")}`;
 
   const dockerArgs = [
-    "run", "--rm", "--name", name,
+    // -d, а НЕ foreground: при таймауте нужно уметь прибить контейнер.
+    // В foreground docker CLI, привязанный к бесконечной команде, не всегда
+    // завершается по SIGTERM — задача висела до таймаута очереди (проверено
+    // живой приёмкой). Здесь контейнер отдельно, wait с таймаутом, rm -f.
+    "run", "-d", "--name", name,
     "--network", "none",
     "--memory", "512m",
     "--cpus", "0.5",
@@ -129,39 +133,58 @@ async function runCommandInSandbox(rawData) {
   ];
 
   const started = Date.now();
-  const res = await sh("docker", dockerArgs, { timeout: timeoutMs });
-  const durationMs = Date.now() - started;
-  // На таймауте CLI убит, но контейнер мог остаться — снимаем принудительно.
-  await sh("docker", ["rm", "-f", name], { timeout: 5000 });
+  const start = await sh("docker", dockerArgs, { timeout: 15_000 });
+  if (start.err || !start.stdout.trim()) {
+    await sh("docker", ["rm", "-f", name], { timeout: 5000 });
+    return {
+      ok: false,
+      error: "Не удалось запустить контейнер песочницы: " +
+        String((start.err && start.err.message) || start.stderr || "docker run").slice(0, 300),
+      exitCode: null,
+      stdout: truncate(start.stdout),
+      stderr: truncate(start.stderr),
+      durationMs: Date.now() - started,
+    };
+  }
 
+  // Ждём завершения контейнера, но не дольше таймаута команды.
+  const wait = await sh("docker", ["wait", name], { timeout: timeoutMs + 1000 });
   const timedOut =
-    !!res.err && (res.err.killed || /ETIMEDOUT|timed out/i.test(String(res.err.message)));
+    !!wait.err && (wait.err.killed || /ETIMEDOUT|timed out/i.test(String(wait.err.message)));
+
+  // Логи читаем ДО удаления контейнера; --rm не используем.
+  const logs = await sh("docker", ["logs", name], { timeout: 5000 });
+  await sh("docker", ["rm", "-f", name], { timeout: 5000 });
+  const durationMs = Date.now() - started;
+  const stdout = truncate(logs.stdout);
+  const stderr = truncate(logs.stderr);
+
   if (timedOut) {
     return {
       ok: false,
       error: `Команда прервана по таймауту (${Math.round(timeoutMs / 1000)} с)`,
       timedOut: true,
       exitCode: null,
-      stdout: truncate(res.stdout),
-      stderr: truncate(res.stderr),
+      stdout,
+      stderr,
       durationMs,
     };
   }
 
-  if (res.err && (res.err.code === "ENOENT" || /Cannot connect to the Docker daemon/i.test(res.stderr))) {
+  if (wait.err && (wait.err.code === "ENOENT" || /Cannot connect to the Docker daemon/i.test(wait.stderr))) {
     return {
       ok: false,
       error: "Песочница недоступна: Docker не отвечает",
       exitCode: null,
-      stdout: truncate(res.stdout),
-      stderr: truncate(res.stderr),
+      stdout,
+      stderr,
       durationMs,
     };
   }
 
-  const exitCode = res.err ? (typeof res.err.code === "number" ? res.err.code : 1) : 0;
-  const stdout = truncate(res.stdout);
-  const stderr = truncate(res.stderr);
+  const exitCode = wait.err
+    ? (typeof wait.err.code === "number" ? wait.err.code : 1)
+    : (Number.parseInt(String(wait.stdout).trim(), 10) || 0);
   if (exitCode === 0) {
     return { ok: true, exitCode: 0, stdout, stderr, durationMs };
   }
