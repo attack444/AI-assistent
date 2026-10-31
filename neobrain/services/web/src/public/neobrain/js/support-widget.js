@@ -3,8 +3,13 @@
 // "ИИ отвечает…" пока ждём ответ, выводит переписку в стиле мессенджера.
 (function () {
   // В IDE виджет не нужен: он открывался поверх превью вторым чатом и мешал
-  // работе с агентом (2026-10-31). На остальных страницах — как было.
-  if (document.querySelector(".ide-layout")) return;
+  // работе с агентом (2026-10-31). Раньше здесь был просто return — кнопка
+  // оставалась в разметке и висела поверх превью. Теперь убираем её из DOM.
+  if (document.querySelector(".ide-layout")) {
+    document.getElementById("supportToggle")?.remove();
+    document.getElementById("supportPanel")?.remove();
+    return;
+  }
   const toggle = document.getElementById("supportToggle");
   const panel = document.getElementById("supportPanel");
   const closeBtn = document.getElementById("supportClose");

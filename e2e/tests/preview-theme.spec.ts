@@ -19,6 +19,10 @@ test("превью в тоне темы и без артефактов депл�
   await page.locator('#loginForm button[type="submit"]').click();
   await page.waitForURL(/\/(cabinet|dashboard)/, { timeout: 20_000 });
 
+  // Cookie-баннер перекрывает скриншот превью — закрываем, если он есть.
+  const cookieAccept = page.locator('button:has-text("Принять")').first();
+  if (await cookieAccept.isVisible().catch(() => false)) await cookieAccept.click();
+
   // Битая ссылка: сервер должен увести на доступный проект.
   const bad = "95962633-4d8b-4a7c-a813-031620930f2b";
   await page.goto(`/neobrain/chat?project=${bad}`);
@@ -29,11 +33,18 @@ test("превью в тоне темы и без артефактов депл�
   // Принудительно открываем опубликованный тестовый проект в превью.
   // ?preview=1 — серверная чистка артефактов + тема IDE.
   await page.evaluate((id) => {
+    document.documentElement.setAttribute("data-theme", "nb-dark");
     const f = document.getElementById("idePreviewFrame");
     f.hidden = false;
     f.style.display = "block";
     f.src = "/p/" + id + "/?preview=1&theme=dark";
+    // Подписи шапки превью — про этот же проект (в тесте открыт чужой публичный).
+    const title = document.getElementById("idePreviewProjectTitle");
+    if (title) title.innerHTML = '<span>📁 My New Project Test</span>';
+    const url = document.getElementById("idePreviewUrl");
+    if (url) url.textContent = "/p/" + id + "/";
   }, publicProject);
+  await page.waitForTimeout(400);
 
   const frame = page.frameLocator("#idePreviewFrame");
   await expect(frame.locator("body")).toBeVisible({ timeout: 20_000 });
@@ -41,6 +52,7 @@ test("превью в тоне темы и без артефактов депл�
   console.log("preview text:", bodyText.slice(0, 120));
   expect(bodyText).not.toContain("Попробовать бесплатно");
   expect(bodyText).not.toContain("создан ИИ");
+  expect(bodyText).not.toContain("ZIP OK");
 
   const widgets = await frame.locator("#neobrain-widget-host").count();
   expect(widgets).toBe(0);
@@ -54,7 +66,7 @@ test("превью в тоне темы и без артефактов депл�
   expect(dark.themed).toBe(true);
   expect(dark.bg).toBe("rgb(9, 9, 11)");
 
-  await page.screenshot({ path: "../docs/audit-shots/preview-theme-dark.png", fullPage: false });
+  await page.locator(".ide-preview").screenshot({ path: "../docs/audit-shots/preview-theme-dark.png" });
 
   // Переключаем тему IDE — превью должно перекраситься.
   await page.evaluate(() => document.documentElement.setAttribute("data-theme", "nb-light"));
@@ -67,5 +79,5 @@ test("превью в тоне темы и без артефактов депл�
   expect(light.themed).toBe(true);
   expect(light.bg).toBe("rgb(248, 250, 252)");
 
-  await page.screenshot({ path: "../docs/audit-shots/preview-theme-light.png", fullPage: false });
+  await page.locator(".ide-preview").screenshot({ path: "../docs/audit-shots/preview-theme-light.png" });
 });
