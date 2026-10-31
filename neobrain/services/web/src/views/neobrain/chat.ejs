@@ -327,8 +327,6 @@ body.ide-resizing, body.ide-resizing * { user-select: none !important; cursor: c
       <!-- Экспорт работы: скачать проект ZIP (хостинг убираем — это основной
            способ забрать результат, второй — пуш в GitHub). -->
       <button type="button" class="agent-icon-btn" id="ideExportZipBtn" title="Скачать проект ZIP">⬇</button>
-      <button type="button" class="agent-icon-btn" id="deployPanelBtn" title="Публикация: деплой и GitHub">🚀</button>
-      <button type="button" class="agent-icon-btn agent-icon-btn--wide" id="publishBtn" title="Сделать сайт доступным по ссылке">Опубликовать</button>
       <button type="button" class="agent-icon-btn" id="settingsBtn" title="Настройки чата">⚙</button>
     </div>
   </header>
@@ -541,7 +539,6 @@ body.ide-resizing, body.ide-resizing * { user-select: none !important; cursor: c
       <div class="agent-deploy-title" style="margin-bottom:10px">📦 ZIP-архив (готовый сайт)</div>
       <div style="font-size:0.8rem;color:#8892b0;margin-bottom:8px">Если у вас уже есть готовый сайт — загрузите ZIP, мы распакуем и опубликуем</div>
       <input type="file" id="deployZipInput" accept=".zip,application/zip" style="margin-bottom:8px;font-size:0.85rem;padding:8px;background:#0f1423;border:1px solid #2a3142;border-radius:6px;color:#fff;width:100%;box-sizing:border-box">
-      <button type="button" class="btn-ghost" id="deployZipBtn" style="margin-bottom:20px">📦 Загрузить и опубликовать</button>
       <div class="agent-deploy-status" id="deployZipStatus" style="margin-bottom:20px;font-size:0.85rem;color:#7fe1f4"></div>
 
       <div class="agent-deploy-title" style="margin-bottom:10px">🐙 GitHub</div>
