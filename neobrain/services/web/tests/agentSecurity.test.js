@@ -1,0 +1,73 @@
+// Безопасность инструментов агента: symlink-выход за проект, опции grep,
+// выключенный run_command. Тесты не требуют БД/Redis.
+const fs = require("fs");
+const os = require("os");
+const path = require("path");
+const { runTool } = require("../src/agentTools");
+
+function tmpDir(prefix) {
+  return fs.mkdtempSync(path.join(os.tmpdir(), prefix));
+}
+
+describe("agentTools security", () => {
+  test("read_file не читает файл через symlink за пределы проекта", async () => {
+    const project = tmpDir("agent-sec-proj-");
+    const outside = tmpDir("agent-sec-out-");
+    fs.writeFileSync(path.join(outside, "secret.txt"), "TOP SECRET");
+    let linkOk = true;
+    try {
+      fs.symlinkSync(outside, path.join(project, "link"), "dir");
+    } catch (e) {
+      linkOk = false; // Windows без прав на symlink — проверка не применима
+    }
+    if (!linkOk) return;
+
+    const r = await runTool("read_file", { path: "link/secret.txt" }, project);
+    expect(r.ok).toBe(false);
+    expect(String(r.error || "")).toMatch(/symlink|предел/i);
+  });
+
+  test("write_file не пишет через symlink за пределы проекта", async () => {
+    const project = tmpDir("agent-sec-proj2-");
+    const outside = tmpDir("agent-sec-out2-");
+    let linkOk = true;
+    try {
+      fs.symlinkSync(outside, path.join(project, "link"), "dir");
+    } catch (e) {
+      linkOk = false;
+    }
+    if (!linkOk) return;
+
+    const r = await runTool("write_file", { path: "link/pwn.txt", content: "x" }, project);
+    expect(r.ok).toBe(false);
+    expect(fs.existsSync(path.join(outside, "pwn.txt"))).toBe(false);
+  });
+
+  test("search_files: query, начинающийся с дефиса, не трактуется как опция grep", async () => {
+    // На Windows (локальная разработка) grep обычно нет — тест имеет смысл
+    // только там, где он есть (CI/прод-контейнер Alpine).
+    try {
+      require("child_process").execFileSync("grep", ["--version"], { stdio: "ignore" });
+    } catch (e) {
+      return;
+    }
+    const project = tmpDir("agent-sec-grep-");
+    fs.writeFileSync(path.join(project, "a.txt"), "line with --include=secret token\n");
+    const r = await runTool("search_files", { query: "--include=secret" }, project);
+    expect(r.ok).toBe(true);
+    expect(String(r.results || "")).toContain("a.txt");
+  });
+
+  test("run_command выключен по умолчанию (до песочницы)", async () => {
+    const prev = process.env.ENABLE_RUN_COMMAND;
+    delete process.env.ENABLE_RUN_COMMAND;
+    try {
+      const project = tmpDir("agent-sec-cmd-");
+      const r = await runTool("run_command", { command: "ls" }, project);
+      expect(r.ok).toBe(false);
+      expect(String(r.error || "")).toContain("песочниц");
+    } finally {
+      if (prev !== undefined) process.env.ENABLE_RUN_COMMAND = prev;
+    }
+  });
+});
