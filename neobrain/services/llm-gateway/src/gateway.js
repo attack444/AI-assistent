@@ -88,7 +88,7 @@ function buildChain(primary) {
 // Основной вызов: прогоняем цепочку моделей, пока какая-то не ответит.
 // temperature — «температура» генерации (0 — строго, 1 — креативно).
 // Пробрасывается провайдерам, которые её поддерживают (deepseek/claude).
-async function complete({ taskType = "default", messages = [], forceModel, temperature } = {}) {
+async function complete({ taskType = "default", messages = [], forceModel, temperature, tools } = {}) {
   const primary = pickModel(taskType, forceModel);
   const chain = buildChain(primary);
 
@@ -96,13 +96,17 @@ async function complete({ taskType = "default", messages = [], forceModel, tempe
   for (const modelId of chain) {
     const provider = providers[MODELS[modelId].provider];
     try {
-      const r = await provider.complete({ model: modelId, messages, temperature });
+      const r = await provider.complete({ model: modelId, messages, temperature, tools });
       markProviderUp(MODELS[modelId].provider);
       return {
         ok: true,
         model: modelId,
         tier: MODELS[modelId].tier,
         text: r.text,
+        // Нативные вызовы инструментов: если модель вернула tool_calls,
+        // текст может быть пустым, а работа продолжается в оркестраторе.
+        toolCalls: Array.isArray(r.toolCalls) ? r.toolCalls : [],
+        finishReason: r.finishReason || null,
         promptTokens: r.promptTokens,
         outputTokens: r.outputTokens,
         costRub: pricing.costRub(modelId, r.promptTokens, r.outputTokens),
