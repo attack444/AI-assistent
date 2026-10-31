@@ -13,6 +13,13 @@ const path = require("path");
 let dockerAvailable = null;
 function hasDocker() {
   if (dockerAvailable !== null) return dockerAvailable;
+  // Явное отключение Docker-пути (LEARN_CHECK_DOCKER=0) нужно тестам и CI:
+  // на GitHub-раннере docker есть, но запуск python-контейнера там не
+  // гарантирован, из-за чего тест python_stdout падал и блокировал деплой.
+  if (process.env.LEARN_CHECK_DOCKER === "0") {
+    dockerAvailable = false;
+    return dockerAvailable;
+  }
   try {
     if (!fs.existsSync("/var/run/docker.sock")) {
       dockerAvailable = false;

@@ -1,4 +1,11 @@
 // Unit-тесты авто-проверок NeoBrain Learn.
+//
+// ВАЖНО (2026-10-31): принудительно выключаем Docker-путь проверки Python.
+// На GitHub-раннере docker есть, но запуск python-контейнера там не
+// гарантирован — тест python_stdout падал и блокировал ВЕСЬ деплой (job test
+// красный → job deploy не стартовал). Локальный python3 с пустым окружением
+// детерминирован и проверяет ту же логику.
+process.env.LEARN_CHECK_DOCKER = "0";
 const { runChecks } = require("../src/learnChecks");
 
 describe("learnChecks", () => {
