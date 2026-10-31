@@ -296,6 +296,42 @@ function initPreviewTabs() {
 
 let currentPreviewProjectId = null;
 
+// Тема превью: iframe отдаётся с CSP sandbox, поэтому родитель не может
+// перекрасить его DOM. Тему и чистку применяет сервер (deployProxy.js) по
+// параметрам ?preview=1&theme=..., а смена темы перезагружает iframe.
+function previewThemeName() {
+  return document.documentElement.getAttribute("data-theme") === "nb-light" ? "light" : "dark";
+}
+function withPreviewParams(src) {
+  try {
+    const u = new URL(src, location.origin);
+    if (u.origin === location.origin && u.pathname.startsWith("/p/")) {
+      u.searchParams.set("preview", "1");
+      u.searchParams.set("theme", previewThemeName());
+      return u.pathname + "?" + u.searchParams.toString();
+    }
+  } catch (e) { /* невалидный URL — оставляем как есть */ }
+  return src;
+}
+function applyPreviewTheme() {
+  const frame = document.getElementById("idePreviewFrame");
+  if (!frame || !frame.src) return;
+  try {
+    const u = new URL(frame.src, location.origin);
+    if (u.origin !== location.origin || !u.pathname.startsWith("/p/")) return;
+    u.searchParams.set("preview", "1");
+    u.searchParams.set("theme", previewThemeName());
+    const next = u.pathname + "?" + u.searchParams.toString();
+    if (frame.getAttribute("src") !== next) frame.src = next;
+  } catch (e) { /* cross-origin — не трогаем */ }
+}
+if (window.MutationObserver) {
+  new MutationObserver(applyPreviewTheme).observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ["data-theme"],
+  });
+}
+
 async function loadProjectPreview(projectId, forceReload = false) {
   window.__ideActiveProjectId = projectId; // Запоминаем активный проект
   if (currentPreviewProjectId === projectId && !forceReload) return;
@@ -366,8 +402,12 @@ async function loadProjectPreview(projectId, forceReload = false) {
     }
     const urlEl = document.getElementById("idePreviewUrl");
     if (previewSrc) {
+      previewSrc = withPreviewParams(previewSrc);
       frame.src = previewSrc; frame.hidden = false; frame.style.display = "block"; empty.hidden = true;
-      if (urlEl) urlEl.textContent = previewSrc.replace(/^https?:\/\//, "").replace(/\/$/, "");
+      if (urlEl) {
+        const shown = previewSrc.split("?")[0];
+        urlEl.textContent = shown.replace(/^https?:\/\//, "").replace(/\/$/, "");
+      }
     } else {
       frame.hidden = true; frame.style.display = "none"; empty.hidden = false;
       empty.innerHTML = "⏳ Проект ещё не опубликован";
