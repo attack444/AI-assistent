@@ -126,12 +126,12 @@ const TOOLS = [
 
 /** Массив схем для передачи в gateway.complete({ tools }). */
 function getAgentTools() {
-  // run_command до Фазы 3 (песочница) выключен: модель не должна даже
-  // пытаться выполнять команды в web-контейнере. В dev включается явно.
-  const runCommandEnabled = process.env.ENABLE_RUN_COMMAND === "1";
-  return runCommandEnabled
-    ? TOOLS
-    : TOOLS.filter((t) => t.function.name !== "run_command");
+  // run_command с Фазы 3.2 выполняется в worker-песочнице (docker, без сети).
+  // Аварийный выключатель — DISABLE_RUN_COMMAND=1.
+  if (process.env.DISABLE_RUN_COMMAND === "1") {
+    return TOOLS.filter((t) => t.function.name !== "run_command");
+  }
+  return TOOLS;
 }
 
 /** Имена инструментов, доступных через нативные вызовы. */

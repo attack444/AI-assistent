@@ -8,7 +8,7 @@ describe("agentToolSchemas", () => {
   const tools = getAgentTools();
   const byName = (name) => tools.find((t) => t.function.name === name);
 
-  test("набор инструментов: run_command выключен до песочницы", () => {
+  test("набор инструментов: run_command доступен (выполняется в песочнице)", () => {
     const names = getAgentToolNames();
     expect(names).toEqual([
       "list_files",
@@ -16,23 +16,19 @@ describe("agentToolSchemas", () => {
       "write_file",
       "edit_file",
       "search_files",
+      "run_command",
       "create_plan",
     ]);
-    expect(names).not.toContain("run_command");
   });
 
-  test("run_command включается только явно (ENABLE_RUN_COMMAND=1)", () => {
-    const prev = process.env.ENABLE_RUN_COMMAND;
+  test("аварийный выключатель DISABLE_RUN_COMMAND=1 убирает run_command", () => {
+    const prev = process.env.DISABLE_RUN_COMMAND;
     try {
-      process.env.ENABLE_RUN_COMMAND = "1";
-      expect(getAgentToolNames()).toContain("run_command");
-      const params = getAgentTools().find((t) => t.function.name === "run_command").function.parameters;
-      expect(params.required).toEqual(["command"]);
-      expect(params.properties.args.type).toBe("array");
-      expect(params.properties.args.items.type).toBe("string");
+      process.env.DISABLE_RUN_COMMAND = "1";
+      expect(getAgentToolNames()).not.toContain("run_command");
     } finally {
-      if (prev === undefined) delete process.env.ENABLE_RUN_COMMAND;
-      else process.env.ENABLE_RUN_COMMAND = prev;
+      if (prev === undefined) delete process.env.DISABLE_RUN_COMMAND;
+      else process.env.DISABLE_RUN_COMMAND = prev;
     }
   });
 
@@ -56,17 +52,10 @@ describe("agentToolSchemas", () => {
   });
 
   test("run_command: command — программа, args — параметры", () => {
-    const prev = process.env.ENABLE_RUN_COMMAND;
-    try {
-      process.env.ENABLE_RUN_COMMAND = "1";
-      const params = getAgentTools().find((t) => t.function.name === "run_command").function.parameters;
-      expect(params.required).toEqual(["command"]);
-      expect(params.properties.args.type).toBe("array");
-      expect(params.properties.args.items.type).toBe("string");
-    } finally {
-      if (prev === undefined) delete process.env.ENABLE_RUN_COMMAND;
-      else process.env.ENABLE_RUN_COMMAND = prev;
-    }
+    const params = byName("run_command").function.parameters;
+    expect(params.required).toEqual(["command"]);
+    expect(params.properties.args.type).toBe("array");
+    expect(params.properties.args.items.type).toBe("string");
   });
 
   test("write_file требует path и content", () => {
