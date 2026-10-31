@@ -148,8 +148,7 @@ function initPreviewTabs() {
   }
 
   // Кнопка ⟳ — обновить iframe
-  const refreshBtn = document.getElementById("ideRefreshPreviewBtn");
-  if (refreshBtn) {
+  const refreshBtn = document.getElementById("ideRefreshPreviewBtn");  if (refreshBtn) {
     refreshBtn.addEventListener("click", () => {
       if (!frame || !frame.src || frame.src === "about:blank") return;
       try {
@@ -813,4 +812,41 @@ document.addEventListener("DOMContentLoaded", () => {
   btn.addEventListener("click", run);
   document.getElementById("ideVisualClose").addEventListener("click", close);
   modal.addEventListener("click", function(e){ if (e.target === modal) close(); });
+})();
+
+/* =============================================================================
+   Чистое превью (2026-10-31).
+   В старых проектах остались артефакты прошлых деплоев: рекламная плашка
+   «Этот сайт создан ИИ на Neobrain.site…», вставленный виджет поддержки и
+   прочие fixed-блоки. Хостинг мы больше не предоставляем, деплой отключён,
+   поэтому эти элементы не должны появляться и портить превью.
+   Превью — наш же домен, поэтому стиль можно внедрить прямо в iframe.
+   ========================================================================== */
+(function cleanPreview() {
+  var CSS = [
+    'a[href*="neobrain.uslugi"]{display:none!important}',
+    'a[href*="utm_source=watermark"]{display:none!important}',
+    '#supportToggle,#supportPanel,.support-toggle,.support-panel{display:none!important}',
+    '[class*="neobrain-watermark"]{display:none!important}',
+  ].join("\n");
+  function apply(frame) {
+    try {
+      var doc = frame.contentDocument;
+      if (!doc || !doc.head) return;
+      if (doc.getElementById("nb-clean-preview")) return;
+      var st = doc.createElement("style");
+      st.id = "nb-clean-preview";
+      st.textContent = CSS;
+      doc.head.appendChild(st);
+    } catch (e) { /* cross-origin — молча пропускаем */ }
+  }
+  function hook() {
+    var frame = document.getElementById("idePreviewFrame");
+    if (!frame) return;
+    frame.addEventListener("load", function () { setTimeout(function () { apply(frame); }, 60); });
+    if (frame.src && frame.src !== "about:blank") setTimeout(function () { apply(frame); }, 300);
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", hook);
+  else hook();
+  window.addEventListener("load", hook);
 })();
