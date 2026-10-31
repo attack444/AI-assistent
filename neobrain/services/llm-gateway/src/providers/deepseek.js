@@ -14,12 +14,20 @@ const API_URL = "https://api.deepseek.com/chat/completions";
 // явно запрашиваем максимум (8192) для задач с большим выводом.
 const MAX_OUTPUT_TOKENS = 8192;
 
-async function complete({ model, messages, temperature }) {
+async function complete({ model, messages, temperature, tools }) {
   const key = process.env.DEEPSEEK_API_KEY;
   if (!key) throw new Error("DEEPSEEK_API_KEY не задан");
 
   const body = { model, messages, stream: false, max_tokens: MAX_OUTPUT_TOKENS };
   if (typeof temperature === "number" && temperature >= 0 && temperature <= 2) body.temperature = temperature;
+  // Нативные вызовы инструментов (2026-10-31). Раньше агент «угадывал» вызов
+  // инструмента по тексту ответа: модель отвечала прозой, эвристика решала
+  // «это не JSON» и цикл заканчивался на первом шаге — файлы не создавались.
+  // Теперь инструменты передаются модели штатно (OpenAI-совместимый формат).
+  if (Array.isArray(tools) && tools.length) {
+    body.tools = tools;
+    body.tool_choice = "auto";
+  }
 
   // Node 22 имеет глобальный fetch — внешние зависимости не нужны.
   const resp = await fetchWithRetry(() => fetch(API_URL, {
@@ -45,7 +53,12 @@ async function complete({ model, messages, temperature }) {
     estimateTokens(messages.map((m) => m.content).join("\n"));
   const outputTokens = data.usage?.completion_tokens ?? estimateTokens(text);
 
-  return { text, promptTokens, outputTokens };
+  // Нативные вызовы инструментов: если они есть, текст может быть пустым,
+  // а работа продолжается в цикле оркестратора.
+  const msg = data.choices?.[0]?.message || {};
+  const toolCalls = Array.isArray(msg.tool_calls) ? msg.tool_calls : [];
+  const finishReason = data.choices?.[0]?.finish_reason || null;
+  return { text, toolCalls, finishReason, promptTokens, outputTokens };
 }
 
 // Потоковая версия: OpenAI-совместимый SSE-формат
