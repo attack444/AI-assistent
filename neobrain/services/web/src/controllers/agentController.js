@@ -30,6 +30,7 @@ const { AgentBudget } = require("../agentBudget");
 const { AgentTrace } = require("../agentTrace");
 const { pickModel: pickModelByTask } = require("../agentModelRouter");
 const { runAgentLoop } = require("../agentOrchestrator");
+const { snapshotProject, evaluateFileChanges } = require("../agentChanges");
 const { forceModelForTier } = require("../middleware/chatQuota");
 const { recordEvent } = require("../utils/analytics");
 const llmSettings = require("../llmSettings");
@@ -403,6 +404,9 @@ async function run(req, res) {
     // 2) Живой вызов через Orchestrator (единый цикл для run и runStream)
     const projectDir = await resolveOwnedRepoDir(projectId, userId);
     if (projectDir) await gitUtils.ensureGitRepo(projectDir).catch(console.error);
+    // Снимок ДО задачи: после ensureGitRepo, чтобы служебные файлы git не
+    // считались «изменением агента».
+    const beforeSnapshot = projectDir ? await snapshotProject(projectDir) : null;
 
     const loopResult = await runAgentLoop({
       llm,
@@ -427,14 +431,27 @@ async function run(req, res) {
       });
     }
 
+    const fileCheck = await evaluateFileChanges({
+      projectDir,
+      beforeSnapshot,
+      instruction,
+      loopResult,
+    });
+    const resultText = fileCheck.incomplete
+      ? (loopResult.fullText ? loopResult.fullText + "\n\n" : "") + fileCheck.notice
+      : loopResult.fullText;
+
     const result = {
-      text: loopResult.fullText,
+      text: resultText,
       model: loopResult.result?.model || forceModel || "unknown",
       promptTokens: loopResult.result?.promptTokens || 0,
       outputTokens: loopResult.result?.outputTokens || 0,
       costRub: loopResult.budget.costRub,
       tier: loopResult.result?.tier,
       usedFallback: loopResult.result?.usedFallback,
+      // П.1.1: честный признак выполнения + какие файлы реально изменились.
+      completed: !fileCheck.incomplete,
+      changedFiles: fileCheck.changes ? fileCheck.changes.changedFiles : [],
     };
 
     // Автокоммит: если агент правил файлы, сохраняем изменения в Git
@@ -443,7 +460,9 @@ async function run(req, res) {
     }
 
     // 3) Кладём в кэш на сутки + сохраняем в историю задач (для кабинета).
-    if (!isToolCallText(result.text)) await cache.set(cacheKey, result);
+    // Незавершённую задачу не кэшируем: иначе «не смог» вернётся из кэша и
+    // пользователь не сможет повторить попытку.
+    if (!fileCheck.incomplete && !isToolCallText(result.text)) await cache.set(cacheKey, result);
     await saveAgentTask({
       userId,
       projectId,
@@ -453,7 +472,12 @@ async function run(req, res) {
       costRub: result.costRub,
     });
     recordEvent(req, res, "agent_task", { cached: false });
-    trace.event("done", { steps: budget.steps, costRub: budget.costRub });
+    trace.event("done", {
+      steps: budget.steps,
+      costRub: budget.costRub,
+      completed: result.completed,
+      changedFiles: result.changedFiles.length,
+    });
     res.json({
       ...result,
       cached: false,
@@ -523,6 +547,7 @@ async function runStream(req, res) {
 
     const projectDir = await resolveOwnedRepoDir(projectId, userId);
     if (projectDir) await gitUtils.ensureGitRepo(projectDir).catch(console.error);
+    const beforeSnapshot = projectDir ? await snapshotProject(projectDir) : null;
 
     // Единый Orchestrator (useStream: true) — отправляем delta/tool_call через send
     const loopResult = await runAgentLoop({
@@ -546,6 +571,19 @@ async function runStream(req, res) {
       return res.end();
     }
 
+    const fileCheck = await evaluateFileChanges({
+      projectDir,
+      beforeSnapshot,
+      instruction,
+      loopResult,
+    });
+    let finalText = loopResult.fullText || "";
+    if (fileCheck.incomplete) {
+      const notice = "\n\n" + fileCheck.notice;
+      send({ type: "delta", delta: notice });
+      finalText += notice;
+    }
+
     const finalDoneEvent = {
       model: loopResult.result?.model || forceModel || "unknown",
       promptTokens: loopResult.result?.promptTokens || 0,
@@ -553,32 +591,45 @@ async function runStream(req, res) {
       costRub: loopResult.budget.costRub,
       tier: loopResult.result?.tier,
       usedFallback: loopResult.result?.usedFallback,
+      // П.1.1: честный признак выполнения + какие файлы реально изменились.
+      completed: !fileCheck.incomplete,
+      changedFiles: fileCheck.changes ? fileCheck.changes.changedFiles : [],
     };
 
     // Автокоммит после успешного завершения стрима
-    if (projectDir && loopResult.fullText) {
+    if (projectDir && finalText) {
       await gitUtils.commitChanges(projectDir, "Agent: " + instruction.slice(0, 50)).catch(console.error);
     }
 
-    trace.event("done", { steps: budget.steps, costRub: budget.costRub });
+    trace.event("done", {
+      steps: budget.steps,
+      costRub: budget.costRub,
+      completed: finalDoneEvent.completed,
+      changedFiles: finalDoneEvent.changedFiles.length,
+    });
     send({
       type: "done",
       ...finalDoneEvent,
       budget: loopResult.budget,
       trace: loopResult.trace,
     });
-    await cache.set(cacheKey, {
-      text: loopResult.fullText,
-      model: finalDoneEvent.model,
-      promptTokens: finalDoneEvent.promptTokens,
-      outputTokens: finalDoneEvent.outputTokens,
-      costRub: finalDoneEvent.costRub,
-    });
+    // Незавершённую задачу не кэшируем — иначе «не смог» вернётся из кэша.
+    if (!fileCheck.incomplete) {
+      await cache.set(cacheKey, {
+        text: finalText,
+        model: finalDoneEvent.model,
+        promptTokens: finalDoneEvent.promptTokens,
+        outputTokens: finalDoneEvent.outputTokens,
+        costRub: finalDoneEvent.costRub,
+        completed: true,
+        changedFiles: finalDoneEvent.changedFiles,
+      });
+    }
     await saveAgentTask({
       userId,
       projectId,
       instruction,
-      result: loopResult.fullText,
+      result: finalText,
       model: finalDoneEvent.model,
       costRub: finalDoneEvent.costRub,
     });

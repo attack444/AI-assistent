@@ -127,6 +127,8 @@ function diffSnapshots(before, after) {
     let text = '', cost = null;
     let httpStatus = null;
     let apiError = '';
+    let completed = null;
+    let changedFiles = [];
     try {
       const r = await req('/api/agent/run', {
         method: 'POST',
@@ -137,6 +139,8 @@ function diffSnapshots(before, after) {
       const d = await r.json().catch(() => ({}));
       text = String(d.text || '');
       cost = d.costRub != null ? d.costRub : null;
+      completed = typeof d.completed === 'boolean' ? d.completed : null;
+      changedFiles = Array.isArray(d.changedFiles) ? d.changedFiles : [];
       if (httpStatus >= 400) apiError = d.error || ('HTTP ' + httpStatus);
       if (d.error) apiError = d.error;
     } catch (e) {
@@ -148,12 +152,13 @@ function diffSnapshots(before, after) {
     const touched = [...added, ...changed].filter((f) => t.expect.test(f));
     const pass = touched.length > 0;
     results.push({
-      id: t.id, pass, httpStatus,
+      id: t.id, pass, httpStatus, completed, changedFiles,
       why: pass ? touched.slice(0, 3).join(', ') : (apiError || 'файлы не изменились'),
       ms: Date.now() - started, cost,
       replied: text.slice(0, 60).replace(/\s+/g, ' '),
     });
     console.log(`${pass ? 'PASS' : 'FAIL'}  ${t.id.padEnd(14)} ${pass ? touched.slice(0, 2).join(', ') : 'нет изменений файлов (' + (apiError || 'HTTP ' + httpStatus) + ')'}` +
+      (completed === false ? '  [completed=false]' : '') +
       (cost != null ? `  ${cost} ₽` : ''));
   }
 
