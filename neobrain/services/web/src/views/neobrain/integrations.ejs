@@ -1,14 +1,14 @@
-<%- include('../partials/head', { title: title, user: user, site: 'neobrain', description: 'Публичный API NeoBrain для интеграций: SEO-аудит, деплой и AI-правки через API-ключ.' }) %>
+<%- include('../partials/head', { title: title, user: user, site: 'neobrain', description: 'Публичный API NeoBrain для интеграций: SEO-аудит и AI-правки кода через API-ключ.' }) %>
 <h1>🔌 API для интеграций</h1>
 <p class="lead">
-  Подключайте NeoBrain к своим сервисам: SEO-аудит, деплой из git и AI-правки кода
+  Подключайте NeoBrain к своим сервисам: SEO-аудит и AI-правки кода
   через простой REST API. Аутентификация — <code>Authorization: Bearer <ключ></code>.
 </p>
 
 <div class="card">
   <h3>🔑 Ваши API-ключи</h3>
   <form id="keyForm" class="inline">
-    <input type="text" name="name" placeholder="название ключа (например, «CI деплой»)" maxlength="80">
+    <input type="text" name="name" placeholder="название ключа (например, «CI»)" maxlength="80">
     <input name="expiresInDays" type="number" min="1" max="365" placeholder="срок, дней (пусто = бессрочный)">
     <button class="btn" type="submit">Создать ключ</button>
   </form>
@@ -40,19 +40,7 @@ curl https://neobrain.site/api/integrations/status/seo-audit/ВАШ_TASK_ID \
 </div>
 
 <div class="card">
-  <h3>2. Деплой сайта из git-репозитория</h3>
-  <pre class="code-block">curl -X POST https://neobrain.site/api/integrations/deploy \
-  -H "Authorization: Bearer nb_ваш_ключ" \
-  -H "Content-Type: application/json" \
-  -d '{"name":"Мой лендинг","repoUrl":"https://github.com/user/repo.git"}'
-# → {"ok":true,"task_id":"...","queue":"deploy","project_id":"..."}
-
-curl https://neobrain.site/api/integrations/status/deploy/ВАШ_TASK_ID \
-  -H "Authorization: Bearer nb_ваш_ключ"</pre>
-</div>
-
-<div class="card">
-  <h3>3. AI-правка кода</h3>
+  <h3>2. AI-правка кода</h3>
   <p>Синхронный вызов: отправьте код + инструкцию, получите исправленный код.</p>
   <pre class="code-block">curl -X POST https://neobrain.site/api/integrations/fix \
   -H "Authorization: Bearer nb_ваш_ключ" \
@@ -64,7 +52,7 @@ curl https://neobrain.site/api/integrations/status/deploy/ВАШ_TASK_ID \
 <p class="hint">
   Ключ — это доступ к вашим ресурсам: не публикуйте его в открытых репозиториях.
   Отозванный ключ перестаёт работать мгновенно. Лимиты: аудит — 60 запросов/час,
-  деплой — 60/час, правки — 120/час (на IP).
+  правки — 120/час (на IP).
 </p>
 
 <script src="/static/neobrain/js/integrations.js?v=1"></script>
