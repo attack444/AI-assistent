@@ -822,6 +822,8 @@
                     : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? "файла"
                       : "файлов";
                 metaDiv.textContent += " · 📝 " + n + " " + word;
+                // Фаза 2.3: показать diff последней задачи с «Принять/Отклонить».
+                if (window.ideChangesShow) window.ideChangesShow();
               }
               if (fullText) {
                 copyBtn.hidden = false;

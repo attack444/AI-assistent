@@ -8,8 +8,8 @@ const fs = require("fs/promises");
 const path = require("path");
 const execFileAsync = util.promisify(execFile);
 
-async function runGit(dir, args) {
-  const { stdout, stderr } = await execFileAsync("git", args, { cwd: dir });
+async function runGit(dir, args, opts = {}) {
+  const { stdout, stderr } = await execFileAsync("git", args, { cwd: dir, ...opts });
   return stdout || stderr;
 }
 
@@ -83,4 +83,124 @@ async function undoLast(dir) {
   return { ok: true, restored: log[1].hash };
 }
 
-module.exports = { ensureGitRepo, commitChanges, rollback, logVersions, resetTo, undoLast };
+// =============================================================================
+//  Фаза 2.2: diff последней задачи агента и отклонение (revert).
+//
+//  Задача агента = коммит "Agent: ...". Показываем diff от родителя к
+//  рабочему дереву (включая незакоммиченные правки редактора). «Отклонить» =
+//  git revert последнего Agent-коммита (история сохраняется, revert-коммит
+//  создаётся), файлы возвращаются к состоянию до задачи.
+// =============================================================================
+const MAX_DIFF = 200_000;
+
+function isValidSha(ref) {
+  return /^[0-9a-f]{7,40}$/i.test(String(ref || ""));
+}
+
+async function headSha(dir) {
+  try {
+    return (await runGit(dir, ["rev-parse", "HEAD"])).trim();
+  } catch {
+    return null;
+  }
+}
+
+async function resolveCommit(dir, ref) {
+  if (!isValidSha(ref)) throw new Error("некорректный хеш версии");
+  try {
+    return (await runGit(dir, ["rev-parse", "--verify", `${ref}^{commit}`])).trim();
+  } catch {
+    throw new Error("версия не найдена");
+  }
+}
+
+function parseDiffFiles(diff) {
+  const files = [];
+  const seen = new Set();
+  for (const line of String(diff).split("\n")) {
+    const m = line.match(/^diff --git a\/(.+?) b\/(.+)$/);
+    if (!m) continue;
+    const name = m[2];
+    if (!seen.has(name)) {
+      seen.add(name);
+      files.push(name);
+    }
+  }
+  return files;
+}
+
+// from — коммит; to не задан → diff коммита from к рабочему дереву.
+async function diffFrom(dir, from, to = null) {
+  const fromSha = await resolveCommit(dir, from);
+  const toSha = to ? await resolveCommit(dir, to) : null;
+  const args = ["diff", "--no-color", "--unified=3", fromSha];
+  if (toSha) args.push(toSha);
+  args.push("--");
+  const { stdout } = await execFileAsync("git", args, {
+    cwd: dir,
+    maxBuffer: 4 * 1024 * 1024,
+  });
+  const raw = String(stdout || "");
+  const truncated = raw.length > MAX_DIFF;
+  const diff = truncated ? raw.slice(0, MAX_DIFF) + "\n…(diff обрезан)" : raw;
+  return {
+    from: fromSha,
+    to: toSha || (await headSha(dir)),
+    diff,
+    files: parseDiffFiles(raw),
+    truncated,
+  };
+}
+
+// Последняя задача агента: HEAD = "Agent: ..."; иначе изменений нет.
+async function lastAgentChange(dir) {
+  const head = await headSha(dir);
+  if (!head) return { from: null, to: null, subject: "", diff: "", files: [] };
+  const subject = (await runGit(dir, ["log", "-1", "--pretty=%s"])).trim();
+  if (!/^Agent:\s/.test(subject)) {
+    return { from: null, to: head, subject, diff: "", files: [] };
+  }
+  let parent;
+  try {
+    parent = (await runGit(dir, ["rev-parse", "HEAD~1"])).trim();
+  } catch {
+    return { from: null, to: head, subject, diff: "", files: [] };
+  }
+  return { ...(await diffFrom(dir, parent)), subject };
+}
+
+// Отклонить последнюю задачу агента. Только Agent-коммит; revert, не reset.
+async function revertLast(dir) {
+  const head = await headSha(dir);
+  if (!head) throw new Error("в проекте нет истории изменений");
+  const subject = (await runGit(dir, ["log", "-1", "--pretty=%s"])).trim();
+  if (!/^Agent:\s/.test(subject)) {
+    throw new Error("последняя версия создана не агентом — отклонять нечего");
+  }
+  const count = Number.parseInt((await runGit(dir, ["rev-list", "--count", "HEAD"])).trim(), 10);
+  if (!Number.isFinite(count) || count < 2) throw new Error("нет предыдущей версии");
+
+  try {
+    await runGit(dir, ["revert", "--no-edit", head]);
+  } catch (e) {
+    await runGit(dir, ["revert", "--abort"]).catch(() => {});
+    const detail = String((e && (e.stderr || e.message)) || "").trim().slice(0, 300);
+    throw new Error("Не удалось отклонить изменения: " + (detail || "конфликт правок"));
+  }
+  return { reverted: head, head: await headSha(dir), subject };
+}
+
+module.exports = {
+  ensureGitRepo,
+  commitChanges,
+  rollback,
+  logVersions,
+  resetTo,
+  undoLast,
+  diffFrom,
+  lastAgentChange,
+  revertLast,
+  headSha,
+  resolveCommit,
+  MAX_DIFF,
+};

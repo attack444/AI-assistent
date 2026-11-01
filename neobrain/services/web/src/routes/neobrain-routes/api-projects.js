@@ -72,6 +72,9 @@ router.get("/projects/:id/deploys", requireAuth, ah(projC.getDeploys));
 // site-<id> снимает worker (задача action:"delete").
 router.post("/projects/:id/rollback", requireAuth, ah(projC.rollback));
 router.get("/projects/:id/versions", requireAuth, ah(projC.versions));
+// Фаза 2.2: diff последней задачи агента и «Отклонить» (revert).
+router.get("/projects/:id/diff", requireAuth, ah(projC.diffProject));
+router.post("/projects/:id/revert", requireAuth, ah(projC.revertProject));
 router.post("/projects/:id/visual-check", requireAuth, ah(projC.visualCheck));
 router.get("/projects/:id/visual/:kind", requireAuth, ah(projC.visualImage));
 router.post("/projects/:id/versions/:hash/restore", requireAuth, ah(projC.restoreVersion));
