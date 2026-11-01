@@ -1206,6 +1206,34 @@
   .nb-kbd { display: none; }
 }
 
+/* ---- Agent dialog ---- */
+.nb-dialog-grid { display: grid; grid-template-columns: minmax(0, 1fr) 326px; gap: 18px; align-items: start; }
+.nb-dialog-main { overflow: hidden; }
+.nb-dialog-input { min-height: 155px; resize: vertical; line-height: 1.55; }
+.nb-dialog-suggestions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
+.nb-suggestion {
+  min-height: 30px; padding: 5px 10px; border: 1px solid #2b2c34; border-radius: 7px;
+  background: #1a1b21; color: #9e9fac; font: inherit; font-size: 10px; cursor: pointer;
+}
+.nb-suggestion:hover { border-color: #4a3b7a; color: #d8d1ff; }
+.nb-dialog-footer { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: 18px; }
+.nb-dialog-footer .nb-hint { max-width: 60%; }
+.nb-dialog-side { display: flex; flex-direction: column; gap: 14px; }
+.nb-dialog-balance .nb-card-body { display: flex; flex-direction: column; gap: 6px; }
+.nb-dialog-balance-amount { color: #f1f0f7; font-size: 25px; font-weight: 650; letter-spacing: -.03em; }
+.nb-dialog-balance-amount span { color: #8f909d; font-size: 15px; font-weight: 500; }
+[data-theme="nb-light"] .app-shell .nb-suggestion { background: #fafafa; border-color: #e2e2e8; color: #5f6070; }
+[data-theme="nb-light"] .app-shell .nb-dialog-balance-amount { color: #1d1e26; }
+[data-theme="nb-light"] .app-shell .nb-dialog-balance-amount span { color: #6b6c78; }
+@media (max-width: 900px) {
+  .nb-dialog-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 560px) {
+  .nb-dialog-footer { align-items: flex-start; flex-direction: column; }
+  .nb-dialog-footer .nb-hint { max-width: 100%; }
+  .nb-dialog-footer .nb-btn { width: 100%; }
+}
+
 /* ---- Mobile ---- */
 @media (max-width: 1024px) {
   .nb-overview-bottom { grid-template-columns: 1fr; }
