@@ -416,6 +416,21 @@ describe("История агента: удаление задачи", () => {
   });
 });
 
+describe("Проекты: без лимита числа", () => {
+  test("free-пользователь создаёт несколько проектов", async () => {
+    const agent = request.agent(app);
+    const csrf = await getCsrf(agent);
+    await agent.post("/api/auth/register").set("X-CSRF-Token", csrf)
+      .send({ email: "many-projects@test.local", password: "password123", consent: true });
+    for (let i = 0; i < 3; i++) {
+      const r = await agent.post("/api/projects").set("X-CSRF-Token", csrf)
+        .send({ name: "Проект " + i, type: "static" });
+      expect(r.status).toBe(200);
+      expect(r.body.project.id).toBeTruthy();
+    }
+  });
+});
+
 describe("CMS студии", () => {
   test("админ создаёт игру, она появляется в списке", async () => {
     await makeAdmin();
