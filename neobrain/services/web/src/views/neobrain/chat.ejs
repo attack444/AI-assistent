@@ -422,7 +422,7 @@ body.ide-resizing, body.ide-resizing * { user-select: none !important; cursor: c
 
       <form class="agent-input-row" id="agentForm">
         <button type="button" class="agent-icon-btn" id="attachBtn" title="Прикрепить">📎</button>
-        <textarea id="instruction" rows="1" placeholder="Опишите задачу..." required></textarea>
+        <textarea id="instruction" rows="1" placeholder="Опишите задачу..." aria-label="Задача для ИИ-агента" required></textarea>
         <button type="button" class="agent-icon-btn" id="diffToggleBtn" title="git diff" style="font-size:12px;font-weight:bold;font-family:monospace">diff</button>
         <button type="submit" class="btn" id="runBtn"><span class="agent-send-full">Отправить</span><span class="agent-send-compact">➤</span></button>
         <button type="button" class="btn-ghost" id="stopBtn" hidden>Стоп</button>
@@ -503,14 +503,14 @@ body.ide-resizing, body.ide-resizing * { user-select: none !important; cursor: c
             <div class="ide-changes-meta" id="ideChangesMeta">—</div>
           </div>
           <div class="ide-changes-actions">
-            <button type="button" id="ideAcceptChangesBtn" hidden>Принять</button>
+            <button type="button" id="ideAcceptChangesBtn" hidden title="Коммит уже применён; скрыть diff">Оставить</button>
             <button type="button" id="ideRejectChangesBtn" class="danger" hidden>Отклонить</button>
           </div>
         </div>
         <div class="ide-changes-body" id="ideChangesBody">
           <div class="ide-changes-empty">Изменений нет. После задачи агента здесь появится diff.</div>
         </div>
-        <div class="ide-changes-note">«Отклонить» вернёт файлы к состоянию до последней задачи агента, «Принять» оставит изменения.</div>
+        <div class="ide-changes-note">«Оставить» скроет diff (коммит уже применён), «Отклонить» вернёт файлы к состоянию до последней задачи.</div>
       </div>
       <div id="ideSeoPane" class="ide-seo-pane" hidden>
         <div class="ide-seo-head">SEO превью <span>по index.html</span></div>
@@ -533,10 +533,10 @@ body.ide-resizing, body.ide-resizing * { user-select: none !important; cursor: c
 </div>
 
 <!-- МОДАЛКА НАСТРОЕК -->
-<div id="settingsModal" class="ide-modal-overlay" hidden>
+<div id="settingsModal" class="ide-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle" hidden>
   <div class="ide-modal-card">
     <div class="ide-modal-header">
-      <h3>⚙ Настройки ИИ-чата</h3>
+      <h3 id="settingsModalTitle">⚙ Настройки ИИ-чата</h3>
       <button type="button" class="ide-modal-close" onclick="document.getElementById('settingsModal').hidden = true">✕</button>
     </div>
     <div class="ide-modal-body">
@@ -566,10 +566,10 @@ body.ide-resizing, body.ide-resizing * { user-select: none !important; cursor: c
 </div>
 
 <!-- МОДАЛКА НОВОГО ПРОЕКТА -->
-<div id="newProjectModal" class="ide-modal-overlay" hidden>
+<div id="newProjectModal" class="ide-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="newProjectModalTitle" hidden>
   <div class="ide-modal-card" style="max-width:440px">
     <div class="ide-modal-header">
-      <h3>Новый проект</h3>
+      <h3 id="newProjectModalTitle">Новый проект</h3>
       <button type="button" class="ide-modal-close" data-close-new-project>✕</button>
     </div>
     <div class="ide-modal-body">
@@ -597,9 +597,9 @@ window.CHAT_SETTINGS = {
 };
 </script>
 
-<div class="ide-modal-overlay" id="ideVersionsModal" hidden>
+<div class="ide-modal-overlay" id="ideVersionsModal" role="dialog" aria-modal="true" aria-labelledby="ideVersionsTitle" hidden>
   <div class="ide-modal-card" style="max-width:560px">
-    <div class="ide-modal-header"><h3>Версии проекта</h3><button type="button" class="ide-modal-close" id="ideVersionsClose">✕</button></div>
+    <div class="ide-modal-header"><h3 id="ideVersionsTitle">Версии проекта</h3><button type="button" class="ide-modal-close" id="ideVersionsClose">✕</button></div>
     <div class="ide-modal-body">
       <p class="hint" id="ideVersionsMsg">Загружаю историю…</p>
       <div id="ideVersionsList"></div>
@@ -627,9 +627,9 @@ window.CHAT_SETTINGS = {
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/markdown/markdown.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/htmlmixed/htmlmixed.min.js"></script>
-<script src="/static/neobrain/js/ide-layout.js?v=38"></script>
+<script src="/static/neobrain/js/ide-layout.js?v=39"></script>
 <script src="/static/neobrain/js/ide-resizers.js?v=1"></script>
-<script src="/static/neobrain/js/chat.js?v=32"></script>
+<script src="/static/neobrain/js/chat.js?v=33"></script>
 <script>
 // Экспорт проекта в ZIP (2026-10-31).
 // Хостинг убираем из продукта, поэтому «скачать свою работу» — основной путь:

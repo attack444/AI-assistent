@@ -31,21 +31,19 @@
 <% if (typeof projectCount !== 'undefined' && projectCount > 0) { %>
 <div class="cta" style="margin-bottom:16px">
   <a class="btn" href="/neobrain/chat">🤖 Продолжить в ИИ-агенте</a>
-  <a class="btn-ghost" href="/neobrain/projects">Мои сайты (<%= projectCount %>)</a>
+  <a class="btn-ghost" href="/neobrain/projects">Проекты (<%= projectCount %>)</a>
 </div>
 <% } %>
 
 <section class="cards">
   <div class="card">
-    <h3>Хостинг</h3>
-    <p class="price" id="subPlan">…</p>
-    <p class="hint" id="subExpiry"></p>
+    <h3>ИИ-агент</h3>
+    <p class="price">по факту</p>
+    <p class="hint">Хостинг не предоставляется. Баланс тратится только на токены агента; стоимость видна до запуска.</p>
     <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px">
-      <button type="button" class="btn primary" data-pay-product="hosting_starter" data-ym-goal="pay_start">Оплатить Профи — 490 ₽</button>
-      <button type="button" class="btn primary" data-pay-product="hosting_agency" data-ym-goal="pay_start">Оплатить Агентство — 1 490 ₽</button>
-      <a class="btn-ghost" href="/neobrain/plans">Тарифы</a>
+      <a class="btn primary" href="/neobrain/chat">Открыть IDE</a>
+      <a class="btn-ghost" href="/neobrain/plans">Как считается</a>
     </div>
-    <p class="hint msg" data-pay-msg style="margin-top:8px"></p>
   </div>
   <div class="card">
     <h3>Баланс</h3>
@@ -117,18 +115,6 @@
   // а не в auth.js (см. vkOauthController / yandexOauthController).
   if (new URLSearchParams(location.search).get("vk") === "1") tmrGoal("login");
   if (new URLSearchParams(location.search).get("yandex") === "1") tmrGoal("login");
-
-  const PLAN_LABEL = { free: "Старт", starter: "Профи", pro: "Агентство" };
-  const STATUS_LABEL = { inactive: "не подключён", active: "активен", cancelled: "отменён" };
-  fetch("/api/subscription/me").then((r) => r.json()).then(({ subscription: s }) => {
-    document.getElementById("subPlan").textContent =
-      `${PLAN_LABEL[s.plan] || s.plan} · ${STATUS_LABEL[s.status] || s.status}`;
-    document.getElementById("subExpiry").textContent = s.expiresAt
-      ? `До ${new Date(s.expiresAt).toLocaleDateString("ru-RU")}`
-      : "Подключите тариф на странице «Тарифы» или напишите hello@neobrain.site.";
-  }).catch(() => {
-    document.getElementById("subPlan").textContent = "—";
-  });
 
   // Прогресс воронки (§3.3): честные цифры из /api/reports/progress.
   fetch("/api/reports/progress").then((r) => r.json()).then(({ progress: p }) => {

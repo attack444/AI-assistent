@@ -4,8 +4,8 @@
 <% var _gameUser = (typeof gameUser !== 'undefined' && gameUser) ? gameUser : null; %>
 <%
   var _defaultDesc = _site === 'games'
-    ? '5MB2 GAMES — инди-игры в браузере без скачивания. Студия 5MB2 Digital: игры, NeoBrain (деплой, SEO, обучение).'
-    : 'NeoBrain — деплой сайтов, бесплатные SEO-инструменты, ИИ-агент и обучение. Экосистема 5MB2: игры на 5mb2.ru.';
+    ? '5MB2 GAMES — инди-игры в браузере без скачивания. Студия 5MB2 Digital: игры, NeoBrain (ИИ-агент, SEO, обучение).'
+    : 'NeoBrain — ИИ-агент для кода, бесплатные SEO-инструменты и обучение. Экосистема 5MB2: игры на 5mb2.ru.';
   var _desc = (typeof description !== 'undefined' && description) ? description : _defaultDesc;
   var _siteName = _site === 'games' ? '5MB2 GAMES' : 'NeoBrain';
   var _themeColor = _site === 'games' ? '#76b900' : '#6366f1';
@@ -314,9 +314,3 @@
         <%- include('app-topbar', { user: user, activeSite: (typeof activeSite !== 'undefined' ? activeSite : null) }) %>
   <% } %>
   <main id="main-content" class="<%= _appShell ? 'app-main' : 'container' %>" tabindex="-1">
-  <% if (typeof _layout !== 'undefined' && _layout === 'app' && typeof hostingExpiring !== 'undefined' && hostingExpiring) { %>
-  <div class="app-billing-banner">
-    <span>⏳ Тариф хостинга «<%= hostingPlan === 'pro' ? 'Агентство' : 'Профи' %>» истекает <%= hostingDaysLeft > 0 ? 'через ' + hostingDaysLeft + ' дн' : 'сегодня' %></span>
-    <a class="btn sm" href="/neobrain/plans">Продлить</a>
-  </div>
-  <% } %>

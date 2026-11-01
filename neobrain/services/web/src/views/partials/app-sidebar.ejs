@@ -29,15 +29,12 @@
     </a>
   </div>
 
-  <!-- Контекст выбранного сайта -->
+  <!-- Контекст выбранного проекта (страницы сайта удалены вместе с хостингом) -->
   <% if (typeof activeSite !== 'undefined' && activeSite) { %>
   <div class="app-nav-section">
-    <div class="app-nav-label">Сайт: <%= activeSite.name %></div>
-    <a href="/s/<%= activeSite.slug %>/dashboard" class="app-nav-item<%= _cp.includes('/dashboard') && _cp !== '/neobrain/dashboard' ? ' active' : '' %>">
-      <span class="app-nav-icon">📦</span> Хостинг
-    </a>
-    <a href="/s/<%= activeSite.slug %>/analytics" class="app-nav-item<%= _cp.includes('/analytics') ? ' active' : '' %>">
-      <span class="app-nav-icon">📈</span> Аналитика
+    <div class="app-nav-label">Проект: <%= activeSite.name %></div>
+    <a href="/neobrain/chat?project=<%= activeSite.id %>" class="app-nav-item">
+      <span class="app-nav-icon">✏️</span> Открыть в IDE
     </a>
   </div>
   <% } %>

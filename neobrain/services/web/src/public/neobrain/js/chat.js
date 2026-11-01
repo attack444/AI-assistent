@@ -1025,7 +1025,7 @@
     try {
       const res = await nbFetch("/api/agent/compress", {
         method: "POST",
-        body: JSON.stringify({ history: dialogHistory, projectId: CS.currentProjectId || null }),
+        body: JSON.stringify({ history: dialogHistory, projectId: window.attachedProjectId || CS.currentProjectId || null }),
       });
       if (res.ok) {
         const d = await res.json();

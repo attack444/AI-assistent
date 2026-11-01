@@ -375,8 +375,8 @@ async function loadChanges() {
 
     if (accepted) {
       if (titleEl) titleEl.textContent = "Изменения";
-      if (metaEl) metaEl.textContent = "Изменения приняты · " + shortSha(d.to);
-      if (bodyEl) bodyEl.innerHTML = '<div class="ide-changes-empty">Изменения приняты. Новые правки появятся здесь после следующей задачи.</div>';
+      if (metaEl) metaEl.textContent = "Изменения оставлены · " + shortSha(d.to);
+      if (bodyEl) bodyEl.innerHTML = '<div class="ide-changes-empty">Изменения оставлены. Новые правки появятся здесь после следующей задачи.</div>';
       return;
     }
 
@@ -417,7 +417,7 @@ function initChangesControls() {
       if (!id || !d || !d.to) return;
       try { localStorage.setItem("nb_changes_accepted_" + id, d.to); } catch (e) { /* приватный режим */ }
       window.__ideChanges = null;
-      if (window.showToast) showToast("Изменения приняты", "success");
+      if (window.showToast) showToast("Изменения оставлены", "success");
       const previewTab = document.querySelector('.ide-preview-tab[data-tab="preview"]');
       if (previewTab) previewTab.click();
     });
