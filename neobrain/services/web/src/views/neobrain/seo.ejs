@@ -1,51 +1,100 @@
-<%- include('../partials/head', { title: title, user: user, site: 'neobrain', description: (typeof description !== 'undefined' ? description : undefined) }) %>
-<h1>SEO-аудит своего сайта</h1>
-<p class="lead">Пакетная проверка списка URL в фоне. Для одной страницы без входа —
-   <a href="/neobrain/seo-tools">быстрая проверка в SEO-инструментах</a>.
-   Нужен не только чеклист, но и правки в коде? <a href="/neobrain/chat">Откройте ИИ-агента в IDE</a>.</p>
+<%- include('../partials/head', { title: title, user: user, site: 'neobrain', _site: 'neobrain', _layout: 'app', activeSite: null, sites: [], currentPath: currentPath }) %>
 
-<div class="card" data-reveal>
-  <label>Список страниц (по одной ссылке на строку)</label>
-  <textarea id="urls" rows="5" placeholder="https://example.com&#10;https://example.com/about"></textarea>
-  <button class="btn" id="auditBtn">Запустить аудит</button>
-  <p class="msg" id="auditMsg"></p>
-  <div id="auditResult" class="list"></div>
-  <p class="hint" id="auditPdfNote" hidden>Отчёт сохранён в истории — можно скачать PDF из блока «Мои отчёты» ниже или сразу: <a id="auditPdfLink" href="#" target="_blank">Скачать PDF</a>.</p>
+<div class="nb-page-head">
+  <div>
+    <h1>SEO-инструменты</h1>
+    <p class="nb-page-sub">Проверьте сайт и превратите технические замечания в план действий.</p>
+  </div>
+  <div class="nb-page-actions">
+    <a class="nb-btn nb-btn--ghost" href="/help">Как читать аудит <span aria-hidden="true">↗</span></a>
+  </div>
 </div>
 
-<!-- История сохранённых отчётов: результат виден «сразу» (LTV), PDF — сильный
-     аргумент для владельца сайта «я вижу результат». -->
-<div class="card" data-reveal>
-  <h3>Мои отчёты SEO</h3>
-  <p class="hint">Сохранённые аудиты — можно скачать PDF для коллег или подрядчика.</p>
-  <div id="seoReportsBox" class="list">Загрузка…</div>
+<div class="nb-two-col" style="margin-bottom:16px">
+  <section class="nb-card">
+    <div class="nb-card-head"><h2>Новый аудит сайта</h2></div>
+    <div class="nb-card-body">
+      <div class="nb-field">
+        <label for="urls">Список страниц</label>
+        <textarea id="urls" class="nb-textarea" rows="5" placeholder="https://example.com&#10;https://example.com/about" aria-label="Список URL для аудита"></textarea>
+      </div>
+      <p class="nb-hint" style="margin:8px 0 0">По одной ссылке на строку. Можно проверить как одну страницу, так и пакет.</p>
+      <div class="nb-form-actions">
+        <button class="nb-btn" id="auditBtn">✦ Начать аудит</button>
+      </div>
+      <p class="msg" id="auditMsg"></p>
+      <div id="auditResult" class="list"></div>
+      <p class="nb-hint" id="auditPdfNote" hidden>Отчёт сохранён в истории — можно скачать PDF ниже. <a id="auditPdfLink" href="#" target="_blank">Скачать PDF</a>.</p>
+    </div>
+  </section>
+
+  <aside>
+    <section class="nb-card" style="margin-bottom:14px">
+      <div class="nb-card-head"><h2>Что будет в отчёте</h2></div>
+      <div class="nb-card-body nb-info-list">
+        <div class="nb-info-item">
+          <span class="nb-icon-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 6h16M4 12h10M4 18h13"/></svg></span>
+          <div><div class="nb-info-title">Список найденных проблем</div><div class="nb-info-text">С пояснениями и приоритетами</div></div>
+        </div>
+        <div class="nb-info-item">
+          <span class="nb-icon-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M14 4l6 6M4 20l4-1 12-12-3-3L5 16l-1 4Z"/></svg></span>
+          <div><div class="nb-info-title">Рекомендации по исправлению</div><div class="nb-info-text">Практические следующие шаги</div></div>
+        </div>
+        <div class="nb-info-item">
+          <span class="nb-icon-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m8 9-2 3 2 3M16 9l2 3-2 3M13.5 8l-3 8"/></svg></span>
+          <div><div class="nb-info-title">Контекст для разработчика</div><div class="nb-info-text">Обсудите результат с ИИ-агентом</div></div>
+        </div>
+      </div>
+    </section>
+    <section class="nb-card">
+      <div class="nb-card-body">
+        <div class="nb-info-title">Перед проверкой</div>
+        <p class="nb-hint" style="margin:8px 0 10px">Укажите полный адрес с https://. Страница должна открываться без авторизации. Автоматических запусков нет.</p>
+        <a class="nb-link" href="/neobrain/chat">Исправить замечания в IDE →</a>
+      </div>
+    </section>
+  </aside>
 </div>
 
-<div class="card" data-reveal>
-  <h3>Генерация мета-тегов</h3>
-  <p class="hint">Вставьте текст страницы — получите готовый заголовок и описание для поисковиков.</p>
-  <textarea id="metaText" rows="4" placeholder="Вставьте текст страницы — сгенерируем title и description"></textarea>
-  <button class="btn-ghost" id="metaBtn">Сгенерировать</button>
-  <pre id="metaResult"></pre>
+<div class="nb-alert" style="margin-bottom:18px">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>
+  Проверяйте только доступные вам сайты. Не добавляйте URL, логины, токены и персональные данные.
 </div>
 
-<!-- CTA: аудит → правки в IDE с ИИ-агентом (автоматизация). -->
-<section class="cta-panel" data-reveal>
-  <h2>Аудит показал ошибки — кто их исправит?</h2>
-  <p>Бесплатный инструмент находит технические проблемы. Исправить их — в IDE: опишите
-     задачу словами, ИИ-агент предложит правку в виде diff, примените одной кнопкой.
-     Без брифа, без «фикс-цены после согласования», без ожидания.</p>
-  <div class="cta">
-    <a class="btn" href="/neobrain/chat">Открыть ИИ-агента →</a>
-    <a class="btn-ghost" href="/neobrain/seo-tools">Вернуться к инструментам</a>
+<section class="nb-card" style="margin-bottom:18px">
+  <div class="nb-card-head"><h2>История аудитов</h2><span class="nb-muted" id="seoHistoryCount">0 проверок</span></div>
+  <div id="seoReportsBox" class="list" style="padding:0 18px"><p class="nb-table-empty">Загрузка…</p></div>
+</section>
+
+<section class="nb-card">
+  <div class="nb-card-head"><h2>Генерация мета-тегов</h2><span class="nb-muted">по тексту страницы</span></div>
+  <div class="nb-card-body">
+    <div class="nb-field">
+      <label for="metaText">Текст страницы</label>
+      <textarea id="metaText" class="nb-textarea" rows="4" placeholder="Вставьте текст страницы — сгенерируем title и description" aria-label="Текст страницы для генерации метатегов"></textarea>
+    </div>
+    <div class="nb-form-actions">
+      <button class="nb-btn nb-btn--ghost" id="metaBtn">Сгенерировать</button>
+    </div>
+    <pre id="metaResult"></pre>
   </div>
 </section>
-<script src="/static/neobrain/js/seo.js?v=1"></script>
+
+<section class="nb-card" style="margin-top:18px">
+  <div class="nb-card-body" style="display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap">
+    <div>
+      <div class="nb-info-title">Аудит показал ошибки — кто их исправит?</div>
+      <p class="nb-hint" style="margin-top:5px">ИИ-агент предложит правку в виде diff, а вы проверите и примените её.</p>
+    </div>
+    <a class="nb-btn" href="/neobrain/chat">Открыть ИИ-агента →</a>
+  </div>
+</section>
+
+<script src="/static/neobrain/js/seo.js?v=1" defer></script>
 <%- include('../partials/foot') %>
 
-
 <script>
-(function(){
+(function () {
   try {
     var u = new URLSearchParams(location.search).get("url");
     var el = document.getElementById("urls");

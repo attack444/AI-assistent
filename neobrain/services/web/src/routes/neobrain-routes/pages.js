@@ -575,6 +575,22 @@ pages.get("/balance", requireAuth, ah(async (req, res) => {
 
 // API-ключи и документация публичного API для интеграций (ТЗ п.5).
 pages.get("/integrations", requireAuth, (req, res) => res.render("neobrain/integrations", { title: "API для интеграций", user: req.user }));
+// Каталог сценариев/ролей ИИ-агента. Пока это точки входа в один и тот же
+// агент, но с разными стартовыми задачами; отдельные модели не выдумываем.
+pages.get("/agents", requireAuth, ah(async (req, res) => {
+  const projectCount = await prisma.project.count({ where: { ownerId: req.user.id } }).catch(() => 0);
+  res.render("neobrain/agents", {
+    title: "ИИ-агенты",
+    user: req.user,
+    site: "neobrain",
+    _site: "neobrain",
+    _layout: "app",
+    activeSite: null,
+    sites: [],
+    currentPath: "/neobrain/agents",
+    projectCount,
+  });
+}));
 // Доступен и гостю — демо-режим 3 запроса/день (см. middleware/chatQuota.js).
 // ah() — без него упавший await (напр. БД на секунду недоступна) валил бы
 // ВЕСЬ web-процесс для всех пользователей разом, см. комментарий в index.js.
@@ -665,7 +681,16 @@ pages.get(
     });
   })
 );
-pages.get("/seo", requireAuth, (req, res) => res.render("neobrain/seo", { title: "SEO-аудит", user: req.user }));
+pages.get("/seo", requireAuth, (req, res) => res.render("neobrain/seo", {
+  title: "SEO-инструменты",
+  user: req.user,
+  site: "neobrain",
+  _site: "neobrain",
+  _layout: "app",
+  activeSite: null,
+  sites: [],
+  currentPath: "/neobrain/seo",
+}));
 pages.get("/seo-tools", (req, res) =>
   res.render("neobrain/seo-tools", {
     title: "SEO-аудит сайта бесплатно — 8 проверок онлайн | NeoBrain",

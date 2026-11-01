@@ -1,122 +1,99 @@
+<%
+  var _cp = (typeof currentPath !== 'undefined' && currentPath) ? currentPath : '';
+  if (_cp === '/') _cp = '/neobrain/dashboard';
+  var _name = (user && (user.displayName || user.email)) ? (user.displayName || user.email.split('@')[0]) : 'Пользователь';
+  var _initial = _name ? _name.trim()[0].toUpperCase() : 'U';
+  var _bal = user && user.balanceRub ? Number(user.balanceRub) : 0;
+  var _projectsCount = (typeof projectCount !== 'undefined' && projectCount !== null)
+    ? projectCount
+    : ((typeof sites !== 'undefined' && sites) ? sites.length : 0);
+  var _agentsCount = (typeof agentCount !== 'undefined' && agentCount !== null) ? agentCount : 0;
+  var _isActive = function (prefix) { return _cp === prefix || _cp.indexOf(prefix + '/') === 0; };
+%>
 <aside class="app-sidebar" id="appSidebar">
-  <button type="button" class="app-sidebar-close" id="appSidebarClose" aria-label="Закрыть">✕</button>
-  <a class="app-brand" href="/neobrain/dashboard">
+  <button type="button" class="app-sidebar-close" id="appSidebarClose" aria-label="Закрыть меню">✕</button>
+
+  <a class="app-brand" href="/neobrain/dashboard" aria-label="NeoBrain — на главную">
     <span class="app-brand-icon">N</span>
     <span class="app-brand-text">NeoBrain</span>
   </a>
 
-  <div class="app-ws">
-    <div class="app-ws-avatar">S</div>
+  <div class="app-ws" title="Рабочее пространство">
+    <div class="app-ws-avatar"><%= _initial %></div>
     <div class="app-ws-info">
-      <div class="app-ws-name">Личный кабинет</div>
+      <div class="app-ws-name">Моё пространство</div>
+      <div class="app-ws-sub">Личный аккаунт</div>
     </div>
+    <span class="app-ws-chevron" aria-hidden="true">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"/></svg>
+    </span>
   </div>
 
-  <% var _cp = (typeof currentPath !== 'undefined' && currentPath) ? currentPath : ''; %>
+  <nav class="app-nav-section" aria-label="Рабочее пространство">
+    <a href="/neobrain/dashboard" class="app-nav-item<%= _isActive('/neobrain/dashboard') ? ' active' : '' %>">
+      <span class="app-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="7" height="7" rx="1.4"/><rect x="14" y="3" width="7" height="7" rx="1.4"/><rect x="3" y="14" width="7" height="7" rx="1.4"/><rect x="14" y="14" width="7" height="7" rx="1.4"/></svg></span>
+      Обзор
+    </a>
+    <a href="/neobrain/agents" class="app-nav-item<%= _isActive('/neobrain/agents') ? ' active' : '' %>">
+      <span class="app-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="7" width="16" height="12" rx="3"/><path d="M9 12h.01M15 12h.01M9 16h6M12 7V4M8 4h8"/></svg></span>
+      ИИ-агенты
+      <% if (_agentsCount) { %><span class="app-nav-count"><%= _agentsCount %></span><% } %>
+    </a>
+    <a href="/neobrain/projects" class="app-nav-item<%= _isActive('/neobrain/projects') ? ' active' : '' %>">
+      <span class="app-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2h7.5A2.5 2.5 0 0 1 21 9.5v7A2.5 2.5 0 0 1 18.5 19h-13A2.5 2.5 0 0 1 3 16.5v-9Z"/></svg></span>
+      Проекты
+      <span class="app-nav-count"><%= _projectsCount %></span>
+    </a>
+    <a href="/neobrain/chat" class="app-nav-item<%= _isActive('/neobrain/chat') ? ' active' : '' %>">
+      <span class="app-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m8 9-3 3 3 3M16 9l3 3-3 3M13.5 5l-3 14"/></svg></span>
+      NeoBrain IDE
+    </a>
+  </nav>
 
-  <!-- Основное: обзор, IDE, сайты -->
   <div class="app-nav-section">
-    <div class="app-nav-label">Платформа</div>
-    <a href="/neobrain/dashboard" class="app-nav-item<%= _cp === '/neobrain/dashboard' ? ' active' : '' %>">
-      <span class="app-nav-icon">🏠</span> Обзор
+    <div class="app-nav-label">Дополнительно</div>
+    <a href="/neobrain/seo" class="app-nav-item<%= _isActive('/neobrain/seo') ? ' active' : '' %>">
+      <span class="app-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 19V5M4 19h16M7 15l3-4 3 2 4-6"/></svg></span>
+      SEO-инструменты
     </a>
-    <a href="/neobrain/chat" class="app-nav-item<%= _cp.startsWith('/neobrain/chat') ? ' active' : '' %>">
-      <span class="app-nav-icon">🤖</span> ИИ-агент
-    </a>
-    <a href="/neobrain/projects" class="app-nav-item<%= _cp === '/neobrain/projects' ? ' active' : '' %>">
-      <span class="app-nav-icon">🗂️</span> Проекты
-      <% if (typeof sites !== 'undefined' && sites && sites.length) { %><span class="app-nav-count"><%= sites.length %></span><% } %>
+    <a href="/neobrain/learn" class="app-nav-item<%= _isActive('/neobrain/learn') ? ' active' : '' %>">
+      <span class="app-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4H20v15.5H6.5A2.5 2.5 0 0 0 4 22V6.5Z"/><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/></svg></span>
+      Обучение
     </a>
   </div>
 
-  <!-- Контекст выбранного проекта (страницы сайта удалены вместе с хостингом) -->
-  <% if (typeof activeSite !== 'undefined' && activeSite) { %>
-  <div class="app-nav-section">
-    <div class="app-nav-label">Проект: <%= activeSite.name %></div>
-    <a href="/neobrain/chat?project=<%= activeSite.id %>" class="app-nav-item">
-      <span class="app-nav-icon">✏️</span> Открыть в IDE
+  <div class="nb-sidebar-bottom">
+    <a class="app-balance-widget" href="/neobrain/balance">
+      <div class="app-balance-title">
+        <span>Баланс</span>
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M3 8h18v4H3zM12 8V5M8 12v5M16 12v5"/></svg>
+      </div>
+      <div class="app-balance-row"><strong><%= _bal.toLocaleString('ru-RU', { maximumFractionDigits: 0 }) %> <small>₽</small></strong></div>
+      <span class="app-balance-hint">Доступно для задач и ИИ-агентов</span>
+      <span class="app-balance-link">Управление балансом ↗</span>
     </a>
-  </div>
-  <% } %>
 
-  <!-- Инструменты -->
-  <div class="app-nav-section">
-    <div class="app-nav-label">Инструменты</div>
-    <a href="/neobrain/seo" class="app-nav-item<%= _cp === '/neobrain/seo' ? ' active' : '' %>">
-      <span class="app-nav-icon">🔍</span> SEO-аудит
-    </a>
-    <a href="/neobrain/reports" class="app-nav-item<%= _cp === '/neobrain/reports' ? ' active' : '' %>">
-      <span class="app-nav-icon">📄</span> Отчёты
-    </a>
-    <a href="/neobrain/learn" class="app-nav-item<%= _cp.startsWith('/neobrain/learn') ? ' active' : '' %>">
-      <span class="app-nav-icon">🎓</span> Обучение
-    </a>
-    <a href="/neobrain/integrations" class="app-nav-item<%= _cp === '/neobrain/integrations' ? ' active' : '' %>">
-      <span class="app-nav-icon">🔗</span> Интеграции
-    </a>
-  </div>
-
-  <!-- Аккаунт -->
-  <div class="app-nav-section">
-    <div class="app-nav-label">Аккаунт</div>
-    <a href="/neobrain/balance" class="app-nav-item<%= _cp === '/neobrain/balance' ? ' active' : '' %>">
-      <span class="app-nav-icon">💳</span> Баланс
-    </a>
-    <a href="/neobrain/plans" class="app-nav-item<%= _cp === '/neobrain/plans' ? ' active' : '' %>">
-      <span class="app-nav-icon">💎</span> Тарифы
-    </a>
-    <a href="/neobrain/profile" class="app-nav-item<%= _cp === '/neobrain/profile' ? ' active' : '' %>">
-      <span class="app-nav-icon">⚙️</span> Настройки
-    </a>
-    <a href="/help" class="app-nav-item">
-      <span class="app-nav-icon">❔</span> Помощь
-    </a>
-  </div>
-
-  <!-- Админка — только для admin, свёрнута -->
-  <% if (typeof user !== 'undefined' && user && user.role === 'admin') { %>
-  <details class="app-nav-admin">
-    <summary class="app-nav-label">Админка <span>▾</span></summary>
-    <a href="/neobrain/admin" class="app-nav-item<%= _cp === '/neobrain/admin' ? ' active' : '' %>">
-      <span class="app-nav-icon">📊</span> Дашборд
-    </a>
-    <a href="/neobrain/admin/cms" class="app-nav-item<%= _cp === '/neobrain/admin/cms' ? ' active' : '' %>">
-      <span class="app-nav-icon">🗂️</span> CMS
-    </a>
-    <a href="/neobrain/admin/leads" class="app-nav-item<%= _cp === '/neobrain/admin/leads' ? ' active' : '' %>">
-      <span class="app-nav-icon">📥</span> Заявки
-    </a>
-    <a href="/neobrain/admin/subscriptions" class="app-nav-item<%= _cp === '/neobrain/admin/subscriptions' ? ' active' : '' %>">
-      <span class="app-nav-icon">💳</span> Подписки
-    </a>
-    <a href="/neobrain/admin/support" class="app-nav-item<%= _cp === '/neobrain/admin/support' ? ' active' : '' %>">
-      <span class="app-nav-icon">🎧</span> Поддержка
-    </a>
-  </details>
-  <% } %>
-
-  <%
-    // Честный виджет: показываем реальный баланс в рублях. Раньше здесь были
-    // «ИИ-кредиты» = balanceRub × 12.4 и лимит 5000 — выдуманные числа.
-    var _bal = user && user.balanceRub ? Number(user.balanceRub) : 0;
-  %>
-  <div class="app-balance-widget">
-    <div class="app-balance-title">
-      <span>Баланс</span> <span>⚡</span>
+    <div class="nb-bottom-nav">
+      <a href="/help" class="app-nav-item">
+        <span class="app-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5V5.5Z"/><path d="M8 7h8M8 11h6"/></svg></span>
+        Документация
+      </a>
+      <a href="/neobrain/faq" class="app-nav-item">
+        <span class="app-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 4 2c-.9.7-1.5 1.2-1.5 2.3M12 17h.01"/></svg></span>
+        Помощь и поддержка
+      </a>
     </div>
-    <div class="app-balance-row">
-      <strong><%= _bal.toLocaleString('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) %> ₽</strong>
-      <span class="app-balance-hint">оплата по факту</span>
-    </div>
-    <a href="/neobrain/balance" class="app-balance-link">Пополнить и тариф →</a>
-  </div>
 
-  <div class="app-user">
-    <div class="app-user-avatar"><%= user && user.displayName ? user.displayName[0].toUpperCase() : (user && user.email ? user.email[0].toUpperCase() : 'U') %></div>
-    <div class="app-user-info">
-      <div class="app-user-name"><%= user ? (user.displayName || user.email) : 'Пользователь' %></div>
-      <div class="app-user-role">Личный аккаунт</div>
-    </div>
+    <a class="app-user" href="/neobrain/profile">
+      <span class="app-user-avatar"><%= _initial %></span>
+      <span class="app-user-info">
+        <span class="app-user-name"><%= _name %></span>
+        <span class="app-user-role">Личный профиль</span>
+      </span>
+      <span class="app-user-more" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-2.8 2.8-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6v.2h-4v-.2a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1L4.2 17l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.6-1H3v-4h.2a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9L4.4 7l2.8-2.8.1.1a1.7 1.7 0 0 0 1.9.3 1.7 1.7 0 0 0 1-1.6V3h4v.2a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1L19.6 7l-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.6 1h.2v4h-.2a1.7 1.7 0 0 0-1.6 1Z"/></svg>
+      </span>
+    </a>
   </div>
 </aside>
 <div class="app-overlay" id="appOverlay"></div>
