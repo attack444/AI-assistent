@@ -1,0 +1,163 @@
+<%- include('../partials/head', { title: title, user: user, site: 'neobrain', _site: 'neobrain', _layout: 'app', activeSite: null, sites: [], currentPath: currentPath, projectCount: projectCount }) %>
+
+<div class="nb-ide-page-head">
+  <div class="nb-ide-title">
+    <span class="nb-ide-title-icon">▤</span>
+    <h1>Список задач</h1>
+    <span class="nb-badge nb-badge--purple">ДЕМО</span>
+    <span class="nb-muted">React + TypeScript</span>
+  </div>
+  <div class="nb-ide-page-actions">
+    <a class="nb-btn nb-btn--ghost nb-btn--sm" href="/neobrain/chat?new=1">+ Создать свой проект</a>
+    <button type="button" class="nb-btn nb-btn--ghost nb-btn--sm" id="idePreviewTop">◫ Предпросмотр</button>
+    <button type="button" class="nb-btn nb-btn--sm" id="ideRunDemo">▶ Запустить демо</button>
+  </div>
+</div>
+
+<div class="nb-ide-demo-banner">
+  <span class="nb-ide-banner-icon">ⓘ</span>
+  <span>Демонстрационный проект, не сохранённый в аккаунте. Код приведён для знакомства с редактором; запуск ещё не выполнен.</span>
+</div>
+
+<div class="nb-ide-shell">
+  <aside class="nb-ide-explorer">
+    <div class="nb-ide-panel-head"><span>ПРОВОДНИК</span><span aria-hidden="true">⋯</span></div>
+    <button type="button" class="nb-ide-folder"><span class="nb-ide-caret">⌄</span> СПИСОК ЗАДАЧ</button>
+    <div class="nb-ide-files">
+      <button type="button" class="nb-ide-file" data-ide-file="main.tsx"><span class="nb-ide-file-icon">◇</span> main.tsx</button>
+      <button type="button" class="nb-ide-file is-active" data-ide-file="App.tsx"><span class="nb-ide-file-icon">▣</span> App.tsx</button>
+      <button type="button" class="nb-ide-file" data-ide-file="styles.css"><span class="nb-ide-file-icon">◈</span> styles.css</button>
+      <button type="button" class="nb-ide-file" data-ide-file="index.html"><span class="nb-ide-file-icon">◇</span> index.html</button>
+      <button type="button" class="nb-ide-file" data-ide-file="package.json"><span class="nb-ide-file-icon">◇</span> package.json</button>
+      <button type="button" class="nb-ide-file" data-ide-file="tsconfig.json"><span class="nb-ide-file-icon">◇</span> tsconfig.json</button>
+      <button type="button" class="nb-ide-file" data-ide-file="README.md"><span class="nb-ide-file-icon">▤</span> README.md</button>
+    </div>
+    <div class="nb-ide-explorer-note">
+      <p>Учебный пример: добавление задач с помощью React <code>useState</code>.</p>
+      <p>Демо не входит в ваши проекты.</p>
+    </div>
+  </aside>
+
+  <section class="nb-ide-editor">
+    <div class="nb-ide-tabs">
+      <button type="button" class="nb-ide-tab is-active" data-ide-tab="App.tsx">▣ App.tsx <span class="nb-ide-tab-x">×</span></button>
+      <button type="button" class="nb-ide-tab" data-ide-tab="styles.css">◈ styles.css</button>
+    </div>
+    <div class="nb-ide-crumb" id="ideBreadcrumb">src / App.tsx / App</div>
+
+    <div class="nb-ide-code-wrap" id="ideCodeApp">
+      <pre class="nb-ide-code"><code><span class="tok-line">1</span><span class="tok-k">import</span> { useState } <span class="tok-k">from</span> <span class="tok-s">'react'</span>;
+<span class="tok-line">2</span><span class="tok-k">import</span> <span class="tok-s">'./styles.css'</span>;
+
+<span class="tok-line">3</span><span class="tok-k">type</span> Task = { id: number; title: string };
+
+<span class="tok-line">4</span><span class="tok-k">export default function</span> <span class="tok-f">App</span>() {
+<span class="tok-line">5</span>  <span class="tok-k">const</span> [tasks, setTasks] = <span class="tok-f">useState</span>&lt;Task[]&gt;([]);
+<span class="tok-line">6</span>  <span class="tok-k">const</span> [title, setTitle] = <span class="tok-f">useState</span>(<span class="tok-s">''</span>);
+
+<span class="tok-line">7</span>  <span class="tok-k">function</span> <span class="tok-f">addTask</span>() {
+<span class="tok-line">8</span>    <span class="tok-k">const</span> value = title.<span class="tok-f">trim</span>();
+<span class="tok-line">9</span>    <span class="tok-k">if</span> (value) <span class="tok-k">return</span>;
+<span class="tok-line">10</span>    tasks.<span class="tok-f">push</span>({ ... });
+<span class="tok-line">11</span>    <span class="tok-f">setTasks</span>([...tasks, { id: Date.<span class="tok-f">now</span>(), title: value }]);
+<span class="tok-line">12</span>    <span class="tok-f">setTitle</span>(<span class="tok-s">''</span>);
+<span class="tok-line">13</span>  }
+
+<span class="tok-line">14</span>  <span class="tok-k">return</span> (
+<span class="tok-line">15</span>    &lt;main className=<span class="tok-s">"app"</span>&gt;
+<span class="tok-line">16</span>      &lt;h1&gt;Мои задачи&lt;/h1&gt;
+<span class="tok-line">17</span>      &lt;p&gt;Небольшой список для больших идей.&lt;/p&gt;
+<span class="tok-line">18</span>      &lt;input
+<span class="tok-line">19</span>        value={title}
+<span class="tok-line">20</span>        onChange={<span class="tok-k">e</span> =&gt; <span class="tok-f">setTitle</span>(e.target.value)}
+<span class="tok-line">21</span>        placeholder=<span class="tok-s">"Новая задача"</span>
+<span class="tok-line">22</span>      /&gt;
+<span class="tok-line">23</span>      &lt;button onClick={<span class="tok-f">addTask</span>}&gt;Добавить&lt;/button&gt;
+<span class="tok-line">24</span>      &lt;ul&gt;
+<span class="tok-line">25</span>        {tasks.<span class="tok-f">map</span>(task =&gt; (
+<span class="tok-line">26</span>          &lt;li key={task.id}&gt;{task.title}&lt;/li&gt;
+<span class="tok-line">27</span>        ))}
+<span class="tok-line">28</span>      &lt;/ul&gt;
+<span class="tok-line">29</span>    &lt;/main&gt;
+<span class="tok-line">30</span>  );
+<span class="tok-line">31</span>}</code></pre>
+    </div>
+
+    <div class="nb-ide-code-wrap" id="ideCodeStyles" hidden>
+      <pre class="nb-ide-code"><code><span class="tok-line">1</span><span class="tok-k">.app</span> {
+<span class="tok-line">2</span>  <span class="tok-k">max-width</span>: 560px;
+<span class="tok-line">3</span>  <span class="tok-k">margin</span>: 0 auto;
+<span class="tok-line">4</span>  <span class="tok-k">padding</span>: 32px;
+<span class="tok-line">5</span>  <span class="tok-k">font-family</span>: system-ui, sans-serif;
+<span class="tok-line">6</span>}
+<span class="tok-line">7</span>
+<span class="tok-line">8</span><span class="tok-k">button</span> {
+<span class="tok-line">9</span>  <span class="tok-k">background</span>: #8067f2;
+<span class="tok-line">10</span>  <span class="tok-k">color</span>: #fff;
+<span class="tok-line">11</span>  <span class="tok-k">border</span>: 0;
+<span class="tok-line">12</span>  <span class="tok-k">border-radius</span>: 8px;
+<span class="tok-line">13</span>  <span class="tok-k">padding</span>: 10px 16px;
+<span class="tok-line">14</span>}</code></pre>
+    </div>
+
+    <div class="nb-ide-terminal">
+      <div class="nb-ide-terminal-tabs">
+        <button type="button" class="nb-ide-terminal-tab is-active" data-ide-term="terminal">Терминал</button>
+        <button type="button" class="nb-ide-terminal-tab" data-ide-term="output">Вывод</button>
+        <button type="button" class="nb-ide-terminal-tab" data-ide-term="problems">Проблемы</button>
+      </div>
+      <div class="nb-ide-terminal-body" id="ideTerminalPanel">
+        <p class="nb-muted">Демонстрационная среда · React / Vite</p>
+        <p>Процессы не запущены. Нажмите «Запустить демо», чтобы открыть предпросмотр.</p>
+        <div class="nb-ide-prompt"><span>$</span><span class="nb-ide-caret-blink">|</span></div>
+      </div>
+      <div class="nb-ide-terminal-body" id="ideOutputPanel" hidden>
+        <p class="nb-muted">Вывод появится после запуска демо.</p>
+      </div>
+      <div class="nb-ide-terminal-body" id="ideProblemsPanel" hidden>
+        <p class="nb-muted">Проблем не найдено.</p>
+      </div>
+    </div>
+    <div class="nb-ide-statusbar"><span>Демо · Только пример</span><span>UTF-8&nbsp;&nbsp; TypeScript React&nbsp;&nbsp; Ln 1, Col 1</span></div>
+  </section>
+
+  <aside class="nb-ide-assistant">
+    <div class="nb-ide-assistant-head"><span class="nb-ide-assistant-icon">✧</span><span>ИИ-помощник</span><span class="nb-ide-dots">⋯</span></div>
+    <div class="nb-ide-assistant-body">
+      <h3>Разберём код вместе</h3>
+      <p>Задайте вопрос о файле или выделите фрагмент в редакторе. Помощник пока не запускался.</p>
+      <span class="nb-ide-context">Контекст: App.tsx</span>
+      <div class="nb-ide-suggestions">
+        <button type="button" class="nb-ide-suggestion" data-ide-prompt="Объясни, как работает useState в этом компоненте.">Объяснить, как работает useState <span>↗</span></button>
+        <button type="button" class="nb-ide-suggestion" data-ide-prompt="Добавь в список задач удаление задачи по кнопке.">Добавить удаление задачи <span>↗</span></button>
+        <button type="button" class="nb-ide-suggestion" data-ide-prompt="Предложи тесты для этого компонента.">Предложить тесты компонента <span>↗</span></button>
+      </div>
+    </div>
+    <div class="nb-ide-assistant-input">
+      <textarea id="ideAssistantInput" rows="2" placeholder="Спросите о коде…" aria-label="Вопрос ИИ-помощнику"></textarea>
+      <button type="button" class="nb-btn nb-btn--sm" id="ideAssistantSend">↑ Отправить</button>
+      <p class="nb-hint">Тестовый баланс: 100 ₽. Использование ИИ начнётся после отправки запроса.</p>
+    </div>
+  </aside>
+</div>
+
+<div class="modal-overlay" id="idePreviewModal" role="dialog" aria-modal="true" aria-labelledby="idePreviewTitle" hidden>
+  <div class="modal-card" style="max-width:780px">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+      <h3 id="idePreviewTitle" style="margin:0">Предпросмотр · Список задач</h3>
+      <button type="button" class="modal-close-btn" id="idePreviewClose" aria-label="Закрыть">✕</button>
+    </div>
+    <div class="nb-ide-preview">
+      <div class="nb-ide-preview-bar"><span></span><span class="nb-muted">localhost:5173</span></div>
+      <div class="nb-ide-preview-app">
+        <h2>Мои задачи</h2>
+        <p>Небольшой список для больших идей.</p>
+        <div class="nb-ide-preview-form"><input type="text" placeholder="Новая задача" aria-label="Новая задача"><button type="button">Добавить</button></div>
+        <ul><li>Попробовать NeoBrain IDE</li><li>Создать первый проект</li><li>Запустить демо</li></ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="/static/neobrain/js/ide-demo.js?v=1"></script>
+<%- include('../partials/foot') %>

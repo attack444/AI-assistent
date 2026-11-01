@@ -620,6 +620,22 @@ pages.get("/agents", requireAuth, ah(async (req, res) => {
     projectCount,
   });
 }));
+// NeoBrain IDE (Figma): демонстрационный экран. Реальный редактор проекта —
+// /neobrain/chat; отсюда ведём в него по «Создать свой проект».
+pages.get("/ide", requireAuth, ah(async (req, res) => {
+  const projectCount = await prisma.project.count({ where: { ownerId: req.user.id } }).catch(() => 0);
+  res.render("neobrain/ide-demo", {
+    title: "NeoBrain IDE",
+    user: req.user,
+    site: "neobrain",
+    _site: "neobrain",
+    _layout: "app",
+    activeSite: null,
+    sites: [],
+    projectCount,
+    currentPath: "/neobrain/ide",
+  });
+}));
 // Доступен и гостю — демо-режим 3 запроса/день (см. middleware/chatQuota.js).
 // ah() — без него упавший await (напр. БД на секунду недоступна) валил бы
 // ВЕСЬ web-процесс для всех пользователей разом, см. комментарий в index.js.
