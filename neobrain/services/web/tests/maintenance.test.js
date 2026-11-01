@@ -3,7 +3,9 @@ const os = require("os");
 const path = require("path");
 
 const flag = path.join(os.tmpdir(), `nb-maintenance-${process.pid}.flag`);
+const ipsFile = path.join(os.tmpdir(), `nb-maintenance-ips-${process.pid}.flag`);
 process.env.MAINTENANCE_FLAG_FILE = flag;
+process.env.MAINTENANCE_ALLOW_IPS_FILE = ipsFile;
 process.env.MAINTENANCE_ALLOW_EMAILS = "staff@example.com";
 // Домены по умолчанию пусты: тестовые @neobrain.site НЕ проходят.
 delete process.env.MAINTENANCE_ALLOW_DOMAINS;
@@ -21,6 +23,7 @@ function req(over = {}) {
     path: "/",
     method: "GET",
     hostname: "neobrain.site",
+    ip: "198.51.100.1",
     user: null,
     get: () => "",
     ...over,
@@ -30,9 +33,11 @@ function req(over = {}) {
 describe("maintenance gate", () => {
   beforeEach(() => {
     try { fs.unlinkSync(flag); } catch (e) { /* нет файла */ }
+    try { fs.unlinkSync(ipsFile); } catch (e) { /* нет файла */ }
   });
   afterAll(() => {
     try { fs.unlinkSync(flag); } catch (e) { /* нет файла */ }
+    try { fs.unlinkSync(ipsFile); } catch (e) { /* нет файла */ }
   });
 
   test("без файла-флага сайт открыт", () => {
@@ -74,5 +79,14 @@ describe("maintenance gate", () => {
     expect(isAllowedUser({ role: "admin" })).toBe(true);
     expect(isAllowedUser({ role: "client", email: "owner@example.com" })).toBe(true);
     expect(isAllowedUser({ role: "client", email: "nobody@example.com" })).toBe(false);
+  });
+
+  test("IP из allow-файла проходит без логина, остальные — нет", () => {
+    fs.writeFileSync(flag, "");
+    fs.writeFileSync(ipsFile, "203.0.113.7\n");
+    expect(shouldBypass(req({ ip: "203.0.113.7" }))).toBe(true);
+    expect(shouldBypass(req({ ip: "::ffff:203.0.113.7" }))).toBe(true);
+    expect(shouldBypass(req({ ip: "198.51.100.1" }))).toBe(false);
+    expect(shouldBypass(req({ ip: "203.0.113.7", path: "/api/agent/run", method: "POST" }))).toBe(true);
   });
 });
