@@ -106,6 +106,80 @@
   .app-sidebar { align-self: auto; }
 }
 
+/* ---- Строка проекта на /neobrain/projects ---- */
+.app-main .proj-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+}
+.app-main .proj-main { min-width: 0; flex: 1; }
+.app-main .proj-name-wrap { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.app-main .proj-name { font-weight: 700; color: var(--ink); font-size: 1rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.app-main .proj-sub { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; color: var(--muted); font-size: .8rem; margin-top: 4px; }
+.app-main .proj-type { color: var(--muted); }
+.app-main .proj-time { color: var(--muted); }
+.app-main .proj-actions { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+.app-main .proj-more { position: relative; }
+.app-main .proj-more-summary {
+  list-style: none;
+  cursor: pointer;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  background: var(--bg);
+  user-select: none;
+}
+.app-main .proj-more-summary::-webkit-details-marker { display: none; }
+.app-main .proj-more[open] .proj-more-summary { color: var(--ink); border-color: var(--brand); }
+.app-main .proj-more-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 20;
+  min-width: 200px;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, .22);
+}
+.app-main .proj-more-menu .btn-ghost,
+.app-main .proj-more-menu .btn-danger {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink);
+  font-size: .85rem;
+  cursor: pointer;
+  text-decoration: none;
+}
+.app-main .proj-more-menu .btn-ghost:hover,
+.app-main .proj-more-menu .btn-danger:hover { background: var(--bg); }
+.app-main .proj-more-menu .btn-danger { color: #ff8a80; }
+
+@media (max-width: 768px) {
+  .app-topbar .app-icon-btn,
+  .app-topbar .app-burger { width: 40px; height: 40px; min-width: 40px; min-height: 40px; }
+  .app-main .proj-more-summary { width: 40px; height: 40px; }
+}
+
 /* =============================================================================
    Мобильная адаптация app-страниц (2026-10-25). Правила через
    attribute-selectors, чтобы не переписывать inline-стили в 6 шаблонах.

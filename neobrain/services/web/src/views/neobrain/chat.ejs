@@ -288,6 +288,8 @@ body.ide-resizing, body.ide-resizing * { user-select: none !important; cursor: c
 @media (max-width: 640px) {
   .agent-steps { grid-template-columns: 1fr; }
   .agent-onboarding-cta { flex-direction: column; align-items: stretch; }
+  /* Тап-цели в шапке IDE: 40 px вместо 32 px на телефоне. */
+  .ide-global-actions .agent-icon-btn { width: 40px !important; height: 40px !important; }
 }
 
 /* Phase 4.4: блок замечаний от sub-agent Reviewer */
@@ -629,7 +631,7 @@ window.CHAT_SETTINGS = {
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/htmlmixed/htmlmixed.min.js"></script>
 <script src="/static/neobrain/js/ide-layout.js?v=39"></script>
 <script src="/static/neobrain/js/ide-resizers.js?v=1"></script>
-<script src="/static/neobrain/js/chat.js?v=33"></script>
+<script src="/static/neobrain/js/chat.js?v=34"></script>
 <script>
 // Экспорт проекта в ZIP (2026-10-31).
 // Хостинг убираем из продукта, поэтому «скачать свою работу» — основной путь:
