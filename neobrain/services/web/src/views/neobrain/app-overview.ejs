@@ -12,21 +12,20 @@
 <div class="dashboard-header">
   <div>
     <h1 style="margin:0 0 6px;font-size:1.6rem">Хорошего дня, <%= user.displayName || user.email.split("@")[0] %></h1>
-    <p style="margin:0;color:var(--muted);font-size:0.9rem">Все сайты, метрики и инструменты — под контролем.</p>
+    <p style="margin:0;color:var(--muted);font-size:0.9rem">Проекты, diff и инструменты — под контролем.</p>
   </div>
-  <a href="/neobrain/projects?new=1" class="btn">+ Новый сайт</a>
+  <a href="/neobrain/chat?new=1" class="btn">+ Новый проект</a>
 </div>
 
-<% var _draft = (projects || []).find(function(p){ return !p.published; }); %>
+<% var _draft = (projects || [])[0]; %>
 <% if (_draft) { %>
 <div style="display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;padding:14px 18px;border:1px solid var(--line);border-radius:12px;background:linear-gradient(135deg,rgba(129,140,248,.08),rgba(34,211,238,.04));margin-bottom:18px">
   <div>
-    <div style="color:var(--muted);font-size:0.78rem;margin-bottom:3px">Продолжить работу</div>
-  <div style="color:var(--ink);font-weight:600"><%= _draft.name %> <span style="color:var(--muted);font-weight:400">— черновик, ещё не опубликован</span></div>
+  <div style="color:var(--muted);font-size:0.78rem;margin-bottom:3px">Продолжить работу</div>
+  <div style="color:var(--ink);font-weight:600"><%= _draft.name %></div>
   </div>
   <div style="display:flex;gap:8px;flex-wrap:wrap">
     <a class="btn" href="/neobrain/chat?project=<%= _draft.id %>">Открыть в IDE</a>
-    <a class="btn-ghost" href="<%= _draft.slug ? '/s/' + _draft.slug + '/dashboard' : '/neobrain/chat?project=' + _draft.id %>">Настройки сайта</a>
   </div>
 </div>
 <% } %>

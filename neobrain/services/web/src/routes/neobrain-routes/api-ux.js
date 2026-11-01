@@ -55,10 +55,10 @@ router.get("/search", requireAuth, ah(async (req, res) => {
     .forEach((p) => results.push({ group: "Разделы", title: p.title, subtitle: "", url: p.url }));
 
   projects.forEach((p) => results.push({
-    group: "Сайты",
+    group: "Проекты",
     title: p.name,
-    subtitle: p.slug ? `${p.slug}.neobrain.site` : (p.domain || p.type),
-    url: p.slug ? `/s/${p.slug}/dashboard` : `/neobrain/projects`,
+    subtitle: p.type === "dynamic" ? "dynamic" : "static",
+    url: `/neobrain/chat?project=${encodeURIComponent(p.id)}`,
   }));
 
   reports.forEach((r) => results.push({
@@ -131,9 +131,9 @@ router.get("/notifications", requireAuth, ah(async (req, res) => {
   const items = [];
   deploys.forEach((d) => items.push({
     type: d.status === "success" ? "deploy_ok" : "deploy_error",
-    title: d.status === "success" ? `Сайт «${d.project.name}» обновлён` : `Ошибка деплоя «${d.project.name}»`,
+    title: d.status === "success" ? `Проект «${d.project.name}» обновлён` : `Ошибка деплоя «${d.project.name}»`,
     text: d.status === "success" ? `Готово за ${Math.round((d.durationMs || 0) / 1000)} с` : (d.error || "Не удалось задеплоить"),
-    url: d.project.slug ? `/s/${d.project.slug}/dashboard` : "/neobrain/projects",
+    url: "/neobrain/projects",
     createdAt: d.createdAt,
   }));
   payments.forEach((p) => items.push({

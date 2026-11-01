@@ -8,10 +8,10 @@
   <button type="button" id="openCreateModal" class="btn">+ Новый проект</button>
 </div>
 
-<div id="createProjectModal" class="modal-overlay" hidden>
+<div id="createProjectModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="createProjectTitle" hidden>
   <div class="modal-card" style="max-width:460px">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
-      <h3 style="margin:0">Новый проект</h3>
+      <h3 id="createProjectTitle" style="margin:0">Новый проект</h3>
       <button type="button" id="closeCreateModal" class="modal-close-btn">✕</button>
     </div>
     <form id="projectForm">
@@ -30,9 +30,9 @@
 <div id="projectList" class="list" style="display:flex;flex-direction:column;gap:10px">Загрузка…</div>
 
 <!-- Память проекта (факты, которые агент запомнил) -->
-<div id="memoryModal" class="modal-overlay" hidden>
+<div id="memoryModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="memoryModalTitle" hidden>
   <div class="modal-card" style="max-width:600px">
-    <h3>🧠 Память проекта</h3>
+    <h3 id="memoryModalTitle">🧠 Память проекта</h3>
     <p class="hint">Факты и предпочтения, которые агент запомнил о вашем проекте.</p>
     <div id="memoryList" style="max-height:400px;overflow-y:auto;margin:15px 0;text-align:left;padding-right:10px"></div>
     <button class="btn-ghost" id="memoryCloseBtn">Закрыть</button>

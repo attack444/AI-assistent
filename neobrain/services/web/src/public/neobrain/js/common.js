@@ -575,3 +575,11 @@ const initAtmosphere = (function () {
 
   els.forEach((el) => io.observe(el));
 })();
+
+// Escape закрывает любые открытые модалки (IDE, проекты). Фокус-трап — отдельно.
+document.addEventListener("keydown", (event) => {
+  if (event.key !== "Escape") return;
+  document.querySelectorAll(".ide-modal-overlay:not([hidden]), .modal-overlay:not([hidden])").forEach((modal) => {
+    modal.hidden = true;
+  });
+});
