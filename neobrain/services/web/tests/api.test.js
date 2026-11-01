@@ -30,6 +30,8 @@ const bcrypt = require("bcryptjs");
 const request = require("supertest");
 const prisma = require("../src/db");
 const redis = require("../src/redis");
+const config = require("../src/config");
+const gitUtils = require("../src/utils/git");
 const app = require("../src/app");
 
 // Достаём CSRF-токен: делаем GET, читаем куку csrf из ответа.
@@ -1047,6 +1049,47 @@ describe("Бэкапы и тестовая копия", () => {
     expect(promote.status).toBe(200);
     const file = await agent.get(`/api/projects/${id}/file?path=index.html`);
     expect(file.body.content).toBe("<h1>backup-test</h1>");
+  });
+});
+
+// Фаза 2.2: diff последней задачи агента и «Отклонить» (git revert).
+describe("Изменения агента: diff и отклонение", () => {
+  test("diff отдаётся, revert возвращает предыдущую версию", async () => {
+    const agent = request.agent(app);
+    const csrf = await getCsrf(agent);
+    await agent.post("/api/auth/register").set("X-CSRF-Token", csrf)
+      .send({ email: "diff@test.local", password: "password123", displayName: "D", consent: true });
+
+    const created = await agent.post("/api/projects").set("X-CSRF-Token", csrf)
+      .send({ name: "Diff Site", type: "static" });
+    expect(created.status).toBe(200);
+    const id = created.body.project.id;
+
+    await agent.put(`/api/projects/${id}/file`).set("X-CSRF-Token", csrf)
+      .send({ path: "index.html", content: "<h1>v1</h1>" });
+
+    const dir = path.join(config.sitesRoot, id);
+    await gitUtils.ensureGitRepo(dir); // коммит v1
+    await agent.put(`/api/projects/${id}/file`).set("X-CSRF-Token", csrf)
+      .send({ path: "index.html", content: "<h1>v2</h1>" });
+    await gitUtils.commitChanges(dir, "Agent: тестовое изменение");
+
+    const diff = await agent.get(`/api/projects/${id}/diff`);
+    expect(diff.status).toBe(200);
+    expect(diff.body.files).toContain("index.html");
+    expect(diff.body.diff).toContain("+<h1>v2</h1>");
+    expect(diff.body.subject).toContain("Agent:");
+
+    const rev = await agent.post(`/api/projects/${id}/revert`)
+      .set("X-CSRF-Token", csrf).send({});
+    expect(rev.status).toBe(200);
+    expect(rev.body.ok).toBe(true);
+
+    const file = await agent.get(`/api/projects/${id}/file?path=index.html`);
+    expect(file.body.content).toBe("<h1>v1</h1>");
+
+    const after = await agent.get(`/api/projects/${id}/diff`);
+    expect(after.body.diff).toBe("");
   });
 });
 

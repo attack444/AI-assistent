@@ -185,6 +185,20 @@ body.ide-resizing, body.ide-resizing * { user-select: none !important; cursor: c
 .ide-preview-tab:hover { color: var(--ink); }
 .ide-preview-content { flex: 1; display: flex; flex-direction: column; overflow: hidden; position: relative; }
 .ide-preview-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; text-align: center; padding: 20px; }
+/* Фаза 2.3: вкладка «Изменения» — diff последней задачи + Принять/Отклонить */
+.ide-changes-pane { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--panel); z-index: 6; }
+.ide-changes-pane[hidden] { display: none !important; }
+.ide-changes-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 12px 14px; border-bottom: 1px solid var(--line); flex-shrink: 0; }
+.ide-changes-title { font-size: .9rem; font-weight: 700; color: var(--ink); }
+.ide-changes-meta { margin-top: 3px; font-size: .75rem; color: var(--muted); line-height: 1.4; word-break: break-word; }
+.ide-changes-actions { display: flex; gap: 6px; flex-shrink: 0; }
+.ide-changes-actions button { padding: 5px 10px; font-size: .78rem; border-radius: 8px; border: 1px solid var(--line); background: rgba(255, 255, 255, .04); color: var(--ink); cursor: pointer; }
+.ide-changes-actions button:disabled { opacity: .55; cursor: wait; }
+.ide-changes-actions .danger { color: #fca5a5; border-color: rgba(248, 113, 113, .35); }
+.ide-changes-body { flex: 1; overflow: auto; padding: 6px 0; font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--bg); }
+.ide-changes-body .diff-view { padding: 0 8px; }
+.ide-changes-empty { padding: 32px 20px; text-align: center; color: var(--muted); font-size: .85rem; }
+.ide-changes-note { padding: 8px 14px; border-top: 1px solid var(--line); font-size: .72rem; color: var(--muted); flex-shrink: 0; }
 .ide-empty-icon { font-size: 3rem; margin-bottom: 16px; opacity: 0.7; filter: drop-shadow(0 0 10px var(--glow-1)); }
 .ide-empty-title { font-size: 1rem; font-weight: 600; color: var(--ink); margin-bottom: 8px; }
 .ide-empty-desc { font-size: 0.85rem; color: var(--muted); max-width: 250px; line-height: 1.5; }
@@ -430,6 +444,7 @@ body.ide-resizing, body.ide-resizing * { user-select: none !important; cursor: c
       <button type="button" class="ide-preview-tab active" data-tab="preview">👁️ Превью</button>
       <button type="button" class="ide-preview-tab" data-tab="editor" id="ideEditorTab" hidden>📝 Редактор</button>
       <button type="button" class="ide-preview-tab" data-tab="seo" id="ideSeoTab">🚀 SEO</button>
+      <button type="button" class="ide-preview-tab" data-tab="changes" id="ideChangesTab">📝 Изменения</button>
       <div style="margin-left:auto;display:flex;gap:4px;padding-right:8px">
         <button type="button" id="ideRefreshPreviewBtn" style="background:none;border:none;color:#8892b0;cursor:pointer;font-size:1.2rem" title="Обновить">⟳</button>
         <button type="button" id="ideOpenInNewTabBtn" style="background:none;border:none;color:#8892b0;cursor:pointer;font-size:1.2rem" title="В новой вкладке">↗</button>
@@ -467,6 +482,22 @@ body.ide-resizing, body.ide-resizing * { user-select: none !important; cursor: c
         <div class="preview-spinner"></div>
       </div>
       <iframe title="Превью сайта" class="ide-preview-frame" id="idePreviewFrame" hidden style="width:100%;height:100%;border:none;background:#fff"></iframe>
+      <div id="ideChangesPane" class="ide-changes-pane" hidden>
+        <div class="ide-changes-head">
+          <div style="min-width:0">
+            <div class="ide-changes-title" id="ideChangesTitle">Изменения</div>
+            <div class="ide-changes-meta" id="ideChangesMeta">—</div>
+          </div>
+          <div class="ide-changes-actions">
+            <button type="button" id="ideAcceptChangesBtn" hidden>Принять</button>
+            <button type="button" id="ideRejectChangesBtn" class="danger" hidden>Отклонить</button>
+          </div>
+        </div>
+        <div class="ide-changes-body" id="ideChangesBody">
+          <div class="ide-changes-empty">Изменений нет. После задачи агента здесь появится diff.</div>
+        </div>
+        <div class="ide-changes-note">«Отклонить» вернёт файлы к состоянию до последней задачи агента, «Принять» оставит изменения.</div>
+      </div>
     </div>
   </aside>
 </div>
@@ -601,9 +632,9 @@ window.CHAT_SETTINGS = {
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/markdown/markdown.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/htmlmixed/htmlmixed.min.js"></script>
-<script src="/static/neobrain/js/ide-layout.js?v=35"></script>
+<script src="/static/neobrain/js/ide-layout.js?v=36"></script>
 <script src="/static/neobrain/js/ide-resizers.js?v=1"></script>
-<script src="/static/neobrain/js/chat.js?v=28"></script>
+<script src="/static/neobrain/js/chat.js?v=29"></script>
 <script src="/static/neobrain/js/deploy-panel.js?v=24"></script>
 <script>
 // Экспорт проекта в ZIP (2026-10-31).

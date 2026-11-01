@@ -199,12 +199,19 @@ function initPreviewTabs() {
     });
   }
 
-  // Табы: preview / editor
+  // Табы: preview / editor / changes
   tabs.forEach(tab => {
     tab.addEventListener("click", () => {
       if (tab.hidden) return;
       tabs.forEach(t => t.classList.remove("active"));
       tab.classList.add("active");
+      const changesPane = document.getElementById("ideChangesPane");
+      const seoPane = document.getElementById("ideSeoPane");
+      if (changesPane && tab.dataset.tab !== "changes") {
+        changesPane.hidden = true;
+        changesPane.style.display = "none";
+      }
+      if (seoPane && tab.dataset.tab !== "seo") seoPane.hidden = true;
       if (tab.dataset.tab === "preview") {
         if (editorPane) {
           editorPane.hidden = true;
@@ -229,6 +236,20 @@ function initPreviewTabs() {
         frame.style.display = "none"; frame.hidden = true;
         empty.style.display = "none"; empty.hidden = true;
         setTimeout(() => { if (window.__ideFile && window.__ideFile.cm) window.__ideFile.cm.refresh(); }, 30);
+      } else if (tab.dataset.tab === "changes") {
+        // Фаза 2.3: diff последней задачи агента + Принять/Отклонить.
+        if (editorPane) editorPane.hidden = true;
+        if (frame) { frame.style.display = "none"; frame.hidden = true; }
+        if (empty) { empty.style.display = "none"; empty.hidden = true; }
+        if (seoPane) seoPane.hidden = true;
+        if (changesPane) {
+          changesPane.hidden = false;
+          changesPane.style.display = "flex";
+          changesPane.classList.remove("fade-in-pane");
+          void changesPane.offsetWidth;
+          changesPane.classList.add("fade-in-pane");
+        }
+        loadChanges();
       }
     });
   });
@@ -294,8 +315,160 @@ function initPreviewTabs() {
   });
 }
 
-let currentPreviewProjectId = null;
+// =============================================================================
+//  Фаза 2.3: панель «Изменения» — diff последней задачи агента,
+//  «Принять» (оставить коммит) и «Отклонить» (POST /revert).
+// =============================================================================
+function shortSha(sha) {
+  return sha ? String(sha).slice(0, 7) : "—";
+}
 
+function filesWord(n) {
+  const num = Number(n) || 0;
+  if (num % 10 === 1 && num % 100 !== 11) return "файл";
+  if (num % 10 >= 2 && num % 10 <= 4 && (num % 100 < 10 || num % 100 >= 20)) return "файла";
+  return "файлов";
+}
+
+async function loadChanges() {
+  const pane = document.getElementById("ideChangesPane");
+  if (!pane) return;
+  const titleEl = document.getElementById("ideChangesTitle");
+  const metaEl = document.getElementById("ideChangesMeta");
+  const bodyEl = document.getElementById("ideChangesBody");
+  const acceptBtn = document.getElementById("ideAcceptChangesBtn");
+  const rejectBtn = document.getElementById("ideRejectChangesBtn");
+  if (acceptBtn) acceptBtn.hidden = true;
+  if (rejectBtn) rejectBtn.hidden = true;
+  window.__ideChanges = null;
+
+  const projectId = window.__ideActiveProjectId;
+  if (!projectId) {
+    if (titleEl) titleEl.textContent = "Изменения";
+    if (metaEl) metaEl.textContent = "Проект не выбран";
+    if (bodyEl) bodyEl.innerHTML = '<div class="ide-changes-empty">Выберите проект, чтобы увидеть изменения.</div>';
+    return;
+  }
+
+  if (titleEl) titleEl.textContent = "Изменения";
+  if (metaEl) metaEl.textContent = "Загружаю…";
+  if (bodyEl) bodyEl.innerHTML = '<div class="ide-changes-empty">Загружаю diff…</div>';
+
+  try {
+    const r = await fetch(`/api/projects/${projectId}/diff`, {
+      cache: "no-store",
+      headers: { Accept: "application/json" },
+    });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.error || "Не удалось получить diff");
+
+    const acceptedKey = "nb_changes_accepted_" + projectId;
+    const accepted = !!d.to && localStorage.getItem(acceptedKey) === d.to;
+
+    if (!d.diff) {
+      if (titleEl) titleEl.textContent = "Изменения";
+      if (metaEl) metaEl.textContent = d.subject ? d.subject : "Изменений нет";
+      if (bodyEl) bodyEl.innerHTML = '<div class="ide-changes-empty">Изменений нет. После задачи агента здесь появится diff.</div>';
+      return;
+    }
+
+    if (accepted) {
+      if (titleEl) titleEl.textContent = "Изменения";
+      if (metaEl) metaEl.textContent = "Изменения приняты · " + shortSha(d.to);
+      if (bodyEl) bodyEl.innerHTML = '<div class="ide-changes-empty">Изменения приняты. Новые правки появятся здесь после следующей задачи.</div>';
+      return;
+    }
+
+    if (titleEl) titleEl.textContent = "Изменения последней задачи";
+    if (metaEl) {
+      metaEl.textContent =
+        (d.files ? d.files.length : 0) + " " + filesWord(d.files ? d.files.length : 0) +
+        " · " + (d.subject || "без описания") +
+        " · " + shortSha(d.from) + " → " + shortSha(d.to) +
+        (d.truncated ? " · diff обрезан" : "");
+    }
+    if (bodyEl) {
+      bodyEl.innerHTML = window.renderAgentAnswer
+        ? window.renderAgentAnswer(d.diff)
+        : "<pre>" + esc(d.diff) + "</pre>";
+    }
+    window.__ideChanges = d;
+    if (acceptBtn) acceptBtn.hidden = false;
+    if (rejectBtn) rejectBtn.hidden = false;
+  } catch (e) {
+    if (titleEl) titleEl.textContent = "Изменения";
+    if (metaEl) metaEl.textContent = "";
+    if (bodyEl) {
+      bodyEl.innerHTML = '<div class="ide-changes-empty" style="color:#fca5a5">' + esc(e.message) + "</div>";
+    }
+  }
+}
+
+function initChangesControls() {
+  const acceptBtn = document.getElementById("ideAcceptChangesBtn");
+  const rejectBtn = document.getElementById("ideRejectChangesBtn");
+  const projectId = () => window.__ideActiveProjectId;
+
+  if (acceptBtn) {
+    acceptBtn.addEventListener("click", () => {
+      const id = projectId();
+      const d = window.__ideChanges;
+      if (!id || !d || !d.to) return;
+      try { localStorage.setItem("nb_changes_accepted_" + id, d.to); } catch (e) { /* приватный режим */ }
+      window.__ideChanges = null;
+      if (window.showToast) showToast("Изменения приняты", "success");
+      const previewTab = document.querySelector('.ide-preview-tab[data-tab="preview"]');
+      if (previewTab) previewTab.click();
+    });
+  }
+
+  if (rejectBtn) {
+    rejectBtn.addEventListener("click", async () => {
+      const id = projectId();
+      const d = window.__ideChanges;
+      if (!id || !d) return;
+      if (!confirm("Отклонить изменения последней задачи? Файлы вернутся к предыдущей версии.")) return;
+
+      rejectBtn.disabled = true;
+      rejectBtn.textContent = "Отклоняю…";
+      try {
+        const fetcher = window.nbFetch || fetch;
+        const r = await fetcher(`/api/projects/${id}/revert`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: "{}",
+        });
+        const rd = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(rd.error || "Не удалось отклонить изменения");
+        try { localStorage.removeItem("nb_changes_accepted_" + id); } catch (e) { /* приватный режим */ }
+        window.__ideChanges = null;
+        if (window.showToast) {
+          showToast(rd.task_id ? "Изменения отклонены, сайт передеплоится" : "Изменения отклонены", "success");
+        }
+        if (window.loadProjectPreview) window.loadProjectPreview(id, true);
+        const previewTab = document.querySelector('.ide-preview-tab[data-tab="preview"]');
+        if (previewTab) previewTab.click();
+      } catch (e) {
+        if (window.showToast) showToast(e.message, "error");
+        const metaEl = document.getElementById("ideChangesMeta");
+        if (metaEl) metaEl.textContent = e.message;
+      } finally {
+        rejectBtn.disabled = false;
+        rejectBtn.textContent = "Отклонить";
+      }
+    });
+  }
+}
+
+initChangesControls();
+
+// Открыть вкладку «Изменения» (вызывается из chat.js после задачи агента).
+window.ideChangesShow = function () {
+  const tab = document.getElementById("ideChangesTab");
+  if (tab) tab.click();
+};
+
+let currentPreviewProjectId = null;
 // Тема превью: iframe отдаётся с CSP sandbox, поэтому родитель не может
 // перекрасить его DOM. Тему и чистку применяет сервер (deployProxy.js) по
 // параметрам ?preview=1&theme=..., а смена темы перезагружает iframe.
@@ -602,6 +775,8 @@ document.addEventListener("DOMContentLoaded", () => {
       if (editorPane) editorPane.hidden = true;
       if (frame) frame.hidden = true;
       if (empty) empty.hidden = true;
+      const changesPane = document.getElementById("ideChangesPane");
+      if (changesPane) { changesPane.hidden = true; changesPane.style.display = "none"; }
       if (seoPane) seoPane.hidden = false;
       
       // Загружаем SEO данные

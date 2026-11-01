@@ -379,6 +379,57 @@ async function versions(req, res) {
 }
 
 // =============================================================================
+//  Фаза 2.2: diff последней задачи агента (?from=<sha> — от указанной версии)
+//  и «Отклонить» (POST /revert) — git revert последнего Agent-коммита.
+// =============================================================================
+async function diffProject(req, res) {
+  const project = await prisma.project.findFirst({
+    where: { id: req.params.id, ownerId: req.user.id },
+    select: { id: true },
+  });
+  if (!project) return res.status(404).json({ error: "проект не найден" });
+
+  const dir = path.join(config.sitesRoot, project.id);
+  await gitUtils.ensureGitRepo(dir).catch(() => {});
+  try {
+    const info = req.query.from
+      ? await gitUtils.diffFrom(dir, String(req.query.from))
+      : await gitUtils.lastAgentChange(dir);
+    res.set("Cache-Control", "no-store");
+    res.json({ ok: true, ...info });
+  } catch (e) {
+    res.status(400).json({ error: e.message });
+  }
+}
+
+async function revertProject(req, res) {
+  const project = await prisma.project.findFirst({
+    where: { id: req.params.id, ownerId: req.user.id },
+  });
+  if (!project) return res.status(404).json({ error: "проект не найден" });
+
+  const dir = path.join(config.sitesRoot, project.id);
+  let result;
+  try {
+    result = await gitUtils.revertLast(dir);
+  } catch (e) {
+    return res.status(400).json({ error: e.message });
+  }
+
+  let taskId = null;
+  if (project.status === "live") {
+    taskId = await addJob("deploy", { projectId: project.id, source: "local", type: project.type }).catch(() => null);
+    await prisma.project.update({
+      where: { id: project.id },
+      data: { status: "deploying", lastError: null },
+    });
+  }
+
+  recordEvent(req, res, "project_revert", { projectId: project.id, reverted: result.reverted });
+  res.json({ ok: true, ...result, task_id: taskId });
+}
+
+// =============================================================================
 //  Экспорт проекта ZIP-архивом (2026-10-31).
 //  Хостинг убираем из продукта, поэтому «забрать свою работу» — основной
 //  сценарий: клиент скачивает проект и распоряжается им сам (или пушит в
@@ -1067,4 +1118,4 @@ module.exports = {
   getVisits,
   getDeploys, list, create, deploy, createSchema, deployZip, deployLocal, status, remove, rollback, listMemory, deleteMemory, getDomain, setDomain, domainStatus, reissueSsl, stagingStatus, stagingCreate, stagingPromote, usage, applySafeFixes,
   backupCreate, backupList, backupRestore,
-  publish, unpublish, versions, restoreVersion, visualCheck, visualImage };
+  publish, unpublish, versions, restoreVersion, diffProject, revertProject, visualCheck, visualImage };
