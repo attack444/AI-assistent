@@ -102,12 +102,12 @@ pages.get("/", ah(async (req, res) => {
   const reviews = await getApprovedReviews("uslugi", 10);
   const reviewSchemaObj = reviewSchema({
     reviews,
-    itemName: "NeoBrain — ИИ-агент для правок сайта, деплой и SEO-аудит",
+    itemName: "NeoBrain — ИИ-агент для кода, diff и SEO-аудит",
     itemUrl: "https://neobrain.site/",
   });
   return res.render("neobrain/home", {
-    title: "ИИ-агент для правок сайта — деплой за минуты | NeoBrain",
-    description: "Опишите задачу по-русски: ИИ-агент внесёт правку в код, соберёт и выложит сайт за минуты. 100 ₽ на баланс после входа, без абонемента.",
+    title: "ИИ-агент для кода — diff, версии и ZIP | NeoBrain",
+    description: "Опишите задачу по-русски: агент изменит файлы, покажет diff, а вы примете правки и скачаете ZIP. 100 ₽ на баланс после входа, без абонемента.",
     user: req.user,
     reviews,
     reviewSchemaJson: reviewSchemaObj ? JSON.stringify(reviewSchemaObj) : null,
@@ -132,8 +132,8 @@ pages.get("/deploy", (req, res) => res.redirect(302, "/neobrain/chat"));
 pages.get("/blog", (req, res) => {
   const posts = blogPosts.allPosts();
   res.render("neobrain/blog", {
-    title: "Блог NeoBrain — сайты, деплой и SEO",
-    description: "Статьи о создании сайтов без программиста, деплое из GitHub, SEO-аудите и обучении программированию от NeoBrain.",
+    title: "Блог NeoBrain — ИИ-агент, код и SEO",
+    description: "Статьи о работе с ИИ-агентом, diff и версиях, SEO-аудите и обучении программированию от NeoBrain.",
     user: req.user,
     posts,
   });
@@ -178,8 +178,8 @@ pages.get("/plans", ah(async (req, res) => {
   } catch (e) { /* без статистики — только формула */ }
 
   res.render("neobrain/plans", {
-    title: "Тарифы NeoBrain — оплата по факту и хостинг",
-    description: "Оплата токенов агента по факту (токены × 1.5) и фиксированные тарифы хостинга: 0, 490, 1490 ₽/мес.",
+    title: "Тарифы NeoBrain — оплата токенов по факту",
+    description: "Оплата токенов агента по факту (×1.5), без хостинга и обязательных подписок. 100 ₽ на баланс после регистрации.",
     user: req.user,
     avgTaskCostRub,
     avgTasksCount,
@@ -377,8 +377,8 @@ pages.get("/uslugi", ah(async (req, res) => {
 }));
 // Витрина примеров — живые сайты, созданные ИИ (демо «Кофейня Утро» на utro.neobrain.site).
 pages.get("/examples", (req, res) => res.render("neobrain/examples", {
-  title: "Примеры сайтов, созданных ИИ — NeoBrain",
-  description: "Живые примеры сайтов, созданных ИИ на NeoBrain: кофейня «Утро» и другие. Открывайте и создавайте свой за 30 секунд.",
+  title: "Примеры сайтов, собранных ИИ — NeoBrain",
+  description: "Живые примеры проектов, собранных ИИ на NeoBrain: кофейня «Утро» и другие. Открывайте и создавайте свой.",
   user: req.user,
 }));
 // Один общий аккаунт на оба продукта — но кнопка «Вход» на 5mb2.ru раньше
@@ -403,7 +403,7 @@ pages.get("/login", (req, res) => {
   // next сохраняется в query: auth.js читает его после успешного входа.
   res.render("neobrain/splash", {
     title: "Вход в NeoBrain",
-    description: "Вход и регистрация в NeoBrain: ИИ-агент для правок сайта, деплой и SEO.",
+    description: "Вход и регистрация в NeoBrain: ИИ-агент для кода, diff, ZIP и SEO.",
     user: null,
     site: "neobrain",
     ref: ref || (req.cookies && req.cookies.nb_ref ? req.cookies.nb_ref : ""),
@@ -686,8 +686,8 @@ pages.get("/guides/first-apk", (req, res) =>
 // Справочный центр: список статей и отдельная статья (публичные, индексируются).
 pages.get("/help", (req, res) => {
   res.render("neobrain/help", {
-    title: "Помощь по сайтам, деплою и SEO — NeoBrain",
-    description: "Справочный центр NeoBrain: создание сайта, деплой, домен и SSL, бэкапы, оплата, чеки и НПД.",
+    title: "Помощь по NeoBrain: проекты, IDE и SEO",
+    description: "Справочный центр NeoBrain: создание проекта, работа в IDE, diff, ZIP, оплата, чеки и НПД.",
     user: req.user,
     categories: helpCenter.categories(),
     articles: helpCenter.all(),
@@ -735,7 +735,7 @@ pages.get("/requisites", (req, res) => res.render("neobrain/legal-requisites", {
 // вела на главную /neobrain (которая рендерит ту же home.ejs), что не отвечало
 // ожиданиям: отдельного описания сервиса не было. Теперь есть своя страница.
 pages.get("/about", (req, res) => res.render("neobrain/about", {
-  title: "О сервисе NeoBrain — деплой, SEO, ИИ-агент, обучение",
+  title: "О сервисе NeoBrain — ИИ-агент, SEO, обучение",
   description: "NeoBrain — экосистема 5MB2 Digital: деплой сайтов на ИИ, бесплатные SEO-инструменты, ИИ-агент для правок кода и обучение разработке. Один аккаунт — все продукты.",
   user: req.user,
 }));
