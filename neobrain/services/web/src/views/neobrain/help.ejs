@@ -36,8 +36,8 @@
     <div class="nb-card-body">
       <span class="nb-icon-box" style="width:36px;height:36px">🎁</span>
       <% var _hb = (typeof helpBalance !== 'undefined' && helpBalance !== null) ? Number(helpBalance) : null; %>
-      <b><%= _hb === null ? '100 ₽ на знакомство' : _hb.toLocaleString('ru-RU', { maximumFractionDigits: 2 }) + ' ₽ на балансе' %></b>
-      <p><%= _hb === null ? 'Стартовый кредит для новых аккаунтов — попробуйте агента и IDE.' : 'Доступно для задач ИИ-агента и помощника в IDE.' %></p>
+      <b><%= _hb === null ? 'Стартовый кредит на знакомство' : _hb.toLocaleString('ru-RU', { maximumFractionDigits: 2 }) + ' ₽ на балансе' %></b>
+      <p><%= _hb === null ? 'Доступен новым аккаунтам — попробуйте агента и IDE.' : 'Доступно для задач ИИ-агента и помощника в IDE.' %></p>
       <a class="nb-action-link" href="/neobrain/balance">Проверить баланс →</a>
     </div>
   </section>

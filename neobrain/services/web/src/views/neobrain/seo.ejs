@@ -66,7 +66,7 @@
 </div>
 
 <section class="nb-card" style="margin-bottom:18px">
-  <div class="nb-card-head"><h2>История аудитов</h2><span class="nb-muted" id="seoHistoryCount">0 проверок</span></div>
+  <div class="nb-card-head"><h2>История аудитов</h2><span class="nb-muted" id="seoHistoryCount"><%= (typeof seoReportCount !== 'undefined' ? seoReportCount : 0) %> проверок</span></div>
   <div id="seoReportsBox" class="list" style="padding:0 18px"><p class="nb-table-empty">Загрузка…</p></div>
 </section>
 
