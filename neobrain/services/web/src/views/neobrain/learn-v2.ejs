@@ -1,0 +1,91 @@
+<%- include('../partials/head', { title: title, user: user, site: 'neobrain', _site: 'neobrain', _layout: (typeof _layout !== 'undefined' ? _layout : undefined), activeSite: null, sites: [], currentPath: '/neobrain/learn', description: description }) %>
+
+<%
+  var _profile = (typeof learnProfile !== 'undefined' && learnProfile) ? learnProfile : null;
+  var _xp = _profile ? Number(_profile.xp || 0) : 0;
+  var _level = _profile ? Number(_profile.level || 1) : 1;
+  var _trackKeys = Object.keys(tracks || {}).filter(function (k) {
+    return (courses || []).some(function (c) { return (c.track || 'web') === k; });
+  });
+  var _courseIcons = { foundations: 'Py', web: 'JS', production: '↗', projects: '◇', backend: 'API', devops: 'Git', patterns: '{}', architecture: '⌂' };
+%>
+
+<div class="nb-page-head">
+  <div>
+    <h1>Обучение программированию</h1>
+    <p class="nb-page-sub">Изучайте языки и сразу применяйте знания в NeoBrain IDE.</p>
+  </div>
+  <div class="nb-page-actions">
+    <a class="nb-btn nb-btn--ghost" href="#learnCourses">◎ Мой обучение · <%= _xp %> XP</a>
+  </div>
+</div>
+
+<section class="nb-learn-hero">
+  <span class="nb-badge">ДЛЯ ПЕРВОГО СТАРТА</span>
+  <h2>От первой строки к своему проекту</h2>
+  <p>Начните с Python для скриптов или JavaScript для веба. Опыт не нужен.</p>
+  <div class="nb-learn-path">Основы языка <span>→</span> Практика в IDE <span>→</span> Собственный проект</div>
+  <div class="nb-learn-hero-actions">
+    <a class="nb-btn" href="/neobrain/learn/python-start">→ Начать с Python</a>
+    <a class="nb-btn nb-btn--ghost" href="/neobrain/learn/js-start">&lt;/&gt; Выбрать JavaScript</a>
+  </div>
+</section>
+
+<div class="nb-learn-searchbar">
+  <label class="nb-project-search nb-learn-search">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>
+    <input type="search" id="learnSearch" placeholder="Найти курс или технологию" aria-label="Поиск курса" autocomplete="off">
+  </label>
+  <select class="nb-select nb-learn-level" id="learnLevel" aria-label="Уровень обучения">
+    <option value="">Любой уровень</option>
+    <option value="beginner">Новичок</option>
+    <option value="intermediate">Средний</option>
+    <option value="advanced">Продвинутый</option>
+  </select>
+</div>
+
+<div class="nb-learn-tracks" id="learnTracks" role="group" aria-label="Направления">
+  <button type="button" class="nb-tab is-active" data-learn-track="">Все направления</button>
+  <% _trackKeys.forEach(function (key) { %>
+    <button type="button" class="nb-tab" data-learn-track="<%= key %>"><%= tracks[key].title %></button>
+  <% }) %>
+</div>
+
+<div class="nb-learn-grid" id="learnCourses">
+  <% (courses || []).forEach(function (c) { %>
+    <%
+      var _track = c.track || 'web';
+      var _levelLabel = (typeof levelLabels !== 'undefined' && levelLabels[c.level]) ? levelLabels[c.level] : (c.level || 'Новичок');
+      var _lessons = (c._count && c._count.lessons) ? c._count.lessons : ((c.lessons || []).length || 0);
+      var _search = ((c.title || '') + ' ' + (c.description || '') + ' ' + _track).toLowerCase();
+    %>
+    <a class="nb-course-card" href="/neobrain/learn/<%= encodeURIComponent(c.slug) %>" data-learn-course data-track="<%= _track %>" data-level="<%= c.level || '' %>" data-search="<%= _search %>">
+      <div class="nb-course-top">
+        <span class="nb-course-icon"><%= _courseIcons[_track] || '◇' %></span>
+        <span class="nb-course-meta"><%= _lessons %> уроков · <%= _levelLabel %></span>
+      </div>
+      <h3><%= c.title %></h3>
+      <p><%= c.description || 'Практический курс с заданиями и ИИ-наставником.' %></p>
+      <div class="nb-course-practice">Практика: <% if (_track === 'foundations') { %>обработка файлов<% } else if (_track === 'web') { %>интерактивные страницы<% } else { %>задания в IDE<% } %></div>
+      <% if (c.progressTotal) { %><div class="nb-course-progress"><span style="width:<%= Math.round((c.progressDone || 0) / c.progressTotal * 100) %>%"></span></div><% } %>
+      <span class="nb-action-link">Открыть программу →</span>
+    </a>
+  <% }) %>
+</div>
+<p class="nb-table-empty" id="learnEmpty" hidden>По вашему запросу курсов не нашлось</p>
+
+<div class="nb-learn-bottom">
+  <div class="nb-learn-practice">
+    <span class="nb-icon-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M8 9 3 12l5 3M16 9l5 3-5 3M13.5 5l-3 14"/></svg></span>
+    <div><b>Практика рядом</b><span>Открывайте задания в IDE и обращайтесь к ИИ-помощнику, когда нужна подсказка.</span></div>
+    <a class="nb-action-link" href="/neobrain/chat">Открыть IDE →</a>
+  </div>
+  <div class="nb-learn-not-started">
+    <span class="nb-icon-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4H20v15.5H6.5A2.5 2.5 0 0 0 4 22V6.5Z"/><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/></svg></span>
+    <div><b><%= _xp > 0 ? 'Ваш прогресс: ' + _xp + ' XP' : 'Вы ещё не начали обучение' %></b><span><%= _xp > 0 ? 'Уровень ' + _level + ' · продолжайте с любого места' : 'Выберите первый курс в каталоге' %></span></div>
+    <a class="nb-action-link" href="#learnCourses">К курсам →</a>
+  </div>
+</div>
+
+<script src="/static/neobrain/js/learn-v2.js?v=1"></script>
+<%- include('../partials/foot') %>

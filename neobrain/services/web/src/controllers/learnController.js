@@ -266,7 +266,7 @@ async function learnHome(req, res) {
   }
 
   const config = require("../config");
-  res.render("neobrain/learn", {
+  res.render("neobrain/learn-v2", {
     title: "Обучение программированию с ИИ — практика в браузере | NeoBrain",
     description:
       "Курсы программирования с ИИ-наставником: практика прямо в браузере, от новичка до продвинутого. Проекты, проверка кода и путь до App Store и Google Play.",
@@ -277,6 +277,11 @@ async function learnHome(req, res) {
     levelLabels: LEVEL_LABELS,
     learnProfile,
     site: "neobrain",
+    _site: "neobrain",
+    _layout: req.user ? "app" : undefined,
+    activeSite: null,
+    sites: [],
+    currentPath: "/neobrain/learn",
     educationAmountsRub: config.payments.educationAmountsRub,
   });
 }
