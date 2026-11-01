@@ -520,12 +520,14 @@ pages.get("/projects", requireAuth, ah(async (req, res) => {
 }));
 // Профиль (2026-10-25): LLM-модель, реф-программа, безопасность, экспорт данных.
 pages.get("/profile", requireAuth, ah(async (req, res) => {
-  const [settings, subscription] = await Promise.all([
+  const [settings, subscription, projectCount, agentTaskCount] = await Promise.all([
     agentSettingsC.getUserSettings(req.user.id).catch(() => null),
     prisma.subscription.findUnique({ where: { userId: req.user.id } }).catch(() => null),
+    prisma.project.count({ where: { ownerId: req.user.id } }).catch(() => 0),
+    prisma.agentTask.count({ where: { userId: req.user.id } }).catch(() => 0),
   ]);
   res.render("neobrain/profile", {
-    title: "Настройки",
+    title: "Личный профиль",
     user: req.user,
     site: "neobrain",
     _site: "neobrain",
@@ -536,6 +538,8 @@ pages.get("/profile", requireAuth, ah(async (req, res) => {
     settings,
     availableModels: llmSettings.AVAILABLE_MODELS,
     subscription,
+    projectCount,
+    agentTaskCount,
   });
 }));
 

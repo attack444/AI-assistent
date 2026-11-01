@@ -296,9 +296,42 @@ async function changePassword(req, res) {
   res.json({ ok: true });
 }
 
+async function updateProfile(req, res) {
+  const displayName = String(req.body.displayName || "").trim();
+  const user = await prisma.user.update({
+    where: { id: req.user.id },
+    data: { displayName },
+  });
+  audit.recordAsync(req, {
+    kind: "account",
+    action: "profile_updated",
+    actorType: "user",
+    actorId: user.id,
+  });
+  res.json({ ok: true, user: publicUser(user) });
+}
+
+async function logoutAll(req, res) {
+  await auth.revokeAllSessions(req.user.id);
+  await auth.createSession(req.user, req, res);
+  audit.recordAsync(req, {
+    kind: "security",
+    action: "sessions_revoked",
+    actorType: "user",
+    actorId: req.user.id,
+  });
+  res.json({ ok: true });
+}
+
+const updateProfileSchema = z.object({
+  displayName: z.string().trim().min(2, "минимум 2 символа").max(60, "максимум 60 символов"),
+});
+
 module.exports = {
   register, login, logout, me, publicUser,
   registerSchema, loginSchema,
   forgotPassword, resetPassword, forgotPasswordSchema, resetPasswordSchema,
   changePassword, changePasswordSchema,
+  updateProfile, updateProfileSchema,
+  logoutAll,
 };

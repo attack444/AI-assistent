@@ -1,231 +1,220 @@
-<%- include('../partials/head', { title: title, user: user, site: 'neobrain', _site: 'neobrain', _layout: 'app', activeSite: activeSite, sites: sites, currentPath: currentPath }) %>
+<%- include('../partials/head', { title: 'Личный профиль', user: user, site: 'neobrain', _site: 'neobrain', _layout: 'app', activeSite: null, sites: [], currentPath: '/neobrain/profile', projectCount: (typeof projectCount !== 'undefined' ? projectCount : 0), agentCount: (typeof agentTaskCount !== 'undefined' ? agentTaskCount : 0) }) %>
 
-<style>
-.pf-header { display: flex; align-items: center; gap: 16px; margin-bottom: 28px; }
-.pf-avatar { width: 64px; height: 64px; border-radius: 50%; background: linear-gradient(135deg,var(--brand),var(--brand)); display: flex; align-items: center; justify-content: center; font-size: 1.5rem; color: #fff; font-weight: 700; flex-shrink: 0; }
-.pf-title { margin: 0 0 4px; font-size: 1.5rem; }
-.pf-sub { margin: 0; color: var(--muted); font-size: 0.9rem; }
-.pf-badge { display: inline-block; font-size: 0.7rem; padding: 2px 8px; border-radius: 999px; background: rgba(129,140,248,.15); color: var(--brand); font-weight: 600; margin-left: 8px; }
+<%
+  var _name = user.displayName || (user.email ? user.email.split('@')[0] : 'Пользователь');
+  var _parts = _name.trim().split(/\s+/).filter(Boolean);
+  var _initials = _parts.length > 1 ? (_parts[0][0] + _parts[1][0]).toUpperCase() : _name.trim().slice(0, 2).toUpperCase();
+  var _projects = (typeof projectCount !== 'undefined' ? projectCount : 0);
+  var _runs = (typeof agentTaskCount !== 'undefined' ? agentTaskCount : 0);
+  var _subLabel = subscription && subscription.plan ? String(subscription.plan) : 'Личный аккаунт';
+%>
 
-.pf-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
-@media (max-width: 900px) { .pf-grid { grid-template-columns: 1fr; } }
-.pf-panel { padding: 20px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
-.pf-panel-title { margin: 0 0 14px; font-size: 1rem; display: flex; justify-content: space-between; align-items: center; }
-.pf-hint { color: var(--muted); font-size: 0.75rem; margin: 0 0 12px; }
-.pf-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 0.88rem; }
-.pf-row:last-child { border-bottom: 0; }
-.pf-row-label { color: var(--muted); }
-.pf-row-value { color: var(--ink); font-weight: 600; }
-.pf-input, .pf-select { width: 100%; padding: 9px 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; color: var(--ink); font-size: 0.88rem; margin-bottom: 10px; }
-.pf-input:focus, .pf-select:focus { outline: none; border-color: var(--brand); }
-.pf-btn { padding: 9px 16px; background: linear-gradient(135deg,var(--brand),var(--brand2)); color: #fff; border: 0; border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 0.85rem; }
-.pf-btn:hover { opacity: 0.9; }
-.pf-btn:disabled { opacity: 0.5; cursor: not-allowed; }
-.pf-btn-ghost { padding: 8px 14px; background: transparent; border: 1px solid var(--line); color: var(--ink); border-radius: 8px; font-size: 0.85rem; cursor: pointer; }
-.pf-btn-ghost:hover { border-color: var(--brand); }
-.pf-ref-link { display: flex; gap: 8px; margin: 8px 0; }
-.pf-ref-link input { flex: 1; padding: 8px 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; color: var(--brand); font-size: 0.8rem; font-family: ui-monospace, monospace; }
-.pf-msg { font-size: 0.8rem; margin: 8px 0 0; }
-.pf-msg.ok { color: var(--ok); }
-.pf-msg.error { color: var(--danger); }
-.pf-progress { height: 6px; background: var(--line); border-radius: 999px; margin-top: 8px; overflow: hidden; }
-.pf-progress-fill { height: 100%; background: linear-gradient(90deg,var(--brand),var(--brand2)); }
-
-.pf-modal { position: fixed; inset: 0; background: rgba(0,0,0,.7); display: flex; align-items: center; justify-content: center; z-index: 9999; padding: 20px; }
-.pf-modal[hidden] { display: none; }
-.pf-modal-card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; max-width: 460px; width: 100%; padding: 24px; }
-</style>
-
-<div class="pf-header">
-  <div class="pf-avatar"><%= user.displayName ? user.displayName[0].toUpperCase() : (user.email ? user.email[0].toUpperCase() : 'U') %></div>
+<div class="nb-page-head">
   <div>
-    <h1 class="pf-title">
-      <%= user.displayName || user.email.split("@")[0] %>
-      <span class="pf-badge"><%= user.role %></span>
-    </h1>
-    <p class="pf-sub"><%= user.email %> · на сайте с <%= new Date(user.createdAt).toLocaleDateString('ru-RU') %></p>
+    <h1>Личный профиль</h1>
+    <p class="nb-page-sub">Ваши данные, безопасность и настройки рабочего пространства.</p>
+  </div>
+  <div class="nb-page-actions">
+    <button type="button" class="nb-btn" id="pfSaveAll">
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="m5 12 4 4L19 6"/></svg>
+      Сохранить изменения
+    </button>
   </div>
 </div>
 
-<div class="pf-grid">
-  <!-- LLM-модель -->
-  <div class="pf-panel">
-    <h2 class="pf-panel-title">🤖 Модель ИИ</h2>
-    <p class="pf-hint">Какая модель обрабатывает ваши задачи по умолчанию.</p>
-    <select id="pfModel" class="pf-select">
-      <% Object.entries(availableModels).forEach(([id, label]) => { %>
-        <option value="<%= id %>" <%= (settings && settings.model === id) ? 'selected' : '' %>><%= label %></option>
-      <% }) %>
-    </select>
-    <label class="pf-hint" style="display:block;margin-top:6px">Температура: <b id="pfTempVal"><%= settings && typeof settings.temperature === 'number' ? settings.temperature : 0.7 %></b></label>
-    <input type="range" id="pfTemp" min="0" max="1" step="0.05" value="<%= settings && typeof settings.temperature === 'number' ? settings.temperature : 0.7 %>" style="width:100%;margin-bottom:12px">
-    <button class="pf-btn" id="pfSaveModel">Сохранить</button>
-    <p class="pf-msg" id="pfModelMsg"></p>
-  </div>
-
-  <!-- Реф-программа -->
-  <div class="pf-panel">
-    <h2 class="pf-panel-title">🎁 Реф-программа</h2>
-    <p class="pf-hint">Приглашайте друзей — получайте бонусы на баланс.</p>
-    <div class="pf-row">
-      <span class="pf-row-label">Приглашено друзей</span>
-      <span class="pf-row-value"><%= user.referralCount || 0 %></span>
-    </div>
-    <div class="pf-ref-link">
-      <input type="text" id="pfRefLink" readonly value="<%= user.referralUrl || '' %>">
-      <button class="pf-btn-ghost" id="pfCopyRef" type="button">Копировать</button>
-    </div>
-    <p class="pf-msg" id="pfCopyMsg"></p>
-  </div>
+<div class="nb-profile-tabs" role="tablist" aria-label="Разделы профиля">
+  <button type="button" class="nb-tab is-active" data-profile-tab="main" role="tab" aria-selected="true">Основные настройки</button>
+  <button type="button" class="nb-tab" data-profile-tab="security" role="tab" aria-selected="false">Безопасность</button>
+  <button type="button" class="nb-tab" data-profile-tab="notifications" role="tab" aria-selected="false">Уведомления</button>
 </div>
 
-<div class="pf-grid">
-  <!-- Безопасность -->
-  <div class="pf-panel">
-    <h2 class="pf-panel-title">🔒 Безопасность</h2>
-    <p class="pf-hint">Пароль и активные сессии.</p>
-    <button class="pf-btn-ghost" id="pfOpenPwd" style="width:100%;text-align:left;margin-bottom:8px">🔑 Сменить пароль</button>
-    <a href="/neobrain/forgot-password" class="pf-btn-ghost" style="display:block;text-align:left;text-decoration:none">📧 Восстановить доступ по email</a>
+<div class="nb-profile-grid">
+  <div class="nb-profile-main">
+    <section class="nb-card" id="profileMain">
+      <div class="nb-card-head"><h2>Основная информация</h2></div>
+      <div class="nb-card-body">
+        <div class="nb-profile-identity">
+          <div class="nb-profile-avatar" id="pfAvatarPreview"><%= _initials %></div>
+          <div>
+            <button type="button" class="nb-btn nb-btn--ghost nb-btn--sm" id="pfAvatarBtn">Изменить фото</button>
+            <input type="file" id="pfAvatarInput" accept="image/jpeg,image/png" hidden>
+            <div class="nb-hint" style="margin-top:6px">Необязательно · JPG или PNG</div>
+          </div>
+        </div>
+
+        <div class="nb-form-row" style="margin-top:18px">
+          <label class="nb-field">
+            <span class="nb-field-label">Отображаемое имя</span>
+            <input class="nb-input" type="text" id="pfDisplayName" value="<%= (user.displayName || '') %>" maxlength="60" aria-label="Отображаемое имя">
+          </label>
+          <label class="nb-field">
+            <span class="nb-field-label">Имя рабочего пространства</span>
+            <input class="nb-input" type="text" id="pfWorkspace" value="Моё пространство" maxlength="80" aria-label="Имя рабочего пространства">
+          </label>
+        </div>
+        <div class="nb-form-row" style="margin-top:12px">
+          <label class="nb-field">
+            <span class="nb-field-label">Электронная почта</span>
+            <input class="nb-input" type="email" id="pfEmail" value="<%= user.email || '' %>" readonly aria-label="Электронная почта">
+          </label>
+          <label class="nb-field">
+            <span class="nb-field-label">Телефон · необязательно</span>
+            <input class="nb-input" type="tel" id="pfPhone" placeholder="Не указан" aria-label="Телефон">
+          </label>
+        </div>
+        <p class="nb-hint" style="margin:10px 0 0">Контактные данные не заполнены. Подтверждение почты потребуется после добавления адреса.</p>
+        <p class="nb-profile-msg" id="pfSaveMsg" role="status"></p>
+      </div>
+    </section>
+
+    <section class="nb-card" id="profileSecurity">
+      <div class="nb-card-head"><h2>Безопасность</h2></div>
+      <div class="nb-card-body nb-profile-rows">
+        <div class="nb-profile-row">
+          <div><div class="nb-profile-row-title">Пароль аккаунта</div><div class="nb-profile-row-sub">Управление паролем и доступом</div></div>
+          <button type="button" class="nb-btn nb-btn--ghost nb-btn--sm" id="pfOpenPwd">Настроить пароль</button>
+        </div>
+        <div class="nb-profile-row">
+          <div><div class="nb-profile-row-title">Двухфакторная аутентификация</div><div class="nb-profile-row-sub">Добавьте дополнительную защиту при входе</div></div>
+          <button type="button" class="nb-btn nb-btn--ghost nb-btn--sm" id="pf2faBtn">Настроить</button>
+        </div>
+        <div class="nb-profile-row">
+          <div><div class="nb-profile-row-title">Завершить все сессии</div><div class="nb-profile-row-sub">Выйти на всех устройствах, кроме текущего</div></div>
+          <button type="button" class="nb-btn nb-btn--ghost nb-btn--sm" id="pfLogoutAll">Выйти везде</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="nb-card" id="profileNotifications">
+      <div class="nb-card-head"><h2>Уведомления</h2></div>
+      <div class="nb-card-body nb-profile-rows">
+        <div class="nb-profile-row">
+          <div><div class="nb-profile-row-title">Результаты задач</div><div class="nb-profile-row-sub">Уведомления внутри приложения о завершении работы агента</div></div>
+          <label class="nb-switch"><input type="checkbox" id="pfNotifyTasks" checked aria-label="Уведомления о результатах задач"><span></span></label>
+        </div>
+        <div class="nb-profile-row">
+          <div><div class="nb-profile-row-title">Новости и обучение</div><div class="nb-profile-row-sub">Подборки материалов и обновления платформы</div></div>
+          <label class="nb-switch"><input type="checkbox" id="pfNotifyNews" aria-label="Уведомления о новостях и обучении"><span></span></label>
+        </div>
+        <p class="nb-hint" style="margin:10px 0 0">Отправка по почте будет доступна после добавления и подтверждения адреса.</p>
+      </div>
+    </section>
+
+    <details class="nb-card nb-profile-extra">
+      <summary>Дополнительные настройки</summary>
+      <div class="nb-card-body">
+        <div class="nb-form-row">
+          <label class="nb-field">
+            <span class="nb-field-label">Модель ИИ</span>
+            <select class="nb-select" id="pfModel">
+              <% Object.entries(availableModels || {}).forEach(function ([id, label]) { %>
+                <option value="<%= id %>" <%= settings && settings.model === id ? 'selected' : '' %>><%= label %></option>
+              <% }) %>
+            </select>
+          </label>
+          <label class="nb-field">
+            <span class="nb-field-label">Температура: <b id="pfTempVal"><%= settings && typeof settings.temperature === 'number' ? settings.temperature : 0.7 %></b></span>
+            <input type="range" id="pfTemp" min="0" max="1" step="0.05" value="<%= settings && typeof settings.temperature === 'number' ? settings.temperature : 0.7 %>" style="width:100%;margin-top:8px">
+          </label>
+        </div>
+        <div class="nb-action-footer" style="justify-content:flex-end">
+          <button type="button" class="nb-btn nb-btn--ghost nb-btn--sm" id="pfSaveModel">Сохранить модель</button>
+        </div>
+        <p class="nb-profile-msg" id="pfModelMsg"></p>
+
+        <div class="nb-profile-rows" style="margin-top:16px">
+          <div class="nb-profile-row">
+            <div><div class="nb-profile-row-title">Реф-программа</div><div class="nb-profile-row-sub">Приглашено друзей: <%= user.referralCount || 0 %></div></div>
+          </div>
+          <div class="nb-profile-row">
+            <div style="flex:1;min-width:0"><div class="nb-profile-row-title">Ваша ссылка</div><input class="nb-input" id="pfRefLink" readonly value="<%= user.referralUrl || '' %>" style="margin-top:6px" aria-label="Реферальная ссылка"></div>
+            <button type="button" class="nb-btn nb-btn--ghost nb-btn--sm" id="pfCopyRef">Копировать</button>
+          </div>
+          <div class="nb-profile-row">
+            <div><div class="nb-profile-row-title">Мои данные</div><div class="nb-profile-row-sub">Экспорт всех данных аккаунта в JSON (152-ФЗ)</div></div>
+            <button type="button" class="nb-btn nb-btn--ghost nb-btn--sm" id="pfExport">Скачать JSON</button>
+          </div>
+          <div class="nb-profile-row">
+            <div><div class="nb-profile-row-title">Тариф</div><div class="nb-profile-row-sub"><%= subscription && subscription.status === 'active' ? 'активен' : 'не активирован' %></div></div>
+            <a class="nb-btn nb-btn--ghost nb-btn--sm" href="/neobrain/balance">Баланс</a>
+          </div>
+        </div>
+        <p class="nb-profile-msg" id="pfCopyMsg"></p>
+        <p class="nb-profile-msg" id="pfExportMsg"></p>
+      </div>
+    </details>
   </div>
 
-  <!-- Подписка / тариф -->
-  <div class="pf-panel">
-    <h2 class="pf-panel-title">💎 Тариф</h2>
-    <div class="pf-row">
-      <span class="pf-row-label">Текущий</span>
-      <span class="pf-row-value" style="text-transform:capitalize"><%= subscription ? subscription.plan : 'Free' %></span>
+  <aside class="nb-profile-side">
+    <section class="nb-card">
+      <div class="nb-card-body">
+        <div class="nb-profile-account">
+          <div class="nb-profile-avatar nb-profile-avatar--sm" id="pfAsideAvatar"><%= _initials %></div>
+          <div><div class="nb-profile-account-name" id="pfAsideName"><%= _name %></div><span class="nb-badge">Моё пространство</span></div>
+        </div>
+        <div class="nb-profile-stat"><span>Проекты</span><b><%= _projects %></b></div>
+        <div class="nb-profile-stat"><span>Запуски агентов</span><b><%= _runs %></b></div>
+      </div>
+    </section>
+
+    <section class="nb-card">
+      <div class="nb-card-head"><h3>Интерфейс</h3></div>
+      <div class="nb-card-body">
+        <label class="nb-field">
+          <span class="nb-field-label">Язык приложения</span>
+          <select class="nb-select" id="pfLanguage" aria-label="Язык приложения"><option>Русский</option></select>
+        </label>
+        <label class="nb-field" style="margin-top:12px">
+          <span class="nb-field-label">Тема</span>
+          <select class="nb-select" id="pfTheme" aria-label="Тема оформления">
+            <option value="auto">Авто</option>
+            <option value="dark">Тёмная</option>
+            <option value="light">Светлая</option>
+          </select>
+        </label>
+      </div>
+    </section>
+
+    <div class="nb-profile-note">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 3 20 7v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7l8-4Z"/><path d="M9 12l2 2 4-4"/></svg>
+      Сохраняйте только те данные, которыми готовы делиться с сервисом. Секреты и ключи храните в настройках проекта.
     </div>
-    <div class="pf-row">
-      <span class="pf-row-label">Статус</span>
-      <span class="pf-row-value"><%= subscription && subscription.status === 'active' ? 'активен' : 'не активирован' %></span>
-    </div>
-    <% if (subscription && subscription.expiresAt) { %>
-    <div class="pf-row">
-      <span class="pf-row-label">Действует до</span>
-      <span class="pf-row-value"><%= new Date(subscription.expiresAt).toLocaleDateString('ru-RU') %></span>
-    </div>
-    <% } %>
-    <a href="/neobrain/balance" class="pf-btn-ghost" style="display:block;text-align:left;text-decoration:none;margin-top:8px">💳 Управление балансом →</a>
-  </div>
+
+    <section class="nb-card">
+      <div class="nb-card-head"><h3>Управление доступом</h3></div>
+      <div class="nb-card-body">
+        <p class="nb-hint" style="margin:0 0 12px">Завершите работу на этом устройстве, если используете общий компьютер.</p>
+        <button type="button" class="nb-btn nb-btn--ghost nb-btn--sm" id="pfLogout">Выйти из аккаунта</button>
+      </div>
+    </section>
+  </aside>
 </div>
 
-
-
-<div class="pf-panel" style="margin-bottom:16px">
-  <h2 class="pf-panel-title">📦 Мои данные</h2>
-  <p class="pf-hint">152-ФЗ: вы имеете право получить все данные, которые мы о вас храним.</p>
-  <button class="pf-btn" id="pfExport">Скачать JSON</button>
-  <p class="pf-msg" id="pfExportMsg"></p>
-</div>
-
-<!-- Модалка смены пароля -->
-<div class="pf-modal" id="pfPwdModal" hidden>
-  <div class="pf-modal-card">
+<!-- Смена пароля -->
+<div class="modal-overlay" id="pfPwdModal" role="dialog" aria-modal="true" aria-labelledby="pfPwdTitle" hidden>
+  <div class="modal-card" style="max-width:460px">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
-      <h3 style="margin:0">Сменить пароль</h3>
-      <button type="button" id="pfPwdClose" style="background:none;border:none;color:var(--muted);font-size:1.4rem;cursor:pointer">✕</button>
+      <h3 id="pfPwdTitle" style="margin:0">Сменить пароль</h3>
+      <button type="button" id="pfPwdClose" class="modal-close-btn" aria-label="Закрыть">✕</button>
     </div>
-    <input type="password" id="pfPwdCurrent" class="pf-input" placeholder="Текущий пароль">
-    <input type="password" id="pfPwdNew" class="pf-input" placeholder="Новый пароль (мин. 6 символов)">
-    <input type="password" id="pfPwdConfirm" class="pf-input" placeholder="Повторите новый пароль">
-    <button class="pf-btn" id="pfPwdSubmit">Сменить пароль</button>
-    <p class="pf-msg" id="pfPwdMsg"></p>
+    <input type="password" id="pfPwdCurrent" class="nb-input" placeholder="Текущий пароль" style="margin-bottom:9px">
+    <input type="password" id="pfPwdNew" class="nb-input" placeholder="Новый пароль (мин. 6 символов)" style="margin-bottom:9px">
+    <input type="password" id="pfPwdConfirm" class="nb-input" placeholder="Повторите новый пароль">
+    <button class="nb-btn" id="pfPwdSubmit" style="margin-top:12px">Сменить пароль</button>
+    <p class="nb-profile-msg" id="pfPwdMsg"></p>
   </div>
 </div>
 
-<script>
-(function() {
-  function setMsg(el, text, ok) {
-    el.textContent = text;
-    el.className = "pf-msg " + (ok ? "ok" : "error");
-    setTimeout(function() { el.textContent = ""; }, 4000);
-  }
+<!-- 2FA / frontend-заготовка -->
+<div class="modal-overlay" id="pf2faModal" role="dialog" aria-modal="true" aria-labelledby="pf2faTitle" hidden>
+  <div class="modal-card" style="max-width:460px">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+      <h3 id="pf2faTitle" style="margin:0">Двухфакторная аутентификация</h3>
+      <button type="button" id="pf2faClose" class="modal-close-btn" aria-label="Закрыть">✕</button>
+    </div>
+    <p class="nb-hint">2FA будет доступна после подключения фактора. Макет учитывает этот сценарий, backend добавим отдельным этапом.</p>
+  </div>
+</div>
 
-  // Температура
-  var t = document.getElementById("pfTemp");
-  var tv = document.getElementById("pfTempVal");
-  if (t && tv) t.addEventListener("input", function() { tv.textContent = t.value; });
-
-  // Сохранить модель
-  var saveBtn = document.getElementById("pfSaveModel");
-  var modelMsg = document.getElementById("pfModelMsg");
-  if (saveBtn) saveBtn.addEventListener("click", async function() {
-    saveBtn.disabled = true; saveBtn.textContent = "Сохраняю…";
-    try {
-      var model = document.getElementById("pfModel").value;
-      var temp = Number(t.value);
-      var res = await nbFetch("/api/agent/settings", {
-        method: "PUT",
-        body: JSON.stringify({ model: model, temperature: temp })
-      });
-      var data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Ошибка");
-      setMsg(modelMsg, "✓ Модель сохранена", true);
-    } catch (e) { setMsg(modelMsg, "✗ " + e.message, false); }
-    finally { saveBtn.disabled = false; saveBtn.textContent = "Сохранить"; }
-  });
-
-  // Копировать реф-ссылку
-  var copyBtn = document.getElementById("pfCopyRef");
-  if (copyBtn) copyBtn.addEventListener("click", async function() {
-    var link = document.getElementById("pfRefLink");
-    var copyMsg = document.getElementById("pfCopyMsg");
-    try {
-      await navigator.clipboard.writeText(link.value);
-      setMsg(copyMsg, "✓ Скопировано", true);
-    } catch (_) {
-      link.select();
-      document.execCommand("copy");
-      setMsg(copyMsg, "✓ Скопировано", true);
-    }
-  });
-
-  // Модалка пароля
-  var pwdModal = document.getElementById("pfPwdModal");
-  document.getElementById("pfOpenPwd")?.addEventListener("click", function() { pwdModal.hidden = false; });
-  document.getElementById("pfPwdClose")?.addEventListener("click", function() { pwdModal.hidden = true; });
-  pwdModal?.addEventListener("click", function(e) { if (e.target === pwdModal) pwdModal.hidden = true; });
-
-  // Сменить пароль
-  var pwdBtn = document.getElementById("pfPwdSubmit");
-  if (pwdBtn) pwdBtn.addEventListener("click", async function() {
-    var pwdMsg = document.getElementById("pfPwdMsg");
-    var current = document.getElementById("pfPwdCurrent").value;
-    var next = document.getElementById("pfPwdNew").value;
-    var confirm = document.getElementById("pfPwdConfirm").value;
-    if (next !== confirm) return setMsg(pwdMsg, "✗ Пароли не совпадают", false);
-    if (next.length < 6) return setMsg(pwdMsg, "✗ Минимум 6 символов", false);
-    pwdBtn.disabled = true; pwdBtn.textContent = "Меняю…";
-    try {
-      var res = await nbFetch("/api/auth/change-password", {
-        method: "POST",
-        body: JSON.stringify({ currentPassword: current, newPassword: next })
-      });
-      var data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || "Ошибка");
-      setMsg(pwdMsg, "✓ Пароль изменён", true);
-      setTimeout(function() { pwdModal.hidden = true; }, 1500);
-    } catch (e) { setMsg(pwdMsg, "✗ " + e.message, false); }
-    finally { pwdBtn.disabled = false; pwdBtn.textContent = "Сменить пароль"; }
-  });
-
-  // Экспорт данных
-  var exportBtn = document.getElementById("pfExport");
-  if (exportBtn) exportBtn.addEventListener("click", async function() {
-    var msg = document.getElementById("pfExportMsg");
-    try {
-      var res = await fetch("/api/profile/export", { credentials: "same-origin" });
-      var data = await res.json();
-      var blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
-      var url = URL.createObjectURL(blob);
-      var a = document.createElement("a");
-      a.href = url; a.download = "neobrain-data-" + new Date().toISOString().slice(0,10) + ".json";
-      a.click();
-      URL.revokeObjectURL(url);
-      setMsg(msg, "✓ Файл скачан", true);
-    } catch (e) { setMsg(msg, "✗ " + e.message, false); }
-  });
-})();
-</script>
-
+<script src="/static/neobrain/js/profile.js?v=1"></script>
 <%- include('../partials/foot') %>
