@@ -138,7 +138,8 @@ async function initSidebar() {
         e.stopPropagation();
         if (!confirm("Удалить эту задачу из истории?")) return;
         try {
-          const r = await fetch(`/api/agent/tasks/${delBtn.dataset.id}`, { method: "DELETE" });
+          const fetcher = window.nbFetch || fetch;
+          const r = await fetcher(`/api/agent/tasks/${delBtn.dataset.id}`, { method: "DELETE" });
           if (r.ok) el.remove(); else if (window.showToast) showToast("Не удалось удалить", "error");
         } catch (err) { if (window.showToast) showToast("Ошибка: " + err.message, "error"); }
       });
@@ -469,6 +470,23 @@ window.ideChangesShow = function () {
 };
 
 let currentPreviewProjectId = null;
+let previewLoadSeq = 0;
+
+// Рекурсивное дерево файлов: API отдаёт вложенные children, старый код
+// рендерил только верхний уровень и папки выглядели как файлы.
+function renderFileTree(nodes, depth = 0) {
+  return (nodes || []).map((n) => {
+    const pad = 10 + depth * 14;
+    const rel = n.id || n.path || n.name;
+    if (n.type === "folder") {
+      return `<div class="ide-folder" data-folder-path="${esc(rel)}" style="padding-left:${pad}px">📁 ${esc(n.name)}</div>` +
+        `<div class="ide-folder-children" data-folder-children="${esc(rel)}" hidden>` +
+        renderFileTree(n.children || [], depth + 1) +
+        `</div>`;
+    }
+    return `<div class="ide-file-item" data-path="${esc(rel)}" style="padding-left:${pad}px">📄 ${esc(n.name)}</div>`;
+  }).join("");
+}
 // Тема превью: iframe отдаётся с CSP sandbox, поэтому родитель не может
 // перекрасить его DOM. Тему и чистку применяет сервер (deployProxy.js) по
 // параметрам ?preview=1&theme=..., а смена темы перезагружает iframe.
@@ -506,8 +524,11 @@ if (window.MutationObserver) {
 }
 
 async function loadProjectPreview(projectId, forceReload = false) {
-  window.__ideActiveProjectId = projectId; // Запоминаем активный проект
   if (currentPreviewProjectId === projectId && !forceReload) return;
+  // Каждый новый выбор проекта инвалидирует старые ответы: иначе A→B
+  // оставляет файлы/превью A и сохранение может уйти не в тот проект.
+  const seq = ++previewLoadSeq;
+  window.__ideActiveProjectId = projectId;
   currentPreviewProjectId = projectId;
   const frame = document.getElementById("idePreviewFrame");
   const files = document.getElementById("ideFilesTree");
@@ -518,6 +539,7 @@ async function loadProjectPreview(projectId, forceReload = false) {
   try {
     const res = await fetch(`/api/projects/${projectId}/status`);
     const d = await res.json().catch(() => ({}));
+    if (seq !== previewLoadSeq) return;
     // Проект из ссылки мог быть удалён. Раньше в этом случае оставалось
     // «белое» превью и пустой проводник без объяснения — говорим прямо.
     if (!res.ok || !d.project) {
@@ -591,6 +613,7 @@ async function loadProjectPreview(projectId, forceReload = false) {
   try {
     const res = await fetch(`/api/projects/${projectId}/files`);
     const d = await res.json();
+    if (seq !== previewLoadSeq) return;
     if (!d.tree || d.tree.length === 0) {
       files.innerHTML = `
         <div style="padding:32px 20px;text-align:center;color:#8892b0">
@@ -602,12 +625,15 @@ async function loadProjectPreview(projectId, forceReload = false) {
         </div>`;
     }
     else {
-      files.innerHTML = d.tree.map(f => {
-        // ВАЖНО: API отдаёт имя в f.name, а f.path может отсутствовать — из-за этого
-// data-path был пустым, клик по файлу ничего не открывал (редактор «не видно»).
-const fp = f.path || f.name || "";
-        return `<div class="ide-file-item" data-path="${esc(fp)}">📄 ${esc(f.name || fp)}</div>`;
-      }).join("");
+      files.innerHTML = renderFileTree(d.tree);
+      files.querySelectorAll(".ide-folder").forEach((folder) => {
+        folder.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const children = folder.nextElementSibling;
+          if (!children || !children.classList.contains("ide-folder-children")) return;
+          children.hidden = !children.hidden;
+        });
+      });
       files.querySelectorAll(".ide-file-item").forEach(el => {
         el.addEventListener("click", async () => {
           files.querySelectorAll(".ide-file-item").forEach(i => i.classList.remove("active"));
@@ -951,6 +977,8 @@ document.addEventListener("DOMContentLoaded", () => {
       try {
         const res = await fetch(`/api/projects/${projectId}/upload-image`, {
           method: "POST",
+          // FormData: Content-Type не задаём (boundary ставит браузер), но CSRF обязателен.
+          headers: { "X-CSRF-Token": getCookie("csrf") || "" },
           body: formData,
         });
         const data = await res.json();

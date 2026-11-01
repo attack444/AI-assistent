@@ -6,7 +6,10 @@
 (function () {
   "use strict";
 
-  const api = (url) => (window.nbFetch ? window.nbFetch(url) : fetch(url, { credentials: "same-origin" }));
+  // opts обязателен: logout — POST, а не GET (иначе 404 и сессия остаётся).
+  const api = (url, opts = {}) => (window.nbFetch
+    ? window.nbFetch(url, opts)
+    : fetch(url, { credentials: "same-origin", ...opts }));
 
   // ---------------- Общие стили-хелперы ----------------
   function el(tag, cls, html) {

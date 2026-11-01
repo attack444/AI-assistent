@@ -55,6 +55,7 @@ router.post(
 router.get("/agent/stats", requireAuth, ah(agentStatsC.getStats));
 router.get("/agent/tasks", requireAuth, ah(agentC.listTasks));
 router.get("/agent/tasks/:id", requireAuth, ah(agentC.getTask));
+router.delete("/agent/tasks/:id", requireAuth, ah(agentC.deleteTask));
 
 // Шаблоны типовых задач (стартовые кнопки в чате) — публичный эндпоинт.
 router.get("/agent/templates", ah(agentC.listTemplates));

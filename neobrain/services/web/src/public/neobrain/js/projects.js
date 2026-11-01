@@ -55,8 +55,19 @@ function fmtDate(iso) {
 
 async function loadProjects() {
   const res = await fetch("/api/projects");
-  const { projects } = await res.json();
   const box = document.getElementById("projectList");
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    box.innerHTML = `
+      <div class="card" style="text-align:center;padding:40px 24px;grid-column:1/-1">
+        <div style="font-size:2.5rem;margin-bottom:12px">⚠️</div>
+        <h2 style="margin:0 0 10px;font-size:1.2rem">${res.status === 401 ? "Сессия истекла" : "Не удалось загрузить проекты"}</h2>
+        <p class="hint" style="margin:0 0 18px">${escapeHtml(err.error || ("Ошибка " + res.status))}</p>
+        <a class="btn" href="/neobrain/login">Войти</a>
+      </div>`;
+    return;
+  }
+  const { projects } = await res.json();
   if (!projects || projects.length === 0) {
     box.innerHTML = `
       <div class="card" style="text-align:center;padding:48px 24px;grid-column:1/-1;background:linear-gradient(180deg,var(--panel) 0%,rgba(0,0,0,0) 100%);border:1px dashed var(--brand);">
@@ -435,7 +446,7 @@ async function loadProjects() {
           delBtn.addEventListener("click", async () => {
             if (!confirm("Удалить этот факт из памяти?")) return;
             delBtn.disabled = true;
-            const delRes = await fetch(`/api/projects/${delBtn.dataset.projid}/memory/${delBtn.dataset.memid}`, { method: "DELETE" });
+            const delRes = await (window.nbFetch || fetch)(`/api/projects/${delBtn.dataset.projid}/memory/${delBtn.dataset.memid}`, { method: "DELETE" });
             if (delRes.ok) {
               delBtn.closest("div[style*='border-bottom']").remove();
             } else {
