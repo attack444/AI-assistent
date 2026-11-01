@@ -841,17 +841,17 @@
 .app-shell .app-main .nb-input,
 .app-shell .app-main .nb-select,
 .app-shell .app-main .nb-textarea {
-  background: #17181e;
-  color: #f3f3f7;
+  background: #17181e !important;
+  color: #f3f3f7 !important;
 }
 .app-shell .nb-tab { color: #9a9ba6; }
 .app-shell .nb-tab.is-active { color: #d8d1ff; background: #29243e; }
 [data-theme="nb-light"] .app-shell .app-main .nb-input,
 [data-theme="nb-light"] .app-shell .app-main .nb-select,
 [data-theme="nb-light"] .app-shell .app-main .nb-textarea {
-  background: #ffffff;
-  color: #17171c;
-  border-color: #dedee4;
+  background: #ffffff !important;
+  color: #17171c !important;
+  border-color: #dedee4 !important;
 }
 [data-theme="nb-light"] .app-shell .app-main input:-webkit-autofill,
 [data-theme="nb-light"] .app-shell .app-main textarea:-webkit-autofill,
