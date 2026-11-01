@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>NeoBrain — технические работы</title>
+  <style>
+    :root { color-scheme: dark; --bg:#09090b; --panel:#18181b; --ink:#fafafa; --muted:#a1a1aa; --brand:#818cf8; --line:#27272a; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px;
+      background: radial-gradient(1200px 600px at 50% -10%, rgba(129,140,248,.16), transparent 60%), var(--bg);
+      color: var(--ink);
+      font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    }
+    .card { width: 100%; max-width: 560px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 36px 32px; text-align: center; }
+    .logo { display: inline-flex; align-items: center; gap: 10px; font-weight: 800; letter-spacing: -.02em; font-size: 1.1rem; margin-bottom: 22px; }
+    .logo span { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: linear-gradient(135deg, var(--brand), #22d3ee); color: #fff; }
+    h1 { font-size: clamp(1.5rem, 4vw, 2rem); margin: 0 0 14px; letter-spacing: -.02em; }
+    p { margin: 0 0 14px; color: var(--muted); }
+    .note { font-size: .85rem; color: var(--muted); margin-top: 22px; }
+    a { color: var(--brand); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <div class="logo"><span>N</span> NeoBrain</div>
+    <h1>Идут технические работы</h1>
+    <p>Сейчас мы дорабатываем и тестируем ИИ-агента. Доступ к сайту временно закрыт, чтобы всё работало предсказуемо.</p>
+    <p>Вернёмся, как только всё будет готово. Спасибо за понимание.</p>
+    <div class="note">Сотрудникам: <a href="/neobrain/login">вход</a></div>
+  </main>
+</body>
+</html>

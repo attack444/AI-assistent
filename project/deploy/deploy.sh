@@ -252,7 +252,20 @@ wait_ready() {
   local R=$(curl -s -o /dev/null -w "%{http_code}" --max-time 10 http://127.0.0.1:8080/ || echo "000")
   local P=$(curl -s -o /dev/null -w "%{http_code}" --max-time 10 http://127.0.0.1:8080/neobrain || echo "000")
   local A=$(curl -s -o /dev/null -w "%{http_code}" --max-time 10 http://127.0.0.1:8080/neobrain/ai-agent || echo "000")
-  if [[ "$H" == "200" && "$R" == "200" && ( "$P" == "200" || "$P" == "301" ) && ( "$A" == "200" || "$A" == "301" ) ]]; then
+
+  # Режим техработ: страницы закрыты (503), health жив. Флаг — файл на общем
+  # томе (его же читает web, см. middleware/maintenance.js).
+  local MAINT=0
+  if [[ -f "${DEPLOY_SITES_HOST_DIR:-/opt/neobrain/deployed-sites}/.maintenance" ]]; then MAINT=1; fi
+  if [[ "$MAINT" == "1" ]]; then
+    if [[ "$H" == "200" && "$R" == "503" && ( "$P" == "503" || "$P" == "301" ) && ( "$A" == "503" || "$A" == "301" ) ]]; then
+      log "  ✅ техработы: health=$H, /=$R, /neobrain=$P, /ai-agent=$A"
+    else
+      log "  ⚠️ техработы: health=$H, /=$R, /neobrain=$P, /ai-agent=$A"
+      docker service logs "${STACK_NAME}_web" --tail 30 2>&1 | tail -30
+      exit 1
+    fi
+  elif [[ "$H" == "200" && "$R" == "200" && ( "$P" == "200" || "$P" == "301" ) && ( "$A" == "200" || "$A" == "301" ) ]]; then
     log "  ✅ health=$H, /=$R, /neobrain=$P, /ai-agent=$A"
   else
     log "  ⚠️ health=$H, /=$R, /neobrain=$P, /ai-agent=$A"
