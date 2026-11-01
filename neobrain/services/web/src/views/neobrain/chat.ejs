@@ -290,6 +290,9 @@ body.ide-resizing, body.ide-resizing * { user-select: none !important; cursor: c
   .agent-onboarding-cta { flex-direction: column; align-items: stretch; }
   /* Тап-цели в шапке IDE: 40 px вместо 32 px на телефоне. */
   .ide-global-actions .agent-icon-btn { width: 40px !important; height: 40px !important; }
+  /* Шаблоны на телефоне — сетка 2×N, а не обрезанная лента. */
+  .agent-welcome-hero .template-gallery { display: grid !important; grid-template-columns: 1fr 1fr !important; overflow-x: visible !important; }
+  .agent-welcome-hero .template-card { flex: initial !important; min-width: 0 !important; }
 }
 
 /* Phase 4.4: блок замечаний от sub-agent Reviewer */
