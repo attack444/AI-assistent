@@ -718,6 +718,12 @@ pages.get("/help", (req, res) => {
     title: "Помощь по NeoBrain: проекты, IDE и SEO",
     description: "Справочный центр NeoBrain: создание проекта, работа в IDE, diff, ZIP, оплата, чеки и НПД.",
     user: req.user,
+    site: "neobrain",
+    _site: "neobrain",
+    _layout: req.user ? "app" : undefined,
+    activeSite: null,
+    sites: [],
+    currentPath: "/neobrain/help",
     categories: helpCenter.categories(),
     articles: helpCenter.all(),
   });

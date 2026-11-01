@@ -1036,6 +1036,9 @@
   .nb-balance-amount { font-size: 32px; }
 }
 
+/* ---- Base visibility ---- */
+[hidden] { display: none !important; }
+
 /* ---- Learn page ---- */
 .nb-learn-hero {
   position: relative;
