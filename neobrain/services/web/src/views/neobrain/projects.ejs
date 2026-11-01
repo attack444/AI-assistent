@@ -1,35 +1,122 @@
-<%- include('../partials/head', { title: 'Проекты', user: user, site: 'neobrain', _site: 'neobrain', _layout: 'app', activeSite: null, sites: sites || [], currentPath: '/neobrain/projects' }) %>
+<%- include('../partials/head', { title: 'Проекты', user: user, site: 'neobrain', _site: 'neobrain', _layout: 'app', activeSite: null, sites: sites || [], currentPath: '/neobrain/projects', projectCount: (typeof projectCount !== 'undefined' ? projectCount : (sites ? sites.length : 0)) }) %>
 
-<div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:24px;flex-wrap:wrap;gap:16px">
+<div class="nb-page-head">
   <div>
-    <h1 style="margin:0 0 6px;font-size:1.6rem">Проекты</h1>
-    <p style="margin:0;color:var(--muted);font-size:0.9rem">Проекты для ИИ-агента: откройте IDE, скачайте ZIP, управляйте памятью и версиями.</p>
+    <h1>Проекты</h1>
+    <p class="nb-page-sub">Код, файлы и задачи агентов — в одном рабочем пространстве.</p>
   </div>
-  <button type="button" id="openCreateModal" class="btn">+ Новый проект</button>
+  <div class="nb-page-actions">
+    <a class="nb-btn nb-btn--ghost" href="#importProject">Импорт из Git</a>
+    <button type="button" class="nb-btn" id="openCreateModal">+ Создать проект</button>
+  </div>
 </div>
 
+<div class="nb-project-tabs">
+  <button type="button" class="nb-tab is-active" data-project-tab="projects">Мои проекты · <span id="projectTabCount">0</span></button>
+  <button type="button" class="nb-tab" data-project-tab="templates">Шаблоны</button>
+  <div class="nb-project-toolbar" id="projectsToolbar">
+    <label class="nb-project-search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>
+      <input type="search" id="projectSearch" placeholder="Поиск проектов" aria-label="Поиск проектов" autocomplete="off">
+    </label>
+    <select class="nb-select nb-project-sort" id="projectSort" aria-label="Сортировка проектов">
+      <option value="new">По дате создания</option>
+      <option value="old">Сначала старые</option>
+      <option value="name">По имени</option>
+    </select>
+  </div>
+</div>
+
+<section id="projectsPanel">
+  <div class="nb-card" style="overflow:hidden">
+    <div class="nb-card-head">
+      <h2>Мои проекты <span class="nb-muted" id="projectHeadCount">0 проектов</span></h2>
+      <span class="nb-muted" id="projectHeadSort">По дате создания</span>
+    </div>
+    <div id="projectList"><p class="nb-table-empty">Загрузка…</p></div>
+  </div>
+</section>
+
+<section id="templatesPanel" hidden>
+  <div class="nb-card" style="margin-bottom:18px">
+    <div class="nb-card-head"><h2>Начните с готовой основы</h2><span class="nb-muted">Шаблон создаст новый проект</span></div>
+    <div class="nb-template-grid">
+      <article class="nb-template-card">
+        <div class="nb-template-icon">▣</div>
+        <h3>Веб-приложение</h3>
+        <p>Готовая структура интерфейса, стили и быстрый старт в браузере.</p>
+        <span class="nb-agent-tags"><span>React</span><span>TypeScript</span><span>Vite</span></span>
+        <button type="button" class="nb-action-link" data-template-name="Веб-приложение" data-template-type="static">Использовать шаблон →</button>
+      </article>
+      <article class="nb-template-card">
+        <div class="nb-template-icon"></div>
+        <h3>API на Python</h3>
+        <p>Маршруты, валидация данных и основа для серверного приложения.</p>
+        <span class="nb-agent-tags"><span>Python</span><span>FastAPI</span></span>
+        <button type="button" class="nb-action-link" data-template-name="API на Python" data-template-type="dynamic">Использовать шаблон →</button>
+      </article>
+      <article class="nb-template-card">
+        <div class="nb-template-icon">⌘</div>
+        <h3>Скрипт автоматизации</h3>
+        <p>Минимальное окружение для обработки файлов и повторяющихся задач.</p>
+        <span class="nb-agent-tags"><span>Python</span><span>Script</span></span>
+        <button type="button" class="nb-action-link" data-template-name="Скрипт автоматизации" data-template-type="static">Использовать шаблон →</button>
+      </article>
+    </div>
+  </div>
+</section>
+
+<div class="nb-project-bottom">
+  <section class="nb-card" id="importProject">
+    <div class="nb-card-head"><h3>Уже есть репозиторий?</h3></div>
+    <div class="nb-card-body">
+      <p class="nb-hint" style="margin-top:0">Укажите URL Git-репозитория. Доступ и ветку можно настроить на следующем шаге.</p>
+      <form id="importForm">
+        <label class="nb-field">
+          <span class="nb-field-label">Ссылка на репозиторий</span>
+          <input class="nb-input" type="url" name="repoUrl" id="importRepoUrl" placeholder="https://github.com/user/repository.git" aria-label="URL Git-репозитория">
+        </label>
+        <label class="nb-field" style="margin-top:10px">
+          <span class="nb-field-label">Название проекта</span>
+          <input class="nb-input" type="text" name="name" id="importProjectName" placeholder="Мой проект" maxlength="120" aria-label="Название проекта">
+        </label>
+        <div class="nb-action-footer" style="justify-content:flex-end">
+          <span class="nb-hint" id="importMsg"></span>
+          <button class="nb-btn nb-btn--ghost nb-btn--sm" type="submit">Настроить импорт</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <section class="nb-card">
+    <div class="nb-card-head"><h3>От проекта к результату</h3></div>
+    <div class="nb-card-body nb-info-list">
+      <div class="nb-info-item"><span class="nb-icon-box" style="width:30px;height:30px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 7h16M4 12h10M4 17h13"/></svg></span><div><div class="nb-info-title">Создайте рабочую основу</div><div class="nb-info-text">Пустой проект, шаблон или Git-репозиторий</div></div></div>
+      <div class="nb-info-item"><span class="nb-icon-box" style="width:30px;height:30px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M8 9 3 12l5 3M16 9l5 3-5 3M13.5 5l-3 14"/></svg></span><div><div class="nb-info-title">Продолжите в IDE или с агентом</div><div class="nb-info-text">Редактируйте код и добавляйте контекст для задач</div></div></div>
+    </div>
+  </section>
+</div>
+
+<!-- Создание проекта -->
 <div id="createProjectModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="createProjectTitle" hidden>
   <div class="modal-card" style="max-width:460px">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
       <h3 id="createProjectTitle" style="margin:0">Новый проект</h3>
-      <button type="button" id="closeCreateModal" class="modal-close-btn">✕</button>
+      <button type="button" id="closeCreateModal" class="modal-close-btn" aria-label="Закрыть">✕</button>
     </div>
     <form id="projectForm">
       <label style="display:block;margin-bottom:12px">
         <span style="display:block;margin-bottom:6px;color:var(--muted);font-size:.85rem">Название</span>
-        <input type="text" name="name" placeholder="Например, «Кофейня Утро»" maxlength="120" required
-               style="width:100%;padding:10px 12px;background:var(--bg);border:1px solid var(--line);border-radius:8px;color:var(--ink)">
+        <input class="nb-input" type="text" name="name" placeholder="Например, «Кофейня Утро»" maxlength="120" required>
       </label>
       <p class="hint" style="margin:0 0 14px">Проект создастся пустым. Дальше откройте IDE и опишите задачу агенту.</p>
-      <button class="btn" type="submit" id="createProjectBtn">Создать проект →</button>
+      <button class="nb-btn" type="submit" id="createProjectBtn">Создать проект →</button>
       <p id="createMsg" class="msg" style="margin:10px 0 0"></p>
     </form>
   </div>
 </div>
 
-<div id="projectList" class="list" style="display:flex;flex-direction:column;gap:10px">Загрузка…</div>
-
-<!-- Память проекта (факты, которые агент запомнил) -->
+<!-- Память проекта -->
 <div id="memoryModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="memoryModalTitle" hidden>
   <div class="modal-card" style="max-width:600px">
     <h3 id="memoryModalTitle">🧠 Память проекта</h3>
@@ -39,5 +126,5 @@
   </div>
 </div>
 
-<script src="/static/neobrain/js/projects.js?v=10"></script>
+<script src="/static/neobrain/js/projects.js?v=11"></script>
 <%- include('../partials/foot') %>
