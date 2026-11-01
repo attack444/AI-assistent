@@ -5,10 +5,6 @@
     <% if (typeof activeSite !== 'undefined' && activeSite) { %>
       <span class="app-crumbs-sep">/</span>
       <span class="app-crumbs-current"><%= activeSite.name %></span>
-      <% if (activeSite.published) { %><span class="app-env-badge">Production</span><% } %>
-    <% } else { %>
-      <span class="app-crumbs-sep">/</span>
-      <span class="app-crumbs-current">Все проекты</span>
     <% } %>
   </div>
 

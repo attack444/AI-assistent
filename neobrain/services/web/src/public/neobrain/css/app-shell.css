@@ -89,10 +89,10 @@
   .app-crumbs-current { max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .app-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 199; display: none; }
   .app-overlay.show { display: block; }
-  /* Компактный theme-switch на мобилке (не занимает пол-экрана) */
-  .app-topbar .theme-switch { padding: 2px; gap: 2px; }
+  /* Компактный theme-switch на мобилке (но с нормальной тап-целью) */
+  .app-topbar .theme-switch { padding: 2px; gap: 4px; }
   .app-topbar .theme-switch button,
-  .app-topbar .theme-dot { width: 16px !important; height: 16px !important; min-width: 16px !important; min-height: 16px !important; }
+  .app-topbar .theme-dot { width: 28px !important; height: 28px !important; min-width: 28px !important; min-height: 28px !important; }
 }
 
 /* ---- Кастомный скроллбар (светлая/тёмная тема) ---- */
