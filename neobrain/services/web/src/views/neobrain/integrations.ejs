@@ -8,8 +8,8 @@
 <div class="card">
   <h3>🔑 Ваши API-ключи</h3>
   <form id="keyForm" class="inline">
-    <input type="text" name="name" placeholder="название ключа (например, «CI»)" maxlength="80">
-    <input name="expiresInDays" type="number" min="1" max="365" placeholder="срок, дней (пусто = бессрочный)">
+    <input type="text" name="name" placeholder="название ключа (например, «CI»)" maxlength="80" aria-label="Название ключа">
+    <input name="expiresInDays" type="number" min="1" max="365" placeholder="срок, дней (пусто = бессрочный)" aria-label="Срок действия ключа в днях">
     <button class="btn" type="submit">Создать ключ</button>
   </form>
   <p class="hint">Секрет показывается <strong>один раз</strong> при создании — сохраните его.</p>

@@ -7,7 +7,7 @@
   
   <div id="quick-audit-form" class="card" style="max-width: 760px; margin: 0 auto 32px; padding: 32px 24px; border: 1px solid var(--brand); box-shadow: 0 12px 40px rgba(0,0,0,0.15); background: radial-gradient(120% 120% at 50% 0%, var(--bg2) 0%, var(--bg) 100%);">
     <div style="display: flex; gap: 12px; flex-wrap: wrap; justify-content: center;">
-      <input type="url" id="quickUrl" placeholder="https://ваш-сайт.ру" class="seo-tool-input" style="flex: 1; min-width: 280px; padding: 16px 20px; font-size: 1.1rem; border-radius: 12px; background: var(--input-bg); border: 1px solid var(--line); color: var(--ink);">
+      <input type="url" id="quickUrl" placeholder="https://ваш-сайт.ру" class="seo-tool-input" style="flex: 1; min-width: 280px; padding: 16px 20px; font-size: 1.1rem; border-radius: 12px; background: var(--input-bg); border: 1px solid var(--line); color: var(--ink);" aria-label="URL страницы">
       <button type="button" class="btn" id="quickCheckBtn" style="padding: 0 32px; font-size: 1.1rem; border-radius: 12px;">Проверить сайт</button>
     </div>
     <p class="hint" style="margin-top: 12px; font-size: 0.9rem;">Бесплатно · без регистрации · результат сразу на экране</p>
@@ -58,30 +58,30 @@
       <h3>📏 Длина title и description</h3>
       <p>Вставьте текст — видите длину и подсказки (60 / 160 символов).</p>
       <label>Title</label>
-      <input type="text" id="metaTitleInput" maxlength="200" placeholder="Заголовок страницы">
+      <input type="text" id="metaTitleInput" maxlength="200" placeholder="Заголовок страницы" aria-label="Title страницы">
       <p class="seo-len-hint" id="titleLenHint">0 / 60</p>
       <label>Description</label>
-      <textarea id="metaDescInput" rows="3" placeholder="Описание для поисковиков"></textarea>
+      <textarea id="metaDescInput" rows="3" placeholder="Описание для поисковиков" aria-label="Description страницы"></textarea>
       <p class="seo-len-hint" id="descLenHint">0 / 160</p>
     </article>
     <article class="card seo-tool-card" id="tool-og">
       <h3>🌐 Open Graph для соцсетей</h3>
       <p>Генератор og:title, og:description, og:image — для VK и Telegram.</p>
       <label>Заголовок</label>
-      <input type="text" id="ogTitle" placeholder="Заголовок сниппета">
+      <input type="text" id="ogTitle" placeholder="Заголовок сниппета" aria-label="Open Graph title">
       <label>Описание</label>
-      <textarea id="ogDesc" rows="2"></textarea>
+      <textarea id="ogDesc" rows="2" aria-label="Open Graph description"></textarea>
       <label>URL картинки</label>
-      <input type="url" id="ogImage" placeholder="https://.../og.jpg">
+      <input type="url" id="ogImage" placeholder="https://.../og.jpg" aria-label="URL изображения Open Graph">
       <label>URL страницы</label>
-      <input type="url" id="ogUrl" placeholder="https://...">
+      <input type="url" id="ogUrl" placeholder="https://..." aria-label="URL страницы для Open Graph">
       <button type="button" class="btn-ghost" id="ogGenBtn">Сгенерировать теги</button>
       <pre id="ogOutput" class="seo-tool-pre"></pre>
     </article>
     <article class="card seo-tool-card" id="tool-ai-meta">
       <h3>🤖 ИИ: title + description</h3>
       <p>Текст страницы → готовые мета-теги на русском. <% if (!user) { %>Нужен <a href="/neobrain/login">вход</a>.<% } %></p>
-      <textarea id="aiMetaText" rows="4" placeholder="Вставьте текст страницы или абзац"></textarea>
+      <textarea id="aiMetaText" rows="4" placeholder="Вставьте текст страницы или абзац" aria-label="Текст страницы для генерации метатегов"></textarea>
       <button type="button" class="btn" id="aiMetaBtn" <% if (!user) { %>disabled<% } %>>Сгенерировать ИИ</button>
       <pre id="aiMetaResult" class="seo-tool-pre"></pre>
     </article>
@@ -93,13 +93,13 @@
       <h3>🔗 Генератор UTM-меток</h3>
       <p>Отслеживание рекламных кампаний в аналитике.</p>
       <label>Ссылка</label>
-      <input type="url" id="utmBase" placeholder="https://mysite.ru/landing">
+      <input type="url" id="utmBase" placeholder="https://mysite.ru/landing" aria-label="Базовый URL">
       <label>utm_source</label>
-      <input type="text" id="utmSource" placeholder="vk">
+      <input type="text" id="utmSource" placeholder="vk" aria-label="UTM source">
       <label>utm_medium</label>
-      <input type="text" id="utmMedium" placeholder="social">
+      <input type="text" id="utmMedium" placeholder="social" aria-label="UTM medium">
       <label>utm_campaign</label>
-      <input type="text" id="utmCampaign" placeholder="spring_sale">
+      <input type="text" id="utmCampaign" placeholder="spring_sale" aria-label="UTM campaign">
       <button type="button" class="btn-ghost" id="utmBtn">Собрать ссылку</button>
       <output id="utmOut" class="seo-tool-out"></output>
     </article>
@@ -242,7 +242,7 @@
     <h3>🔗 Проверка редиректов</h3>
     <p class="hint">Покажет всю цепочку: 301 → 302 → 200, чтобы не терять вес в поиске.</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
-      <input type="url" id="redirectUrl" placeholder="https://example.com" style="flex:1;min-width:220px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--input-bg);color:var(--ink)">
+      <input type="url" id="redirectUrl" placeholder="https://example.com" style="flex:1;min-width:220px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--input-bg);color:var(--ink)" aria-label="URL для редиректа">
       <button type="button" class="btn" id="redirectCheckBtn">Проверить</button>
     </div>
     <div id="redirectResult" class="hint" style="margin-top:10px"></div>
@@ -251,15 +251,15 @@
   <div class="card" style="margin-bottom:14px">
     <h3>🗺 Генератор sitemap.xml</h3>
     <p class="hint">Вставьте URL по одному в строке — получите готовый XML.</p>
-    <textarea id="sitemapUrls" rows="4" placeholder="https://site.ru/&#10;https://site.ru/about" style="width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--input-bg);color:var(--ink);font-family:monospace"></textarea>
+    <textarea id="sitemapUrls" rows="4" placeholder="https://site.ru/&#10;https://site.ru/about" style="width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--input-bg);color:var(--ink);font-family:monospace" aria-label="URL для sitemap"></textarea>
     <button type="button" class="btn" id="sitemapBtn" style="margin-top:8px">Скачать sitemap.xml</button>
   </div>
 
   <div class="card">
     <h3>🤖 Генератор robots.txt</h3>
     <p class="hint">Базовый robots.txt с sitemap и закрытыми разделами.</p>
-    <input type="url" id="robotsSitemap" placeholder="https://site.ru/sitemap.xml" style="width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--input-bg);color:var(--ink);margin-bottom:8px">
-    <input type="text" id="robotsDisallow" placeholder="/admin, /cart (через запятую)" style="width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--input-bg);color:var(--ink)">
+    <input type="url" id="robotsSitemap" placeholder="https://site.ru/sitemap.xml" style="width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--input-bg);color:var(--ink);margin-bottom:8px" aria-label="URL sitemap">
+    <input type="text" id="robotsDisallow" placeholder="/admin, /cart (через запятую)" style="width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--input-bg);color:var(--ink)" aria-label="Запрещённые пути">
     <button type="button" class="btn" id="robotsBtn" style="margin-top:8px">Скачать robots.txt</button>
   </div>
 </section>
