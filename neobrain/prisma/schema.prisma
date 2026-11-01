@@ -750,6 +750,8 @@ model AgentTask {
   instruction String   @db.Text // текст задачи, как ввёл пользователь
   result      String   @default("") @db.Text // полный ответ агента
   model       String   @default("")
+  mode        String   @default("build") // build | plan
+  status      String   @default("completed") // pending | running | completed | failed
   costRub     Decimal  @default(0) @db.Decimal(12, 4)
   cached      Boolean  @default(false)
   createdAt   DateTime @default(now())

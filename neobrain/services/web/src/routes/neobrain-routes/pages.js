@@ -34,7 +34,6 @@ const learnC = require("../../controllers/learnController");
 const leadC = require("../../controllers/leadController");
 const reviewC = require("../../controllers/reviewController");
 const subC = require("../../controllers/subscriptionController");
-const llm = require("../../llm");
 const supportC = require("../../controllers/supportController");
 const reportC = require("../../controllers/reportController");
 const projFilesC = require("../../controllers/projectFilesController");
@@ -620,11 +619,27 @@ pages.get("/agents", requireAuth, ah(async (req, res) => {
     projectCount,
   });
 }));
-// NeoBrain IDE (Figma): демонстрационный экран. Реальный редактор проекта —
-// /neobrain/chat; отсюда ведём в него по «Создать свой проект».
+// NeoBrain IDE (Figma): рабочий редактор нового интерфейса.
+// Старый fullscreen /neobrain/chat ниже оставлен только как redirect.
 pages.get("/ide", requireAuth, ah(async (req, res) => {
-  const projectCount = await prisma.project.count({ where: { ownerId: req.user.id } }).catch(() => 0);
-  res.render("neobrain/ide-demo", {
+  const [projects, projectCount, task] = await Promise.all([
+    prisma.project.findMany({
+      where: { ownerId: req.user.id },
+      orderBy: { createdAt: "desc" },
+      select: { id: true, name: true, slug: true, published: true, deployUrl: true, status: true },
+    }),
+    prisma.project.count({ where: { ownerId: req.user.id } }).catch(() => 0),
+    req.query.task
+      ? prisma.agentTask.findFirst({
+          where: { id: String(req.query.task), userId: req.user.id },
+          select: { id: true, instruction: true, result: true, model: true, mode: true, status: true, projectId: true, costRub: true },
+        }).catch(() => null)
+      : null,
+  ]);
+  const requested = String(req.query.project || "");
+  const selectedProject = projects.find((p) => p.id === requested) || projects[0] || null;
+  res.set("Cache-Control", "no-store");
+  res.render("neobrain/ide", {
     title: "NeoBrain IDE",
     user: req.user,
     site: "neobrain",
@@ -632,100 +647,26 @@ pages.get("/ide", requireAuth, ah(async (req, res) => {
     _layout: "app",
     activeSite: null,
     sites: [],
+    projects,
+    selectedProject,
+    selectedProjectId: selectedProject ? selectedProject.id : "",
     projectCount,
+    balance: Number(req.user.balanceRub || 0),
+    task,
+    prompt: String(req.query.prompt || "").slice(0, 4000),
     currentPath: "/neobrain/ide",
   });
 }));
-// Доступен и гостю — демо-режим 3 запроса/день (см. middleware/chatQuota.js).
-// ah() — без него упавший await (напр. БД на секунду недоступна) валил бы
-// ВЕСЬ web-процесс для всех пользователей разом, см. комментарий в index.js.
-pages.get(
-  "/chat",
-  requireAuth,
-  ah(async (req, res) => {
-    // АВТОВЫБОР ПРОЕКТА (2026-10-30).
-    // IDE берёт проект из ?project=<id> (см. public/neobrain/js/chat.js).
-    // Если открыть /neobrain/chat без параметра, в шапке висит «Проект не
-    // выбран», и агент физически не может создавать файлы: resolveOwnedRepoDir
-    // возвращает null, а write_file пишет в несуществующий каталог. Человек
-    // при этом видит ответ «вот лендинг, что внутри…» — описание без файлов.
-    //
-    // Теперь: если проекта нет в URL, подставляем самый свежий проект
-    // пользователя. Если проектов нет вообще — оставляем как есть (агенту
-    // покажем «выберите проект»), чтобы не создавать пустышки молча.
-    if (req.user && !req.query.project) {
-      const lastProject = await prisma.project.findFirst({
-        where: { ownerId: req.user.id },
-        orderBy: { createdAt: "desc" },
-        select: { id: true },
-      });
-      if (lastProject) {
-        const qs = new URLSearchParams();
-        qs.set("project", lastProject.id);
-        if (req.query.task) qs.set("task", String(req.query.task));
-        return res.redirect(`/neobrain/chat?${qs.toString()}`);
-      }
-    }
-
-    // Проект передаём в шаблон с сервера: клиентский разбор ?project= оказался
-    // ненадёжным (иногда не применялся), из-за чего проводник оставался пустым.
-    let chatProject = null;
-    if (req.user && req.query.project) {
-      const p = await prisma.project.findFirst({
-        where: { id: String(req.query.project), ownerId: req.user.id },
-        select: { id: true, name: true },
-      });
-      if (p) chatProject = p;
-      // Битая/устаревшая ссылка на проект: не рендерим IDE с пустым
-      // проводником и белым превью — уводим на самый свежий свой проект.
-      if (!p) {
-        const fallback = await prisma.project.findFirst({
-          where: { ownerId: req.user.id },
-          orderBy: { createdAt: "desc" },
-          select: { id: true },
-        });
-        if (fallback) {
-          const qs = new URLSearchParams();
-          qs.set("project", fallback.id);
-          if (req.query.task) qs.set("task", String(req.query.task));
-          return res.redirect(`/neobrain/chat?${qs.toString()}`);
-        }
-      }
-    }
-    const chatPlan = req.user ? Number(req.user.balanceRub || 0) > 0 : false;
-    // Пользовательские настройки чата (модель, температура, тон, диалог) —
-    // для инициализации панели настроек без лишнего запроса с фронта.
-    const chatSettings = req.user ? await agentSettingsC.getUserSettings(req.user.id) : null;
-    // HTML страницы не кэшируем: иначе браузер держит старые ?v= у JS/CSS
-    // и правки превью/чата не доезжают до пользователя без жёсткого refresh.
-    res.set("Cache-Control", "no-store");
-    res.render("neobrain/chat", {
-      chatProject,
-      title: "ИИ-агент для правок кода — NeoBrain",
-      description: "Опишите задачу словами — ИИ-агент ответит в чате и внесёт правку в код в виде diff. Цена видна заранее, 3 бесплатных запроса в день без регистрации.",
-      user: req.user,
-      chatPlan,
-      chatSettings,
-      llmSettings: {
-        internal: llmSettings.get(),
-        availableModels: await (async () => {
-          // Статусы доступности моделей берём из llm-gateway (cache 30s).
-          const status = await llm.getModelsStatus().catch(() => null);
-          const statusMap = new Map((status || []).map((s) => [s.id, s]));
-          return Object.entries(llmSettings.AVAILABLE_MODELS).map(([id, label]) => {
-            const st = statusMap.get(id);
-            return {
-              id,
-              label,
-              available: st ? st.available !== false : true,
-              reason: st ? st.reason : null,
-            };
-          });
-        })(),
-      },
-    });
-  })
-);
+// Старый IDE выведен из эксплуатации. Все ссылки/закладки ведут на новый
+// редактор; query (project/task/prompt) сохраняем, чтобы переходы не теряли
+// выбранный проект или созданную задачу.
+pages.get("/chat", requireAuth, (req, res) => {
+  const qs = new URLSearchParams();
+  for (const key of ["project", "task", "prompt", "new"]) {
+    if (req.query[key] != null && String(req.query[key]) !== "") qs.set(key, String(req.query[key]));
+  }
+  res.redirect(302, "/neobrain/ide" + (qs.toString() ? `?${qs.toString()}` : ""));
+});
 pages.get("/seo", requireAuth, (req, res) => res.render("neobrain/seo", {
   title: "SEO-инструменты",
   user: req.user,
