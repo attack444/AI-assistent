@@ -8,7 +8,7 @@
   <% } else { %>
     <h1>Оплата не выполнена</h1>
     <p>Платёж отменён или не прошёл. Можно попробовать снова или написать на
-      <a href="mailto:hello@neobrain.site">hello@neobrain.site</a>.</p>
+      <a href="mailto:<%= legal.email %>"><%= legal.email %></a>.</p>
   <% } %>
   <p style="margin-top:20px">
     <% if (site === 'games') { %>
