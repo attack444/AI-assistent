@@ -595,6 +595,29 @@ pages.get("/agents", requireAuth, ah(async (req, res) => {
     projectCount,
   });
 }));
+// Диалог с агентом (Figma): экран новой задачи. Запуск ведёт в существующий
+// чат/IDE с предзаполненным промптом; выполнение задачи остаётся в chat.js.
+pages.get("/neobrain/agent", requireAuth, ah(async (req, res) => {
+  const [projects, settings, projectCount] = await Promise.all([
+    prisma.project.findMany({ where: { ownerId: req.user.id }, orderBy: { createdAt: "desc" }, select: { id: true, name: true } }),
+    agentSettingsC.getUserSettings(req.user.id).catch(() => null),
+    prisma.project.count({ where: { ownerId: req.user.id } }).catch(() => 0),
+  ]);
+  res.render("neobrain/agent-dialog", {
+    title: "Диалог с ИИ-агентом",
+    user: req.user,
+    site: "neobrain",
+    _site: "neobrain",
+    _layout: "app",
+    activeSite: null,
+    sites: [],
+    currentPath: "/neobrain/agents",
+    projectCount,
+    projects,
+    availableModels: llmSettings.AVAILABLE_MODELS,
+    settings,
+  });
+}));
 // Доступен и гостю — демо-режим 3 запроса/день (см. middleware/chatQuota.js).
 // ah() — без него упавший await (напр. БД на секунду недоступна) валил бы
 // ВЕСЬ web-процесс для всех пользователей разом, см. комментарий в index.js.

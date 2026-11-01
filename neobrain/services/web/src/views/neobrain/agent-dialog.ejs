@@ -1,0 +1,101 @@
+<%- include('../partials/head', { title: title, user: user, site: 'neobrain', _site: 'neobrain', _layout: 'app', activeSite: null, sites: [], currentPath: currentPath, projectCount: projectCount }) %>
+
+<%
+  var _bal = Number(user.balanceRub || 0);
+  var _projects = (typeof projects !== 'undefined' && projects) ? projects : [];
+  var _models = (typeof availableModels !== 'undefined' && availableModels) ? availableModels : {};
+  var _selectedModel = settings && settings.model ? settings.model : Object.keys(_models)[0];
+%>
+
+<div class="nb-page-head">
+  <div>
+    <h1>Диалог с ИИ-агентом</h1>
+    <p class="nb-page-sub">Опишите задачу — агент предложит план, внесёт изменения и покажет результат.</p>
+  </div>
+  <div class="nb-page-actions">
+    <a class="nb-btn nb-btn--ghost" href="/neobrain/agents">← К агентам</a>
+  </div>
+</div>
+
+<div class="nb-dialog-grid">
+  <section class="nb-card nb-dialog-main">
+    <div class="nb-card-head">
+      <h2>Новая задача</h2>
+      <span class="nb-muted">Агент-разработчик</span>
+    </div>
+    <div class="nb-card-body">
+      <label class="nb-field">
+        <span class="nb-field-label">Что нужно сделать?</span>
+        <textarea class="nb-textarea nb-dialog-input" id="agentPrompt" rows="7" maxlength="4000" placeholder="Например: добавь на главную страницу блок с отзывами и адаптируй его под мобильные."></textarea>
+      </label>
+      <div class="nb-dialog-suggestions" aria-label="Примеры задач">
+        <button type="button" class="nb-suggestion" data-prompt="Добавь на главную страницу блок с отзывами и адаптируй его под мобильные.">Добавить блок отзывов</button>
+        <button type="button" class="nb-suggestion" data-prompt="Проверь код проекта, найди потенциальные ошибки и предложи исправления.">Проверить код на ошибки</button>
+        <button type="button" class="nb-suggestion" data-prompt="Создай простую страницу-визитку с формой обратной связи.">Собрать страницу-визитку</button>
+      </div>
+
+      <div class="nb-form-row" style="margin-top:18px">
+        <label class="nb-field">
+          <span class="nb-field-label">Агент</span>
+          <select class="nb-select" id="agentSelect" aria-label="Агент">
+            <option value="developer">Агент-разработчик</option>
+          </select>
+        </label>
+        <label class="nb-field">
+          <span class="nb-field-label">Режим</span>
+          <select class="nb-select" id="agentMode" aria-label="Режим работы">
+            <option value="plan_and_build">План и реализация</option>
+            <option value="plan">Только план</option>
+            <option value="quick">Быстрая правка</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="nb-dialog-footer">
+        <span class="nb-hint">Стоимость будет видна до запуска. Проверьте проект и модель.</span>
+        <button type="button" class="nb-btn" id="agentStart">Начать задачу →</button>
+      </div>
+      <p class="nb-profile-msg" id="agentMsg" role="status"></p>
+    </div>
+  </section>
+
+  <aside class="nb-dialog-side">
+    <section class="nb-card">
+      <div class="nb-card-head"><h3>Параметры</h3></div>
+      <div class="nb-card-body">
+        <label class="nb-field">
+          <span class="nb-field-label">Модель</span>
+          <select class="nb-select" id="agentModel" aria-label="Модель">
+            <% Object.entries(_models).forEach(function ([id, label]) { %>
+              <option value="<%= id %>" <%= id === _selectedModel ? 'selected' : '' %>><%= label %></option>
+            <% }) %>
+          </select>
+        </label>
+        <label class="nb-field" style="margin-top:12px">
+          <span class="nb-field-label">Контекст проекта</span>
+          <select class="nb-select" id="agentProject" aria-label="Проект">
+            <option value="">Без проекта</option>
+            <% _projects.forEach(function (p) { %><option value="<%= p.id %>"><%= p.name %></option><% }) %>
+          </select>
+        </label>
+        <p class="nb-hint" style="margin:12px 0 0">Агент увидит файлы выбранного проекта и сможет предложить изменения в IDE.</p>
+      </div>
+    </section>
+
+    <section class="nb-card nb-dialog-balance">
+      <div class="nb-card-body">
+        <span class="nb-muted">Баланс</span>
+        <div class="nb-dialog-balance-amount"><%= _bal.toLocaleString('ru-RU', { maximumFractionDigits: 2 }) %> <span>₽</span></div>
+        <a class="nb-action-link" href="/neobrain/balance">Пополнить баланс →</a>
+      </div>
+    </section>
+
+    <div class="nb-profile-note">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 3 20 7v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7l8-4Z"/><path d="m9 12 2 2 4-4"/></svg>
+      Задача выполняется в вашем проекте. Проверьте diff перед применением изменений.
+    </div>
+  </aside>
+</div>
+
+<script src="/static/neobrain/js/agent-dialog.js?v=1"></script>
+<%- include('../partials/foot') %>
