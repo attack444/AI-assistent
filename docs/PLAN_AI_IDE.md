@@ -7,6 +7,13 @@
 
 ## Статус на 2026-10-31
 
+- **2026-11-01: сайт временно закрыт от клиентов** на время разработки и
+  тестов ИИ-агента (модель работает за реальные деньги). Флаг
+  `/opt/neobrain/deployed-sites/.maintenance`: публичные страницы, API агента
+  и `/p/*` → 503; staff (`admin`, `ADMIN_EMAIL`/`OWNER_EMAIL`,
+  `@neobrain.site`) и `/health` работают; `5mb2.ru` не закрыт. Включение/
+  выключение и проверка — `docs/MAINTENANCE.md`.
+
 - **Нативные tool calls сделаны** (шаги 1–4): провайдер DeepSeek → gateway →
   оркестратор, и блокирующий (`/api/agent/run`), и потоковый
   (`/api/agent/run/stream`) путь. Модель вызывает `write_file`/`edit_file`,
