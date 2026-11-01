@@ -714,15 +714,19 @@ pages.get("/chat", requireAuth, (req, res) => {
   }
   res.redirect(302, "/neobrain/ide" + (qs.toString() ? `?${qs.toString()}` : ""));
 });
-pages.get("/seo", requireAuth, (req, res) => res.render("neobrain/seo", {
-  title: "SEO-инструменты",
-  user: req.user,
-  site: "neobrain",
-  _site: "neobrain",
-  _layout: "app",
-  activeSite: null,
-  sites: [],
-  currentPath: "/neobrain/seo",
+pages.get("/seo", requireAuth, ah(async (req, res) => {
+  const seoReportCount = await prisma.seoAuditReport.count({ where: { userId: req.user.id } }).catch(() => 0);
+  res.render("neobrain/seo", {
+    title: "SEO-инструменты",
+    user: req.user,
+    site: "neobrain",
+    _site: "neobrain",
+    _layout: "app",
+    activeSite: null,
+    sites: [],
+    currentPath: "/neobrain/seo",
+    seoReportCount,
+  });
 }));
 pages.get("/seo-tools", (req, res) =>
   res.render("neobrain/seo-tools", {
