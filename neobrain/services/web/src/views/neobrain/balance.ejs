@@ -1,123 +1,113 @@
-<%- include('../partials/head', { title: title, user: user, site: 'neobrain', _site: 'neobrain', _layout: 'app', activeSite: activeSite, sites: sites, currentPath: currentPath }) %>
+<%- include('../partials/head', { title: 'Баланс', user: user, site: 'neobrain', _site: 'neobrain', _layout: 'app', activeSite: null, sites: [], currentPath: '/neobrain/balance' }) %>
 
-<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;flex-wrap:wrap;gap:12px">
+<%
+  var _bal = Number(typeof balance !== 'undefined' ? balance : (user.balanceRub || 0));
+  var _payments = (typeof payments !== 'undefined' && payments) ? payments : [];
+  var _logs = (typeof tokenLogs !== 'undefined' && tokenLogs) ? tokenLogs : [];
+  var _spend = 0;
+  _logs.forEach(function (t) { _spend += Number(t.costRub || 0); });
+%>
+
+<div class="nb-page-head">
   <div>
-    <h1 style="margin:0 0 6px;font-size:1.6rem">Баланс и платежи</h1>
-    <p style="margin:0;color:var(--muted);font-size:0.9rem">Пополнение, история и текущий тариф.</p>
+    <h1>Баланс</h1>
+    <p class="nb-page-sub">Управляйте средствами и следите за использованием NeoBrain.</p>
   </div>
-  <button type="button" id="openTopupBtn" style="padding:10px 20px;background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;border:none;border-radius:8px;font-weight:600;cursor:pointer;white-space:nowrap">+ Пополнить</button>
-</div>
-
-<!-- Большая карточка баланса -->
-<div style="padding:24px;border:1px solid var(--line);border-radius:14px;background:linear-gradient(135deg,rgba(129,140,248,.08),rgba(34,211,238,.04));margin-bottom:24px">
-  <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:16px">
-    <div>
-      <div style="font-size:0.85rem;color:var(--muted);margin-bottom:6px">Текущий баланс</div>
-      <div style="font-size:2.6rem;font-weight:800;line-height:1;color:var(--ink)"><%= balance.toFixed(2) %> <span style="font-size:1.4rem;color:var(--muted)">₽</span></div>
-      <div style="font-size:0.8rem;color:var(--muted);margin-top:8px">Используется для задач ИИ-агента и SEO-аудита</div>
-    </div>
-    <div style="text-align:right;max-width:340px">
-      <div style="font-size:0.85rem;color:var(--muted);margin-bottom:6px">Как расходуется</div>
-      <div style="font-size:0.95rem;color:var(--ink);font-weight:600">Оплата по факту</div>
-      <div style="font-size:0.78rem;color:var(--muted);margin-top:6px">Списываем стоимость токенов × 1.5 после каждой задачи. Точная сумма — в редакторе до запуска.</div>
-    </div>
+  <div class="nb-page-actions">
+    <a class="nb-btn nb-btn--ghost" href="/neobrain/plans">Как считаются расходы <span aria-hidden="true">↗</span></a>
   </div>
 </div>
 
-<!-- 2 колонки: слева платежи, справа расход -->
-<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:24px">
-  <div style="padding:18px;border:1px solid var(--line);border-radius:12px;background:var(--panel)">
-    <h2 style="margin:0 0 14px;font-size:1rem">История платежей</h2>
-    <% if (!payments.length) { %>
-      <p style="color:var(--muted);margin:12px 0;font-size:0.85rem">Платежей пока нет.</p>
+<div class="nb-balance-grid">
+  <section class="nb-card nb-balance-available">
+    <div class="nb-card-body">
+      <div class="nb-balance-topline"><span class="nb-muted">Доступно</span><span class="nb-balance-gift" aria-hidden="true">🎁</span></div>
+      <div class="nb-balance-amount"><%= _bal.toLocaleString('ru-RU', { maximumFractionDigits: 2 }) %> <span>₽</span></div>
+      <span class="nb-badge">Тестовые средства</span>
+      <p class="nb-hint" style="margin:14px 0 0">Стартовый кредит на знакомство с ИИ-агентами и помощником в IDE.</p>
+    </div>
+  </section>
+
+  <section class="nb-card">
+    <div class="nb-card-head"><h2>Пополнить баланс</h2></div>
+    <div class="nb-card-body">
+      <div class="nb-quick-amounts" role="group" aria-label="Быстрая сумма пополнения">
+        <button type="button" class="nb-quick-amount" data-balance-topup="300">300 ₽</button>
+        <button type="button" class="nb-quick-amount is-active" data-balance-topup="500">500 ₽</button>
+        <button type="button" class="nb-quick-amount" data-balance-topup="1000">1 000 ₽</button>
+        <button type="button" class="nb-quick-amount" data-balance-topup="2000">2 000 ₽</button>
+      </div>
+      <label class="nb-field" style="margin-top:14px">
+        <span class="nb-field-label">Другая сумма, ₽</span>
+        <input class="nb-input" id="balanceTopupAmount" type="number" min="100" max="50000" step="50" value="500" aria-label="Сумма пополнения">
+      </label>
+      <div class="nb-action-footer" style="justify-content:flex-end;margin-top:12px">
+        <span class="nb-hint" id="balancePayMsg" data-pay-msg role="status"></span>
+        <button type="button" class="nb-btn" id="balancePay">Перейти к оплате →</button>
+      </div>
+      <p class="nb-hint" style="margin:12px 0 0">Способ оплаты и итоговая сумма будут показаны перед подтверждением. Сейчас списания не происходит.</p>
+    </div>
+  </section>
+</div>
+
+<div class="nb-balance-info-grid">
+  <section class="nb-card">
+    <div class="nb-card-head"><h2>За что расходуются средства</h2></div>
+    <div class="nb-card-body nb-info-list">
+      <div class="nb-info-item"><span class="nb-icon-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="5" y="7" width="14" height="12" rx="3"/><path d="M9 12h.01M15 12h.01M9 16h6M12 7V4M8 4h8"/></svg></span><div><div class="nb-info-title">Работа ИИ-агентов</div><div class="nb-info-text">Обработка задачи, контекста и генерация ответа</div></div></div>
+      <div class="nb-info-item"><span class="nb-icon-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M8 9 3 12l5 3M16 9l5 3-5 3M13.5 5l-3 14"/></svg></span><div><div class="nb-info-title">ИИ-помощник в IDE</div><div class="nb-info-text">Запросы к коду и предложения по изменениям</div></div></div>
+    </div>
+  </section>
+  <section class="nb-card">
+    <div class="nb-card-head"><h2>Прозрачное использование</h2></div>
+    <div class="nb-card-body">
+      <p class="nb-hint" style="margin:0 0 10px">Расход зависит от выбранной модели, объёма входных данных и ответа. Фиксированной цены на любую задачу нет.</p>
+      <p class="nb-hint" style="margin:0 0 12px">До запуска проверьте настройки и условия. Детали фактического использования появятся в истории.</p>
+      <a class="nb-link" href="/neobrain/plans">Подробнее о балансе →</a>
+    </div>
+  </section>
+</div>
+
+<section class="nb-card nb-balance-history">
+  <div class="nb-card-head">
+    <div class="nb-history-tabs" role="tablist" aria-label="История баланса">
+      <button type="button" class="nb-tab is-active" data-balance-tab="operations" role="tab" aria-selected="true">Операции</button>
+      <button type="button" class="nb-tab" data-balance-tab="usage" role="tab" aria-selected="false">Использование ИИ</button>
+    </div>
+    <span class="nb-muted">Личный аккаунт</span>
+  </div>
+
+  <div id="balanceOperations" role="tabpanel">
+    <% if (!_payments.length) { %>
+      <div class="nb-table-empty"><div class="nb-history-empty-icon">▤</div><b>Операций пока нет</b><p>Пополните баланс, чтобы начать работу. Тестовые средства доступны отдельно от истории платежей.</p></div>
     <% } else { %>
-      <% payments.forEach(p => { %>
-        <div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line);font-size:0.85rem">
-          <div>
-            <div style="color:var(--ink);font-weight:600"><%= Number(p.amountRub).toFixed(2) %> ₽</div>
-            <div style="color:var(--muted);font-size:0.75rem;margin-top:2px"><%= p.productType %> · <%= new Date(p.createdAt).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}) %></div>
-          </div>
-          <% var _st = p.status === 'succeeded' ? 'color:var(--ok)' : (p.status === 'failed' ? 'color:var(--danger)' : 'color:var(--muted)'); %>
-          <% var _lbl = p.status === 'succeeded' ? '✓ оплачен' : (p.status === 'failed' ? '✗ ошибка' : '⏳ ожидает'); %>
-          <span style="<%= _st %>;font-size:0.8rem"><%= _lbl %></span>
-        </div>
-      <% }) %>
+      <table class="nb-table"><thead><tr><th>Дата</th><th>Операция</th><th>Сумма</th><th>Статус</th></tr></thead><tbody>
+        <% _payments.forEach(function (p) { %>
+          <tr><td><%= new Date(p.createdAt).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) %></td><td>Пополнение баланса</td><td><%= Number(p.amountRub || 0).toFixed(2) %> ₽</td><td><%= p.status === 'succeeded' ? '✓ оплачен' : (p.status === 'failed' ? '✗ ошибка' : '⏳ ожидает') %></td></tr>
+        <% }) %>
+      </tbody></table>
     <% } %>
   </div>
 
-  <div style="padding:18px;border:1px solid var(--line);border-radius:12px;background:var(--panel)">
-    <h2 style="margin:0 0 14px;font-size:1rem">Расход на ИИ</h2>
-    <% if (!tokenLogs.length) { %>
-      <p style="color:var(--muted);margin:12px 0;font-size:0.85rem">Задач пока не было.</p>
+  <div id="balanceUsage" role="tabpanel" hidden>
+    <% if (!_logs.length) { %>
+      <div class="nb-table-empty"><div class="nb-history-empty-icon">◷</div><b>Использований пока нет</b><p>Здесь появятся списания за задачи ИИ-агента и помощника.</p></div>
     <% } else { %>
-      <% tokenLogs.forEach(t => { %>
-        <div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line);font-size:0.85rem">
-          <div>
-            <div style="color:var(--ink)"><%= t.model %> · <%= t.taskType %></div>
-            <div style="color:var(--muted);font-size:0.75rem;margin-top:2px"><%= t.promptTokens + t.outputTokens %> токенов · <%= new Date(t.createdAt).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}) %></div>
-          </div>
-          <span style="color:var(--ink);font-weight:600"><%= Number(t.costRub).toFixed(4) %> ₽</span>
-        </div>
-      <% }) %>
+      <table class="nb-table"><thead><tr><th>Дата</th><th>Операция</th><th>Сумма</th><th>Статус</th></tr></thead><tbody>
+        <% _logs.forEach(function (t) { %>
+          <tr><td><%= new Date(t.createdAt).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) %></td><td><%= t.model %> · <%= t.taskType %></td><td><%= Number(t.costRub || 0).toFixed(4) %> ₽</td><td>Списано</td></tr>
+        <% }) %>
+      </tbody></table>
     <% } %>
   </div>
-</div>
 
-<!-- Оплата только токенов агента -->
-<div style="padding:18px;border:1px solid var(--line);border-radius:12px;background:var(--panel)">
-  <h2 style="margin:0 0 10px;font-size:1rem">Оплата по факту</h2>
-  <p style="margin:0 0 12px;color:var(--muted);font-size:0.9rem">Хостинг не предоставляется. Баланс тратится только на токены ИИ-агента; стоимость задачи видна до запуска.</p>
-  <a href="/neobrain/plans" style="color:var(--brand);font-size:0.85rem">Как считается стоимость →</a>
-</div>
-
-<!-- Модалка пополнения -->
-<div id="topupModal" class="modal-overlay" hidden>
-  <div class="modal-card" style="max-width:520px">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
-      <h3 style="margin:0">Пополнить баланс</h3>
-      <button type="button" id="closeTopupBtn" style="background:none;border:none;color:var(--muted);font-size:1.4rem;cursor:pointer">✕</button>
-    </div>
-    <p style="margin:0 0 16px;color:var(--muted);font-size:0.85rem">Оплата через Robokassa. Зачислим на баланс сразу после подтверждения.</p>
-    <label class="stack-label" for="topupAmount">Сумма пополнения, ₽</label>
-    <input id="topupAmount" type="number" min="100" max="50000" step="50" value="1000" style="width:100%;margin:6px 0 10px">
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">
-      <button type="button" class="btn-ghost" data-topup="500" style="padding:6px 12px">500 ₽</button>
-      <button type="button" class="btn-ghost" data-topup="1000" style="padding:6px 12px">1 000 ₽</button>
-      <button type="button" class="btn-ghost" data-topup="2000" style="padding:6px 12px">2 000 ₽</button>
-      <button type="button" class="btn-ghost" data-topup="5000" style="padding:6px 12px">5 000 ₽</button>
-      <button type="button" class="btn-ghost" data-topup="10000" style="padding:6px 12px">10 000 ₽</button>
-    </div>
-    <button type="button" id="topupPay" class="btn" style="width:100%">Пополнить</button>
-    <p class="hint" style="margin:8px 0 0">Любая сумма от 100 до 50 000 ₽. Без бонусов и подписок — 1:1 на баланс.</p>
-    <p data-pay-msg style="margin:12px 0 0;font-size:0.85rem;color:var(--muted);text-align:center"></p>
+  <div class="nb-balance-summary">
+    <span>Запусков агентов: <b><%= _logs.length %></b></span>
+    <span>Расходов: <b><%= _spend.toFixed(2) %> ₽</b></span>
+    <span class="nb-muted">История появится после первого использования</span>
   </div>
-</div>
+</section>
 
 <script src="/static/neobrain/js/payment.js?v=1"></script>
-<script>
-(function(){
-  var modal = document.getElementById("topupModal");
-  var openBtn = document.getElementById("openTopupBtn");
-  var closeBtn = document.getElementById("closeTopupBtn");
-  if (openBtn) openBtn.addEventListener("click", function(){ modal.hidden = false; });
-  if (closeBtn) closeBtn.addEventListener("click", function(){ modal.hidden = true; });
-  if (modal) modal.addEventListener("click", function(e){ if (e.target === modal) modal.hidden = true; });
-
-  var amount = document.getElementById("topupAmount");
-  document.querySelectorAll("[data-topup]").forEach(function (b) {
-    b.addEventListener("click", function () { if (amount) amount.value = b.dataset.topup; });
-  });
-  var pay = document.getElementById("topupPay");
-  if (pay) pay.addEventListener("click", function () {
-    var sum = Number(amount && amount.value);
-    if (!sum || sum < 100 || sum > 50000) {
-      var m = document.querySelector("[data-pay-msg]");
-      if (m) m.textContent = "Сумма — от 100 до 50 000 ₽";
-      return;
-    }
-    if (window.nbStartPay) window.nbStartPay("balance_topup", { amountRub: sum });
-  });
-})();
-</script>
-
+<script src="/static/neobrain/js/balance.js?v=1"></script>
 <%- include('../partials/foot') %>

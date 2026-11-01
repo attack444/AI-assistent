@@ -10,6 +10,8 @@ router.post("/auth/register", rateLimit({ windowSec: 60, max: 10 }), validate(au
 router.post("/auth/login", rateLimit({ windowSec: 60, max: 10 }), validate(authC.loginSchema), ah(authC.login));
 router.post("/auth/logout", ah(authC.logout));
 router.get("/auth/me", ah(authC.me));
+router.put("/auth/profile", requireAuth, validate(authC.updateProfileSchema), ah(authC.updateProfile));
+router.post("/auth/logout-all", requireAuth, ah(authC.logoutAll));
 
 // Восстановление пароля — жёсткий rate-limit против перебора чужих email
 // и спама письмами/алертами админу.
