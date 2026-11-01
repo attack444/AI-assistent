@@ -62,7 +62,7 @@
         <div class="proj-sub"><span class="proj-time">создан ${escapeHtml(fmtDate(p.createdAt))}</span></div>
       </div>
       <div class="proj-actions">
-        <a class="nb-btn nb-btn--sm" href="/neobrain/chat?project=${id}">Открыть IDE →</a>
+        <a class="nb-btn nb-btn--sm" href="/neobrain/ide?project=${id}">Открыть IDE →</a>
         <details class="proj-more">
           <summary class="proj-more-summary" title="Дополнительные действия" aria-label="Дополнительные действия">⋯</summary>
           <div class="proj-more-menu">
@@ -153,7 +153,7 @@
         const res = await nbFetch("/api/projects", { method: "POST", body: JSON.stringify({ name, type: pendingTemplate ? pendingTemplate.type : "static" }) });
         const d = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(d.error || "Не удалось создать проект");
-        window.location.href = "/neobrain/chat?project=" + encodeURIComponent(d.project.id);
+        window.location.href = "/neobrain/ide?project=" + encodeURIComponent(d.project.id);
       } catch (err) {
         if (createMsg) createMsg.textContent = err.message || String(err);
         if (createBtn) { createBtn.disabled = false; createBtn.textContent = "Создать проект →"; }
@@ -189,7 +189,7 @@
         const res = await nbFetch("/api/projects", { method: "POST", body: JSON.stringify({ name, repoUrl, type: "static" }) });
         const d = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(d.error || "Не удалось импортировать");
-        window.location.href = "/neobrain/chat?project=" + encodeURIComponent(d.project.id);
+        window.location.href = "/neobrain/ide?project=" + encodeURIComponent(d.project.id);
       } catch (err) {
         if (importMsg) importMsg.textContent = err.message || String(err);
       }

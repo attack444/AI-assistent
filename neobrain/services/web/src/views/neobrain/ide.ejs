@@ -1,0 +1,112 @@
+<%- include('../partials/head', { title: title, user: user, site: 'neobrain', _site: 'neobrain', _layout: 'app', activeSite: null, sites: [], currentPath: currentPath, projectCount: projectCount }) %>
+
+<%
+  var _project = selectedProject || null;
+  var _task = task || null;
+  var _prompt = typeof prompt !== 'undefined' ? prompt : '';
+  var _balance = Number(typeof balance !== 'undefined' ? balance : (user.balanceRub || 0));
+%>
+
+<div class="nb-ide-page-head">
+  <div class="nb-ide-title">
+    <span class="nb-ide-title-icon">⌘</span>
+    <h1>NeoBrain IDE</h1>
+    <% if (_project) { %><span class="nb-badge nb-badge--purple">ПРОЕКТ</span><% } %>
+    <span class="nb-muted" id="ideProjectCaption"><%= _project ? _project.name : 'Проект не выбран' %></span>
+  </div>
+  <div class="nb-ide-page-actions">
+    <select class="nb-select" id="ideProjectSelect" aria-label="Выбрать проект" style="width:210px;min-height:34px">
+      <% if (!projects.length) { %><option value="">Нет проектов</option><% } %>
+      <% projects.forEach(function (p) { %>
+        <option value="<%= p.id %>" <%= _project && p.id === _project.id ? 'selected' : '' %>><%= p.name %></option>
+      <% }) %>
+    </select>
+    <a class="nb-btn nb-btn--ghost nb-btn--sm" href="/neobrain/projects">+ Создать проект</a>
+    <button type="button" class="nb-btn nb-btn--ghost nb-btn--sm" id="idePreviewTop">◫ Предпросмотр</button>
+    <button type="button" class="nb-btn nb-btn--sm" id="ideSaveBtn" <%= _project ? '' : 'disabled' %>>Сохранить</button>
+  </div>
+</div>
+
+<div class="nb-ide-demo-banner" id="ideStatusBanner">
+  <span class="nb-ide-banner-icon">ⓘ</span>
+  <span id="ideStatusText"><%= _project ? 'Рабочая папка проекта. Файлы читаются с сервера; изменения сохраняются в проект.' : 'Создайте проект, чтобы открыть файловое дерево и редактор.' %></span>
+  <span class="nb-hint" id="ideSaveMsg" style="margin-left:auto"></span>
+</div>
+
+<div class="nb-ide-shell" data-project-id="<%= _project ? _project.id : '' %>" data-task-id="<%= _task ? _task.id : '' %>" data-task-mode="<%= _task ? _task.mode : 'build' %>">
+  <aside class="nb-ide-explorer">
+    <div class="nb-ide-panel-head"><span>ПРОВОДНИК</span><button type="button" id="ideNewFile" class="nb-ide-dots" title="Новый файл" aria-label="Новый файл" <%= _project ? '' : 'disabled' %>>＋</button></div>
+    <button type="button" class="nb-ide-folder"><span class="nb-ide-caret">⌄</span> <span id="ideProjectName"><%= _project ? _project.name : 'НЕТ ПРОЕКТА' %></span></button>
+    <div class="nb-ide-files" id="ideFileTree">
+      <% if (!_project) { %><p class="nb-hint" style="padding:8px 20px">Выберите проект сверху.</p><% } else { %><p class="nb-hint" style="padding:8px 20px">Загрузка файлов…</p><% } %>
+    </div>
+    <div class="nb-ide-explorer-note">
+      <p>Файлы проекта доступны только владельцу.</p>
+      <p>Несохранённые изменения не попадут в историю.</p>
+    </div>
+  </aside>
+
+  <section class="nb-ide-editor">
+    <div class="nb-ide-tabs" id="ideTabs">
+      <button type="button" class="nb-ide-tab is-active" data-ide-tab="preview">◫ Превью</button>
+    </div>
+    <div class="nb-ide-crumb" id="ideBreadcrumb"><%= _project ? _project.name : 'Проект не выбран' %></div>
+
+    <div class="nb-ide-code-wrap" id="ideEditorWrap">
+      <textarea id="ideEditor" class="nb-ide-code" spellcheck="false" aria-label="Редактор файла" style="width:100%;height:100%;min-height:420px;border:0;outline:none;resize:none;background:transparent;display:none"></textarea>
+      <div id="ideEditorEmpty" class="nb-ide-preview-empty" style="padding:40px 20px">
+        <span class="nb-icon-box" aria-hidden="true">⌘</span>
+        <h3 style="margin:10px 0 5px;color:var(--nb-text)">Откройте файл</h3>
+        <p class="nb-hint">Выберите файл в проводнике слева — его содержимое появится здесь.</p>
+      </div>
+    </div>
+
+    <div class="nb-ide-preview-pane" id="idePreviewPane" hidden style="flex:1;min-height:0;background:#fff">
+      <iframe id="idePreviewFrame" title="Предпросмотр проекта" style="width:100%;height:100%;border:0;display:block;background:#fff"></iframe>
+    </div>
+
+    <div class="nb-ide-terminal">
+      <div class="nb-ide-terminal-tabs">
+        <button type="button" class="nb-ide-terminal-tab is-active" data-ide-term="terminal">Терминал</button>
+        <button type="button" class="nb-ide-terminal-tab" data-ide-term="output">Вывод</button>
+      </div>
+      <div class="nb-ide-terminal-body" id="ideTerminalPanel">
+        <p class="nb-muted">Редактор подключён к файлам проекта.</p>
+        <p id="ideTerminalText">Сохранение: Ctrl+S. Предпросмотр — отдельная вкладка.</p>
+      </div>
+      <div class="nb-ide-terminal-body" id="ideOutputPanel" hidden>
+        <p class="nb-muted" id="ideOutputText">Вывод появится после сохранения файла.</p>
+      </div>
+    </div>
+    <div class="nb-ide-statusbar"><span>Проект: <%= _project ? _project.name : 'не выбран' %></span><span id="ideStatusRight">UTF-8 · файл не выбран</span></div>
+  </section>
+
+  <aside class="nb-ide-assistant">
+    <div class="nb-ide-assistant-head"><span class="nb-ide-assistant-icon">✧</span><span>ИИ-помощник</span><span class="nb-ide-dots">⋯</span></div>
+    <div class="nb-ide-assistant-body" id="ideAssistantLog">
+      <h3>Разберём код вместе</h3>
+      <p>Опишите задачу или выберите файл. Помощник работает с выбранным проектом.</p>
+      <% if (_task) { %>
+        <div class="nb-ide-context">Задача: <%= _task.status %> · <%= _task.mode === 'plan' ? 'только план' : 'план и реализация' %></div>
+        <p style="margin-top:10px;white-space:pre-wrap" id="ideTaskInstruction"><%= _task.instruction %></p>
+        <p class="nb-hint" id="ideTaskResultNote"><%= _task.result ? 'Результат сохранён в истории задачи.' : 'Задача ещё не выполнена.' %></p>
+        <div id="ideTaskResult" style="white-space:pre-wrap;color:var(--nb-text);font-size:10.5px;line-height:1.55"><%= _task.result || '' %></div>
+      <% } else { %>
+        <div class="nb-ide-context">Контекст: <span id="ideContextFile">проект</span></div>
+        <div class="nb-ide-suggestions">
+          <button type="button" class="nb-ide-suggestion" data-ide-prompt="Проверь структуру проекта и предложи следующий шаг.">Предложить следующий шаг <span>↗</span></button>
+          <button type="button" class="nb-ide-suggestion" data-ide-prompt="Найди потенциальные ошибки в открытом файле.">Проверить файл на ошибки <span>↗</span></button>
+        </div>
+      <% } %>
+    </div>
+    <div class="nb-ide-assistant-input">
+      <textarea id="ideAssistantInput" rows="2" placeholder="Спросите о коде…" aria-label="Вопрос ИИ-помощнику"><%= _prompt %></textarea>
+      <button type="button" class="nb-btn nb-btn--sm" id="ideAssistantSend" <%= _project || _task ? '' : 'disabled' %>>↑ Отправить</button>
+      <p class="nb-hint">Баланс: <span data-ide-balance><%= _balance.toFixed(2) %></span> ₽. Стоимость зависит от модели и задачи.</p>
+      <p class="nb-profile-msg" id="ideAssistantMsg" role="status"></p>
+    </div>
+  </aside>
+</div>
+
+<script src="/static/neobrain/js/ide.js?v=1"></script>
+<%- include('../partials/foot') %>

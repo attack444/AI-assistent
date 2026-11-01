@@ -1,9 +1,12 @@
-// Экран новой задачи: собирает промпт и открывает существующий чат/IDE.
+// Экран новой задачи: создаёт AgentTask с model/mode/project_context и
+// передаёт её в новый IDE, где она выполняется.
 (function () {
   "use strict";
   function init() {
     const prompt = document.getElementById("agentPrompt");
     const project = document.getElementById("agentProject");
+    const mode = document.getElementById("agentMode");
+    const model = document.getElementById("agentModel");
     const start = document.getElementById("agentStart");
     const msg = document.getElementById("agentMsg");
 
@@ -16,17 +19,32 @@
       });
     });
 
-    start?.addEventListener("click", () => {
+    start?.addEventListener("click", async () => {
       const text = prompt ? prompt.value.trim() : "";
       if (!text) {
         if (msg) msg.textContent = "Опишите задачу — хотя бы одно предложение.";
         prompt?.focus();
         return;
       }
-      const qp = new URLSearchParams();
-      qp.set("prompt", text);
-      if (project && project.value) qp.set("project", project.value);
-      window.location.href = "/neobrain/chat?" + qp.toString();
+      const uiMode = mode ? mode.value : "plan_and_build";
+      const backendMode = uiMode === "plan" ? "plan" : "build";
+      if (start) { start.disabled = true; start.textContent = "Создаю задачу…"; }
+      if (msg) msg.textContent = "";
+      try {
+        const body = { instruction: text, mode: backendMode };
+        if (model && model.value) body.model = model.value;
+        if (project && project.value) body.project_context = project.value;
+        const res = await nbFetch("/api/agent/tasks", { method: "POST", body: JSON.stringify(body) });
+        const d = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(d.error || "Не удалось создать задачу");
+        const qp = new URLSearchParams();
+        qp.set("task", d.task.id);
+        if (project && project.value) qp.set("project", project.value);
+        window.location.href = "/neobrain/ide?" + qp.toString();
+      } catch (e) {
+        if (msg) msg.textContent = e.message || String(e);
+        if (start) { start.disabled = false; start.textContent = "Начать задачу →"; }
+      }
     });
 
     prompt?.addEventListener("keydown", (e) => {

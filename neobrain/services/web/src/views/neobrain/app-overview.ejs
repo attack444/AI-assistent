@@ -69,8 +69,8 @@
       <h3 class="nb-action-title">Пишите код в NeoBrain IDE</h3>
       <p class="nb-action-text">Редактор, терминал и ИИ-помощник в одном месте. Начните с чистого проекта или своего кода.</p>
       <div class="nb-action-footer">
-        <a class="nb-btn nb-btn--ghost nb-btn--sm" href="/neobrain/chat?new=1">+ Создать проект</a>
-        <a class="nb-action-link" href="/neobrain/chat">Открыть IDE <span aria-hidden="true">↗</span></a>
+        <a class="nb-btn nb-btn--ghost nb-btn--sm" href="/neobrain/projects">+ Создать проект</a>
+        <a class="nb-action-link" href="/neobrain/ide">Открыть IDE <span aria-hidden="true">↗</span></a>
       </div>
     </div>
   </div>
@@ -87,12 +87,12 @@
         <span class="nb-icon-box" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 5v14M5 12h14"/></svg></span>
         <h3>Здесь начнётся ваш первый проект</h3>
         <p>Создайте проект — и он появится в рабочем пространстве. Код, файлы и работа агентов будут под рукой.</p>
-        <a class="nb-btn nb-btn--ghost nb-btn--sm" href="/neobrain/chat?new=1">+ Создать проект</a>
+        <a class="nb-btn nb-btn--ghost nb-btn--sm" href="/neobrain/projects">+ Создать проект</a>
       </div>
     <% } else { %>
       <div class="nb-project-list">
         <% _list.slice(0, 4).forEach(function (p) { %>
-          <a class="nb-project-row" href="/neobrain/chat?project=<%= encodeURIComponent(p.id) %>">
+          <a class="nb-project-row" href="/neobrain/ide?project=<%= encodeURIComponent(p.id) %>">
             <span class="nb-icon-box" style="width:30px;height:30px;border-radius:7px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2h7.5A2.5 2.5 0 0 1 21 9.5v7A2.5 2.5 0 0 1 18.5 19h-13A2.5 2.5 0 0 1 3 16.5v-9Z"/></svg></span>
             <span>
               <span class="nb-project-row-name"><%= p.name %></span>
@@ -117,12 +117,12 @@
         <span><span class="nb-quick-title">Выберите своего агента</span><span class="nb-quick-sub">Подберите помощника под задачу</span></span>
         <span class="nb-quick-arrow" aria-hidden="true">›</span>
       </a>
-      <a class="nb-quick-item" href="/neobrain/chat?new=1">
+      <a class="nb-quick-item" href="/neobrain/projects">
         <span class="nb-quick-num">2</span>
         <span><span class="nb-quick-title">Создайте первый проект</span><span class="nb-quick-sub">С нуля или из шаблона</span></span>
         <span class="nb-quick-arrow" aria-hidden="true">›</span>
       </a>
-      <a class="nb-quick-item" href="/neobrain/chat">
+      <a class="nb-quick-item" href="/neobrain/ide">
         <span class="nb-quick-num">3</span>
         <span><span class="nb-quick-title">Откройте проект в IDE</span><span class="nb-quick-sub">Пишите и запускайте код</span></span>
         <span class="nb-quick-arrow" aria-hidden="true">›</span>

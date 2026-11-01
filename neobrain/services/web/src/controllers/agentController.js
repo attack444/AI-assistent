@@ -46,6 +46,8 @@ const attachmentSchema = z.object({
 
 const runSchema = z.object({
   projectId: z.string().uuid().optional(),
+  taskId: z.string().uuid().optional(),
+  mode: z.enum(["build", "plan"]).optional(),
   instruction: z.string().min(3, "опиши задачу"),
   // Для diff-режима: либо projectId СВОЕГО проекта (diff соберём на сервере),
   // либо готовый diff-текст, либо вложенные файлы. Произвольный путь к
@@ -66,13 +68,22 @@ const runSchema = z.object({
   // Персональные настройки на этот запрос (перекрывают сохранённые в профиле).
   settings: z
     .object({
-      model: z.enum(["deepseek-chat", "claude-3-5-sonnet"]).optional(),
+      model: z.enum(["deepseek-chat", "claude-3-5-sonnet", "mock"]).optional(),
       temperature: z.number().min(0).max(2).optional(),
       tone: z.enum(["assistant", "engineer"]).optional(),
       dialogue: z.boolean().optional(),
     })
     .optional(),
 });
+
+const createTaskSchema = z.object({
+  instruction: z.string().trim().min(3, "опиши задачу").max(4000),
+  model: z.string().max(80).optional().nullable(),
+  mode: z.enum(["build", "plan"]).default("build"),
+  // Имя из UI «Контекст проекта»; внутри храним как projectId.
+  project_context: z.string().uuid().optional().nullable(),
+});
+
 
 // projectId → каталог репозитория на диске (см. SITES_ROOT в services/worker).
 // Только для СВОИХ проектов — иначе один клиент мог бы читать diff чужого
@@ -305,25 +316,62 @@ async function quote(req, res) {
 // (кэш-хит не создаёт новую задачу — она уже сохранена при первом запуске).
 // Ошибка записи не должна ронять сам запрос агента: это вспомогательное
 // действие, а не часть основного биллинга.
-async function saveAgentTask({ userId, projectId, instruction, result, model, costRub, cached = false }) {
-  if (!userId || !instruction) return;
+async function saveAgentTask({ userId, projectId, instruction, result, model, costRub, cached = false, taskId = null, mode = "build", status = "completed" }) {
+  if (!userId || !instruction) return null;
   try {
-    await prisma.agentTask.create({
-      data: {
-        userId,
-        projectId: projectId || null,
-        taskType: "agent",
-        instruction: String(instruction).slice(0, 4000),
-        result: String(result || "").slice(0, 40000),
-        model: model || "",
-        costRub: typeof costRub === "number" ? costRub : 0,
-        cached,
-      },
-    });
+    const data = {
+      projectId: projectId || null,
+      taskType: "agent",
+      instruction: String(instruction).slice(0, 4000),
+      result: String(result || "").slice(0, 40000),
+      model: model || "",
+      costRub: typeof costRub === "number" ? costRub : 0,
+      cached: !!cached,
+      mode: mode === "plan" ? "plan" : "build",
+      status,
+    };
+    if (taskId) {
+      // Задача, созданная экраном «Новая задача», обновляется, а не дублируется.
+      const owned = await prisma.agentTask.findFirst({ where: { id: taskId, userId }, select: { id: true } });
+      if (owned) {
+        return await prisma.agentTask.update({ where: { id: taskId }, data });
+      }
+    }
+    return await prisma.agentTask.create({ data: { userId, ...data } });
   } catch (err) {
     console.error("[agent] сохранить задачу в историю не удалось:", err.message);
+    return null;
   }
 }
+
+// Создание черновика задачи из экрана «Новая задача». Сама задача ещё не
+// выполняется: её запускает IDE/чат, передавая taskId в /api/agent/run.
+async function createTask(req, res) {
+  const { instruction, model, mode, project_context } = req.body;
+  let projectId = project_context || null;
+  if (projectId) {
+    const project = await prisma.project.findFirst({
+      where: { id: projectId, ownerId: req.user.id },
+      select: { id: true },
+    });
+    if (!project) return res.status(404).json({ error: "проект не найден" });
+  }
+  const task = await prisma.agentTask.create({
+    data: {
+      userId: req.user.id,
+      projectId,
+      taskType: "agent",
+      instruction: String(instruction).slice(0, 4000),
+      result: "",
+      model: String(model || "").slice(0, 80),
+      mode: mode === "plan" ? "plan" : "build",
+      status: "pending",
+      costRub: 0,
+    },
+  });
+  res.status(201).json({ ok: true, task });
+}
+
 
 // Список своих задач агента (для личного кабинета). Только свои записи.
 async function listTasks(req, res) {
@@ -337,6 +385,8 @@ async function listTasks(req, res) {
       instruction: true,
       result: true,
       model: true,
+      mode: true,
+      status: true,
       costRub: true,
       cached: true,
       createdAt: true,
@@ -359,7 +409,19 @@ async function listTasks(req, res) {
 async function getTask(req, res) {
   const task = await prisma.agentTask.findFirst({
     where: { id: req.params.id, userId: req.user.id },
-    select: { id: true, instruction: true, projectId: true },
+    select: {
+      id: true,
+      instruction: true,
+      result: true,
+      model: true,
+      mode: true,
+      status: true,
+      costRub: true,
+      cached: true,
+      projectId: true,
+      createdAt: true,
+      project: { select: { id: true, name: true } },
+    },
   });
   if (!task) return res.status(404).json({ error: "задача не найдена" });
   res.json({ ok: true, task });
@@ -370,10 +432,14 @@ async function getTask(req, res) {
 // FREE_TIER_MODEL (0 ₽), поэтому userId=null просто не на что списывать.
 async function run(req, res) {
   try {
-    const { projectId, instruction, diffText, attachments, history, settings } = req.body;
+    const { projectId, taskId, mode, instruction, diffText, attachments, history, settings } = req.body;
+    const projectMode = mode === "plan" ? "plan" : "build";
     const userId = req.user?.id || null;
     const balance = await getBalanceRub(userId);
     if (userId && balance <= 0) return res.status(402).json({ error: "Недостаточно баланса. Пополните счёт." });
+    if (taskId && userId) {
+      await prisma.agentTask.updateMany({ where: { id: taskId, userId }, data: { status: "running", mode: projectMode } }).catch(() => {});
+    }
     const messages = await buildMessages({ instruction, diffText, attachments, userId, projectId, history, settings });
     // Model Router: выбираем модель по типу задачи, тарифу, доступности
     const forceModelRaw = await resolveModel(req);
@@ -391,7 +457,7 @@ async function run(req, res) {
     // Бюджет и трейс задачи (Этап 3, agent-оркестрация)
     const budget = budgetFor(balance);
     const trace = new AgentTrace({ userId, projectId, instruction, model: forceModel || "default" });
-    trace.event("start", { instruction: instruction?.slice(0, 100), model: forceModel, reason: modelPick.reason });
+    trace.event("start", { instruction: instruction?.slice(0, 100), model: forceModel, reason: modelPick.reason, mode: projectMode });
 
     // 0) Проверка доступности отключена: позволяем gateway самому сделать fallback на mock
     // const modelCheck = await checkModelAvailable(forceModel);
@@ -401,21 +467,30 @@ async function run(req, res) {
     const cached = await cache.get(cacheKey);
     if (cached && !isToolCallText(cached.text)) {
       await llm.logCached({ taskType: "agent", model: cached.model, userId, projectId });
+      if (taskId) {
+        await saveAgentTask({
+          userId, projectId, taskId, mode: projectMode, status: "completed",
+          instruction, result: cached.text, model: cached.model, costRub: 0, cached: true,
+        });
+      }
       recordEvent(req, res, "agent_task", { cached: true });
       return res.json({ ...cached, cached: true });
     }
 
     // 2) Живой вызов через Orchestrator (единый цикл для run и runStream)
     const projectDir = await resolveOwnedRepoDir(projectId, userId);
-    if (projectDir) await gitUtils.ensureGitRepo(projectDir).catch(console.error);
+    // В режиме «только план» модель получает контекст проекта, но не получает
+    // инструменты записи: план не должен молча менять файлы.
+    const agentProjectDir = projectMode === "plan" ? null : projectDir;
+    if (agentProjectDir) await gitUtils.ensureGitRepo(agentProjectDir).catch(console.error);
     // Снимок ДО задачи: после ensureGitRepo, чтобы служебные файлы git не
     // считались «изменением агента».
-    const beforeSnapshot = projectDir ? await snapshotProject(projectDir) : null;
+    const beforeSnapshot = agentProjectDir ? await snapshotProject(agentProjectDir) : null;
 
     const loopResult = await runAgentLoop({
       llm,
       messages,
-      projectDir,
+      projectDir: agentProjectDir,
       userId,
       projectId,
       forceModel,
@@ -428,6 +503,7 @@ async function run(req, res) {
     });
 
     if (loopResult.error) {
+      await saveAgentTask({ userId, projectId, taskId, mode: projectMode, status: "failed", instruction, result: loopResult.error, model: forceModel || "", costRub: budget.costRub }).catch(() => {});
       return res.status(502).json({
         error: loopResult.error,
         budget: loopResult.budget,
@@ -436,7 +512,7 @@ async function run(req, res) {
     }
 
     const fileCheck = await evaluateFileChanges({
-      projectDir,
+      projectDir: agentProjectDir,
       beforeSnapshot,
       instruction,
       loopResult,
@@ -459,8 +535,8 @@ async function run(req, res) {
     };
 
     // Автокоммит: если агент правил файлы, сохраняем изменения в Git
-    if (projectDir && result.text) {
-      await gitUtils.commitChanges(projectDir, "Agent: " + instruction.slice(0, 50)).catch(console.error);
+    if (agentProjectDir && result.text) {
+      await gitUtils.commitChanges(agentProjectDir, "Agent: " + instruction.slice(0, 50)).catch(console.error);
     }
 
     // 3) Кладём в кэш на сутки + сохраняем в историю задач (для кабинета).
@@ -470,6 +546,9 @@ async function run(req, res) {
     await saveAgentTask({
       userId,
       projectId,
+      taskId,
+      mode: projectMode,
+      status: fileCheck.incomplete ? "failed" : "completed",
       instruction,
       result: result.text,
       model: result.model,
@@ -499,7 +578,8 @@ async function run(req, res) {
 // Кэш-хиты по-прежнему отдаём одним куском — нет смысла "стримить" то, что
 // уже есть целиком и бесплатно.
 async function runStream(req, res) {
-  const { projectId, instruction, diffText, attachments, history, settings } = req.body;
+  const { projectId, taskId, mode, instruction, diffText, attachments, history, settings } = req.body;
+  const projectMode = mode === "plan" ? "plan" : "build";
   const userId = req.user?.id || null;
 
   // Сначала проверяем доступность модели ДО открытия SSE — чтобы клиент
@@ -508,6 +588,9 @@ async function runStream(req, res) {
   let temperature;
   const balance = await getBalanceRub(userId);
   if (userId && balance <= 0) return res.status(402).json({ error: "Недостаточно баланса. Пополните счёт." });
+  if (taskId && userId) {
+    await prisma.agentTask.updateMany({ where: { id: taskId, userId }, data: { status: "running", mode: projectMode } }).catch(() => {});
+  }
   // Бюджет и трейс (Этап 3): единственный лимит — баланс клиента.
   const budget = budgetFor(balance);
   const trace = new AgentTrace({ userId, projectId, instruction, model: "pending" });
@@ -544,20 +627,27 @@ async function runStream(req, res) {
     const cached = await cache.get(cacheKey);
     if (cached && !isToolCallText(cached.text)) {
       await llm.logCached({ taskType: "agent", model: cached.model, userId, projectId });
+      if (taskId) {
+        await saveAgentTask({
+          userId, projectId, taskId, mode: projectMode, status: "completed",
+          instruction, result: cached.text, model: cached.model, costRub: 0, cached: true,
+        });
+      }
       send({ type: "delta", delta: cached.text });
       send({ type: "done", ...cached, cached: true });
       return res.end();
     }
 
     const projectDir = await resolveOwnedRepoDir(projectId, userId);
-    if (projectDir) await gitUtils.ensureGitRepo(projectDir).catch(console.error);
-    const beforeSnapshot = projectDir ? await snapshotProject(projectDir) : null;
+    const agentProjectDir = projectMode === "plan" ? null : projectDir;
+    if (agentProjectDir) await gitUtils.ensureGitRepo(agentProjectDir).catch(console.error);
+    const beforeSnapshot = agentProjectDir ? await snapshotProject(agentProjectDir) : null;
 
     // Единый Orchestrator (useStream: true) — отправляем delta/tool_call через send
     const loopResult = await runAgentLoop({
       llm,
       messages,
-      projectDir,
+      projectDir: agentProjectDir,
       userId,
       projectId,
       forceModel,
@@ -576,7 +666,7 @@ async function runStream(req, res) {
     }
 
     const fileCheck = await evaluateFileChanges({
-      projectDir,
+      projectDir: agentProjectDir,
       beforeSnapshot,
       instruction,
       loopResult,
@@ -601,8 +691,8 @@ async function runStream(req, res) {
     };
 
     // Автокоммит после успешного завершения стрима
-    if (projectDir && finalText) {
-      await gitUtils.commitChanges(projectDir, "Agent: " + instruction.slice(0, 50)).catch(console.error);
+    if (agentProjectDir && finalText) {
+      await gitUtils.commitChanges(agentProjectDir, "Agent: " + instruction.slice(0, 50)).catch(console.error);
     }
 
     trace.event("done", {
@@ -632,6 +722,9 @@ async function runStream(req, res) {
     await saveAgentTask({
       userId,
       projectId,
+      taskId,
+      mode: projectMode,
+      status: fileCheck.incomplete ? "failed" : "completed",
       instruction,
       result: finalText,
       model: finalDoneEvent.model,
@@ -759,4 +852,4 @@ async function deleteTask(req, res) {
   }
 }
 
-module.exports = { deleteTask, quote, run, runStream, runSchema, buildMessages, listTasks, getTask, saveAgentTask, listTemplates, compress };
+module.exports = { deleteTask, quote, run, runStream, runSchema, buildMessages, listTasks, getTask, saveAgentTask, createTask, createTaskSchema, listTemplates, compress };

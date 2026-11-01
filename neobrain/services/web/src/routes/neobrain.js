@@ -29,6 +29,7 @@ api.use(require("./neobrain-routes/api-github"));
 // Игры 5MB2: лидерборды.
 api.use(require("./neobrain-routes/api-games"));
 // Проекты (CRUD, деплой, публикация, домен) + файлы проекта (IDE).
+api.use(require("./neobrain-routes/api-ide"));
 api.use(require("./neobrain-routes/api-projects"));
 // AI-агент (compress, quote, run, run/stream, settings, stats, tasks, templates).
 api.use(require("./neobrain-routes/api-agent"));
