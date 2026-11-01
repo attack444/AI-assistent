@@ -120,10 +120,35 @@ pages.get("/ai-agent", (req, res) => {
 });
 // Страница 2 по ТЗ — конверсионный лендинг ИИ-агента под семантику
 // «ии для правок сайта», «ии-агент для сайта», «нейросеть для правок кода».
-pages.get("/agent", (req, res) => res.render("neobrain/agent", {
-  title: "ИИ-агент для правок сайта — правки кода за минуты | NeoBrain",
-  description: "Опишите задачу по-русски — ИИ-агент внесёт правку в код, покажет diff и задеплоит. 3 бесплатных запроса в день, цена известна до старта.",
-  user: req.user,
+// Авторизованному пользователю по этому же адресу отдаём рабочий экран
+// «Диалог с ИИ-агентом» (Figma); гостю — публичный лендинг.
+pages.get("/agent", ah(async (req, res) => {
+  if (!req.user) {
+    return res.render("neobrain/agent", {
+      title: "ИИ-агент для правок сайта — правки кода за минуты | NeoBrain",
+      description: "Опишите задачу по-русски — ИИ-агент внесёт правку в код, покажет diff и задеплоит. 3 бесплатных запроса в день, цена известна до старта.",
+      user: req.user,
+    });
+  }
+  const [projects, settings, projectCount] = await Promise.all([
+    prisma.project.findMany({ where: { ownerId: req.user.id }, orderBy: { createdAt: "desc" }, select: { id: true, name: true } }),
+    agentSettingsC.getUserSettings(req.user.id).catch(() => null),
+    prisma.project.count({ where: { ownerId: req.user.id } }).catch(() => 0),
+  ]);
+  res.render("neobrain/agent-dialog", {
+    title: "Диалог с ИИ-агентом",
+    user: req.user,
+    site: "neobrain",
+    _site: "neobrain",
+    _layout: "app",
+    activeSite: null,
+    sites: [],
+    currentPath: "/neobrain/agents",
+    projectCount,
+    projects,
+    availableModels: llmSettings.AVAILABLE_MODELS,
+    settings,
+  });
 }));
 // Страница деплоя удалена из продукта (хостинг снят): старые ссылки ведём в IDE.
 pages.get("/deploy", (req, res) => res.redirect(302, "/neobrain/chat"));
@@ -593,29 +618,6 @@ pages.get("/agents", requireAuth, ah(async (req, res) => {
     sites: [],
     currentPath: "/neobrain/agents",
     projectCount,
-  });
-}));
-// Диалог с агентом (Figma): экран новой задачи. Запуск ведёт в существующий
-// чат/IDE с предзаполненным промптом; выполнение задачи остаётся в chat.js.
-pages.get("/neobrain/agent", requireAuth, ah(async (req, res) => {
-  const [projects, settings, projectCount] = await Promise.all([
-    prisma.project.findMany({ where: { ownerId: req.user.id }, orderBy: { createdAt: "desc" }, select: { id: true, name: true } }),
-    agentSettingsC.getUserSettings(req.user.id).catch(() => null),
-    prisma.project.count({ where: { ownerId: req.user.id } }).catch(() => 0),
-  ]);
-  res.render("neobrain/agent-dialog", {
-    title: "Диалог с ИИ-агентом",
-    user: req.user,
-    site: "neobrain",
-    _site: "neobrain",
-    _layout: "app",
-    activeSite: null,
-    sites: [],
-    currentPath: "/neobrain/agents",
-    projectCount,
-    projects,
-    availableModels: llmSettings.AVAILABLE_MODELS,
-    settings,
   });
 }));
 // Доступен и гостю — демо-режим 3 запроса/день (см. middleware/chatQuota.js).
