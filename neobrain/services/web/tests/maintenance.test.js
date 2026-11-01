@@ -1,0 +1,76 @@
+const fs = require("fs");
+const os = require("os");
+const path = require("path");
+
+const flag = path.join(os.tmpdir(), `nb-maintenance-${process.pid}.flag`);
+process.env.MAINTENANCE_FLAG_FILE = flag;
+process.env.MAINTENANCE_ALLOW_EMAILS = "staff@example.com";
+process.env.MAINTENANCE_ALLOW_DOMAINS = "neobrain.site";
+process.env.OWNER_EMAIL = "owner@example.com";
+
+const {
+  maintenanceEnabled,
+  shouldBypass,
+  isAllowedUser,
+  isGamesHost,
+} = require("../src/middleware/maintenance");
+
+function req(over = {}) {
+  return {
+    path: "/",
+    method: "GET",
+    hostname: "neobrain.site",
+    user: null,
+    get: () => "",
+    ...over,
+  };
+}
+
+describe("maintenance gate", () => {
+  beforeEach(() => {
+    try { fs.unlinkSync(flag); } catch (e) { /* нет файла */ }
+  });
+  afterAll(() => {
+    try { fs.unlinkSync(flag); } catch (e) { /* нет файла */ }
+  });
+
+  test("без файла-флага сайт открыт", () => {
+    expect(maintenanceEnabled()).toBe(false);
+    expect(shouldBypass(req({ path: "/api/agent/run", method: "POST" }))).toBe(true);
+  });
+
+  test("с флагом закрывает клиентов, но пускает staff и служебные пути", () => {
+    fs.writeFileSync(flag, "");
+    expect(maintenanceEnabled()).toBe(true);
+
+    // Закрыто
+    expect(shouldBypass(req())).toBe(false);
+    expect(shouldBypass(req({ path: "/neobrain/chat" }))).toBe(false);
+    expect(shouldBypass(req({ path: "/api/agent/run", method: "POST" }))).toBe(false);
+    expect(shouldBypass(req({ path: "/api/auth/register", method: "POST" }))).toBe(false);
+    expect(shouldBypass(req({ path: "/p/abc/index.html" }))).toBe(false);
+
+    // Открыто для входа и мониторинга
+    expect(shouldBypass(req({ path: "/health" }))).toBe(true);
+    expect(shouldBypass(req({ path: "/static/neobrain/js/chat.js" }))).toBe(true);
+    expect(shouldBypass(req({ path: "/favicon.ico" }))).toBe(true);
+    expect(shouldBypass(req({ path: "/neobrain/login" }))).toBe(true);
+    expect(shouldBypass(req({ path: "/api/auth/login", method: "POST" }))).toBe(true);
+    expect(shouldBypass(req({ path: "/api/auth/me" }))).toBe(true);
+
+    // Staff
+    expect(shouldBypass(req({ user: { role: "admin", email: "a@b.c" } }))).toBe(true);
+    expect(shouldBypass(req({ user: { role: "client", email: "staff@example.com" } }))).toBe(true);
+    expect(shouldBypass(req({ user: { role: "client", email: "t11-1@neobrain.site" } }))).toBe(true);
+    expect(shouldBypass(req({ user: { role: "client", email: "client@example.com" } }))).toBe(false);
+
+    // Игровой сайт не закрыт
+    expect(shouldBypass(req({ hostname: "5mb2.ru" }))).toBe(true);
+    expect(isGamesHost("www.5mb2.ru")).toBe(true);
+    expect(isGamesHost("neobrain.site")).toBe(false);
+
+    expect(isAllowedUser({ role: "admin" })).toBe(true);
+    expect(isAllowedUser({ role: "client", email: "owner@example.com" })).toBe(true);
+    expect(isAllowedUser({ role: "client", email: "nobody@example.com" })).toBe(false);
+  });
+});

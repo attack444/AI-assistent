@@ -72,6 +72,9 @@ app.use(cookieParser());
 app.use(securityHeaders);
 app.use(csrfIssue);
 app.use(loadUser); // прикрепляет req.user (SSO)
+// Режим техработ: закрывает сайт от клиентов, оставляя вход/health/staff.
+// Включается файлом /data/sites/.maintenance (см. middleware/maintenance.js).
+app.use(require("./middleware/maintenance").maintenance);
 app.use((req, res, next) => {
   res.locals.legal = config.legal;
   // VK Pixel (Top.Mail.Ru ретаргетинг): id из env. Пусто → пиксель не рендерится
