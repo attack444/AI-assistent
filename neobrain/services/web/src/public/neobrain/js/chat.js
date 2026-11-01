@@ -84,7 +84,7 @@
       '<div class="agent-welcome-hero" id="agentWelcome">' +
         '<div class="agent-welcome-icon">✨</div>' +
         '<h1 class="agent-welcome-title">Что создадим сегодня?</h1>' +
-        '<p class="agent-welcome-subtitle">Выберите шаблон или опишите задачу своими словами. Нейросеть сгенерирует код, превью и поможет задеплоить сайт.</p>' +
+        '<p class="agent-welcome-subtitle">Выберите шаблон или опишите задачу своими словами. Нейросеть сгенерирует код, превью и покажет diff — готовый проект можно скачать в ZIP.</p>' +
         
         '<div class="template-gallery">' +
           '<div class="template-card" data-prompt="Создай современный лендинг для IT-услуг. Темная тема, неоновые акценты, блок с тарифами и формой заявки.">' +
@@ -876,8 +876,8 @@
               else if (toolName === "web_search") actionText = "🌐 Ищу в интернете: " + (event.args?.query || "") + "...";
               else if (toolName === "fetch_url") actionText = "🌐 Читаю страницу...";
               else if (toolName === "project_status") actionText = "📦 Проверяю статус проекта...";
-              else if (toolName === "deploy_site") actionText = "🚀 Собираю и деплою сайт...";
-              else if (toolName === "publish_site") actionText = "🌍 Публикую сайт...";
+              else if (toolName === "deploy_site") actionText = "⚙️ Применяю изменения...";
+              else if (toolName === "publish_site") actionText = "📦 Готовлю проект...";
               else if (toolName === "reviewer") actionText = "🔍 Ревьюер проверяет код" + (fileName ? " " + fileName : "") + "...";
               
               metaDiv.textContent = actionText;
