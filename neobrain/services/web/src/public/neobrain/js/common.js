@@ -389,7 +389,6 @@ setInterval(() => {
   // ---- Параллакс hero при скролле ----
   // Применяем только на страницах с hero-demo/hero и на десктопе.
   const heroDemo = document.querySelector(".hero-demo");
-  const heroBlob = document.querySelector(".hero::after") || null;
   if (!heroDemo) return;
   if (window.matchMedia("(hover: none)").matches) return; // тач — не нужно
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;

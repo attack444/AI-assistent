@@ -90,11 +90,11 @@
   </aside>
 </div>
 
-<script id="lessonData" type="application/json"><%= lessonJson %></script>
+<script id="lessonData" type="application/json"><%- String(lessonJson).replace(/</g, "\\u003c") %></script>
 <script>
   window.__learnPassed = <%= passed ? 'true' : 'false' %>;
   window.__learnUser = <%= user ? 'true' : 'false' %>;
-  <% if (learnProfile) { %>window.__learnProfile = <%= JSON.stringify(learnProfile) %>;<% } %>
+  <% if (learnProfile) { %>window.__learnProfile = <%- JSON.stringify(learnProfile).replace(/</g, "\\u003c") %>;<% } %>
 </script>
 <!-- common.js НЕ подключаем здесь: он уже идёт через partials/foot (?v=11).
      Двойная загрузка -> "Identifier 'NB_THEME_SETS' has already been declared",

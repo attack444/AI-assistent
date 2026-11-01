@@ -21,7 +21,7 @@
 
   function boot() {
     const messagesEl = document.getElementById("agentMessages");
-    const chipsEl = document.getElementById("agentChips");
+    const chipsEl = document.getElementById("agentAttachments");
     const instructionEl = document.getElementById("instruction");
     const diffPanelEl = document.getElementById("diffPanel");
     const diffTextEl = document.getElementById("diffText");
@@ -217,6 +217,7 @@
           const answer = document.createElement("div");
           answer.className = "agent-answer";
           answer.innerHTML = window.renderAgentAnswer(m.content);
+          enhanceCodeBlocks(answer);
           const copyBtn = makeCopyBtn();
           copyBtn.dataset.text = m.content;
           ai.append(answer, copyBtn);
@@ -719,12 +720,11 @@
       if (diffTextEl) diffTextEl.value = "";
       if (diffPanelEl) diffPanelEl.hidden = true;
       attachedFiles = [];
-      attachedProjectId = "";
-      attachedProjectName = "";
+      // Проект НЕ сбрасываем: иначе второй запрос уходит без projectId и агент
+      // не может править файлы (главный баг «второе сообщение ничего не делает»).
       if (typeof renderChips === "function") renderChips();
       if (priceBadgeEl) priceBadgeEl.textContent = "";
-      // Также обнуляем бейдж, если он есть
-      if (typeof window.attachedProjectId !== "undefined") window.attachedProjectId = "";
+      // Бейдж проекта остаётся, пока пользователь сам не открепит его чипом.
 
       let fullText = "";
       try {
@@ -1037,6 +1037,45 @@
     // Стартовое состояние: история диалога или приветствие + подхват
     // «?task=<id>» из кабинета (повторить задачу). Раньше initChat() не вызывался
     // нигде — чат открывался с пустым #agentMessages.
+    // Drag & Drop файлов: внутри boot(), чтобы видеть attachedFiles/renderChips.
+    const dropChat = document.querySelector('.agent-chat');
+    const dropZone = document.getElementById('agentDropzone');
+    if (dropChat && dropZone) {
+      let dragCounter = 0;
+      dropZone.removeAttribute('hidden');
+      dropChat.addEventListener('dragenter', (e) => {
+        e.preventDefault();
+        dragCounter++;
+        dropZone.classList.add('is-dragging');
+      });
+      dropChat.addEventListener('dragleave', (e) => {
+        dragCounter--;
+        if (dragCounter <= 0) {
+          dragCounter = 0;
+          dropZone.classList.remove('is-dragging');
+        }
+      });
+      dropChat.addEventListener('dragover', (e) => e.preventDefault());
+      dropChat.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dragCounter = 0;
+        dropZone.classList.remove('is-dragging');
+        const file = e.dataTransfer.files[0];
+        if (!file) return;
+        if (file.size > 50 * 1024) {
+          showToast("Файл больше 50 КБ — вложение не добавлено", "error");
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          attachedFiles.push({ name: file.name, content: ev.target.result });
+          renderChips();
+          showToast("Файл добавлен: " + file.name, "success");
+        };
+        reader.readAsText(file);
+      });
+    }
+
     bindQuickPrompts();
   initChat();
   }
@@ -1047,46 +1086,6 @@
     boot();
   }
 })();
-
-    // Drag & Drop для файлов
-    const chatContainer = document.querySelector('.agent-chat');
-    const dropzone = document.getElementById('agentDropzone');
-    if (chatContainer && dropzone) {
-      let dragCounter = 0;
-      dropzone.removeAttribute('hidden'); // Убираем атрибут, теперь управляем через CSS
-      chatContainer.addEventListener('dragenter', (e) => {
-        e.preventDefault();
-        dragCounter++;
-        dropzone.classList.add('is-dragging');
-      });
-      chatContainer.addEventListener('dragleave', (e) => {
-        dragCounter--;
-        if (dragCounter <= 0) {
-          dragCounter = 0;
-          dropzone.classList.remove('is-dragging');
-        }
-      });
-      chatContainer.addEventListener('dragover', (e) => e.preventDefault());
-      chatContainer.addEventListener('drop', (e) => {
-        e.preventDefault();
-        dragCounter = 0;
-        dropzone.classList.remove('is-dragging');
-        
-        const file = e.dataTransfer.files[0];
-        if (!file) return;
-        
-        const reader = new FileReader();
-        reader.onload = (ev) => {
-          // Существующая функция добавления вложения (см. attachFile)
-          if (typeof attachedFiles !== 'undefined' && typeof renderChips === 'function') {
-            attachedFiles.push({ name: file.name, content: ev.target.result });
-            renderChips();
-          }
-        };
-        reader.readAsText(file);
-      });
-    }
-
 
 // =========================================
 // Quick Actions (Быстрые действия)
@@ -1158,76 +1157,9 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 });
 
-// =========================================
-// CODE BLOCK ENHANCER (Улучшитель кода)
-// =========================================
-function enhanceCodeBlocks() {
-  // Ищем все блоки кода в сообщениях ИИ, которые еще не обернуты
-  document.querySelectorAll('.agent-msg-ai pre').forEach(pre => {
-    if (pre.parentElement.classList.contains('code-block-wrapper')) return;
-
-    const code = pre.querySelector('code');
-    if (!code) return;
-
-    // Создаем обертку
-    const wrapper = document.createElement('div');
-    wrapper.className = 'code-block-wrapper';
-    
-    // Создаем шапку (определяем язык)
-    const header = document.createElement('div');
-    header.className = 'code-block-header';
-    
-    // Пытаемся угадать язык по классам (например, language-js)
-    const langClass = Array.from(code.classList).find(c => c.startsWith('language-'));
-    const lang = langClass ? langClass.replace('language-', '').toUpperCase() : 'КОД';
-
-    header.innerHTML = `<span>${lang}</span><button class="copy-code-btn">Копировать</button>`;
-    
-    // Вставляем обертку перед pre
-    pre.parentNode.insertBefore(wrapper, pre);
-    wrapper.appendChild(header);
-    wrapper.appendChild(pre);
-
-    // Добавляем логику копирования
-    const copyBtn = header.querySelector('.copy-code-btn');
-    copyBtn.addEventListener('click', () => {
-      navigator.clipboard.writeText(code.innerText).then(() => {
-        copyBtn.textContent = 'Скопировано!';
-        if (window.showToast) showToast('Код скопирован в буфер обмена', 'success');
-        setTimeout(() => { copyBtn.textContent = 'Копировать'; }, 2000);
-      }).catch(err => {
-        if (window.showToast) showToast('Ошибка копирования', 'error');
-      });
-    });
-  });
-}
-
-// Наблюдатель за изменениями в чате
-document.addEventListener("DOMContentLoaded", () => {
-  const messagesEl = document.getElementById("agentMessages");
-  if (messagesEl) {
-    // Запускаем один раз при загрузке (для истории)
-    enhanceCodeBlocks();
-
-    // Следим за новыми сообщениями
-    const observer = new MutationObserver((mutations) => {
-      let shouldEnhance = false;
-      mutations.forEach((mutation) => {
-        if (mutation.addedNodes.length > 0) shouldEnhance = true;
-      });
-      if (shouldEnhance) {
-        // Небольшая задержка, чтобы Markdown успел отрендериться
-        setTimeout(enhanceCodeBlocks, 100);
-      }
-    });
-
-    observer.observe(messagesEl, { childList: true, subtree: true });
-  }
-});
-
-// =========================================
-// SMOOTH MESSAGE APPEARANCE
-// =========================================
+// Улучшение блоков кода делает внутренний enhanceCodeBlocks(container)
+// (см. boot): он оборачивает pre.md-code в .code-wrapper. Второй глобальный
+// «улучшитель» давал две рамки и две кнопки копирования на один блок.
 document.addEventListener("DOMContentLoaded", () => {
   const messagesEl = document.getElementById("agentMessages");
   if (!messagesEl) return;
@@ -1276,19 +1208,18 @@ document.addEventListener("DOMContentLoaded", () => {
 // TEMPLATE GALLERY CLICKS
 // =========================================
 document.addEventListener("DOMContentLoaded", () => {
-  const templateCards = document.querySelectorAll(".template-card");
+  const messagesEl = document.getElementById("agentMessages");
   const instructionEl = document.getElementById("instruction");
-  
-  if (templateCards.length && instructionEl) {
-    templateCards.forEach(card => {
-      card.addEventListener("click", () => {
-        const prompt = card.getAttribute("data-prompt");
-        if (prompt) {
-          instructionEl.value = prompt;
-          instructionEl.focus();
-          instructionEl.dispatchEvent(new Event('input')); // Триггерим авто-растягивание
-        }
-      });
-    });
-  }
+  if (!messagesEl || !instructionEl) return;
+  // Делегирование: WELCOME_HTML перерисовывается (clearChatApp/история),
+  // из-за чего прямые слушатели на карточках терялись.
+  messagesEl.addEventListener("click", (e) => {
+    const card = e.target.closest(".template-card");
+    if (!card) return;
+    const prompt = card.getAttribute("data-prompt");
+    if (!prompt) return;
+    instructionEl.value = prompt;
+    instructionEl.focus();
+    instructionEl.dispatchEvent(new Event('input'));
+  });
 });

@@ -388,6 +388,34 @@ describe("AI-агент (gateway замокан)", () => {
   });
 });
 
+// Фронтенд-кнопка «✕» в истории агента: DELETE /api/agent/tasks/:id.
+describe("История агента: удаление задачи", () => {
+  test("удаляет только свою задачу и требует CSRF", async () => {
+    const agent = request.agent(app);
+    const csrf = await getCsrf(agent);
+    await agent.post("/api/auth/register").set("X-CSRF-Token", csrf)
+      .send({ email: "delete-task@test.local", password: "password123", consent: true });
+    const me = await agent.get("/api/auth/me");
+    const task = await prisma.agentTask.create({
+      data: {
+        userId: me.body.user.id,
+        instruction: "удалить меня",
+        result: "",
+        model: "mock",
+        costRub: 0,
+      },
+    });
+
+    const noCsrf = await agent.delete(`/api/agent/tasks/${task.id}`);
+    expect(noCsrf.status).toBe(403);
+
+    const del = await agent.delete(`/api/agent/tasks/${task.id}`)
+      .set("X-CSRF-Token", csrf);
+    expect(del.status).toBe(200);
+    expect(await prisma.agentTask.findUnique({ where: { id: task.id } })).toBeNull();
+  });
+});
+
 describe("CMS студии", () => {
   test("админ создаёт игру, она появляется в списке", async () => {
     await makeAdmin();
