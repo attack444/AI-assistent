@@ -724,6 +724,31 @@
       // Бейдж проекта остаётся, пока пользователь сам не открепит его чипом.
 
       let fullText = "";
+      // Рендер ответа не на каждый чанк: иначе innerHTML+Prism+enhance
+      // пересобирают весь текст O(n²) и вешают IDE на длинных ответах.
+      let answerRenderTimer = null;
+      let lastAnswerRender = 0;
+      function renderAnswerNow() {
+        if (!fullText) return;
+        answerEl.innerHTML = window.renderAgentAnswer(fullText);
+        if (window.Prism) Prism.highlightAllUnder(answerEl);
+        enhanceCodeBlocks(answerEl);
+        const atBottom = messagesEl.scrollHeight - messagesEl.scrollTop - messagesEl.clientHeight < 100;
+        if (atBottom) messagesEl.scrollTop = messagesEl.scrollHeight;
+        lastAnswerRender = Date.now();
+      }
+      function scheduleAnswerRender() {
+        const now = Date.now();
+        if (now - lastAnswerRender > 80) {
+          renderAnswerNow();
+          return;
+        }
+        if (answerRenderTimer) return;
+        answerRenderTimer = setTimeout(() => {
+          answerRenderTimer = null;
+          renderAnswerNow();
+        }, 80);
+      }
       try {
         const res = await nbFetch("/api/agent/run/stream", {
           method: "POST",
@@ -775,7 +800,7 @@
               metaDiv.style.color = ""; // Сбрасываем цвет после инструмента
               metaDiv.textContent = ""; // Очищаем статус инструмента
               fullText += event.delta;
-              answerEl.innerHTML = window.renderAgentAnswer(fullText);
+              scheduleAnswerRender();
               
               // Авто-обновление IDE после генерации.
               // Раньше вызывалось на КАЖДЫЙ delta стрима — дерево файлов и
@@ -790,12 +815,10 @@
                   }
                 }, 700);
               }
-              if (window.Prism) Prism.highlightAllUnder(answerEl);
-              enhanceCodeBlocks(answerEl);
-              // Умный автоскролл: скроллим только если пользователь внизу
-        const isAtBottom = messagesEl.scrollHeight - messagesEl.scrollTop - messagesEl.clientHeight < 100;
-        if (isAtBottom) messagesEl.scrollTop = messagesEl.scrollHeight;
             } else if (event.type === "done") {
+              // Финальный рендер один раз — без ожидания таймера.
+              if (answerRenderTimer) { clearTimeout(answerRenderTimer); answerRenderTimer = null; }
+              renderAnswerNow();
               // Безопасное обновление статус-бара
               const elModel = document.getElementById("statusModel");
               const elTokens = document.getElementById("statusTokens");
