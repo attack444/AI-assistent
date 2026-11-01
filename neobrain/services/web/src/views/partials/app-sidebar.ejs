@@ -47,7 +47,7 @@
       Проекты
       <span class="app-nav-count"><%= _projectsCount %></span>
     </a>
-    <a href="/neobrain/chat" class="app-nav-item<%= _isActive('/neobrain/chat') ? ' active' : '' %>">
+    <a href="/neobrain/ide" class="app-nav-item<%= (_isActive('/neobrain/ide') || _isActive('/neobrain/chat')) ? ' active' : '' %>">
       <span class="app-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m8 9-3 3 3 3M16 9l3 3-3 3M13.5 5l-3 14"/></svg></span>
       NeoBrain IDE
     </a>
