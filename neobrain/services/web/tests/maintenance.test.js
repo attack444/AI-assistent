@@ -61,6 +61,10 @@ describe("maintenance gate", () => {
     expect(shouldBypass(req({ path: "/static/neobrain/js/chat.js" }))).toBe(true);
     expect(shouldBypass(req({ path: "/favicon.ico" }))).toBe(true);
     expect(shouldBypass(req({ path: "/neobrain/login" }))).toBe(true);
+    expect(shouldBypass(req({ path: "/neobrain/forgot-password" }))).toBe(true);
+    expect(shouldBypass(req({ path: "/neobrain/reset-password" }))).toBe(true);
+    expect(shouldBypass(req({ path: "/api/auth/forgot-password", method: "POST" }))).toBe(true);
+    expect(shouldBypass(req({ path: "/api/auth/reset-password", method: "POST" }))).toBe(true);
     expect(shouldBypass(req({ path: "/api/auth/login", method: "POST" }))).toBe(true);
     expect(shouldBypass(req({ path: "/api/auth/me" }))).toBe(true);
 

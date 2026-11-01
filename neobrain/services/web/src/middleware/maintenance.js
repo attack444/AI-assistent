@@ -104,6 +104,10 @@ function shouldBypass(req) {
 
   // Вход/выход/проверка сессии — иначе staff не сможет войти.
   if (req.method === "GET" && p === "/neobrain/login") return true;
+  // Восстановление пароля должно работать и во время техработ: иначе
+  // владелец, забывший пароль, остаётся без доступа к сайту.
+  if (req.method === "GET" && (p === "/neobrain/forgot-password" || p === "/neobrain/reset-password")) return true;
+  if (p === "/api/auth/forgot-password" || p === "/api/auth/reset-password") return true;
   if (p === "/api/auth/login" || p === "/api/auth/logout" || p === "/api/auth/me") return true;
 
   return isAllowedUser(req.user);
