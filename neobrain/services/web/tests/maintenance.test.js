@@ -5,7 +5,8 @@ const path = require("path");
 const flag = path.join(os.tmpdir(), `nb-maintenance-${process.pid}.flag`);
 process.env.MAINTENANCE_FLAG_FILE = flag;
 process.env.MAINTENANCE_ALLOW_EMAILS = "staff@example.com";
-process.env.MAINTENANCE_ALLOW_DOMAINS = "neobrain.site";
+// Домены по умолчанию пусты: тестовые @neobrain.site НЕ проходят.
+delete process.env.MAINTENANCE_ALLOW_DOMAINS;
 process.env.OWNER_EMAIL = "owner@example.com";
 
 const {
@@ -61,7 +62,8 @@ describe("maintenance gate", () => {
     // Staff
     expect(shouldBypass(req({ user: { role: "admin", email: "a@b.c" } }))).toBe(true);
     expect(shouldBypass(req({ user: { role: "client", email: "staff@example.com" } }))).toBe(true);
-    expect(shouldBypass(req({ user: { role: "client", email: "t11-1@neobrain.site" } }))).toBe(true);
+    // Тестовые аккаунты больше не пропускаются: доступ только у владельца.
+    expect(shouldBypass(req({ user: { role: "client", email: "t11-1@neobrain.site" } }))).toBe(false);
     expect(shouldBypass(req({ user: { role: "client", email: "client@example.com" } }))).toBe(false);
 
     // Игровой сайт не закрыт
