@@ -25,6 +25,9 @@ const fs = require("fs");
 const config = require("../config");
 
 const FLAG_FILE = process.env.MAINTENANCE_FLAG_FILE || "/data/sites/.maintenance";
+// Точечный доступ владельца без логина (например, во время техработ):
+// файл со списком IP, по одному в строке. Клиенты с других IP остаются за 503.
+const ALLOW_IPS_FILE = process.env.MAINTENANCE_ALLOW_IPS_FILE || "/data/sites/.maintenance-allow-ips";
 
 function maintenanceEnabled() {
   try {
@@ -32,6 +35,22 @@ function maintenanceEnabled() {
   } catch {
     return false;
   }
+}
+
+function allowedIps() {
+  try {
+    return fs
+      .readFileSync(ALLOW_IPS_FILE, "utf8")
+      .split(/\r?\n/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+  } catch {
+    return [];
+  }
+}
+
+function clientIp(req) {
+  return String(req.ip || "").replace(/^::ffff:/, "").trim();
 }
 
 function listFromEnv(name, fallback) {
@@ -77,6 +96,7 @@ function isGamesRequest(req) {
 function shouldBypass(req) {
   if (!maintenanceEnabled()) return true;
   if (isGamesRequest(req)) return true;
+  if (allowedIps().includes(clientIp(req))) return true;
 
   const p = req.path || "";
   if (p === "/health" || p === "/favicon.ico" || p.startsWith("/favicon")) return true;
@@ -84,6 +104,10 @@ function shouldBypass(req) {
 
   // Вход/выход/проверка сессии — иначе staff не сможет войти.
   if (req.method === "GET" && p === "/neobrain/login") return true;
+  // Восстановление пароля должно работать и во время техработ: иначе
+  // владелец, забывший пароль, остаётся без доступа к сайту.
+  if (req.method === "GET" && (p === "/neobrain/forgot-password" || p === "/neobrain/reset-password")) return true;
+  if (p === "/api/auth/forgot-password" || p === "/api/auth/reset-password") return true;
   if (p === "/api/auth/login" || p === "/api/auth/logout" || p === "/api/auth/me") return true;
 
   return isAllowedUser(req.user);
@@ -123,5 +147,7 @@ module.exports = {
   shouldBypass,
   isAllowedUser,
   isGamesHost,
+  allowedIps,
   FLAG_FILE,
+  ALLOW_IPS_FILE,
 };
