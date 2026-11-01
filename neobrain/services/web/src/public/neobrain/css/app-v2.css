@@ -838,6 +838,29 @@
 
 /* Light theme: текстовые и контейнерные цвета новых компонентов.
    Без этого тёмные хардкоды давали белый текст на белых карточках. */
+.app-shell .app-main .nb-input,
+.app-shell .app-main .nb-select,
+.app-shell .app-main .nb-textarea {
+  background: #17181e;
+  color: #f3f3f7;
+}
+.app-shell .nb-tab { color: #9a9ba6; }
+.app-shell .nb-tab.is-active { color: #d8d1ff; background: #29243e; }
+[data-theme="nb-light"] .app-shell .app-main .nb-input,
+[data-theme="nb-light"] .app-shell .app-main .nb-select,
+[data-theme="nb-light"] .app-shell .app-main .nb-textarea {
+  background: #ffffff;
+  color: #17171c;
+  border-color: #dedee4;
+}
+[data-theme="nb-light"] .app-shell .app-main input:-webkit-autofill,
+[data-theme="nb-light"] .app-shell .app-main textarea:-webkit-autofill,
+[data-theme="nb-light"] .app-shell .app-main select:-webkit-autofill {
+  -webkit-box-shadow: 0 0 0 1000px #ffffff inset;
+  -webkit-text-fill-color: #17171c;
+}
+[data-theme="nb-light"] .app-shell .nb-tab { color: #6b6c78; background: transparent; }
+[data-theme="nb-light"] .app-shell .nb-tab.is-active { color: #5b43c9; background: #eee9ff; }
 [data-theme="nb-light"] .app-shell .nb-page-head h1,
 [data-theme="nb-light"] .app-shell .nb-section-title,
 [data-theme="nb-light"] .app-shell .nb-action-title,
