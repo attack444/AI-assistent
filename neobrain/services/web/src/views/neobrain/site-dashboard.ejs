@@ -494,10 +494,11 @@
       var d = await r.json();
       if (!r.ok) throw new Error(d.error || "Не удалось применить правки");
       if (!careOut) return;
-      careOut.innerHTML = "<b>В тестовую копию внесено:</b> " + ((d.changes || []).join(", ") || "изменений нет");
+      careOut.innerHTML = "<b>В тестовую копию внесено:</b> " + escapeHtml((d.changes || []).join(", ") || "изменений нет");
       var actions = document.createElement("div");
       actions.style.cssText = "margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center";
-      actions.innerHTML = "<a class='btn-ghost' href='" + d.url + "' target='_blank' rel='noopener' style='padding:6px 12px'>Открыть тестовую копию ↗</a>" +
+      var safeUrl = String(d.url || "").startsWith("/") || /^https?:\/\//i.test(String(d.url || "")) ? String(d.url) : "#";
+      actions.innerHTML = "<a class='btn-ghost' href='" + escapeHtml(safeUrl) + "' target='_blank' rel='noopener' style='padding:6px 12px'>Открыть тестовую копию ↗</a>" +
         "<button type='button' class='btn' id='carePublishBtn' style='padding:6px 12px'>Опубликовать</button>";
       careOut.appendChild(actions);
       var diffBox = document.createElement("pre");

@@ -3,8 +3,8 @@
 <% if (typeof projectCount !== 'undefined' && projectCount === 0) { %>
 <div class="onboarding-banner">
   <h2 class="onboarding-title">Добро пожаловать в NeoBrain! 🚀</h2>
-  <p class="onboarding-subtitle">Вам начислено 100 ₽ на баланс для тестов. Давайте создадим ваш первый сайт с помощью ИИ!</p>
-  <a href="/neobrain/onboarding" class="btn btn-white">Создать первый сайт</a>
+  <p class="onboarding-subtitle">Вам начислено 100 ₽ на баланс для тестов. Создайте первый проект и откройте IDE — агент напишет код.</p>
+  <a href="/neobrain/chat?new=1" class="btn btn-white">Создать первый проект</a>
 </div>
 <% } %>
 
@@ -71,14 +71,14 @@
 <div style="padding:20px;border:1px solid var(--line);border-radius:12px;background:var(--panel);margin-bottom:24px">
   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
     <h2 style="margin:0;font-size:1.1rem">Ваши проекты</h2>
-    <a href="/neobrain/projects" style="color:var(--brand);font-size:0.85rem;text-decoration:none">Все сайты →</a>
+    <a href="/neobrain/projects" style="color:var(--brand);font-size:0.85rem;text-decoration:none">Все проекты →</a>
   </div>
   <% if (!projects.length) { %>
     <div class="empty-state" style="margin-top:12px">
       <div class="es-icon">✨</div>
-      <h3>Пока нет сайтов</h3>
-      <p>Опишите идею — агент соберёт черновик, а вы опубликуете его одной кнопкой.</p>
-      <a class="btn" href="/neobrain/onboarding">Создать первый сайт</a>
+      <h3>Пока нет проектов</h3>
+      <p>Создайте проект и опишите задачу агенту — он изменит файлы и покажет diff.</p>
+      <a class="btn" href="/neobrain/chat?new=1">Создать первый проект</a>
     </div>
   <% } else { %>
     <div>
@@ -88,50 +88,30 @@
           <div style="flex:1;min-width:0">
             <div style="display:flex;align-items:center;gap:8px;margin-bottom:2px">
               <span style="color:var(--ink);font-weight:600"><%= p.name %></span>
-              <% if (p.published) { %>
-                <span class="badge badge-success">Работает</span>
-              <% } else { %>
-                <span class="badge badge-draft">Черновик</span>
-              <% } %>
             </div>
-            <div style="color:var(--muted);font-size:0.8rem"><%= p.slug ? p.slug + '.neobrain.site' : 'без домена' %> · <%= p.type %></div>
+            <div style="color:var(--muted);font-size:0.8rem"><%= p.type === 'dynamic' ? 'dynamic' : 'static' %> · проект NeoBrain</div>
           </div>
-          <a href="<%= p.slug ? '/s/' + p.slug + '/dashboard' : '/neobrain/chat?project=' + p.id %>" style="padding:6px 14px;border:1px solid var(--line);border-radius:6px;color:var(--ink);text-decoration:none;font-size:0.85rem;white-space:nowrap">Открыть →</a>
+          <a href="/neobrain/chat?project=<%= encodeURIComponent(p.id) %>" style="padding:6px 14px;border:1px solid var(--line);border-radius:6px;color:var(--ink);text-decoration:none;font-size:0.85rem;white-space:nowrap">В IDE →</a>
         </div>
       <% }) %>
     </div>
   <% } %>
 </div>
 
-<!-- Последние деплои: только реальные события, без промптов чата -->
+<!-- Как работать с NeoBrain: проект → IDE → задача → diff → ZIP -->
 <div class="kpi-card">
-  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:12px;flex-wrap:wrap">
-    <h2 style="margin:0;font-size:1.1rem">Последние деплои</h2>
-    <a href="/neobrain/projects" style="color:var(--brand);font-size:0.85rem">Все сайты →</a>
+  <h2 style="margin:0 0 10px;font-size:1.1rem">Как работать</h2>
+  <ol style="margin:0 0 14px 20px;color:var(--muted);line-height:1.8">
+    <li>Создайте проект — пустой или с идеей.</li>
+    <li>Откройте IDE и опишите задачу агенту.</li>
+    <li>Проверьте diff во вкладке «Изменения» и примите или отклоните.</li>
+    <li>Скачайте ZIP с готовым кодом.</li>
+  </ol>
+  <div style="display:flex;gap:10px;flex-wrap:wrap">
+    <a href="/neobrain/chat?new=1" class="btn">+ Новый проект</a>
+    <a href="/neobrain/chat" class="btn-ghost">Открыть ИИ-агента</a>
+    <a href="/neobrain/projects" class="btn-ghost">Все проекты</a>
   </div>
-  <% if (!recentDeploys || !recentDeploys.length) { %>
-    <div class="empty-state" style="margin-top:10px">
-      <div class="es-icon">🚀</div>
-      <h3>Публикаций пока нет</h3>
-      <p>Создайте сайт и нажмите «Опубликовать» — здесь появится история версий.</p>
-      <a class="btn-ghost" href="/neobrain/projects">Перейти к сайтам</a>
-    </div>
-    <div style="display:flex;gap:10px;flex-wrap:wrap">
-      <a href="/neobrain/projects?new=1" class="btn">+ Создать сайт</a>
-      <a href="/neobrain/chat" class="btn-ghost">Открыть ИИ-агента</a>
-    </div>
-  <% } else { %>
-    <% recentDeploys.slice(0, 6).forEach(function(d) { %>
-      <div style="display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:0.9rem">
-        <span style="color:var(--ink)">
-          <%= d.status === 'success' ? '✅' : '❌' %>
-          <%= d.project ? d.project.name : 'Сайт' %>
-          <span style="color:var(--muted)">· <%= d.status === 'success' ? 'задеплоен' : 'ошибка деплоя' %></span>
-        </span>
-        <span style="color:var(--muted);font-size:0.8rem;white-space:nowrap"><%= new Date(d.createdAt).toLocaleString('ru-RU') %></span>
-      </div>
-    <% }) %>
-  <% } %>
 </div>
 
 <%- include('../partials/foot') %>

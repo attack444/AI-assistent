@@ -266,13 +266,14 @@
       var d = await r.json();
       if (!r.ok) throw new Error(d.error || "Ошибка");
       var o = d.optimization || {};
-      out.innerHTML = "<b>В тестовую копию внесено:</b> " + ((o.changes || []).join(", ") || "изменений нет");
+      out.innerHTML = "<b>В тестовую копию внесено:</b> " + escapeHtml((o.changes || []).join(", ") || "изменений нет");
       var p = document.createElement("pre");
       p.style.cssText = "margin-top:10px;max-height:220px;overflow:auto;background:#0f1423;color:#cbd5e1;padding:10px;border-radius:8px;font-size:.72rem;white-space:pre-wrap";
       p.textContent = o.diff || "Различий в index.html нет.";
       out.appendChild(p);
       var row = document.createElement("div"); row.style.cssText = "margin-top:10px;display:flex;gap:8px;flex-wrap:wrap";
-      row.innerHTML = "<a class='btn-ghost' href='" + (o.url || "#") + "' target='_blank' rel='noopener'>Открыть тестовую копию ↗</a><button type='button' class='btn' id='optPublish'>Опубликовать</button>";
+      var safeUrl = String(o.url || "").startsWith("/") || /^https?:\/\//i.test(String(o.url || "")) ? String(o.url) : "#";
+      row.innerHTML = "<a class='btn-ghost' href='" + escapeHtml(safeUrl) + "' target='_blank' rel='noopener'>Открыть тестовую копию ↗</a><button type='button' class='btn' id='optPublish'>Опубликовать</button>";
       out.appendChild(row);
       var pub = document.getElementById("optPublish");
       pub.addEventListener("click", async function(){

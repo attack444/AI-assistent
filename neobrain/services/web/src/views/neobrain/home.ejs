@@ -75,7 +75,7 @@
     <h3 class="case-title">Океан 2048 — HTML5-игра от идеи до релиза</h3>
     <p style="margin:0;color:var(--muted);font-size:.92rem;line-height:1.55">
       <b class="case-arrow">Проблема →</b> игру нужно собрать, протестировать и задеплоить без Mac и App Store.
-      <br><b class="case-arrow">Решение →</b> сборка и деплой из GitHub через NeoBrain, авто-тесты в CI.
+      <br><b class="case-arrow">Решение →</b> сборка и проверка кода в NeoBrain, экспорт ZIP или GitHub.
       <br><b class="case-arrow">Результат →</b> релиз в браузере за один вечер, исходники в репозитории.
     </p>
     <div class="case-metric"><b>1 вечер</b><span class="cm-label">от пустого репозитория до играбельного релиза</span></div>
@@ -192,8 +192,8 @@
     </div>
     <div class="how-step">
       <span class="num">3</span>
-      <h3>Выложите на прод</h3>
-      <p>Деплой из git одной кнопкой: правка уезжает на боевой сайт за минуты. Проверьте и заберите результат.</p>
+      <h3>Проверьте и заберите</h3>
+      <p>Смотрите diff в IDE, принимайте или отклоняйте правки и скачивайте ZIP. Код и история остаются у вас.</p>
     </div>
   </div>
 </section>
@@ -232,11 +232,11 @@
   </details>
   <details class="faq-item">
     <summary>Нужно ли уметь программировать?</summary>
-    <p class="faq-answer">Нет. Опишите задачу словами по-русски — ИИ-агент сам вносит правку в код и деплоит сайт.</p>
+    <p class="faq-answer">Нет. Опишите задачу словами по-русски — ИИ-агент вносит правку в код, показывает diff, а вы принимаете её и скачиваете ZIP.</p>
   </details>
   <details class="faq-item">
-    <summary>Можно ли подключить свой домен?</summary>
-    <p class="faq-answer">Да, на тарифах «Профи» и «Агентство». На «Старте» сайт живёт на поддомене <code>*.neobrain.site</code>. Правки публикуются сразу после деплоя.</p>
+    <summary>Можно ли забрать проект?</summary>
+    <p class="faq-answer">Да. Скачайте ZIP целиком или подключите GitHub — код и история остаются у вас. Хостинг сайтов NeoBrain не предоставляет.</p>
   </details>
   <details class="faq-item">
     <summary>Что входит в бесплатный SEO-аудит?</summary>
@@ -244,14 +244,14 @@
   </details>
   <details class="faq-item">
     <summary>Чем NeoBrain отличается от конструктора сайтов?</summary>
-    <p class="faq-answer">NeoBrain — не конструктор, а ИИ-агент: он пишет код и деплоит. Вы не кликаете блоки, а описываете задачу — результат получается быстрее и без ограничений конструктора.</p>
+    <p class="faq-answer">NeoBrain — не конструктор, а ИИ-агент: он пишет код в вашем проекте. Вы описываете задачу, проверяете diff и забираете ZIP — без кликов по блокам и ограничений конструктора.</p>
   </details>
 </section>
 <%- include('../partials/ecosystem-banner', { site: 'neobrain' }) %>
 
 <%- include('../partials/related', { links: [
       { href: '/neobrain/agent', title: 'ИИ-агент для правок', text: 'Что умеет, что вы контролируете и сколько стоит.' },
-      { href: '/neobrain/deploy', title: 'Деплой из git', text: 'Публикация сайта и правок в один клик.' },
+      { href: '/neobrain/chat', title: 'ИИ-агент в IDE', text: 'Правки кода, diff и экспорт проекта.' },
       { href: '/neobrain/seo-tools', title: 'SEO-аудит бесплатно', text: 'Проверка страницы по 8 параметрам.' }
 ] }) %>
 
