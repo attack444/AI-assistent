@@ -132,37 +132,6 @@
     // («лендинг для онлайн-школы») модель сама начнёт с уточняющих вопросов.
     // Контекстная подсказка: если 0 проектов — кнопка «Создать первый»,
     // если есть — «Выберите проект через 📎».
-    async function loadOnboardingHint() {
-      const box = document.getElementById("agentOnboardingHint");
-      if (!box) return;
-      try {
-        const res = await nbFetch("/api/projects", { cache: "no-store" });
-        if (!res.ok) return;
-        const d = await res.json();
-        const count = (d.projects || []).length;
-        if (count === 0) {
-          box.innerHTML =
-            '<div class="agent-onboarding-cta">' +
-              '<p>👋 У вас пока нет проектов. Создайте первый — это займёт 10 секунд.</p>' +
-              '<button type="button" class="btn" id="agentCreateProjectBtn">+ Создать проект</button>' +
-            '</div>';
-          const btn = document.getElementById("agentCreateProjectBtn");
-          if (btn) btn.addEventListener("click", () => {
-            // Открываем модалку деплоя (🚀) — она уже содержит создание проекта
-            const deployBtn = document.getElementById("deployPanelBtn");
-            if (deployBtn) deployBtn.click();
-          });
-        } else {
-          box.innerHTML =
-            '<div class="agent-onboarding-cta">' +
-              '<p>У вас <b>' + count + '</b> проект(ов). Выберите нужный через 📎 или создайте новый кнопкой 🚀.</p>' +
-            '</div>';
-        }
-      } catch (e) {
-        // Не блокируем чат, если API недоступен
-      }
-    }
-
     async function renderTemplates() {
       const box = document.getElementById("agentStarters");
       if (!box) return;
@@ -308,7 +277,7 @@
       attachedProjectName = "";
       
       const msgsEl = document.getElementById("agentMessages");
-      if (msgsEl) { msgsEl.innerHTML = WELCOME_HTML; msgsEl.scrollTop = 0; loadOnboardingHint(); }
+      if (msgsEl) { msgsEl.innerHTML = WELCOME_HTML; msgsEl.scrollTop = 0; }
       
       renderTemplates();
       renderChips();
@@ -601,30 +570,52 @@
       applyUrlContext();
     });
 
-    // Публикация сайта из IDE: draft → live (очередь deploy).
-    const publishBtn = document.getElementById("publishBtn");
-    if (publishBtn) publishBtn.addEventListener("click", async () => {
-      const pid = window.attachedProjectId || attachedProjectId;
-      if (!pid) {
-        addMsg("ai", "⚠️ Сначала выберите или создайте проект — публиковать пока нечего.");
-        return;
-      }
-      const old = publishBtn.textContent;
-      publishBtn.disabled = true;
-      publishBtn.textContent = "Публикую…";
-      try {
-        const res = await nbFetch("/api/projects/" + pid + "/publish", { method: "POST" });
-        const d = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(d.error || "Не удалось опубликовать");
-        if (d.already) addMsg("ai", "✅ Сайт уже опубликован.");
-        else addMsg("ai", "🚀 Публикация запущена. Ссылка на сайт появится через несколько секунд — её можно открыть на странице «Мои сайты».");
-      } catch (e) {
-        addMsg("ai", "⚠️ " + (e.message || "Ошибка публикации"));
-      } finally {
-        publishBtn.disabled = false;
-        publishBtn.textContent = old;
-      }
-    });
+    // Новый проект прямо из IDE: POST /api/projects, затем перезагрузка
+    // страницы с ?project=<id>. Никакого деплоя/хостинга.
+    const newProjectBtn = document.getElementById("ideNewProjectBtn");
+    const newProjectModal = document.getElementById("newProjectModal");
+    const newProjectName = document.getElementById("newProjectName");
+    const newProjectMsg = document.getElementById("newProjectMsg");
+    const createNewProjectBtn = document.getElementById("createNewProjectBtn");
+    const closeNewProject = () => { if (newProjectModal) newProjectModal.hidden = true; };
+    if (newProjectBtn && newProjectModal && newProjectName && createNewProjectBtn) {
+      if (!CS.loggedIn) newProjectBtn.hidden = true;
+      newProjectBtn.addEventListener("click", () => {
+        newProjectModal.hidden = false;
+        if (newProjectMsg) newProjectMsg.textContent = "";
+        setTimeout(() => newProjectName.focus(), 50);
+      });
+      newProjectModal.querySelectorAll("[data-close-new-project]").forEach((b) => b.addEventListener("click", closeNewProject));
+      newProjectModal.addEventListener("click", (e) => { if (e.target === newProjectModal) closeNewProject(); });
+      newProjectName.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); createNewProjectBtn.click(); } });
+      createNewProjectBtn.addEventListener("click", async () => {
+        const name = newProjectName.value.trim();
+        if (!name) {
+          if (newProjectMsg) newProjectMsg.textContent = "Введите название проекта";
+          newProjectName.focus();
+          return;
+        }
+        createNewProjectBtn.disabled = true;
+        const old = createNewProjectBtn.textContent;
+        createNewProjectBtn.textContent = "Создаю…";
+        if (newProjectMsg) newProjectMsg.textContent = "";
+        try {
+          const res = await nbFetch("/api/projects", {
+            method: "POST",
+            body: JSON.stringify({ name, type: "static" }),
+          });
+          const d = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(d.error || "Не удалось создать проект");
+          const pid = d.project && d.project.id;
+          if (!pid) throw new Error("Сервер не вернул id проекта");
+          window.location.href = "/neobrain/chat?project=" + encodeURIComponent(pid);
+        } catch (e) {
+          if (newProjectMsg) newProjectMsg.textContent = e.message || String(e);
+          createNewProjectBtn.disabled = false;
+          createNewProjectBtn.textContent = old;
+        }
+      });
+    }
 
     projectSelectEl.addEventListener("change", () => {
       const opt = projectSelectEl.selectedOptions[0];

@@ -256,7 +256,6 @@ body.ide-resizing, body.ide-resizing * { user-select: none !important; cursor: c
   .ide-globalbar .ide-brand, .ide-globalbar .ide-project { display: none !important; }
   .ide-globalbar { padding: 0 8px; gap: 6px; }
   .ide-global-actions { gap: 4px; }
-  .ide-global-actions #publishBtn { padding: 0 8px !important; font-size: .7rem !important; }
   .ide-mobile-tabs { display: flex !important; }
   /* Мобильный input-row: textarea на всю ширину, кнопки компактно под ней */
   .agent-input-row { padding: 8px 10px !important; gap: 4px !important; flex-wrap: wrap !important; }
@@ -353,6 +352,7 @@ body.ide-resizing, body.ide-resizing * { user-select: none !important; cursor: c
       <a href="/neobrain/projects" class="agent-icon-btn" title="Мои сайты">📁</a>
       <!-- Экспорт работы: скачать проект ZIP (хостинг убираем — это основной
            способ забрать результат, второй — пуш в GitHub). -->
+      <button type="button" class="agent-icon-btn" id="ideNewProjectBtn" title="Новый проект">＋</button>
       <button type="button" class="agent-icon-btn" id="ideExportZipBtn" title="Скачать проект ZIP">⬇</button>
       <button type="button" class="agent-icon-btn" id="settingsBtn" title="Настройки чата">⚙</button>
     </div>
@@ -565,50 +565,22 @@ body.ide-resizing, body.ide-resizing * { user-select: none !important; cursor: c
   </div>
 </div>
 
-<!-- МОДАЛКА ДЕПЛОЯ -->
-<div id="deployModal" class="ide-modal-overlay" hidden>
-  <div class="ide-modal-card" style="max-width: 600px;">
+<!-- МОДАЛКА НОВОГО ПРОЕКТА -->
+<div id="newProjectModal" class="ide-modal-overlay" hidden>
+  <div class="ide-modal-card" style="max-width:440px">
     <div class="ide-modal-header">
-      <h3>🚀 Деплой проекта</h3>
-      <button type="button" class="ide-modal-close" onclick="document.getElementById('deployModal').hidden = true">✕</button>
+      <h3>Новый проект</h3>
+      <button type="button" class="ide-modal-close" data-close-new-project>✕</button>
     </div>
     <div class="ide-modal-body">
-      <div class="agent-deploy-title" style="margin-bottom:10px">🌐 Сайт и деплой</div>
-      <label>Выберите проект
-        <select id="deployProjectSelect"><option value="">Загрузка…</option></select>
+      <label>Название
+        <input type="text" id="newProjectName" placeholder="Например, «Кофейня Утро»" maxlength="120">
       </label>
-      <div id="deployNewProjectBlock" style="margin-top:10px;display:none">
-        <label>Или создайте новый
-          <input type="text" id="deployNewProjectName" placeholder="Название сайта">
-        </label>
-        <button type="button" class="btn" id="deployCreateProjectBtn" style="margin-top:8px">+ Создать сайт</button>
-      </div>
-      <button type="button" class="btn-ghost" id="deployToggleNewProjectBtn" style="margin-top:8px;font-size:0.8rem">+ Новый сайт</button>
-      <div style="display:flex;gap:10px;margin-bottom:15px">
-        <button type="button" class="btn" id="deployRunBtn">🚀 Развернуть</button>
-        <button type="button" class="btn-ghost" id="deployRefreshBtn">⟳ Обновить</button>
-      </div>
-      <div class="agent-deploy-status" id="deployStatus" style="margin-bottom:20px;font-size:0.85rem;color:#7fe1f4"></div>
-
-      <div class="agent-deploy-title" style="margin-bottom:10px">📦 ZIP-архив (готовый сайт)</div>
-      <div style="font-size:0.8rem;color:#8892b0;margin-bottom:8px">Если у вас уже есть готовый сайт — загрузите ZIP, мы распакуем и опубликуем</div>
-      <input type="file" id="deployZipInput" accept=".zip,application/zip" style="margin-bottom:8px;font-size:0.85rem;padding:8px;background:#0f1423;border:1px solid #2a3142;border-radius:6px;color:#fff;width:100%;box-sizing:border-box">
-      <div class="agent-deploy-status" id="deployZipStatus" style="margin-bottom:20px;font-size:0.85rem;color:#7fe1f4"></div>
-
-      <div class="agent-deploy-title" style="margin-bottom:10px">🐙 GitHub</div>
-      <div class="agent-deploy-status" id="githubStatus" style="margin-bottom:15px;font-size:0.85rem">Загрузка…</div>
-      <div id="githubConnect" hidden>
-        <button type="button" class="btn" id="githubOauthBtn">🔑 Войти через GitHub</button>
-        <form class="agent-deploy-form" id="githubPatForm" style="margin-top:10px;display:flex;gap:10px">
-          <input type="password" id="githubPatInput" placeholder="PAT токен" style="flex:1;padding:10px;background:#0f1423;border:1px solid #2a3142;border-radius:6px;color:#fff">
-          <button type="submit" class="btn-ghost">Сохранить</button>
-        </form>
-      </div>
-      <div id="githubBody" hidden style="margin-top:10px;display:flex;flex-direction:column;gap:10px">
-        <select id="githubRepoSel" class="input-field"><option value="">Загрузка…</option></select>
-        <button type="button" class="btn" id="githubPushBtn">🐙 Запушить</button>
-        <button type="button" class="btn-ghost btn-danger" id="githubDisconnectBtn">Отключить</button>
-      </div>
+      <p class="hint" style="margin:10px 0 0">Создастся пустой проект. Дальше опишите задачу агенту — он изменит файлы и покажет diff.</p>
+    </div>
+    <div class="ide-modal-footer">
+      <button type="button" class="btn" id="createNewProjectBtn">Создать проект</button>
+      <span id="newProjectMsg" style="color:var(--muted);font-size:.8rem"></span>
     </div>
   </div>
 </div>
@@ -657,8 +629,7 @@ window.CHAT_SETTINGS = {
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/htmlmixed/htmlmixed.min.js"></script>
 <script src="/static/neobrain/js/ide-layout.js?v=38"></script>
 <script src="/static/neobrain/js/ide-resizers.js?v=1"></script>
-<script src="/static/neobrain/js/chat.js?v=30"></script>
-<script src="/static/neobrain/js/deploy-panel.js?v=24"></script>
+<script src="/static/neobrain/js/chat.js?v=31"></script>
 <script>
 // Экспорт проекта в ZIP (2026-10-31).
 // Хостинг убираем из продукта, поэтому «скачать свою работу» — основной путь:

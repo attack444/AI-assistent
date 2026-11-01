@@ -51,18 +51,8 @@ async function list(req, res) {
 async function create(req, res) {
   const { name, repoUrl, domain, type } = req.body;
   const projectType = type === "dynamic" ? "dynamic" : "static";
-
-  // Лимит сайтов по тарифу хостинга (единый источник — hostingLimits.js).
-  const planInfo = await effectivePlan(req.user.id);
-  const plan = planInfo.key;
-  const limit = planInfo.sites;
-  const count = await prisma.project.count({ where: { ownerId: req.user.id } });
-  if (count >= limit) {
-    return res.status(403).json({
-      error: `Лимит сайтов на тарифе «${plan === "free" ? "Старт" : plan === "starter" ? "Профи" : "Агентство"}»: ${limit}. Подключите тариф выше, чтобы добавить ещё.`,
-      plan, limit, count,
-    });
-  }
+  // Лимит числа проектов снят (решение владельца 2026-11-01): ограничения —
+  // только оплата и физические ресурсы сервера, а не тариф хостинга.
 
   const project = await prisma.project.create({
     data: {
