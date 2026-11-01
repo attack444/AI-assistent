@@ -155,7 +155,7 @@ async function createCheckout(req, res) {
   if (!config.isRobokassaConfigured()) {
     return res.status(503).json({
       error:
-        "Оплата картой временно недоступна — платёжный шлюз не настроен. Напишите на hello@5mb2.ru",
+        "Оплата картой временно недоступна — платёжный шлюз не настроен. Напишите на hello@neobrain.site",
     });
   }
 
