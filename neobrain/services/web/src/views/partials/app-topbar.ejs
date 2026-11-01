@@ -1,9 +1,11 @@
 <%
   var _pt = (typeof pageTitle !== 'undefined' && pageTitle) ? String(pageTitle) : 'Обзор';
   _pt = _pt.split('—')[0].trim() || 'Обзор';
-  var _avatar = user && (user.displayName || user.email)
-    ? String(user.displayName || user.email.split('@')[0]).trim()[0].toUpperCase()
-    : 'U';
+  var _avatarName = user && (user.displayName || user.email) ? String(user.displayName || user.email.split('@')[0]).trim() : 'U';
+  var _avatarParts = _avatarName.split(/\s+/).filter(Boolean);
+  var _avatar = _avatarParts.length > 1
+    ? (_avatarParts[0][0] + _avatarParts[1][0]).toUpperCase()
+    : _avatarName.slice(0, 2).toUpperCase();
 %>
 <header class="app-topbar">
   <button type="button" class="app-burger" id="appBurger" aria-label="Открыть меню">
