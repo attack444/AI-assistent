@@ -1,0 +1,58 @@
+<%- include('../partials/head', { title: title, user: user, site: 'neobrain', _site: 'neobrain', _layout: 'app', activeSite: null, sites: [], currentPath: currentPath, projectCount: projectCount }) %>
+
+<div class="nb-page-head">
+  <div>
+    <h1>ИИ-агенты</h1>
+    <p class="nb-page-sub">Подберите помощника для кода, разработки и повседневных задач.</p>
+  </div>
+  <div class="nb-page-actions">
+    <a class="nb-btn" href="/neobrain/chat">✦ Запустить ИИ-агента</a>
+  </div>
+</div>
+
+<section class="nb-agent-featured">
+  <span class="nb-icon-box" style="width:46px;height:46px;border-radius:12px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="5" y="7" width="14" height="12" rx="3"/><path d="M9 12h.01M15 12h.01M9 16h6M12 7V4M8 4h8"/></svg></span>
+  <div style="flex:1;min-width:0">
+    <h2 class="nb-action-title">Агент-разработчик <span class="nb-badge">Начните здесь</span></h2>
+    <p class="nb-action-text">От идеи до первого решения: уточнит задачу, предложит план и поможет написать код.</p>
+    <p class="nb-hint" style="margin-top:8px">Подходит для первого запуска · Без подключения проекта</p>
+  </div>
+  <a class="nb-btn" href="/neobrain/chat">→ Начать диалог</a>
+</section>
+
+<div class="nb-agent-toolbar">
+  <div class="nb-agent-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg><span>Поиск по названию или задаче</span></div>
+  <span class="nb-btn nb-btn--ghost nb-btn--sm">Все возможности</span>
+</div>
+
+<div class="nb-agent-grid">
+  <% var agents = [
+    { icon: '▣', title: 'Разработчик интерфейсов', text: 'Компоненты, адаптивная вёрстка и логика интерфейса по вашему описанию.', tags: ['React', 'TypeScript'], result: 'компоненты и стили' },
+    { icon: '</>', title: 'Python-разработчик', text: 'Скрипты, API и автоматизация. Поможет от структуры до обработки ошибок.', tags: ['Python', 'FastAPI'], result: 'код и инструкция запуска' },
+    { icon: '⌁', title: 'Ревьюер кода', text: 'Разберёт изменения, найдёт риски и предложит понятные улучшения.', tags: ['Code review', 'Качество'], result: 'замечания и рекомендации' },
+    { icon: '⚗', title: 'Инженер по тестированию', text: 'Покроет основные сценарии, граничные случаи и возможные регрессии.', tags: ['Тесты', 'QA'], result: 'тесты и сценарии' },
+    { icon: '⌘', title: 'Помощник по отладке', text: 'Объяснит ошибку по стек-трейсу и предложит проверяемое исправление.', tags: ['Отладка', 'Разработка'], result: 'причина и план исправления' },
+    { icon: '↗', title: 'SEO-аналитик', text: 'Поможет интерпретировать аудит и составить план улучшений сайта.', tags: ['SEO', 'Аналитика'], result: 'приоритетный план' }
+  ]; %>
+  <% agents.forEach(function (a) { %>
+    <a class="nb-agent-card" href="/neobrain/chat">
+      <div class="nb-agent-card-top">
+        <span class="nb-agent-glyph"><%= a.icon %></span>
+        <span class="nb-agent-arrow" aria-hidden="true">↗</span>
+      </div>
+      <h3><%= a.title %></h3>
+      <p><%= a.text %></p>
+      <div class="nb-agent-tags"><% a.tags.forEach(function (t) { %><span><%= t %></span><% }) %></div>
+      <div class="nb-agent-result">Результат: <%= a.result %></div>
+      <span class="nb-action-link">Выбрать агента →</span>
+    </a>
+  <% }) %>
+</div>
+
+<section class="nb-agent-runs">
+  <span class="nb-icon-box" style="width:32px;height:32px;border-radius:8px;background:#22232a"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 12a8 8 0 1 1 2.3 5.6M4 20v-5h5"/></svg></span>
+  <div><div class="nb-more-title">Мои запуски · 0</div><div class="nb-more-sub">Вы ещё не запускали агентов. Здесь появятся ваши задачи и результаты.</div></div>
+  <a class="nb-action-link" href="/neobrain/chat">Как работает запуск ↗</a>
+</section>
+
+<%- include('../partials/foot') %>

@@ -1,116 +1,148 @@
-<%- include('../partials/head', { title: title, user: user, site: 'neobrain', _site: 'neobrain', _layout: 'app', activeSite: activeSite, sites: sites, currentPath: currentPath }) %>
+<%- include('../partials/head', { title: title, user: user, site: 'neobrain', _site: 'neobrain', _layout: 'app', activeSite: activeSite, sites: sites, currentPath: currentPath, projectCount: (typeof projectCount !== 'undefined' ? projectCount : (projects ? projects.length : 0)), agentCount: (typeof recentTasks !== 'undefined' ? recentTasks.length : 0) }) %>
 
-<% if (typeof projectCount !== 'undefined' && projectCount === 0) { %>
-<div class="onboarding-banner">
-  <h2 class="onboarding-title">Добро пожаловать в NeoBrain! 🚀</h2>
-  <p class="onboarding-subtitle">Вам начислено 100 ₽ на баланс для тестов. Создайте первый проект и откройте IDE — агент напишет код.</p>
-  <a href="/neobrain/chat?new=1" class="btn btn-white">Создать первый проект</a>
-</div>
-<% } %>
+<%
+  var _name = (user && (user.displayName || user.email)) ? (user.displayName || user.email.split('@')[0]) : 'друг';
+  var _list = (typeof projects !== 'undefined' && projects) ? projects : [];
+  var _count = (typeof projectCount !== 'undefined' && projectCount !== null) ? projectCount : _list.length;
+  var _bal = user && user.balanceRub ? Number(user.balanceRub) : 0;
+  var _runs = (typeof recentTasks !== 'undefined' && recentTasks) ? recentTasks.length : 0;
+%>
 
-
-<div class="dashboard-header">
+<div class="nb-page-head">
   <div>
-    <h1 style="margin:0 0 6px;font-size:1.6rem">Хорошего дня, <%= user.displayName || user.email.split("@")[0] %></h1>
-    <p style="margin:0;color:var(--muted);font-size:0.9rem">Проекты, diff и инструменты — под контролем.</p>
+    <h1>Хорошего дня, <%= _name %></h1>
+    <p class="nb-page-sub">Ваше пространство для идей, агентов и кода.</p>
   </div>
-  <a href="/neobrain/chat?new=1" class="btn">+ Новый проект</a>
-</div>
-
-<% var _draft = (projects || [])[0]; %>
-<% if (_draft) { %>
-<div style="display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;padding:14px 18px;border:1px solid var(--line);border-radius:12px;background:linear-gradient(135deg,rgba(129,140,248,.08),rgba(34,211,238,.04));margin-bottom:18px">
-  <div>
-  <div style="color:var(--muted);font-size:0.78rem;margin-bottom:3px">Продолжить работу</div>
-  <div style="color:var(--ink);font-weight:600"><%= _draft.name %></div>
-  </div>
-  <div style="display:flex;gap:8px;flex-wrap:wrap">
-    <a class="btn" href="/neobrain/chat?project=<%= _draft.id %>">Открыть в IDE</a>
-  </div>
-</div>
-<% } %>
-
-<!-- 4 KPI -->
-<div class="kpi-grid">
-  <div class="kpi-card">
-    <div class="kpi-header">
-      <span class="kpi-label">Активные сайты</span>
-      <span class="kpi-icon">⊞</span>
-    </div>
-    <div style="font-size:2rem;font-weight:700;color:var(--ink);line-height:1"><%= projectCount %></div>
-    <div class="kpi-sub"><%= publishedCount %> опубликовано</div>
-  </div>
-  <div class="kpi-card">
-    <div class="kpi-header">
-      <span class="kpi-label">Посетители (7д)</span>
-      <span class="kpi-icon">👁</span>
-    </div>
-    <div style="font-size:2rem;font-weight:700;color:var(--ink);line-height:1"><%= weeklyVisitors.toLocaleString('ru-RU') %></div>
-    <div class="kpi-sub">по всем сайтам</div>
-  </div>
-  <div class="kpi-card">
-    <div class="kpi-header">
-      <span class="kpi-label">Развёртывания</span>
-      <span class="kpi-icon">🚀</span>
-    </div>
-    <div style="font-size:2rem;font-weight:700;color:var(--ink);line-height:1"><%= deployCount %></div>
-    <div class="kpi-sub">за всё время</div>
-  </div>
-  <div class="kpi-card">
-    <div class="kpi-header">
-      <span class="kpi-label">Баланс</span>
-      <span class="kpi-icon">💳</span>
-    </div>
-    <div style="font-size:2rem;font-weight:700;color:var(--ink);line-height:1"><%= Number(user.balanceRub || 0).toLocaleString('ru-RU', { maximumFractionDigits: 0 }) %> ₽</div>
-    <div class="kpi-sub"><a href="/neobrain/balance" style="color:var(--brand)">Пополнить →</a></div>
+  <div class="nb-page-actions">
+    <a class="nb-btn nb-btn--ghost" href="/help">
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5V5.5Z"/><path d="M8 7h8M8 11h6"/></svg>
+      Как всё устроено
+      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 17 17 7M8 7h9v9"/></svg>
+    </a>
   </div>
 </div>
 
-<!-- Ваши проекты -->
-<div style="padding:20px;border:1px solid var(--line);border-radius:12px;background:var(--panel);margin-bottom:24px">
-  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
-    <h2 style="margin:0;font-size:1.1rem">Ваши проекты</h2>
-    <a href="/neobrain/projects" style="color:var(--brand);font-size:0.85rem;text-decoration:none">Все проекты →</a>
+<section class="nb-welcome" aria-label="Добро пожаловать">
+  <div class="nb-welcome-main">
+    <h2 class="nb-welcome-title">Добро пожаловать в NeoBrain! <span class="nb-badge">СТАРТ</span></h2>
+    <p class="nb-welcome-text">Мы начислили <%= _bal.toLocaleString('ru-RU', { maximumFractionDigits: 0 }) %> ₽ на баланс для тестов. Запустите первого ИИ-агента или создайте проект — и переходите от идеи к работающему коду.</p>
+    <a class="nb-welcome-balance" href="/neobrain/balance">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M3 8h18v4H3zM12 8V5M8 12v5M16 12v5"/></svg>
+      Тестовый баланс уже доступен
+    </a>
   </div>
-  <% if (!projects.length) { %>
-    <div class="empty-state" style="margin-top:12px">
-      <div class="es-icon">✨</div>
-      <h3>Пока нет проектов</h3>
-      <p>Создайте проект и опишите задачу агенту — он изменит файлы и покажет diff.</p>
-      <a class="btn" href="/neobrain/chat?new=1">Создать первый проект</a>
+  <div class="nb-stepper" aria-hidden="true">
+    <div class="nb-step">
+      <div class="nb-step-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M21 12a8 8 0 0 1-8 8H7l-4 2v-6a9 9 0 1 1 18-4Z"/></svg></div>
+      Ваша идея
     </div>
-  <% } else { %>
-    <div>
-      <% projects.slice(0, 5).forEach(function(p) { %>
-        <div style="display:flex;align-items:center;gap:14px;padding:12px 0;border-bottom:1px solid var(--line)">
-          <div style="width:36px;height:36px;border-radius:8px;background:linear-gradient(135deg,var(--brand),var(--brand2));display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:0.9rem;flex-shrink:0"><%= p.name ? p.name[0].toUpperCase() : '?' %></div>
-          <div style="flex:1;min-width:0">
-            <div style="display:flex;align-items:center;gap:8px;margin-bottom:2px">
-              <span style="color:var(--ink);font-weight:600"><%= p.name %></span>
-            </div>
-            <div style="color:var(--muted);font-size:0.8rem"><%= p.type === 'dynamic' ? 'dynamic' : 'static' %> · проект NeoBrain</div>
-          </div>
-          <a href="/neobrain/chat?project=<%= encodeURIComponent(p.id) %>" style="padding:6px 14px;border:1px solid var(--line);border-radius:6px;color:var(--ink);text-decoration:none;font-size:0.85rem;white-space:nowrap">В IDE →</a>
-        </div>
-      <% }) %>
+    <div class="nb-step-line"></div>
+    <div class="nb-step is-active">
+      <div class="nb-step-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="5" y="7" width="14" height="12" rx="3"/><path d="M9 12h.01M15 12h.01M9 16h6M12 7V4M8 4h8"/></svg></div>
+      ИИ-агент
     </div>
-  <% } %>
+    <div class="nb-step-line"></div>
+    <div class="nb-step">
+      <div class="nb-step-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m8 9-3 3 3 3M16 9l3 3-3 3M13.5 5l-3 14"/></svg></div>
+      Готовый код
+    </div>
+  </div>
+</section>
+
+<h2 class="nb-section-title">Что создадим сегодня?</h2>
+<div class="nb-action-grid">
+  <div class="nb-action-card">
+    <span class="nb-icon-box" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="5" y="7" width="14" height="12" rx="3"/><path d="M9 12h.01M15 12h.01M9 16h6M12 7V4M8 4h8"/></svg></span>
+    <div style="flex:1;min-width:0">
+      <h3 class="nb-action-title">Делегируйте задачу ИИ-агенту <span class="nb-badge">Начните здесь</span></h3>
+      <p class="nb-action-text">Опишите задачу — агент поможет с кодом, исследованием или рутинной работой.</p>
+      <div class="nb-action-footer">
+        <a class="nb-btn nb-btn--sm" href="/neobrain/chat">✧ Запустить ИИ-агента</a>
+        <a class="nb-action-link" href="/neobrain/agents">Каталог агентов</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="nb-action-card">
+    <span class="nb-icon-box" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m8 9-2 3 2 3M16 9l2 3-2 3M13.5 8l-3 8"/></svg></span>
+    <div style="flex:1;min-width:0">
+      <h3 class="nb-action-title">Пишите код в NeoBrain IDE</h3>
+      <p class="nb-action-text">Редактор, терминал и ИИ-помощник в одном месте. Начните с чистого проекта или своего кода.</p>
+      <div class="nb-action-footer">
+        <a class="nb-btn nb-btn--ghost nb-btn--sm" href="/neobrain/chat?new=1">+ Создать проект</a>
+        <a class="nb-action-link" href="/neobrain/chat">Открыть IDE <span aria-hidden="true">↗</span></a>
+      </div>
+    </div>
+  </div>
 </div>
 
-<!-- Как работать с NeoBrain: проект → IDE → задача → diff → ZIP -->
-<div class="kpi-card">
-  <h2 style="margin:0 0 10px;font-size:1.1rem">Как работать</h2>
-  <ol style="margin:0 0 14px 20px;color:var(--muted);line-height:1.8">
-    <li>Создайте проект — пустой или с идеей.</li>
-    <li>Откройте IDE и опишите задачу агенту.</li>
-    <li>Проверьте diff во вкладке «Изменения» и примите или отклоните.</li>
-    <li>Скачайте ZIP с готовым кодом.</li>
-  </ol>
-  <div style="display:flex;gap:10px;flex-wrap:wrap">
-    <a href="/neobrain/chat?new=1" class="btn">+ Новый проект</a>
-    <a href="/neobrain/chat" class="btn-ghost">Открыть ИИ-агента</a>
-    <a href="/neobrain/projects" class="btn-ghost">Все проекты</a>
-  </div>
+<div class="nb-overview-bottom">
+  <section class="nb-card">
+    <div class="nb-card-head">
+      <h2>Мои проекты <span class="nb-muted"><%= _count %></span></h2>
+      <a class="nb-action-link" href="/neobrain/projects">Все проекты →</a>
+    </div>
+    <% if (!_list.length) { %>
+      <div class="nb-project-empty">
+        <span class="nb-icon-box" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 5v14M5 12h14"/></svg></span>
+        <h3>Здесь начнётся ваш первый проект</h3>
+        <p>Создайте проект — и он появится в рабочем пространстве. Код, файлы и работа агентов будут под рукой.</p>
+        <a class="nb-btn nb-btn--ghost nb-btn--sm" href="/neobrain/chat?new=1">+ Создать проект</a>
+      </div>
+    <% } else { %>
+      <div class="nb-project-list">
+        <% _list.slice(0, 4).forEach(function (p) { %>
+          <a class="nb-project-row" href="/neobrain/chat?project=<%= encodeURIComponent(p.id) %>">
+            <span class="nb-icon-box" style="width:30px;height:30px;border-radius:7px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2h7.5A2.5 2.5 0 0 1 21 9.5v7A2.5 2.5 0 0 1 18.5 19h-13A2.5 2.5 0 0 1 3 16.5v-9Z"/></svg></span>
+            <span>
+              <span class="nb-project-row-name"><%= p.name %></span>
+              <span class="nb-project-row-meta"><%= p.type === 'dynamic' ? 'dynamic' : 'static' %> · проект</span>
+            </span>
+            <span class="nb-project-row-arrow" aria-hidden="true">→</span>
+          </a>
+        <% }) %>
+      </div>
+    <% } %>
+    <div class="nb-card-foot">Пока нет активности — она появится после первого запуска</div>
+  </section>
+
+  <section class="nb-card">
+    <div class="nb-card-head">
+      <h2>Быстрый старт</h2>
+      <span class="nb-muted">0 / 3</span>
+    </div>
+    <div class="nb-quick-list">
+      <a class="nb-quick-item" href="/neobrain/agents">
+        <span class="nb-quick-num">1</span>
+        <span><span class="nb-quick-title">Выберите своего агента</span><span class="nb-quick-sub">Подберите помощника под задачу</span></span>
+        <span class="nb-quick-arrow" aria-hidden="true">›</span>
+      </a>
+      <a class="nb-quick-item" href="/neobrain/chat?new=1">
+        <span class="nb-quick-num">2</span>
+        <span><span class="nb-quick-title">Создайте первый проект</span><span class="nb-quick-sub">С нуля или из шаблона</span></span>
+        <span class="nb-quick-arrow" aria-hidden="true">›</span>
+      </a>
+      <a class="nb-quick-item" href="/neobrain/chat">
+        <span class="nb-quick-num">3</span>
+        <span><span class="nb-quick-title">Откройте проект в IDE</span><span class="nb-quick-sub">Пишите и запускайте код</span></span>
+        <span class="nb-quick-arrow" aria-hidden="true">›</span>
+      </a>
+    </div>
+    <a class="nb-quick-foot" href="/help">▷ Знакомство с платформой · 3 мин</a>
+  </section>
+</div>
+
+<div class="nb-more-grid">
+  <a class="nb-more-card" href="/neobrain/seo">
+    <span class="nb-icon-box" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 19V5M4 19h16M7 15l3-4 3 2 4-6"/></svg></span>
+    <span><span class="nb-more-title">SEO-инструменты</span><span class="nb-more-sub">Аудит сайта, семантика и анализ поисковой выдачи</span></span>
+    <span class="nb-more-arrow" aria-hidden="true">↗</span>
+  </a>
+  <a class="nb-more-card" href="/neobrain/learn">
+    <span class="nb-icon-box" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4H20v15.5H6.5A2.5 2.5 0 0 0 4 22V6.5Z"/><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/></svg></span>
+    <span><span class="nb-more-title">Обучение программированию</span><span class="nb-more-sub">Python, JavaScript и другие языки — на практике</span></span>
+    <span class="nb-more-arrow" aria-hidden="true">↗</span>
+  </a>
 </div>
 
 <%- include('../partials/foot') %>

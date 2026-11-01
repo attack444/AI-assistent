@@ -196,6 +196,7 @@
 
   <% if (typeof _layout !== 'undefined' && _layout === 'app') { %>
   <link rel="stylesheet" href="/static/neobrain/css/app-shell.css?v=15">
+  <link rel="stylesheet" href="/static/neobrain/css/app-v2.css?v=1">
   <% } %>
   <script src="/static/<%= _site %>/js/ui.js?v=5"></script>
 </head>
@@ -309,8 +310,8 @@
   <% } %>
   <% if (_appShell) { %>
     <div class="app-shell">
-      <%- include('app-sidebar', { user: user, activeSite: (typeof activeSite !== 'undefined' ? activeSite : null), sites: (typeof sites !== 'undefined' ? sites : []), currentPath: (typeof currentPath !== 'undefined' ? currentPath : '') }) %>
+      <%- include('app-sidebar', { user: user, activeSite: (typeof activeSite !== 'undefined' ? activeSite : null), sites: (typeof sites !== 'undefined' ? sites : []), currentPath: (typeof currentPath !== 'undefined' ? currentPath : ''), projectCount: (typeof projectCount !== 'undefined' ? projectCount : null), agentCount: (typeof agentCount !== 'undefined' ? agentCount : null) }) %>
       <div class="app-content">
-        <%- include('app-topbar', { user: user, activeSite: (typeof activeSite !== 'undefined' ? activeSite : null) }) %>
+        <%- include('app-topbar', { user: user, activeSite: (typeof activeSite !== 'undefined' ? activeSite : null), pageTitle: (typeof title !== 'undefined' ? title : 'Обзор') }) %>
   <% } %>
   <main id="main-content" class="<%= _appShell ? 'app-main' : 'container' %>" tabindex="-1">
