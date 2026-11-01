@@ -1,66 +1,79 @@
-<%- include('../partials/head', { title: title, user: user, site: 'neobrain', description: description }) %>
-<%- include('../partials/breadcrumbs', { breadcrumbs: [{ label: 'Главная', href: '/' }, { label: 'Помощь' }] }) %>
+<%- include('../partials/head', { title: 'Справка и поддержка — NeoBrain', user: user, site: 'neobrain', _site: 'neobrain', _layout: user ? 'app' : undefined, activeSite: null, sites: [], currentPath: '/neobrain/help' }) %>
 
-<h1>Помощь</h1>
-<p class="lead">Короткие ответы на частые вопросы: проекты, IDE, diff, ZIP, оплата и документы.</p>
-
-<section class="how-block" style="padding-top:8px">
-  <h2>Как пользоваться справочником</h2>
-  <h3>Начните с поиска</h3>
-  <p>Введите в поиск одно-два слова: «проект», «diff», «ZIP», «возврат», «чек», «IDE». Поиск ищет по заголовкам и кратким описаниям статей и сразу подсвечивает подходящие разделы. Если не уверены в формулировке — откройте категорию ниже: статьи сгруппированы по темам, от создания проекта до оплаты и документов.</p>
-  <p>Каждая статья написана как короткая инструкция: что сделать, где нажать и что проверить после. Если инструкция устарела или не совпадает с вашим экраном — напишите нам, мы обновим статью. Так справочник остаётся полезным, а не превращается в набор скриншотов годичной давности.</p>
-  <h3>Если ответа нет</h3>
-  <p>Напишите на <a href="mailto:<%= legal.email %>"><%= legal.email %></a>: опишите, что делаете, что ожидали увидеть и что получилось. Приложите адрес проекта или номер заказа — так мы ответим быстрее и сможем добавить недостающую статью. Для срочных проблем с доступностью сайта используйте раздел «Статус» в футере.</p>
-</section>
-
-<div class="help-search">
-  <input type="search" id="helpSearch" placeholder="Найти: проект, diff, ZIP, возврат, чек…" aria-label="Поиск по справке" autocomplete="off">
+<div class="nb-page-head">
+  <div>
+    <h1>Справка и поддержка</h1>
+    <p class="nb-page-sub">Ответы на частые вопросы и помощь с проектами, IDE и балансом.</p>
+  </div>
+  <div class="nb-page-actions">
+    <a class="nb-btn nb-btn--ghost" href="#helpSupport">Задать вопрос</a>
+  </div>
 </div>
 
-<div id="helpEmpty" class="hint" hidden>Ничего не нашлось. Напишите в поддержку — поможем.</div>
+<section class="nb-help-hero">
+  <span class="nb-help-kicker">ЦЕНТР ПОМОЩИ</span>
+  <h2>С чем нужна помощь?</h2>
+  <p>Найдите ответ по слову или откройте раздел — от первого проекта до оплаты.</p>
+  <label class="nb-help-search">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>
+    <input type="search" id="helpSearch" placeholder="Найти: проект, IDE, diff, ZIP, оплата…" aria-label="Поиск по справке" autocomplete="off">
+    <span class="nb-kbd">Ctrl K</span>
+  </label>
+  <p class="nb-hint" id="helpEmpty" hidden>Ничего не нашлось. Напишите в поддержку — поможем.</p>
+</section>
 
-<% categories.forEach(function(cat) { var list = articles.filter(function(a){ return a.category === cat.id; }); if (!list.length) return; %>
-<section class="how-block help-cat" data-cat="<%= cat.id %>">
-  <h2><%= cat.title %></h2>
-  <div class="help-grid">
-    <% list.forEach(function(a) { %>
-    <a class="help-card" href="/help/<%= a.slug %>" data-search="<%= (a.title + ' ' + a.summary).toLowerCase() %>">
-      <span class="help-card-title"><%= a.title %></span>
-      <span class="help-card-summary"><%= a.summary %></span>
-    </a>
-    <% }); %>
+<div class="nb-help-top">
+  <section class="nb-card">
+    <div class="nb-card-head"><h2>Быстрый старт</h2></div>
+    <div class="nb-card-body nb-help-steps">
+      <div class="nb-help-step"><span>1</span><div><b>Создайте проект</b><p>Пустой, из шаблона или с репозиторием.</p></div></div>
+      <div class="nb-help-step"><span>2</span><div><b>Откройте NeoBrain IDE</b><p>Редактор, файлы и ИИ-помощник в одном месте.</p></div></div>
+      <div class="nb-help-step"><span>3</span><div><b>Начните с агентом</b><p>Опишите задачу и проверьте изменения.</p></div></div>
+      <a class="nb-action-link" href="/neobrain/projects">Перейти к проектам →</a>
+    </div>
+  </section>
+  <section class="nb-card nb-help-balance">
+    <div class="nb-card-body">
+      <span class="nb-icon-box" style="width:36px;height:36px">🎁</span>
+      <b>100 ₽ на знакомство</b>
+      <p>Тестовые средства уже на балансе. Их хватит, чтобы попробовать агента и IDE.</p>
+      <a class="nb-action-link" href="/neobrain/balance">Проверить баланс →</a>
+    </div>
+  </section>
+</div>
+
+<section class="nb-help-docs">
+  <div class="nb-card-head" style="border:0;padding-bottom:0">
+    <div><h2>Документация по разделам</h2><p class="nb-hint">Короткие инструкции без лишнего текста</p></div>
+    <span class="nb-muted"><%= (articles || []).length %> статей</span>
+  </div>
+  <div class="nb-help-grid">
+    <% (categories || []).forEach(function (cat) { var list = (articles || []).filter(function (a) { return a.category === cat.id; }); if (!list.length) return; %>
+      <article class="nb-help-card" data-help-card data-search="<%= (cat.title + ' ' + list.map(function(a){return a.title + ' ' + (a.summary || '');}).join(' ')).toLowerCase() %>">
+        <span class="nb-help-card-icon" aria-hidden="true">▤</span>
+        <h3><%= cat.title %></h3>
+        <p><%= list.length %> <%= list.length === 1 ? 'статья' : (list.length < 5 ? 'статьи' : 'статей') %> — пошаговые ответы и разборы.</p>
+        <div class="nb-help-card-links">
+          <% list.slice(0, 2).forEach(function (a) { %>
+            <a href="/help/<%= a.slug %>"><%= a.title %></a>
+          <% }) %>
+        </div>
+        <a class="nb-action-link" href="/help/<%= list[0].slug %>">Открыть раздел →</a>
+      </article>
+    <% }) %>
   </div>
 </section>
-<% }); %>
 
-<div class="how-block">
-  <h2>Не нашли ответ?</h2>
-  <p class="lead">Напишите на <a href="mailto:<%= legal.email %>"><%= legal.email %></a> — ответим и добавим статью.</p>
-</div>
+<section class="nb-help-support" id="helpSupport">
+  <div>
+    <h2>Не нашли ответ?</h2>
+    <p>Опишите, что делаете и что получилось — ответим и дополним справку.</p>
+  </div>
+  <div class="nb-help-support-actions">
+    <a class="nb-btn" href="mailto:<%= legal && legal.email ? legal.email : 'hello@neobrain.site' %>">Написать в поддержку</a>
+    <a class="nb-btn nb-btn--ghost" href="/neobrain/faq">Частые вопросы</a>
+  </div>
+</section>
 
-
-
-<script>
-(function () {
-  var input = document.getElementById("helpSearch");
-  var empty = document.getElementById("helpEmpty");
-  if (!input) return;
-  input.addEventListener("input", function () {
-    var q = input.value.trim().toLowerCase();
-    var shown = 0;
-    document.querySelectorAll(".help-cat").forEach(function (section) {
-      var visible = 0;
-      section.querySelectorAll(".help-card").forEach(function (card) {
-        var hit = !q || (card.dataset.search || "").indexOf(q) !== -1;
-        card.style.display = hit ? "" : "none";
-        if (hit) visible++;
-      });
-      section.hidden = visible === 0;
-      shown += visible;
-    });
-    if (empty) empty.hidden = shown !== 0;
-  });
-})();
-</script>
-
+<script src="/static/neobrain/js/help-v2.js?v=1"></script>
 <%- include('../partials/foot') %>
