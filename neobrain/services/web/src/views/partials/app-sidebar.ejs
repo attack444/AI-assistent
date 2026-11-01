@@ -24,7 +24,7 @@
   <div class="app-ws" title="Рабочее пространство">
     <div class="app-ws-avatar"><%= _initial %></div>
     <div class="app-ws-info">
-      <div class="app-ws-name">Моё пространство</div>
+      <div class="app-ws-name"><%= (user && user.workspaceName) ? user.workspaceName : 'Моё пространство' %></div>
       <div class="app-ws-sub">Личный аккаунт</div>
     </div>
     <span class="app-ws-chevron" aria-hidden="true">

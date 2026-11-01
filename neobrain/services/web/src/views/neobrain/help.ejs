@@ -35,8 +35,9 @@
   <section class="nb-card nb-help-balance">
     <div class="nb-card-body">
       <span class="nb-icon-box" style="width:36px;height:36px">🎁</span>
-      <b>100 ₽ на знакомство</b>
-      <p>Тестовые средства уже на балансе. Их хватит, чтобы попробовать агента и IDE.</p>
+      <% var _hb = (typeof helpBalance !== 'undefined' && helpBalance !== null) ? Number(helpBalance) : null; %>
+      <b><%= _hb === null ? '100 ₽ на знакомство' : _hb.toLocaleString('ru-RU', { maximumFractionDigits: 2 }) + ' ₽ на балансе' %></b>
+      <p><%= _hb === null ? 'Стартовый кредит для новых аккаунтов — попробуйте агента и IDE.' : 'Доступно для задач ИИ-агента и помощника в IDE.' %></p>
       <a class="nb-action-link" href="/neobrain/balance">Проверить баланс →</a>
     </div>
   </section>
@@ -48,29 +49,17 @@
     <span class="nb-muted"><%= (articles || []).length %> статей</span>
   </div>
   <div class="nb-help-grid">
-    <%
-      var _byCat = function (id) { return (articles || []).filter(function (a) { return a.category === id; }); };
-      var _start = _byCat('start'), _money = _byCat('money'), _security = _byCat('security');
-      var _sections = [
-        { title: 'Начало работы', desc: 'Первый проект и знакомство с сервисом.', href: _start[0] ? '/help/' + _start[0].slug : '#', links: _start.slice(0, 2).map(function (a) { return { title: a.title, href: '/help/' + a.slug }; }) },
-        { title: 'Проекты и IDE', desc: 'Создание проекта, файлы, diff и ZIP.', href: '/neobrain/projects', links: [{ title: 'Создать проект', href: '/neobrain/projects' }, { title: 'Открыть NeoBrain IDE', href: '/neobrain/chat' }] },
-        { title: 'SEO-инструменты', desc: 'Аудит сайта, отчёты и мета-теги.', href: '/neobrain/seo', links: [{ title: 'Проверить сайт', href: '/neobrain/seo' }, { title: 'Как читать аудит', href: '/help/' + (_start[0] ? _start[0].slug : '') }] },
-        { title: 'Баланс и оплата', desc: 'Пополнение, списания и документы.', href: _money[0] ? '/help/' + _money[0].slug : '#', links: _money.slice(0, 2).map(function (a) { return { title: a.title, href: '/help/' + a.slug }; }) },
-        { title: 'Безопасность', desc: 'Доступ, данные и защита аккаунта.', href: _security[0] ? '/help/' + _security[0].slug : '#', links: _security.slice(0, 2).map(function (a) { return { title: a.title, href: '/help/' + a.slug }; }) },
-        { title: 'Обучение', desc: 'Курсы, практика и ИИ-наставник.', href: '/neobrain/learn', links: [{ title: 'Каталог курсов', href: '/neobrain/learn' }, { title: 'Начать с Python', href: '/neobrain/learn/python-start' }] }
-      ];
-    %>
-    <% _sections.forEach(function (sec) { %>
-      <article class="nb-help-card" data-help-card data-search="<%= (sec.title + ' ' + sec.desc + ' ' + sec.links.map(function(l){return l.title;}).join(' ')).toLowerCase() %>">
+    <% (helpSections || []).forEach(function (sec) { %>
+      <article class="nb-help-card" data-help-card data-search="<%= sec.search || sec.title.toLowerCase() %>">
         <span class="nb-help-card-icon" aria-hidden="true">▤</span>
         <h3><%= sec.title %></h3>
         <p><%= sec.desc %></p>
         <div class="nb-help-card-links">
-          <% sec.links.forEach(function (link) { if (!link.title || !link.href || link.href === '/help/') return; %>
+          <% (sec.links || []).forEach(function (link) { if (!link.title || !link.href) return; %>
             <a href="<%= link.href %>"><%= link.title %></a>
           <% }) %>
         </div>
-        <a class="nb-action-link" href="<%= sec.href %>">Открыть раздел →</a>
+        <a class="nb-action-link" href="<%= sec.href || '#' %>">Открыть раздел →</a>
       </article>
     <% }) %>
   </div>

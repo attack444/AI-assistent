@@ -24,6 +24,11 @@ const quickCheckSchema = z.object({
   url: z.string().url("нужен корректный URL"),
 });
 
+const auditOneSchema = z.object({
+  url: z.string().url("нужен корректный URL"),
+  projectId: z.string().uuid().optional(),
+});
+
 // Поставить пакетный аудит в очередь. API сразу возвращает task_id.
 //
 // E4-FIX: projectId — необязательный, но ЕСЛИ передан, он обязан принадлежать
@@ -104,25 +109,55 @@ async function quickCheck(req, res) {
   }
 }
 
+// Аудит одного URL — синхронный, с полным списком issues/hints для кнопки
+// «Исправить в IDE». В отличие от пакетного аудита не создаёт BullMQ-задачу,
+// поэтому клиент сразу получает контекст для AgentTask.
+async function auditOne(req, res) {
+  let projectId = req.body.projectId || null;
+  if (projectId) {
+    const owned = await prisma.project.findFirst({ where: { id: projectId, ownerId: req.user.id }, select: { id: true } });
+    if (!owned) return res.status(403).json({ error: "проект не найден или не принадлежит вам" });
+  }
+  try {
+    const result = await auditPageUrl(req.body.url);
+    result.projectId = projectId;
+    result.issues = (result.issues || []).map((i) => ({
+      level: i.level,
+      group: i.group,
+      key: i.key,
+      message: i.message,
+      hint: i.hint || "",
+    }));
+    res.json({ ok: true, result });
+    recordEvent(req, res, "seo_audit_one", { projectId });
+  } catch (err) {
+    res.status(502).json({ error: err.message });
+  }
+}
+
 // Список сохранённых отчётов аудита (для личного кабинета). Только свои.
 async function listReports(req, res) {
   const limit = Math.min(Number(req.query.limit) || 20, 50);
-  const reports = await prisma.seoAuditReport.findMany({
-    where: { userId: req.user.id },
-    orderBy: { createdAt: "desc" },
-    take: limit,
-    select: {
-      id: true,
-      title: true,
-      urlCount: true,
-      withIssues: true,
-      createdAt: true,
-      projectId: true,
-      project: { select: { name: true } },
-    },
-  });
+  const [reports, total] = await Promise.all([
+    prisma.seoAuditReport.findMany({
+      where: { userId: req.user.id },
+      orderBy: { createdAt: "desc" },
+      take: limit,
+      select: {
+        id: true,
+        title: true,
+        urlCount: true,
+        withIssues: true,
+        createdAt: true,
+        projectId: true,
+        project: { select: { name: true } },
+      },
+    }),
+    prisma.seoAuditReport.count({ where: { userId: req.user.id } }),
+  ]);
   res.json({
     ok: true,
+    total,
     reports: reports.map((r) => ({
       ...r,
       project: r.project?.name || null,
@@ -159,6 +194,9 @@ module.exports = {
   listReports,
   reportPdf,
   auditSchema,
+  quickCheckSchema,
+  auditOneSchema,
+  auditOne,
   metaSchema,
   quickCheckSchema,
 };

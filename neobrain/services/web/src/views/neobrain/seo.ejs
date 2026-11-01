@@ -15,7 +15,7 @@
     <div class="nb-card-head"><h2>Новый аудит сайта</h2></div>
     <div class="nb-card-body">
       <div class="nb-field">
-        <label for="urls">Список страниц</label>
+        <label for="urls">URL или список страниц</label>
         <textarea id="urls" class="nb-textarea" rows="5" placeholder="https://example.com&#10;https://example.com/about" aria-label="Список URL для аудита"></textarea>
       </div>
       <p class="nb-hint" style="margin:8px 0 0">По одной ссылке на строку. Можно проверить как одну страницу, так и пакет.</p>
@@ -24,6 +24,10 @@
       </div>
       <p class="msg" id="auditMsg"></p>
       <div id="auditResult" class="list"></div>
+      <div class="nb-action-footer" id="seoFixBox" hidden style="justify-content:space-between;margin-top:12px">
+        <span class="nb-hint" id="seoFixHint"></span>
+        <button type="button" class="nb-btn" id="seoFixBtn">Исправить в IDE →</button>
+      </div>
       <p class="nb-hint" id="auditPdfNote" hidden>Отчёт сохранён в истории — можно скачать PDF ниже. <a id="auditPdfLink" href="#" target="_blank">Скачать PDF</a>.</p>
     </div>
   </section>
@@ -90,7 +94,7 @@
   </div>
 </section>
 
-<script src="/static/neobrain/js/seo.js?v=1" defer></script>
+<script src="/static/neobrain/js/seo.js?v=2" defer></script>
 <%- include('../partials/foot') %>
 
 <script>

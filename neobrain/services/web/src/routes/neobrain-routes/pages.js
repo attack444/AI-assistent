@@ -544,11 +544,12 @@ pages.get("/projects", requireAuth, ah(async (req, res) => {
 }));
 // Профиль (2026-10-25): LLM-модель, реф-программа, безопасность, экспорт данных.
 pages.get("/profile", requireAuth, ah(async (req, res) => {
-  const [settings, subscription, projectCount, agentTaskCount] = await Promise.all([
+  const [settings, subscription, projectCount, agentTaskCount, sessionCount] = await Promise.all([
     agentSettingsC.getUserSettings(req.user.id).catch(() => null),
     prisma.subscription.findUnique({ where: { userId: req.user.id } }).catch(() => null),
     prisma.project.count({ where: { ownerId: req.user.id } }).catch(() => 0),
     prisma.agentTask.count({ where: { userId: req.user.id } }).catch(() => 0),
+    prisma.session.count({ where: { userId: req.user.id, expiresAt: { gt: new Date() } } }).catch(() => 0),
   ]);
   res.render("neobrain/profile", {
     title: "Личный профиль",
@@ -564,23 +565,54 @@ pages.get("/profile", requireAuth, ah(async (req, res) => {
     subscription,
     projectCount,
     agentTaskCount,
+    sessionCount,
   });
 }));
 
-// Баланс и история (2026-10-24). Реальные данные: user.balanceRub, Payment, TokenLog, Subscription.
+// Баланс и история. Payment + TokenLog — фактические источники истории;
+// постраничный вывод и агрегаты считаются по всей истории пользователя.
 pages.get("/balance", requireAuth, ah(async (req, res) => {
-  const [payments, tokenLogs, subscription] = await Promise.all([
+  const userId = req.user.id;
+  const pageSize = 10;
+  const requestedPage = Math.max(1, Number(req.query.page) || 1);
+  const tab = req.query.tab === "usage" ? "usage" : "operations";
+  const [paymentsCount, paymentsAgg, usageCount, usageAgg, usageByType, subscription] = await Promise.all([
+    prisma.payment.count({ where: { subscription: { userId } } }).catch(() => 0),
+    prisma.payment.aggregate({
+      where: { subscription: { userId }, status: "succeeded" },
+      _sum: { amountRub: true },
+    }).catch(() => ({ _sum: { amountRub: 0 } })),
+    prisma.tokenLog.count({ where: { userId } }).catch(() => 0),
+    prisma.tokenLog.aggregate({
+      where: { userId },
+      _sum: { costRub: true },
+      _count: { _all: true },
+    }).catch(() => ({ _sum: { costRub: 0 }, _count: { _all: 0 } })),
+    prisma.tokenLog.groupBy({
+      by: ["taskType"],
+      where: { userId },
+      _sum: { costRub: true },
+      _count: { _all: true },
+    }).catch(() => []),
+    prisma.subscription.findUnique({ where: { userId } }).catch(() => null),
+  ]);
+  const paymentsPages = Math.max(1, Math.ceil(paymentsCount / pageSize));
+  const usagePages = Math.max(1, Math.ceil(usageCount / pageSize));
+  const paymentsPage = Math.min(requestedPage, paymentsPages);
+  const usagePage = Math.min(requestedPage, usagePages);
+  const [payments, tokenLogs] = await Promise.all([
     prisma.payment.findMany({
-      where: { subscription: { userId: req.user.id } },
+      where: { subscription: { userId } },
       orderBy: { createdAt: "desc" },
-      take: 10,
+      skip: (paymentsPage - 1) * pageSize,
+      take: pageSize,
     }).catch(() => []),
     prisma.tokenLog.findMany({
-      where: { userId: req.user.id },
+      where: { userId },
       orderBy: { createdAt: "desc" },
-      take: 10,
+      skip: (usagePage - 1) * pageSize,
+      take: pageSize,
     }).catch(() => []),
-    prisma.subscription.findUnique({ where: { userId: req.user.id } }).catch(() => null),
   ]);
   const balance = Number(req.user.balanceRub || 0);
   res.render("neobrain/balance", {
@@ -598,6 +630,21 @@ pages.get("/balance", requireAuth, ah(async (req, res) => {
     payments,
     tokenLogs,
     subscription,
+    paymentsCount,
+    paymentsPages,
+    paymentsPage,
+    paymentsSum: Number(paymentsAgg?._sum?.amountRub || 0),
+    usageCount,
+    usagePages,
+    usagePage,
+    usageSum: Number(usageAgg?._sum?.costRub || 0),
+    usageByType: (usageByType || []).map((row) => ({
+      taskType: row.taskType || "agent",
+      count: row._count?._all || 0,
+      sum: Number(row._sum?.costRub || 0),
+    })),
+    balanceTab: tab,
+    balancePage: Math.max(paymentsPage, usagePage),
   });
 }));
 
@@ -708,6 +755,8 @@ pages.get("/help", (req, res) => {
     currentPath: "/neobrain/help",
     categories: helpCenter.categories(),
     articles: helpCenter.all(),
+    helpSections: helpCenter.sections(),
+    helpBalance: req.user ? Number(req.user.balanceRub || 0) : null,
   });
 });
 pages.get("/help/:slug", (req, res, next) => {

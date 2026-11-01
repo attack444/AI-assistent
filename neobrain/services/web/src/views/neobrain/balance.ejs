@@ -4,8 +4,16 @@
   var _bal = Number(typeof balance !== 'undefined' ? balance : (user.balanceRub || 0));
   var _payments = (typeof payments !== 'undefined' && payments) ? payments : [];
   var _logs = (typeof tokenLogs !== 'undefined' && tokenLogs) ? tokenLogs : [];
-  var _spend = 0;
-  _logs.forEach(function (t) { _spend += Number(t.costRub || 0); });
+  var _paymentsCount = Number(typeof paymentsCount !== 'undefined' ? paymentsCount : _payments.length);
+  var _usageCount = Number(typeof usageCount !== 'undefined' ? usageCount : _logs.length);
+  var _paymentsSum = Number(typeof paymentsSum !== 'undefined' ? paymentsSum : 0);
+  var _usageSum = Number(typeof usageSum !== 'undefined' ? usageSum : 0);
+  var _paymentsPage = Number(typeof paymentsPage !== 'undefined' ? paymentsPage : 1);
+  var _usagePage = Number(typeof usagePage !== 'undefined' ? usagePage : 1);
+  var _paymentsPages = Number(typeof paymentsPages !== 'undefined' ? paymentsPages : 1);
+  var _usagePages = Number(typeof usagePages !== 'undefined' ? usagePages : 1);
+  var _tab = (typeof balanceTab !== 'undefined' && balanceTab === 'usage') ? 'usage' : 'operations';
+  var _pageUrl = function (tab, page) { return '/neobrain/balance?tab=' + tab + '&page=' + page; };
 %>
 
 <div class="nb-page-head">
@@ -23,8 +31,8 @@
     <div class="nb-card-body">
       <div class="nb-balance-topline"><span class="nb-muted">Доступно</span><span class="nb-balance-gift" aria-hidden="true">🎁</span></div>
       <div class="nb-balance-amount"><%= _bal.toLocaleString('ru-RU', { maximumFractionDigits: 2 }) %> <span>₽</span></div>
-      <span class="nb-badge">Тестовые средства</span>
-      <p class="nb-hint" style="margin:14px 0 0">Стартовый кредит на знакомство с ИИ-агентами и помощником в IDE.</p>
+      <span class="nb-badge">Средства на балансе</span>
+      <p class="nb-hint" style="margin:14px 0 0">Доступно для задач ИИ-агентов и помощника в IDE.</p>
     </div>
   </section>
 
@@ -71,15 +79,15 @@
 <section class="nb-card nb-balance-history">
   <div class="nb-card-head">
     <div class="nb-history-tabs" role="tablist" aria-label="История баланса">
-      <button type="button" class="nb-tab is-active" data-balance-tab="operations" role="tab" aria-selected="true">Операции</button>
-      <button type="button" class="nb-tab" data-balance-tab="usage" role="tab" aria-selected="false">Использование ИИ</button>
+      <button type="button" class="nb-tab <%= _tab === 'operations' ? 'is-active' : '' %>" data-balance-tab="operations" role="tab" aria-selected="<%= _tab === 'operations' %>">Операции</button>
+      <button type="button" class="nb-tab <%= _tab === 'usage' ? 'is-active' : '' %>" data-balance-tab="usage" role="tab" aria-selected="<%= _tab === 'usage' %>">Использование ИИ</button>
     </div>
-    <span class="nb-muted">Личный аккаунт</span>
+    <span class="nb-muted"><%= _paymentsCount %> операций · <%= _usageCount %> использований</span>
   </div>
 
-  <div id="balanceOperations" role="tabpanel">
+  <div id="balanceOperations" role="tabpanel" <%= _tab === 'operations' ? '' : 'hidden' %>>
     <% if (!_payments.length) { %>
-      <div class="nb-table-empty"><div class="nb-history-empty-icon">▤</div><b>Операций пока нет</b><p>Пополните баланс, чтобы начать работу. Тестовые средства доступны отдельно от истории платежей.</p></div>
+      <div class="nb-table-empty"><div class="nb-history-empty-icon">▤</div><b>Операций пока нет</b><p>Пополните баланс, чтобы начать работу.</p></div>
     <% } else { %>
       <table class="nb-table"><thead><tr><th>Дата</th><th>Операция</th><th>Сумма</th><th>Статус</th></tr></thead><tbody>
         <% _payments.forEach(function (p) { %>
@@ -87,9 +95,16 @@
         <% }) %>
       </tbody></table>
     <% } %>
+    <div class="nb-action-footer" style="justify-content:space-between;padding:10px 18px">
+      <span class="nb-hint">Страница <%= _paymentsPage %> из <%= _paymentsPages %></span>
+      <span style="display:flex;gap:6px">
+        <% if (_paymentsPage > 1) { %><a class="nb-btn nb-btn--ghost nb-btn--sm" href="<%= _pageUrl('operations', _paymentsPage - 1) %>">← Назад</a><% } %>
+        <% if (_paymentsPage < _paymentsPages) { %><a class="nb-btn nb-btn--ghost nb-btn--sm" href="<%= _pageUrl('operations', _paymentsPage + 1) %>">Вперёд →</a><% } %>
+      </span>
+    </div>
   </div>
 
-  <div id="balanceUsage" role="tabpanel" hidden>
+  <div id="balanceUsage" role="tabpanel" <%= _tab === 'usage' ? '' : 'hidden' %>>
     <% if (!_logs.length) { %>
       <div class="nb-table-empty"><div class="nb-history-empty-icon">◷</div><b>Использований пока нет</b><p>Здесь появятся списания за задачи ИИ-агента и помощника.</p></div>
     <% } else { %>
@@ -99,12 +114,22 @@
         <% }) %>
       </tbody></table>
     <% } %>
+    <div class="nb-action-footer" style="justify-content:space-between;padding:10px 18px">
+      <span class="nb-hint">Страница <%= _usagePage %> из <%= _usagePages %></span>
+      <span style="display:flex;gap:6px">
+        <% if (_usagePage > 1) { %><a class="nb-btn nb-btn--ghost nb-btn--sm" href="<%= _pageUrl('usage', _usagePage - 1) %>">← Назад</a><% } %>
+        <% if (_usagePage < _usagePages) { %><a class="nb-btn nb-btn--ghost nb-btn--sm" href="<%= _pageUrl('usage', _usagePage + 1) %>">Вперёд →</a><% } %>
+      </span>
+    </div>
   </div>
 
   <div class="nb-balance-summary">
-    <span>Запусков агентов: <b><%= _logs.length %></b></span>
-    <span>Расходов: <b><%= _spend.toFixed(2) %> ₽</b></span>
-    <span class="nb-muted">История появится после первого использования</span>
+    <span>Запусков агентов: <b><%= _usageCount %></b></span>
+    <span>Расходов: <b><%= _usageSum.toFixed(2) %> ₽</b></span>
+    <span>Операций: <b><%= _paymentsCount %></b> · Поступило: <b><%= _paymentsSum.toFixed(2) %> ₽</b></span>
+    <% if (typeof usageByType !== 'undefined' && usageByType && usageByType.length) { %>
+      <span class="nb-muted">По задачам: <%= usageByType.map(function (u) { return (u.taskType || 'agent') + ': ' + Number(u.sum || 0).toFixed(2) + ' ₽ (' + u.count + ')'; }).join(' · ') %></span>
+    <% } %>
   </div>
 </section>
 

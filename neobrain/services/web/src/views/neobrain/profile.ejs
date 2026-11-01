@@ -49,7 +49,7 @@
           </label>
           <label class="nb-field">
             <span class="nb-field-label">Имя рабочего пространства</span>
-            <input class="nb-input" type="text" id="pfWorkspace" value="Моё пространство" maxlength="80" aria-label="Имя рабочего пространства">
+            <input class="nb-input" type="text" id="pfWorkspace" value="<%= (user.workspaceName || 'Моё пространство') %>" maxlength="80" aria-label="Имя рабочего пространства">
           </label>
         </div>
         <div class="nb-form-row" style="margin-top:12px">
@@ -79,6 +79,10 @@
           <button type="button" class="nb-btn nb-btn--ghost nb-btn--sm" id="pf2faBtn">Настроить</button>
         </div>
         <div class="nb-profile-row">
+          <div><div class="nb-profile-row-title">Активные сессии</div><div class="nb-profile-row-sub">Устройства, где сейчас открыт аккаунт</div></div>
+          <span class="nb-badge"><%= (typeof sessionCount !== 'undefined' ? sessionCount : 0) %></span>
+        </div>
+        <div class="nb-profile-row">
           <div><div class="nb-profile-row-title">Завершить все сессии</div><div class="nb-profile-row-sub">Выйти на всех устройствах, кроме текущего</div></div>
           <button type="button" class="nb-btn nb-btn--ghost nb-btn--sm" id="pfLogoutAll">Выйти везде</button>
         </div>
@@ -90,11 +94,11 @@
       <div class="nb-card-body nb-profile-rows">
         <div class="nb-profile-row">
           <div><div class="nb-profile-row-title">Результаты задач</div><div class="nb-profile-row-sub">Уведомления внутри приложения о завершении работы агента</div></div>
-          <label class="nb-switch"><input type="checkbox" id="pfNotifyTasks" checked aria-label="Уведомления о результатах задач"><span></span></label>
+          <label class="nb-switch"><input type="checkbox" id="pfNotifyTasks" <%= user.notifyTaskResults !== false ? 'checked' : '' %> aria-label="Уведомления о результатах задач"><span></span></label>
         </div>
         <div class="nb-profile-row">
           <div><div class="nb-profile-row-title">Новости и обучение</div><div class="nb-profile-row-sub">Подборки материалов и обновления платформы</div></div>
-          <label class="nb-switch"><input type="checkbox" id="pfNotifyNews" aria-label="Уведомления о новостях и обучении"><span></span></label>
+          <label class="nb-switch"><input type="checkbox" id="pfNotifyNews" <%= user.notifyNews ? 'checked' : '' %> aria-label="Уведомления о новостях и обучении"><span></span></label>
         </div>
         <p class="nb-hint" style="margin:10px 0 0">Отправка по почте будет доступна после добавления и подтверждения адреса.</p>
       </div>
@@ -150,7 +154,7 @@
       <div class="nb-card-body">
         <div class="nb-profile-account">
           <div class="nb-profile-avatar nb-profile-avatar--sm" id="pfAsideAvatar"><%= _initials %></div>
-          <div><div class="nb-profile-account-name" id="pfAsideName"><%= _name %></div><span class="nb-badge">Моё пространство</span></div>
+          <div><div class="nb-profile-account-name" id="pfAsideName"><%= _name %></div><span class="nb-badge" id="pfAsideWorkspace"><%= user.workspaceName || 'Моё пространство' %></span></div>
         </div>
         <div class="nb-profile-stat"><span>Проекты</span><b><%= _projects %></b></div>
         <div class="nb-profile-stat"><span>Запуски агентов</span><b><%= _runs %></b></div>
@@ -216,5 +220,5 @@
   </div>
 </div>
 
-<script src="/static/neobrain/js/profile.js?v=1"></script>
+<script src="/static/neobrain/js/profile.js?v=2"></script>
 <%- include('../partials/foot') %>
