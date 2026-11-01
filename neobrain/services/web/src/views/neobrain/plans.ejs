@@ -2,8 +2,8 @@
 <%- include('../partials/breadcrumbs', { breadcrumbs: [{ label: 'Главная', href: '/neobrain' }, { label: 'Тарифы' }] }) %>
 
 <h1>Тарифы</h1>
-<p class="lead">Платите за токены агента по факту и фиксированно за хостинг. Без обязательных подписок
-   и скрытых платежей: стоимость задачи видна до запуска.</p>
+<p class="lead">Платите только за токены агента по факту. Без обязательных подписок
+   и скрытых платежей: стоимость задачи видна до запуска, хостинг не входит в продукт.</p>
 
 <!-- Реальная статистика: считается по TokenLog за 30 дней -->
 <section class="how-block" data-reveal>
@@ -60,44 +60,24 @@
      задача получает в редакторе до запуска.</p>
 </section>
 
-<!-- Хостинг: фиксированные тарифы -->
+<!-- Оплата только за токены агента; хостинга и квот нет -->
 <section class="how-block" data-reveal id="hosting">
-  <h2>Хостинг</h2>
-  <p class="lead">Фиксированная цена в месяц. Домен, SSL и бэкапы включены в тариф.</p>
+  <h2>Оплата по факту</h2>
+  <p class="lead">Никаких тарифов за сайты, гигабайты и трафик. Вы пополняете баланс — агент тратит
+     ровно стоимость токенов с наценкой, которую видно до запуска. Хостинг сайтов NeoBrain не предоставляет:
+     код забираете ZIP или через GitHub.</p>
   <div class="cards">
-    <div class="card">
-      <h3>Старт</h3>
-      <p class="price">0 ₽<span class="hint"> / мес</span></p>
-      <ul>
-        <li>1 статический сайт</li>
-        <li>Поддомен <code>*.neobrain.site</code></li>
-        <li>SSL, 1 ГБ, трафик 5 ГБ/мес</li>
-      </ul>
-      <a class="btn-ghost" href="/neobrain/projects">Создать сайт</a>
-    </div>
     <div class="card featured">
-      <span class="plans-popular">Популярный</span>
-      <h3>Профи</h3>
-      <p class="price">490 ₽<span class="hint"> / мес</span></p>
+      <h3>Баланс</h3>
+      <p class="price">от 100 ₽</p>
       <ul>
-        <li>5 сайтов, свой домен</li>
-        <li>Node/Docker, staging</li>
-        <li>Бэкапы, 10 ГБ, трафик 50 ГБ/мес</li>
+        <li>Без обязательных подписок</li>
+        <li>Деньги не сгорают</li>
+        <li>Оплата картой через Robokassa</li>
       </ul>
-      <% if (user) { %><button type="button" class="btn" data-pay-product="hosting_starter">Подключить · 490 ₽</button><% } else { %><a class="btn" href="/neobrain/login?next=/neobrain/plans">Войти и подключить</a><% } %>
-    </div>
-    <div class="card">
-      <h3>Агентство</h3>
-      <p class="price">1 490 ₽<span class="hint"> / мес</span></p>
-      <ul>
-        <li>25 сайтов, поддомены клиентов</li>
-        <li>Роли, white-label, API</li>
-        <li>Приоритетная поддержка, 50 ГБ, трафик 200 ГБ</li>
-      </ul>
-      <% if (user) { %><button type="button" class="btn-ghost" data-pay-product="hosting_agency">Подключить · 1 490 ₽</button><% } else { %><a class="btn-ghost" href="/neobrain/login?next=/neobrain/plans">Войти и подключить</a><% } %>
+      <a class="btn" href="/neobrain/balance">Пополнить баланс →</a>
     </div>
   </div>
-  <p class="hint" data-pay-msg>Оплата картой через Robokassa. Тариф действует 30 дней, продление — вручную.</p>
 </section>
 
 <!-- FAQ -->
@@ -111,7 +91,7 @@
       <div class="faq-answer">Да, от 100 до 50 000 ₽ за платёж. Деньги не сгорают, бонусов и обязательных подписок нет.</div>
     </details>
     <details class="faq-item"><summary>Что будет, если баланс закончится?</summary>
-      <div class="faq-answer">Агент не запустится, но сайты продолжат работать. Пополните баланс — и продолжите.</div>
+      <div class="faq-answer">Баланс не тратится, проект и файлы остаются. Пополните баланс — и продолжите.</div>
     </details>
   </div>
 </section>

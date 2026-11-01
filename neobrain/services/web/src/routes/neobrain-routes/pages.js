@@ -125,13 +125,8 @@ pages.get("/agent", (req, res) => res.render("neobrain/agent", {
   description: "Опишите задачу по-русски — ИИ-агент внесёт правку в код, покажет diff и задеплоит. 3 бесплатных запроса в день, цена известна до старта.",
   user: req.user,
 }));
-// Страница 3 по ТЗ — конверсионный лендинг деплоя под семантику
-// «деплой сайта из git/github», «выложить сайт в один клик», «деплой react».
-pages.get("/deploy", (req, res) => res.render("neobrain/deploy", {
-  title: "Деплой сайта из git — публикация сайта в один клик | NeoBrain",
-  description: "Деплой сайта из GitHub или ZIP-архива в один клик: лендинги, React-приложения и HTML5-игры. Без настройки сервера и SSH. Первый деплой бесплатно.",
-  user: req.user,
-}));
+// Страница деплоя удалена из продукта (хостинг снят): старые ссылки ведём в IDE.
+pages.get("/deploy", (req, res) => res.redirect(302, "/neobrain/chat"));
 // Страница 8 по ТЗ — блог NeoBrain под целевые запросы («как сделать сайт без
 // программиста», «деплой из github», «бесплатный seo-аудит», «capacitor»).
 pages.get("/blog", (req, res) => {
@@ -442,16 +437,9 @@ pages.get("/vk-app", ah(vkAppC.page));
 pages.get("/cabinet", requireAuth, (req, res) => {
   res.redirect(301, "/dashboard");
 });
-// Онбординг: 3 шага до первого сайта (создаёт проект и открывает IDE).
-pages.get("/onboarding", requireAuth, (req, res) =>
-  res.render("neobrain/onboarding", {
-    title: "Создание первого сайта",
-    user: req.user,
-    currentPath: "/neobrain/onboarding",
-    activeSite: null,
-    sites: [],
-  })
-);
+// Онбординг больше не отдельный хостинг-мастер: создание проекта живёт в IDE
+// (кнопка «+»), сюда ведут старые ссылки — редиректим в IDE с открытой модалкой.
+pages.get("/onboarding", requireAuth, (req, res) => res.redirect(302, "/neobrain/chat?new=1"));
 
 // Голый /dashboard → редирект на /s/<последний-проект>/dashboard.
 // «Обзор» (глобальный dashboard) — скрин 4. Все проекты и KPI на одном экране.

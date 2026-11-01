@@ -37,7 +37,6 @@ async function neobrainUrls(base) {
   const entries = [
     urlEntry(`${base}/`, { changefreq: "daily", priority: "1.0" }),
     urlEntry(`${base}/neobrain/agent`, { changefreq: "weekly", priority: "0.9" }),
-    urlEntry(`${base}/neobrain/deploy`, { changefreq: "weekly", priority: "0.9" }),
     urlEntry(`${base}/neobrain/uslugi`, { changefreq: "weekly", priority: "0.9" }),
     urlEntry(`${base}/neobrain/seo-case`, { changefreq: "weekly", priority: "0.7" }),
     urlEntry(`${base}/neobrain/uslugi/audit`, { changefreq: "weekly", priority: "0.85" }),

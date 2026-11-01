@@ -1,118 +1,43 @@
-<%- include('../partials/head', { title: 'Сайты', user: user, site: 'neobrain', _site: 'neobrain', _layout: 'app', activeSite: null, sites: sites || [], currentPath: '/neobrain/projects' }) %>
+<%- include('../partials/head', { title: 'Проекты', user: user, site: 'neobrain', _site: 'neobrain', _layout: 'app', activeSite: null, sites: sites || [], currentPath: '/neobrain/projects' }) %>
 
 <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:24px;flex-wrap:wrap;gap:16px">
   <div>
-    <h1 style="margin:0 0 6px;font-size:1.6rem">Сайты</h1>
-    <p style="margin:0;color:var(--muted);font-size:0.9rem">Все ваши сайты — управляйте, публикуйте, настраивайте домены.</p>
+    <h1 style="margin:0 0 6px;font-size:1.6rem">Проекты</h1>
+    <p style="margin:0;color:var(--muted);font-size:0.9rem">Проекты для ИИ-агента: откройте IDE, скачайте ZIP, управляйте памятью и версиями.</p>
   </div>
-  <button type="button" id="openCreateModal" class="btn">+ Новый сайт</button>
+  <button type="button" id="openCreateModal" class="btn">+ Новый проект</button>
 </div>
 
-<!-- Модалка создания сайта -->
 <div id="createProjectModal" class="modal-overlay" hidden>
-  <div class="modal-card" style="max-width:560px">
+  <div class="modal-card" style="max-width:460px">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
-      <h3 style="margin:0">Создать новый сайт</h3>
+      <h3 style="margin:0">Новый проект</h3>
       <button type="button" id="closeCreateModal" class="modal-close-btn">✕</button>
     </div>
-    <div class="create-modes" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">
-      <button type="button" class="btn" data-create-mode="ai">✨ Сделать с ИИ</button>
-      <button type="button" class="btn-ghost" data-create-mode="zip">📦 Загрузить ZIP</button>
-      <button type="button" class="btn-ghost" data-create-mode="git">🐙 Из GitHub</button>
-    </div>
-
-    <div id="createAiPanel">
-      <p style="margin:0 0 12px;color:var(--muted);font-size:0.88rem">Опишите идею — агент предложит структуру и тексты, соберёт черновик. Это самый быстрый путь.</p>
-      <a class="btn" href="/neobrain/onboarding" style="width:100%">Открыть мастер создания →</a>
-      <p class="hint" style="margin-top:10px">4 шаблона: лендинг, визитка, магазин, портфолио.</p>
-    </div>
-
-    <form class="project-create-card" id="projectForm" hidden>
-  <h3>➕ Создать новый сайт</h3>
-  <p class="subtitle">Выберите тип сайта — от этого зависит, как он будет опубликован.</p>
-
-  <div class="project-type-selector">
-    <label class="project-type-option active" data-type="static">
-      <input type="radio" name="type" value="static" checked style="display:none">
-      <div class="project-type-icon">🌐</div>
-      <div class="project-type-title">Статичный сайт</div>
-      <div class="project-type-desc">Лендинг, визитка, портфолио. Мгновенная публикация, глобальный CDN.</div>
-    </label>
-    <label class="project-type-option" data-type="dynamic">
-      <input type="radio" name="type" value="dynamic" style="display:none">
-      <div class="project-type-icon">⚙️</div>
-      <div class="project-type-title">Сайт с сервером</div>
-      <div class="project-type-desc">Магазин, CRM, API. С базой данных и серверной логикой.</div>
-    </label>
-  </div>
-
-  <div class="project-fields">
-    <input type="text" name="name" placeholder="Название сайта (например, «Кофейня Утро»)" required>
-    <input type="url" name="repoUrl" placeholder="GitHub-репозиторий (необязательно)">
-    <input type="text" name="domain" placeholder="Свой домен (необязательно, например kofe.ru)">
-  </div>
-
-  <button class="btn" type="submit">Создать сайт →</button>
-</form>
+    <form id="projectForm">
+      <label style="display:block;margin-bottom:12px">
+        <span style="display:block;margin-bottom:6px;color:var(--muted);font-size:.85rem">Название</span>
+        <input type="text" name="name" placeholder="Например, «Кофейня Утро»" maxlength="120" required
+               style="width:100%;padding:10px 12px;background:var(--bg);border:1px solid var(--line);border-radius:8px;color:var(--ink)">
+      </label>
+      <p class="hint" style="margin:0 0 14px">Проект создастся пустым. Дальше откройте IDE и опишите задачу агенту.</p>
+      <button class="btn" type="submit" id="createProjectBtn">Создать проект →</button>
+      <p id="createMsg" class="msg" style="margin:10px 0 0"></p>
+    </form>
   </div>
 </div>
 
 <div id="projectList" class="list" style="display:flex;flex-direction:column;gap:10px">Загрузка…</div>
 
-<input type="file" id="zipInput" accept=".zip" style="display:none">
-
-<!-- Модалка "Поделиться" — реальная рабочая ссылка опубликованного сайта. -->
-<div id="shareModal" class="modal-overlay" hidden>
-  <div class="modal-card">
-    <h3>🔗 Поделиться сайтом</h3>
-    <p class="hint">Ссылка ведёт на реально опубликованную версию сайта.</p>
-    <div class="share-link-row">
-      <input type="text" id="shareLinkInput" readonly>
-      <button class="btn" id="shareCopyBtn">Копировать</button>
-    </div>
-    <p class="msg" id="shareCopyMsg"></p>
-    <button class="btn-ghost" id="shareCloseBtn">Закрыть</button>
-  </div>
-</div>
-
-
-<!-- Модалка "Домен" -->
-<div id="domainModal" class="modal-overlay" hidden>
-  <div class="modal-card" style="max-width:560px">
-    <h3>🌐 Домен сайта</h3>
-    <div id="domainBody" style="margin-top:12px">
-      <div class="skeleton" style="height:20px;width:60%;margin-bottom:8px;"></div>
-      <div class="skeleton" style="height:20px;width:40%;"></div>
-    </div>
-    <div style="text-align:right;margin-top:16px">
-      <button class="btn-ghost" id="domainCloseBtn">Закрыть</button>
-    </div>
-  </div>
-</div>
-
-<!-- Модалка "Память сайта" -->
-<!-- Модалка "Ошибки сайта" -->
-<div id="errorsModal" class="modal-overlay" hidden>
-  <div class="modal-card" style="max-width:600px">
-    <h3>🚨 Ошибки на сайте</h3>
-    <p class="hint">Ошибки, которые возникли у посетителей вашего сайта.</p>
-    <div id="errorsList" style="max-height:400px;overflow-y:auto;margin:15px 0;text-align:left;padding-right:10px">
-      <!-- Сюда будут рендериться ошибки -->
-    </div>
-    <button class="btn-ghost" id="errorsCloseBtn">Закрыть</button>
-  </div>
-</div>
-
+<!-- Память проекта (факты, которые агент запомнил) -->
 <div id="memoryModal" class="modal-overlay" hidden>
   <div class="modal-card" style="max-width:600px">
-    <h3>🧠 Память сайта</h3>
-    <p class="hint">Факты и предпочтения, которые агент запомнил о вашем сайте.</p>
-    <div id="memoryList" style="max-height:400px;overflow-y:auto;margin:15px 0;text-align:left;padding-right:10px">
-      <!-- Сюда будут рендериться факты -->
-    </div>
+    <h3>🧠 Память проекта</h3>
+    <p class="hint">Факты и предпочтения, которые агент запомнил о вашем проекте.</p>
+    <div id="memoryList" style="max-height:400px;overflow-y:auto;margin:15px 0;text-align:left;padding-right:10px"></div>
     <button class="btn-ghost" id="memoryCloseBtn">Закрыть</button>
   </div>
 </div>
 
-<script src="/static/neobrain/js/projects.js?v=9"></script>
+<script src="/static/neobrain/js/projects.js?v=10"></script>
 <%- include('../partials/foot') %>

@@ -585,6 +585,12 @@
         if (newProjectMsg) newProjectMsg.textContent = "";
         setTimeout(() => newProjectName.focus(), 50);
       });
+      // Старые ссылки /onboarding → /neobrain/chat?new=1: сразу открываем модалку.
+      try {
+        if (new URLSearchParams(location.search).get("new") === "1" && CS.loggedIn) {
+          setTimeout(() => newProjectBtn.click(), 200);
+        }
+      } catch (e) { /* некорректный URL — не критично */ }
       newProjectModal.querySelectorAll("[data-close-new-project]").forEach((b) => b.addEventListener("click", closeNewProject));
       newProjectModal.addEventListener("click", (e) => { if (e.target === newProjectModal) closeNewProject(); });
       newProjectName.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); createNewProjectBtn.click(); } });
