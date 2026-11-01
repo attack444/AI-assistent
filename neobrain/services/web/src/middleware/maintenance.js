@@ -12,8 +12,9 @@
 //  Кому можно:
 //    - роль admin;
 //    - email из OWNER_EMAIL / ADMIN_EMAIL / MAINTENANCE_ALLOW_EMAILS;
-//    - домен из MAINTENANCE_ALLOW_DOMAINS (по умолчанию neobrain.site —
-//      наши тестовые аккаунты вида t11-…@neobrain.site);
+//    - домены из MAINTENANCE_ALLOW_DOMAINS — по умолчанию ПУСТО. Тестовые
+//      аккаунты @neobrain.site больше не пропускаются: пока идёт разработка,
+//      доступ к сайту и к вызовам модели — только у владельца.
 //    - страницы входа/выхода/me, /health, /static, /favicon — чтобы можно
 //      было войти и чтобы мониторинг/деплой видели живой процесс.
 //
@@ -50,7 +51,8 @@ function allowedEmails() {
 }
 
 function allowedDomains() {
-  return listFromEnv("MAINTENANCE_ALLOW_DOMAINS", "neobrain.site");
+  // По умолчанию пусто: доступ только у владельца (admin/его email).
+  return listFromEnv("MAINTENANCE_ALLOW_DOMAINS", "");
 }
 
 function isGamesHost(hostname) {
