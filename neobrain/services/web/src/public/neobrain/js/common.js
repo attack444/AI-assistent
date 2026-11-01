@@ -576,10 +576,81 @@ const initAtmosphere = (function () {
   els.forEach((el) => io.observe(el));
 })();
 
-// Escape закрывает любые открытые модалки (IDE, проекты). Фокус-трап — отдельно.
+// Escape закрывает любые открытые модалки (IDE, проекты).
 document.addEventListener("keydown", (event) => {
   if (event.key !== "Escape") return;
   document.querySelectorAll(".ide-modal-overlay:not([hidden]), .modal-overlay:not([hidden])").forEach((modal) => {
     modal.hidden = true;
   });
 });
+
+// Фокус-трап для модалок: Tab не уходит за пределы открытого диалога,
+// а после закрытия фокус возвращается на элемент, который его открыл.
+(function initModalFocusTrap() {
+  const MODAL_SELECTOR = ".ide-modal-overlay, .modal-overlay";
+  const FOCUSABLE_SELECTOR = [
+    "a[href]", "area[href]", "button:not([disabled])",
+    'input:not([disabled]):not([type="hidden"])', "select:not([disabled])",
+    "textarea:not([disabled])", "iframe", "object", "embed",
+    '[tabindex]:not([tabindex="-1"])', '[contenteditable="true"]',
+  ].join(",");
+
+  function visibleModal() {
+    return Array.from(document.querySelectorAll(MODAL_SELECTOR))
+      .filter((m) => !m.hidden && m.getClientRects().length > 0)
+      .pop() || null;
+  }
+
+  function focusable(modal) {
+    return Array.from(modal.querySelectorAll(FOCUSABLE_SELECTOR))
+      .filter((el) => el.getClientRects().length > 0 && el.getAttribute("aria-hidden") !== "true");
+  }
+
+  let lastFocused = null;
+  const modalObserver = new MutationObserver((mutations) => {
+    for (const mutation of mutations) {
+      const modal = mutation.target;
+      if (!(modal instanceof Element) || !modal.matches(MODAL_SELECTOR)) continue;
+      if (mutation.attributeName !== "hidden") continue;
+      if (!modal.hidden) {
+        if (document.activeElement && !modal.contains(document.activeElement)) {
+          lastFocused = document.activeElement;
+        }
+        setTimeout(() => {
+          if (modal.hidden) return;
+          const first = focusable(modal)[0];
+          if (first) first.focus();
+        }, 40);
+      } else if (lastFocused && typeof lastFocused.focus === "function" && lastFocused.isConnected) {
+        lastFocused.focus();
+        lastFocused = null;
+      }
+    }
+  });
+
+  document.querySelectorAll(MODAL_SELECTOR).forEach((modal) => {
+    modalObserver.observe(modal, { attributes: true, attributeFilter: ["hidden"] });
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Tab") return;
+    const modal = visibleModal();
+    if (!modal) return;
+    const list = focusable(modal);
+    if (!list.length) return;
+    const first = list[0];
+    const last = list[list.length - 1];
+    if (!modal.contains(document.activeElement)) {
+      event.preventDefault();
+      first.focus();
+      return;
+    }
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  });
+})();
