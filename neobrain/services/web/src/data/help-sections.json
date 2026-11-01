@@ -1,0 +1,41 @@
+[
+  {
+    "title": "Начало работы",
+    "desc": "Первый проект и знакомство с сервисом.",
+    "category": "start"
+  },
+  {
+    "title": "Проекты и IDE",
+    "desc": "Создание проекта, файлы, diff и ZIP.",
+    "links": [
+      { "title": "Создать проект", "href": "/neobrain/projects" },
+      { "title": "Открыть NeoBrain IDE", "href": "/neobrain/ide" }
+    ]
+  },
+  {
+    "title": "SEO-инструменты",
+    "desc": "Аудит сайта, отчёты и мета-теги.",
+    "links": [
+      { "title": "Проверить сайт", "href": "/neobrain/seo" },
+      { "title": "Открыть ИИ-агента", "href": "/neobrain/agent" }
+    ]
+  },
+  {
+    "title": "Баланс и оплата",
+    "desc": "Пополнение, списания и документы.",
+    "category": "money"
+  },
+  {
+    "title": "Безопасность",
+    "desc": "Доступ, данные и защита аккаунта.",
+    "category": "security"
+  },
+  {
+    "title": "Обучение",
+    "desc": "Курсы, практика и ИИ-наставник.",
+    "links": [
+      { "title": "Каталог курсов", "href": "/neobrain/learn" },
+      { "title": "Начать с Python", "href": "/neobrain/learn/python-start" }
+    ]
+  }
+]

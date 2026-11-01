@@ -62,21 +62,27 @@
     const btn = $("pfSaveAll");
     const nameEl = $("pfDisplayName");
     const name = nameEl ? nameEl.value.trim() : "";
+    const workspace = $("pfWorkspace") ? $("pfWorkspace").value.trim() : "Моё пространство";
     if (name.length < 2) { msg($("pfSaveMsg"), "Имя — минимум 2 символа", false); nameEl?.focus(); return; }
     if (btn) { btn.disabled = true; btn.textContent = "Сохраняю…"; }
     try {
-      const res = await nbFetch("/api/auth/profile", { method: "PUT", body: JSON.stringify({ displayName: name }) });
+      const res = await nbFetch("/api/auth/profile", {
+        method: "PUT",
+        body: JSON.stringify({
+          displayName: name,
+          workspaceName: workspace || "Моё пространство",
+          notifyTaskResults: !!$("pfNotifyTasks")?.checked,
+          notifyNews: !!$("pfNotifyNews")?.checked,
+        }),
+      });
       const d = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(d.error || "Не удалось сохранить");
-      try {
-        localStorage.setItem("nb_workspace_name", ($("pfWorkspace") || {}).value || "");
-        localStorage.setItem("nb_profile_phone", ($("pfPhone") || {}).value || "");
-        localStorage.setItem("nb_notify_tasks", $("pfNotifyTasks")?.checked ? "1" : "0");
-        localStorage.setItem("nb_notify_news", $("pfNotifyNews")?.checked ? "1" : "0");
-      } catch (e) {}
       const asideName = $("pfAsideName");
       if (asideName) asideName.textContent = name;
+      const asideWs = $("pfAsideWorkspace");
+      if (asideWs) asideWs.textContent = d.user?.workspaceName || workspace || "Моё пространство";
       document.querySelectorAll(".app-user-name").forEach((el) => { el.textContent = name; });
+      document.querySelectorAll(".app-ws-name").forEach((el) => { el.textContent = d.user?.workspaceName || workspace || "Моё пространство"; });
       msg($("pfSaveMsg"), "Изменения сохранены", true);
     } catch (e) {
       msg($("pfSaveMsg"), e.message || String(e), false);
@@ -86,20 +92,12 @@
   }
 
   function initPrefs() {
-    try {
-      const w = localStorage.getItem("nb_workspace_name"); if (w && $("pfWorkspace")) $("pfWorkspace").value = w;
-      const p = localStorage.getItem("nb_profile_phone"); if (p && $("pfPhone")) $("pfPhone").value = p;
-      if (localStorage.getItem("nb_notify_tasks") === "0" && $("pfNotifyTasks")) $("pfNotifyTasks").checked = false;
-      if (localStorage.getItem("nb_notify_news") === "1" && $("pfNotifyNews")) $("pfNotifyNews").checked = true;
-    } catch (e) {}
     const theme = $("pfTheme");
     if (theme) {
       const cur = readCookie("nb_theme_neobrain") || "auto";
       theme.value = cur;
       theme.addEventListener("change", () => applyTheme(theme.value));
     }
-    $("pfNotifyTasks")?.addEventListener("change", () => { try { localStorage.setItem("nb_notify_tasks", $("pfNotifyTasks").checked ? "1" : "0"); } catch (e) {} });
-    $("pfNotifyNews")?.addEventListener("change", () => { try { localStorage.setItem("nb_notify_news", $("pfNotifyNews").checked ? "1" : "0"); } catch (e) {} });
   }
 
   function initPassword() {

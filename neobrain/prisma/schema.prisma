@@ -39,6 +39,11 @@ model User {
   email        String?  @unique
   passwordHash String? // bcrypt-хеш, НИКОГДА не храним пароль в открытом виде
   displayName  String?
+  // Рабочее пространство (сейчас одно на аккаунт, но имя храним на сервере).
+  workspaceName String @default("Моё пространство")
+  // Email-уведомления: сохраняем выбор пользователя на сервере.
+  notifyTaskResults Boolean @default(true)
+  notifyNews        Boolean @default(false)
   // Числовой id пользователя ВКонтакте — для входа через VK (OAuth).
   vkId         String?  @unique
   // Числовой id пользователя Яндекса — для входа через Яндекс ID (OAuth).

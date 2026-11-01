@@ -162,4 +162,20 @@ function bySlug(slug) {
   return ARTICLES.find((a) => a.slug === slug) || null;
 }
 
-module.exports = { all, categories, byCategory, bySlug };
+const SECTION_CONFIG = require("./data/help-sections.json");
+function sections() {
+  return SECTION_CONFIG.map((sec) => {
+    const list = sec.category ? byCategory(sec.category) : [];
+    const links = sec.links && sec.links.length
+      ? sec.links
+      : list.slice(0, 2).map((a) => ({ title: a.title, href: `/help/${a.slug}` }));
+    return {
+      ...sec,
+      links,
+      href: links[0] ? links[0].href : "#",
+      search: [sec.title, sec.desc, ...links.map((l) => l.title)].join(" ").toLowerCase(),
+    };
+  });
+}
+
+module.exports = { all, categories, byCategory, bySlug, sections };

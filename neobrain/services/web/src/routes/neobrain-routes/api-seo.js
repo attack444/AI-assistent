@@ -70,6 +70,9 @@ router.post(
 
 // Пакетный SEO-аудит — в фоне (BullMQ), требует входа и квоты.
 router.post("/seo/audit", requireAuth, enforceQuota(), validate(seoC.auditSchema), ah(seoC.enqueueAudit));
+// Синхронный аудит одного URL — возвращает issues/hints сразу и служит
+// контекстом для создания AgentTask «Исправить в IDE».
+router.post("/seo/audit-one", requireAuth, rateLimit({ windowSec: 3600, max: 40 }), validate(seoC.auditOneSchema), ah(seoC.auditOne));
 
 // Генерация title+description по тексту — платная (requireBalance).
 router.post("/seo/meta", requireAuth, requireBalance(0.01), validate(seoC.metaSchema), ah(seoC.generateMeta));

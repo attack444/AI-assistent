@@ -178,6 +178,9 @@ function publicUser(u) {
     id: u.id,
     email: u.email,
     displayName: u.displayName,
+    workspaceName: u.workspaceName || "Моё пространство",
+    notifyTaskResults: u.notifyTaskResults !== false,
+    notifyNews: !!u.notifyNews,
     role: u.role,
     balanceRub: Number(u.balanceRub),
     monthlyQuota: u.monthlyQuota,
@@ -298,9 +301,13 @@ async function changePassword(req, res) {
 
 async function updateProfile(req, res) {
   const displayName = String(req.body.displayName || "").trim();
+  const workspaceName = String(req.body.workspaceName || "Моё пространство").trim().slice(0, 80) || "Моё пространство";
+  const data = { displayName, workspaceName };
+  if (typeof req.body.notifyTaskResults === "boolean") data.notifyTaskResults = req.body.notifyTaskResults;
+  if (typeof req.body.notifyNews === "boolean") data.notifyNews = req.body.notifyNews;
   const user = await prisma.user.update({
     where: { id: req.user.id },
-    data: { displayName },
+    data,
   });
   audit.recordAsync(req, {
     kind: "account",
@@ -325,6 +332,9 @@ async function logoutAll(req, res) {
 
 const updateProfileSchema = z.object({
   displayName: z.string().trim().min(2, "минимум 2 символа").max(60, "максимум 60 символов"),
+  workspaceName: z.string().trim().min(1).max(80).optional(),
+  notifyTaskResults: z.boolean().optional(),
+  notifyNews: z.boolean().optional(),
 });
 
 module.exports = {

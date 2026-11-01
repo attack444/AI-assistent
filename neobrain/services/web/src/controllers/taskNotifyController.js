@@ -59,9 +59,9 @@ async function taskDone(req, res) {
 
     // 1) Прямой адресат (userId) — например SEO-аудит без проекта.
     if (userId) {
-      const user = await prisma.user.findUnique({ where: { id: userId }, select: { email: true, displayName: true } });
+      const user = await prisma.user.findUnique({ where: { id: userId }, select: { email: true, displayName: true, notifyTaskResults: true } });
       if (user) {
-        to = user.email;
+        to = user.notifyTaskResults === false ? null : user.email;
         name = user.displayName;
       }
     }
@@ -70,10 +70,10 @@ async function taskDone(req, res) {
     if (!to && projectId) {
       const project = await prisma.project.findUnique({
         where: { id: projectId },
-        select: { name: true, owner: { select: { email: true, displayName: true } } },
+        select: { name: true, owner: { select: { email: true, displayName: true, notifyTaskResults: true } } },
       });
       if (project && project.owner) {
-        to = project.owner.email;
+        to = project.owner.notifyTaskResults === false ? null : project.owner.email;
         name = project.owner.displayName;
         if (!name && !title) title = `Проект «${project.name}»`;
       }
