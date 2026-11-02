@@ -1,4 +1,4 @@
-<%- include('../partials/head', { title: 'Личный профиль', user: user, site: 'neobrain', _site: 'neobrain', _layout: 'app', activeSite: null, sites: [], currentPath: '/neobrain/profile', projectCount: (typeof projectCount !== 'undefined' ? projectCount : 0), agentCount: (typeof agentTaskCount !== 'undefined' ? agentTaskCount : 0) }) %>
+<%- include('../partials/head', { title: 'Личный профиль', user: user, site: 'neobrain', _site: 'neobrain', _layout: 'app', activeSite: null, sites: [], currentPath: '/neobrain/profile' }) %>
 
 <%
   var _name = user.displayName || (user.email ? user.email.split('@')[0] : 'Пользователь');

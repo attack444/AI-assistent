@@ -44,6 +44,8 @@ model User {
   // Email-уведомления: сохраняем выбор пользователя на сервере.
   notifyTaskResults Boolean @default(true)
   notifyNews        Boolean @default(false)
+  // Когда пользователь впервые открыл Справку/Обучение — для честного quick start.
+  helpVisitedAt     DateTime?
   // Числовой id пользователя ВКонтакте — для входа через VK (OAuth).
   vkId         String?  @unique
   // Числовой id пользователя Яндекса — для входа через Яндекс ID (OAuth).
@@ -757,6 +759,7 @@ model AgentTask {
   model       String   @default("")
   mode        String   @default("build") // build | plan
   status      String   @default("completed") // pending | running | completed | failed
+  agentRole   String   @default("developer") // slug из src/data/agent-roles.json
   costRub     Decimal  @default(0) @db.Decimal(12, 4)
   cached      Boolean  @default(false)
   createdAt   DateTime @default(now())

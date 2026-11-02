@@ -7,6 +7,7 @@
     const project = document.getElementById("agentProject");
     const mode = document.getElementById("agentMode");
     const model = document.getElementById("agentModel");
+    const role = document.getElementById("agentSelect");
     const start = document.getElementById("agentStart");
     const msg = document.getElementById("agentMsg");
 
@@ -32,6 +33,7 @@
       if (msg) msg.textContent = "";
       try {
         const body = { instruction: text, mode: backendMode };
+        if (role && role.value) body.agent_role = role.value;
         if (model && model.value) body.model = model.value;
         if (project && project.value) body.project_context = project.value;
         const res = await nbFetch("/api/agent/tasks", { method: "POST", body: JSON.stringify(body) });

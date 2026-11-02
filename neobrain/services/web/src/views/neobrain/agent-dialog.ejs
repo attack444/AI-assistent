@@ -1,10 +1,12 @@
-<%- include('../partials/head', { title: title, user: user, site: 'neobrain', _site: 'neobrain', _layout: 'app', activeSite: null, sites: [], currentPath: currentPath, projectCount: projectCount }) %>
+<%- include('../partials/head', { title: title, user: user, site: 'neobrain', _site: 'neobrain', _layout: 'app', activeSite: null, sites: [], currentPath: currentPath }) %>
 
 <%
   var _bal = Number(user.balanceRub || 0);
   var _projects = (typeof projects !== 'undefined' && projects) ? projects : [];
   var _models = (typeof availableModels !== 'undefined' && availableModels) ? availableModels : {};
   var _selectedModel = settings && settings.model ? settings.model : Object.keys(_models)[0];
+  var _roles = (typeof agentRoles !== 'undefined' && agentRoles) ? agentRoles : [];
+  var _selectedRole = (typeof selectedRole !== 'undefined' && selectedRole) ? selectedRole : 'developer';
 %>
 
 <div class="nb-page-head">
@@ -38,7 +40,9 @@
         <label class="nb-field">
           <span class="nb-field-label">Агент</span>
           <select class="nb-select" id="agentSelect" aria-label="Агент">
-            <option value="developer">Агент-разработчик</option>
+            <% _roles.forEach(function (r) { %>
+              <option value="<%= r.slug %>" <%= r.slug === _selectedRole ? 'selected' : '' %>><%= r.title %></option>
+            <% }) %>
           </select>
         </label>
         <label class="nb-field">
@@ -96,5 +100,5 @@
   </aside>
 </div>
 
-<script src="/static/neobrain/js/agent-dialog.js?v=2"></script>
+<script src="/static/neobrain/js/agent-dialog.js?v=3"></script>
 <%- include('../partials/foot') %>
