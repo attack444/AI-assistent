@@ -35,6 +35,7 @@ const { forceModelForTier } = require("../middleware/chatQuota");
 const { recordEvent } = require("../utils/analytics");
 const llmSettings = require("../llmSettings");
 const agentSettingsC = require("./agentSettingsController");
+const agentRoles = require("../agentRoles");
 
 // Вложение файла из "скрепки" в чате — только текстовые файлы (код/конфиги),
 // без изображений: модель их не видит (нет мультимодального провайдера в
@@ -80,6 +81,7 @@ const createTaskSchema = z.object({
   instruction: z.string().trim().min(3, "опиши задачу").max(4000),
   model: z.string().max(80).optional().nullable(),
   mode: z.enum(["build", "plan"]).default("build"),
+  agent_role: z.string().max(40).optional().nullable(),
   // Имя из UI «Контекст проекта»; внутри храним как projectId.
   project_context: z.string().uuid().optional().nullable(),
 });
@@ -347,7 +349,7 @@ async function saveAgentTask({ userId, projectId, instruction, result, model, co
 // Создание черновика задачи из экрана «Новая задача». Сама задача ещё не
 // выполняется: её запускает IDE/чат, передавая taskId в /api/agent/run.
 async function createTask(req, res) {
-  const { instruction, model, mode, project_context } = req.body;
+  const { instruction, model, mode, project_context, agent_role } = req.body;
   let projectId = project_context || null;
   if (projectId) {
     const project = await prisma.project.findFirst({
@@ -356,6 +358,7 @@ async function createTask(req, res) {
     });
     if (!project) return res.status(404).json({ error: "проект не найден" });
   }
+  const role = agentRoles.resolveSlug(String(agent_role || "developer"));
   const task = await prisma.agentTask.create({
     data: {
       userId: req.user.id,
@@ -367,6 +370,7 @@ async function createTask(req, res) {
       mode: mode === "plan" ? "plan" : "build",
       status: "pending",
       costRub: 0,
+      agentRole: role,
     },
   });
   res.status(201).json({ ok: true, task });
@@ -387,6 +391,7 @@ async function listTasks(req, res) {
       model: true,
       mode: true,
       status: true,
+      agentRole: true,
       costRub: true,
       cached: true,
       createdAt: true,
@@ -416,6 +421,7 @@ async function getTask(req, res) {
       model: true,
       mode: true,
       status: true,
+      agentRole: true,
       costRub: true,
       cached: true,
       projectId: true,

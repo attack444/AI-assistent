@@ -58,6 +58,25 @@ const { rateLimit, enforceQuota, requireBalance } = require("../../middleware/qu
 const { chatTierGate, enforceTokenQuota } = require("../../middleware/chatQuota");
 const ah = require("../../utils/asyncHandler");
 const blogPosts = require("../../blogPosts");
+const agentRoles = require("../../agentRoles");
+
+// Единый контекст app-shell: счётчики в сайдбаре не зависят от того, что
+// именно передал конкретный page-route. Один раз на страницу считаем полные
+// количества по БД, а не длину ограниченной выборки.
+pages.use(ah(async (req, res, next) => {
+  if (!req.user) {
+    res.locals.projectCount = 0;
+    res.locals.agentCount = 0;
+    return next();
+  }
+  const [projectCount, agentCount] = await Promise.all([
+    prisma.project.count({ where: { ownerId: req.user.id } }).catch(() => 0),
+    prisma.agentTask.count({ where: { userId: req.user.id } }).catch(() => 0),
+  ]);
+  res.locals.projectCount = projectCount;
+  res.locals.agentCount = agentCount;
+  next();
+}));
 const { getApprovedReviews } = require("../../utils/reviewsHelper");
 const { reviewSchema } = require("../../utils/schema");
 
@@ -129,10 +148,9 @@ pages.get("/agent", ah(async (req, res) => {
       user: req.user,
     });
   }
-  const [projects, settings, projectCount] = await Promise.all([
+  const [projects, settings] = await Promise.all([
     prisma.project.findMany({ where: { ownerId: req.user.id }, orderBy: { createdAt: "desc" }, select: { id: true, name: true } }),
     agentSettingsC.getUserSettings(req.user.id).catch(() => null),
-    prisma.project.count({ where: { ownerId: req.user.id } }).catch(() => 0),
   ]);
   res.render("neobrain/agent-dialog", {
     title: "Диалог с ИИ-агентом",
@@ -143,10 +161,11 @@ pages.get("/agent", ah(async (req, res) => {
     activeSite: null,
     sites: [],
     currentPath: "/neobrain/agents",
-    projectCount,
     projects,
     availableModels: llmSettings.AVAILABLE_MODELS,
     settings,
+    agentRoles: agentRoles.list(),
+    selectedRole: agentRoles.resolveSlug(String(req.query.role || "developer")),
   });
 }));
 // Страница деплоя удалена из продукта (хостинг снят): старые ссылки ведём в IDE.
@@ -474,7 +493,8 @@ pages.get("/dashboard", requireAuth, ah(async (req, res) => {
     orderBy: { createdAt: "desc" },
     take: 10,
   });
-  const projectCount = projects.length;
+  const projectCount = Number(res.locals.projectCount || 0);
+  const agentCount = Number(res.locals.agentCount || 0);
   const publishedCount = projects.filter(function(p) { return p.published; }).length;
 
   // Посетители за неделю — сумма по всем проектам (Redis visits.<id>.week)
@@ -490,7 +510,7 @@ pages.get("/dashboard", requireAuth, ah(async (req, res) => {
   } catch (_) {}
 
   // Деплои + свежие события
-  const [deployCount, recentDeploys, recentTasks] = await Promise.all([
+  const [deployCount, recentDeploys, recentTasks, successfulPayments] = await Promise.all([
     prisma.deployLog.count({ where: { project: { ownerId: req.user.id } } }).catch(function() { return 0; }),
     prisma.deployLog.findMany({
       where: { project: { ownerId: req.user.id } },
@@ -503,7 +523,18 @@ pages.get("/dashboard", requireAuth, ah(async (req, res) => {
       orderBy: { createdAt: "desc" },
       take: 3,
     }).catch(function() { return []; }),
+    prisma.payment.count({
+      where: { subscription: { userId: req.user.id }, status: "succeeded" },
+    }).catch(function() { return 0; }),
   ]);
+  const quickStartSteps = [
+    { key: "project", done: projectCount > 0, title: "Создайте первый проект", sub: "С нуля или из шаблона", href: "/neobrain/projects" },
+    { key: "agent", done: agentCount > 0, title: "Запустите ИИ-агента", sub: "Выберите роль и опишите задачу", href: "/neobrain/agents" },
+    { key: "help", done: !!req.user.helpVisitedAt, title: "Откройте справку или обучение", sub: "Короткие инструкции и курсы", href: "/help" },
+  ];
+  const quickStartDone = quickStartSteps.filter((s) => s.done).length;
+  const hasActivity = projectCount > 0 || agentCount > 0;
+  const isTestBalance = Number(req.user.balanceRub || 0) === 100 && successfulPayments === 0;
 
   res.render("neobrain/app-overview", {
     title: "Обзор",
@@ -516,11 +547,16 @@ pages.get("/dashboard", requireAuth, ah(async (req, res) => {
     sites: projects.map(function(p) { return { id: p.id, slug: p.slug, name: p.name, published: p.published }; }),
     projects,
     projectCount,
+    agentCount,
     publishedCount,
     weeklyVisitors,
     deployCount,
     recentDeploys,
     recentTasks,
+    quickStartSteps,
+    quickStartDone,
+    hasActivity,
+    isTestBalance,
   });
 }));
 
@@ -538,16 +574,14 @@ pages.get("/projects", requireAuth, ah(async (req, res) => {
     _layout: "app",
     activeSite: null,
     sites: projects,
-    projectCount: projects.length,
     currentPath: "/neobrain/projects",
   });
 }));
 // Профиль (2026-10-25): LLM-модель, реф-программа, безопасность, экспорт данных.
 pages.get("/profile", requireAuth, ah(async (req, res) => {
-  const [settings, subscription, projectCount, agentTaskCount, sessionCount] = await Promise.all([
+  const [settings, subscription, agentTaskCount, sessionCount] = await Promise.all([
     agentSettingsC.getUserSettings(req.user.id).catch(() => null),
     prisma.subscription.findUnique({ where: { userId: req.user.id } }).catch(() => null),
-    prisma.project.count({ where: { ownerId: req.user.id } }).catch(() => 0),
     prisma.agentTask.count({ where: { userId: req.user.id } }).catch(() => 0),
     prisma.session.count({ where: { userId: req.user.id, expiresAt: { gt: new Date() } } }).catch(() => 0),
   ]);
@@ -563,7 +597,6 @@ pages.get("/profile", requireAuth, ah(async (req, res) => {
     settings,
     availableModels: llmSettings.AVAILABLE_MODELS,
     subscription,
-    projectCount,
     agentTaskCount,
     sessionCount,
   });
@@ -653,7 +686,7 @@ pages.get("/integrations", requireAuth, (req, res) => res.render("neobrain/integ
 // Каталог сценариев/ролей ИИ-агента. Пока это точки входа в один и тот же
 // агент, но с разными стартовыми задачами; отдельные модели не выдумываем.
 pages.get("/agents", requireAuth, ah(async (req, res) => {
-  const projectCount = await prisma.project.count({ where: { ownerId: req.user.id } }).catch(() => 0);
+  const agentRunCount = await prisma.agentTask.count({ where: { userId: req.user.id } }).catch(() => 0);
   res.render("neobrain/agents", {
     title: "ИИ-агенты",
     user: req.user,
@@ -663,13 +696,14 @@ pages.get("/agents", requireAuth, ah(async (req, res) => {
     activeSite: null,
     sites: [],
     currentPath: "/neobrain/agents",
-    projectCount,
+    agentRoles: agentRoles.list(),
+    agentRunCount,
   });
 }));
 // NeoBrain IDE (Figma): рабочий редактор нового интерфейса.
 // Старый fullscreen /neobrain/chat ниже оставлен только как redirect.
 pages.get("/ide", requireAuth, ah(async (req, res) => {
-  const [projects, projectCount, task] = await Promise.all([
+  const [projects, task] = await Promise.all([
     prisma.project.findMany({
       where: { ownerId: req.user.id },
       orderBy: { createdAt: "desc" },
@@ -679,7 +713,7 @@ pages.get("/ide", requireAuth, ah(async (req, res) => {
     req.query.task
       ? prisma.agentTask.findFirst({
           where: { id: String(req.query.task), userId: req.user.id },
-          select: { id: true, instruction: true, result: true, model: true, mode: true, status: true, projectId: true, costRub: true },
+          select: { id: true, instruction: true, result: true, model: true, mode: true, status: true, projectId: true, costRub: true, agentRole: true },
         }).catch(() => null)
       : null,
   ]);
@@ -697,7 +731,6 @@ pages.get("/ide", requireAuth, ah(async (req, res) => {
     projects,
     selectedProject,
     selectedProjectId: selectedProject ? selectedProject.id : "",
-    projectCount,
     balance: Number(req.user.balanceRub || 0),
     task,
     prompt: String(req.query.prompt || "").slice(0, 4000),
@@ -747,6 +780,9 @@ pages.get("/guides/first-apk", (req, res) =>
 // Публичная страница вопросов-ответов — доступна без входа, не только из админки.
 // Справочный центр: список статей и отдельная статья (публичные, индексируются).
 pages.get("/help", (req, res) => {
+  if (req.user) {
+    prisma.user.update({ where: { id: req.user.id }, data: { helpVisitedAt: new Date() } }).catch(() => {});
+  }
   res.render("neobrain/help", {
     title: "Помощь по NeoBrain: проекты, IDE и SEO",
     description: "Справочный центр NeoBrain: создание проекта, работа в IDE, diff, ZIP, оплата, чеки и НПД.",

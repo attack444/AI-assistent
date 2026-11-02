@@ -1,11 +1,15 @@
-<%- include('../partials/head', { title: title, user: user, site: 'neobrain', _site: 'neobrain', _layout: 'app', activeSite: activeSite, sites: sites, currentPath: currentPath, projectCount: (typeof projectCount !== 'undefined' ? projectCount : (projects ? projects.length : 0)), agentCount: (typeof recentTasks !== 'undefined' ? recentTasks.length : 0) }) %>
+<%- include('../partials/head', { title: title, user: user, site: 'neobrain', _site: 'neobrain', _layout: 'app', activeSite: activeSite, sites: sites, currentPath: currentPath }) %>
 
 <%
   var _name = (user && (user.displayName || user.email)) ? (user.displayName || user.email.split('@')[0]) : 'друг';
   var _list = (typeof projects !== 'undefined' && projects) ? projects : [];
   var _count = (typeof projectCount !== 'undefined' && projectCount !== null) ? projectCount : _list.length;
   var _bal = user && user.balanceRub ? Number(user.balanceRub) : 0;
-  var _runs = (typeof recentTasks !== 'undefined' && recentTasks) ? recentTasks.length : 0;
+  var _runs = (typeof agentCount !== 'undefined' && agentCount !== null) ? agentCount : 0;
+  var _qs = (typeof quickStartSteps !== 'undefined' && quickStartSteps) ? quickStartSteps : [];
+  var _qsDone = (typeof quickStartDone !== 'undefined') ? quickStartDone : 0;
+  var _hasActivity = (typeof hasActivity !== 'undefined') ? hasActivity : (_count > 0 || _runs > 0);
+  var _isTestBalance = (typeof isTestBalance !== 'undefined') ? isTestBalance : false;
 %>
 
 <div class="nb-page-head">
@@ -25,10 +29,10 @@
 <section class="nb-welcome" aria-label="Добро пожаловать">
   <div class="nb-welcome-main">
     <h2 class="nb-welcome-title">Добро пожаловать в NeoBrain! <span class="nb-badge">СТАРТ</span></h2>
-    <p class="nb-welcome-text">Мы начислили <%= _bal.toLocaleString('ru-RU', { maximumFractionDigits: 0 }) %> ₽ на баланс для тестов. Запустите первого ИИ-агента или создайте проект — и переходите от идеи к работающему коду.</p>
+    <p class="nb-welcome-text"><% if (_isTestBalance) { %>Мы начислили <%= _bal.toLocaleString('ru-RU', { maximumFractionDigits: 0 }) %> ₽ на баланс для тестов.<% } else { %>На вашем балансе <%= _bal.toLocaleString('ru-RU', { maximumFractionDigits: 0 }) %> ₽.<% } %> Запустите первого ИИ-агента или создайте проект — и переходите от идеи к работающему коду.</p>
     <a class="nb-welcome-balance" href="/neobrain/balance">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M3 8h18v4H3zM12 8V5M8 12v5M16 12v5"/></svg>
-      Тестовый баланс уже доступен
+      <%= _isTestBalance ? 'Тестовый баланс уже доступен' : 'Баланс и история операций' %>
     </a>
   </div>
   <div class="nb-stepper" aria-hidden="true">
@@ -103,30 +107,26 @@
         <% }) %>
       </div>
     <% } %>
-    <div class="nb-card-foot">Пока нет активности — она появится после первого запуска</div>
+    <% if (!_hasActivity) { %><div class="nb-card-foot">Пока нет активности — она появится после первого запуска</div><% } else { %><div class="nb-card-foot">Активность обновляется по вашим проектам и задачам</div><% } %>
   </section>
 
   <section class="nb-card">
     <div class="nb-card-head">
       <h2>Быстрый старт</h2>
-      <span class="nb-muted">0 / 3</span>
+      <span class="nb-muted"><%= _qsDone %> / 3</span>
     </div>
     <div class="nb-quick-list">
-      <a class="nb-quick-item" href="/neobrain/agents">
-        <span class="nb-quick-num">1</span>
-        <span><span class="nb-quick-title">Выберите своего агента</span><span class="nb-quick-sub">Подберите помощника под задачу</span></span>
-        <span class="nb-quick-arrow" aria-hidden="true">›</span>
-      </a>
-      <a class="nb-quick-item" href="/neobrain/projects">
-        <span class="nb-quick-num">2</span>
-        <span><span class="nb-quick-title">Создайте первый проект</span><span class="nb-quick-sub">С нуля или из шаблона</span></span>
-        <span class="nb-quick-arrow" aria-hidden="true">›</span>
-      </a>
-      <a class="nb-quick-item" href="/neobrain/ide">
-        <span class="nb-quick-num">3</span>
-        <span><span class="nb-quick-title">Откройте проект в IDE</span><span class="nb-quick-sub">Пишите и запускайте код</span></span>
-        <span class="nb-quick-arrow" aria-hidden="true">›</span>
-      </a>
+      <% (_qs.length ? _qs : [
+        { done: _count > 0, title: 'Создайте первый проект', sub: 'С нуля или из шаблона', href: '/neobrain/projects' },
+        { done: _runs > 0, title: 'Запустите ИИ-агента', sub: 'Выберите роль и опишите задачу', href: '/neobrain/agents' },
+        { done: false, title: 'Откройте справку или обучение', sub: 'Короткие инструкции и курсы', href: '/help' }
+      ]).forEach(function (step, i) { %>
+        <a class="nb-quick-item" href="<%= step.href %>">
+          <span class="nb-quick-num"><%= step.done ? '✓' : (i + 1) %></span>
+          <span><span class="nb-quick-title"><%= step.title %></span><span class="nb-quick-sub"><%= step.sub %></span></span>
+          <span class="nb-quick-arrow" aria-hidden="true">›</span>
+        </a>
+      <% }) %>
     </div>
     <a class="nb-quick-foot" href="/help">▷ Знакомство с платформой · 3 мин</a>
   </section>

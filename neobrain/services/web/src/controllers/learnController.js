@@ -243,6 +243,8 @@ async function learnHome(req, res) {
   let passedByLesson = {};
   let learnProfile = null;
   if (req.user) {
+    // Отметка для честного quick start на Dashboard: справка/обучение открыты.
+    prisma.user.update({ where: { id: req.user.id }, data: { helpVisitedAt: new Date() } }).catch(() => {});
     const rows = await prisma.lessonProgress.findMany({
       where: { userId: req.user.id, passed: true },
       select: { lessonId: true },
