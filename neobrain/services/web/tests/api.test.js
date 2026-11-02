@@ -330,6 +330,7 @@ describe("AI-агент (gateway замокан)", () => {
     const csrf = await getCsrf(agent);
     await agent.post("/api/auth/register").set("X-CSRF-Token", csrf)
       .send({ email: "agent@test.local", password: "password123" , consent: true });
+    await prisma.user.update({ where: { email: "agent@test.local" }, data: { balanceRub: 10, freeAttemptsLeft: 0 } });
 
     const quote = await agent.post("/api/agent/quote").set("X-CSRF-Token", csrf)
       .send({ instruction: "почини баг", diffText: "- a\n+ b" });
@@ -347,7 +348,7 @@ describe("AI-агент (gateway замокан)", () => {
 
   test("тариф хостинга без баланса не включает платный режим", async () => {
     const u = await prisma.user.create({
-      data: { email: "poor@test.local", passwordHash: await bcrypt.hash("password123", 10), role: "client", balanceRub: 0 },
+      data: { email: "poor@test.local", passwordHash: await bcrypt.hash("password123", 10), role: "client", balanceRub: 0, freeAttemptsLeft: 0 },
     });
     await prisma.subscription.create({
       data: { userId: u.id, plan: "starter", status: "active", startedAt: new Date(), expiresAt: new Date(Date.now() + 30 * 86400000) },
@@ -815,7 +816,7 @@ describe("Трёхуровневый лимит ИИ-чата (/api/agent/run)",
     const csrf = await getCsrf(agent);
     const regFree = await agent.post("/api/auth/register").set("X-CSRF-Token", csrf)
       .send({ email: "freechat@test.local", password: "password123" , consent: true });
-    await prisma.user.update({ where: { id: regFree.body.user.id }, data: { balanceRub: 0 } });
+    await prisma.user.update({ where: { id: regFree.body.user.id }, data: { balanceRub: 0, freeAttemptsLeft: 0 } });
     const res = await agent.post("/api/agent/run").set("X-CSRF-Token", csrf).send({ instruction: "задача" });
     expect(res.status).toBe(402);
     expect(res.body.error).toContain("баланс");
@@ -847,7 +848,7 @@ describe("Трёхуровневый лимит ИИ-чата (/api/agent/run)",
     const reg = await agent.post("/api/auth/register").set("X-CSRF-Token", csrf)
       .send({ email: "hostingnoquota@test.local", password: "password123", consent: true });
     const userId = reg.body.user.id;
-    await prisma.user.update({ where: { id: userId }, data: { balanceRub: 0 } });
+    await prisma.user.update({ where: { id: userId }, data: { balanceRub: 0, freeAttemptsLeft: 0 } });
     await prisma.subscription.create({
       data: { userId, plan: "starter", status: "active", startedAt: new Date(), expiresAt: new Date(Date.now() + 30 * 86400000) },
     });
