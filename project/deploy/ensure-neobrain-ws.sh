@@ -3,27 +3,27 @@
 # neobrain.site. Nginx не проксирует Upgrade автоматически, поэтому без этого
 # блока Xterm.js получает 404 на handshake.
 set -euo pipefail
-CONF="/etc/nginx/sites-available/neobrain-site.conf"
-[ -f "$CONF" ] || exit 0
-if grep -qE '^[[:space:]]*location[[:space:]]+/ws/' "$CONF"; then
-  exit 0
-fi
-BACKUP="${CONF}.pre-ws.$(date +%s)"
-cp "$CONF" "$BACKUP"
-python3 - "$CONF" <<'PY'
+
+insert_ws() {
+  local CONF="$1"
+  [ -f "$CONF" ] || return 0
+  if grep -qE '^[[:space:]]*location[[:space:]]+/ws/' "$CONF"; then
+    return 0
+  fi
+  local BACKUP="${CONF}.pre-ws.$(date +%s)"
+  cp "$CONF" "$BACKUP"
+  if ! python3 - "$CONF" <<'PY'
 import re, sys
 path = sys.argv[1]
 text = open(path, encoding="utf-8").read()
-# Нас интересует HTTPS-server neobrain.site, а не HTTP-редирект.
-m = re.search(r'listen\s+443[^;]*;', text)
+m = re.search(r'server_name\s+neobrain\.site(?:\s+www\.neobrain\.site)?\s*;', text)
 if not m:
-    raise SystemExit("no 443 listen")
-start = m.start()
-idx = text.find("location / {", start)
+    raise SystemExit("no neobrain server_name")
+idx = text.find("location", m.end())
 if idx < 0:
-    raise SystemExit("no location /")
+    raise SystemExit("no location in server")
 block = '''    location /ws/ {
-        proxy_pass http://127.0.0.1:8080;
+        proxy_pass http://neobrain_web;
         proxy_http_version 1.1;
         proxy_set_header Upgrade $http_upgrade;
         proxy_set_header Connection "upgrade";
@@ -37,11 +37,19 @@ block = '''    location /ws/ {
 '''
 open(path, "w", encoding="utf-8").write(text[:idx] + block + text[idx:])
 PY
+  then
+    cp "$BACKUP" "$CONF"
+    return 1
+  fi
+}
+
+insert_ws /etc/nginx/sites-enabled/neobrain-site.conf || exit 1
+insert_ws /etc/nginx/sites-available/neobrain-site.conf || exit 1
+
 if nginx -t >/tmp/neobrain-nginx-test.log 2>&1; then
   systemctl reload nginx 2>/dev/null || nginx -s reload 2>/dev/null || true
   echo "[nginx] /ws/ WebSocket proxy enabled"
 else
-  cp "$BACKUP" "$CONF"
   cat /tmp/neobrain-nginx-test.log
   exit 1
 fi
