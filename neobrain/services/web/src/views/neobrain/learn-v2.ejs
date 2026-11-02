@@ -58,6 +58,7 @@
       var _levelLabel = (typeof levelLabels !== 'undefined' && levelLabels[c.level]) ? levelLabels[c.level] : (c.level || 'Новичок');
       var _lessons = (c._count && c._count.lessons) ? c._count.lessons : ((c.lessons || []).length || 0);
       var _search = ((c.title || '') + ' ' + (c.description || '') + ' ' + _track).toLowerCase();
+      var _pct = c.progressTotal ? Math.round((c.progressDone || 0) / c.progressTotal * 100) : 0;
     %>
     <a class="nb-course-card" href="/neobrain/learn/<%= encodeURIComponent(c.slug) %>" data-learn-course data-track="<%= _track %>" data-level="<%= c.level || '' %>" data-search="<%= _search %>">
       <div class="nb-course-top">
@@ -67,7 +68,7 @@
       <h3><%= c.title %></h3>
       <p><%= c.description || 'Практический курс с заданиями и ИИ-наставником.' %></p>
       <div class="nb-course-practice">Практика: <% if (_track === 'foundations') { %>обработка файлов<% } else if (_track === 'web') { %>интерактивные страницы<% } else { %>задания в IDE<% } %></div>
-      <% if (c.progressTotal) { %><div class="nb-course-progress"><span style="width:<%= Math.round((c.progressDone || 0) / c.progressTotal * 100) %>%"></span></div><% } %>
+      <% if (c.progressTotal) { %><div class="nb-course-progress" aria-label="Прогресс курса <%= _pct %>%"><span style="width:<%= _pct %>%"></span></div><div class="nb-hint" style="margin-top:5px"><%= _pct %>% пройдено · <%= c.progressDone || 0 %>/<%= c.progressTotal %> уроков</div><% } %>
       <span class="nb-action-link">Открыть программу →</span>
     </a>
   <% }) %>

@@ -17,6 +17,7 @@ const config = require("../config");
 const { slugify } = require("../utils/slugify");
 const { recordEvent } = require("../utils/analytics");
 const gitUtils = require("../utils/git");
+const projectTemplates = require("../projectTemplates");
 const domainService = require("../domainService");
 const { effectivePlan, GB } = require("../hostingLimits");
 const { dirSize } = require("../utils/dirSize");
@@ -25,17 +26,21 @@ const { fetchPublic } = require("../utils/ssrf");
 const repoUrlSchema = z.string().url("нужен корректный git-URL").refine((url) => {
   try {
     const u = new URL(url);
+    if (u.protocol !== "https:") return false;
     const host = u.hostname.toLowerCase();
+    const allowedHosts = new Set(["github.com", "gitlab.com", "bitbucket.org", "codeberg.org"]);
+    if (!allowedHosts.has(host)) return false;
     if (host === "localhost" || host === "127.0.0.1" || host === "[::1]" || host.startsWith("169.254.") || host.startsWith("10.") || host.startsWith("192.168.") || /^172\.(1[6-9]|2[0-9]|3[0-1])\./.test(host)) {
       return false;
     }
     return true;
   } catch { return false; }
-}, { message: "URL не должен указывать на внутренние ресурсы" });
+}, { message: "разрешены публичные https-репозитории GitHub, GitLab, Bitbucket и Codeberg" });
 
 const createSchema = z.object({
   name: z.string().min(1).max(120),
   repoUrl: repoUrlSchema.optional().or(z.literal("")),
+  template: z.enum(["landing", "python-api", "automation"]).optional(),
   domain: z.string().max(200).optional().or(z.literal("")),
   type: z.enum(["static", "dynamic"]).default("static"),
 });
@@ -49,10 +54,10 @@ async function list(req, res) {
 }
 
 async function create(req, res) {
-  const { name, repoUrl, domain, type } = req.body;
+  const { name, repoUrl, template, domain, type } = req.body;
   const projectType = type === "dynamic" ? "dynamic" : "static";
-  // Лимит числа проектов снят (решение владельца 2026-11-01): ограничения —
-  // только оплата и физические ресурсы сервера, а не тариф хостинга.
+  const tpl = template ? projectTemplates.get(template) : null;
+  if (template && !tpl) return res.status(400).json({ error: "неизвестный шаблон проекта" });
 
   const project = await prisma.project.create({
     data: {
@@ -60,26 +65,32 @@ async function create(req, res) {
       name,
       repoUrl: repoUrl || null,
       domain: domain || null,
-      type: projectType,
+      type: tpl ? tpl.type : projectType,
     },
   });
 
-  // 2026-10-25: создать папку проекта + сгенерировать slug (для /s/<slug>/...)
+  const dir = path.join(config.sitesRoot, project.id);
   try {
-    const dir = path.join(config.sitesRoot, project.id);
     await fs.mkdir(dir, { recursive: true });
-    // 2026-10-31: стартовый index.html. Новый проект должен открываться
-    // осмысленной страницей, а не пустым превью и не «ZIP OK» от старых
-    // прогонов. Агент перепишет этот файл по первой задаче; человеку же сразу
-    // видно, что проект создан и работает.
-    const starter = path.join(dir, "index.html");
-    try {
-      await fs.access(starter);
-    } catch {
-      // DOCTYPE заглавными: html-validate (doctype-style) требует именно так,
-      // иначе свежесозданный проект не проходит verify_code агента с первого
-      // же шага — модель начинает «чинить» index.html, который не трогала.
-      const tpl = `<!DOCTYPE html>
+
+    if (repoUrl) {
+      // Реальный импорт: клонируем публичный репозиторий в папку проекта.
+      // URL уже прошёл allowlist-валидацию (https + известные Git-хосты).
+      try {
+        await fs.rm(dir, { recursive: true, force: true });
+        await gitUtils.clonePublicRepo(repoUrl, dir);
+      } catch (cloneErr) {
+        await prisma.project.delete({ where: { id: project.id } }).catch(() => {});
+        await fs.rm(dir, { recursive: true, force: true }).catch(() => {});
+        const detail = String(cloneErr.stderr || cloneErr.message || "").trim().slice(0, 300);
+        return res.status(422).json({ error: "Не удалось клонировать репозиторий" + (detail ? `: ${detail}` : "") });
+      }
+    } else if (tpl) {
+      await projectTemplates.apply(tpl.key, dir);
+    } else {
+      // Новый пустой проект должен открываться осмысленной страницей.
+      const starter = path.join(dir, "index.html");
+      const tplHtml = `<!DOCTYPE html>
 <html lang="ru">
 <head>
   <meta charset="utf-8">
@@ -102,17 +113,18 @@ async function create(req, res) {
 <body>
   <main class="card">
     <h1>${String(name).replace(/[<>&]/g, "")}</h1>
-    <p>Проект создан. Откройте чат и опишите задачу — агент напишет код и обновит эту страницу.</p>
+    <p>Проект создан. Откройте NeoBrain IDE и опишите задачу — агент напишет код и обновит эту страницу.</p>
     <p><code>index.html</code> — стартовый файл, его можно менять в редакторе.</p>
   </main>
 </body>
 </html>`;
-      await fs.writeFile(starter, tpl, "utf8").catch((e) => {
-        console.error("[create] starter:", e.message);
-      });
+      await fs.writeFile(starter, tplHtml, "utf8");
     }
   } catch (e) {
-    console.error("[create] mkdir:", e.message);
+    console.error("[create] files:", e.message);
+    await prisma.project.delete({ where: { id: project.id } }).catch(() => {});
+    await fs.rm(dir, { recursive: true, force: true }).catch(() => {});
+    return res.status(500).json({ error: "Не удалось подготовить файлы проекта" });
   }
 
   try {
