@@ -609,6 +609,15 @@ async function run(req, res) {
         where: { id: taskId, userId },
         data: { status: "running", mode: projectMode, reservedRub: holdRub, freeAttempt },
       }).catch(() => {});
+      // Модель, выбранная в диалоге, уже сохранена в задаче. Для run по taskId
+      // она приоритетнее настроек профиля (в старом UI settings мог не дойти).
+      const taskModel = await prisma.agentTask.findFirst({
+        where: { id: taskId, userId },
+        select: { model: true },
+      }).catch(() => null);
+      if (taskModel && taskModel.model) {
+        req.body.settings = { ...(req.body.settings || {}), model: taskModel.model };
+      }
     }
     const messages = await buildMessages({ instruction, diffText, attachments, userId, projectId, history, settings });
     // Model Router: выбираем модель по типу задачи, тарифу, доступности
@@ -804,6 +813,13 @@ async function runStream(req, res) {
       where: { id: taskId, userId },
       data: { status: "running", mode: projectMode, reservedRub: holdRub, freeAttempt },
     }).catch(() => {});
+    const taskModel = await prisma.agentTask.findFirst({
+      where: { id: taskId, userId },
+      select: { model: true },
+    }).catch(() => null);
+    if (taskModel && taskModel.model) {
+      req.body.settings = { ...(req.body.settings || {}), model: taskModel.model };
+    }
   }
   // Бюджет: платный запуск ограничен резервом, бесплатная попытка не списывает.
   const budget = budgetFor(freeAttempt ? 1e9 : holdRub);
