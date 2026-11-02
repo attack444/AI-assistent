@@ -36,6 +36,7 @@ const { recordEvent } = require("../utils/analytics");
 const llmSettings = require("../llmSettings");
 const agentSettingsC = require("./agentSettingsController");
 const agentRoles = require("../agentRoles");
+const terminalBus = require("../terminalBus");
 
 // Вложение файла из "скрепки" в чате — только текстовые файлы (код/конфиги),
 // без изображений: модель их не видит (нет мультимодального провайдера в
@@ -265,6 +266,73 @@ function budgetFor(balance) {
   });
 }
 
+// Hold/reserve: атомарно замораживаем сумму только если она реально свободна.
+async function reserveBalance(userId, amount) {
+  const value = Math.max(0, Number(amount) || 0);
+  if (!userId || value <= 0) return false;
+  try {
+    const rows = await prisma.$queryRaw`
+      UPDATE "users"
+      SET "reservedRub" = "reservedRub" + ${value}
+      WHERE "id" = ${userId}
+        AND ("balanceRub" - "reservedRub") >= ${value}
+      RETURNING "id"
+    `;
+    return Array.isArray(rows) && rows.length > 0;
+  } catch (e) {
+    console.error("[agent] reserve:", e.message);
+    return false;
+  }
+}
+
+async function releaseReservation(userId) {
+  if (!userId) return;
+  await prisma.user.updateMany({ where: { id: userId }, data: { reservedRub: 0 } }).catch(() => {});
+}
+
+async function claimFreeAttempt(userId) {
+  if (!userId) return false;
+  const r = await prisma.user.updateMany({
+    where: { id: userId, freeAttemptsLeft: { gt: 0 } },
+    data: { freeAttemptsLeft: { decrement: 1 } },
+  }).catch(() => ({ count: 0 }));
+  return r.count > 0;
+}
+
+// Возвращает { ok, holdRub, freeAttempt, status, error }.
+async function prepareFunding(userId) {
+  if (!userId) return { ok: true, holdRub: 0, freeAttempt: true };
+  const u = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { balanceRub: true, reservedRub: true, freeAttemptsLeft: true },
+  }).catch(() => null);
+  if (!u) return { ok: false, status: 402, error: "аккаунт не найден" };
+  const balance = Number(u.balanceRub || 0);
+  const reserved = Number(u.reservedRub || 0);
+  const freeLeft = Number(u.freeAttemptsLeft || 0);
+
+  if (balance <= 0) {
+    if (freeLeft <= 0) {
+      return { ok: false, status: 402, error: "Недостаточно баланса. Бесплатные попытки исчерпаны." };
+    }
+    const claimed = await claimFreeAttempt(userId);
+    if (!claimed) {
+      return { ok: false, status: 409, error: "Бесплатная попытка уже использована. Попробуйте ещё раз." };
+    }
+    return { ok: true, holdRub: 0, freeAttempt: true };
+  }
+
+  const available = Math.round((balance - reserved) * 100) / 100;
+  if (available <= 0) {
+    return { ok: false, status: 409, error: "Средства уже зарезервированы другой задачей. Дождитесь её завершения." };
+  }
+  const held = await reserveBalance(userId, available);
+  if (!held) {
+    return { ok: false, status: 409, error: "Не удалось зарезервировать средства. Обновите баланс и повторите." };
+  }
+  return { ok: true, holdRub: available, freeAttempt: false };
+}
+
 async function resolveModel(req) {
   const forced = forceModelForTier(req); // guest/free
   if (forced) return forced;
@@ -386,7 +454,17 @@ async function appendTaskTerminal(taskId, userId, lines) {
     if (!task) return;
     const old = Array.isArray(task.terminalLogs) ? task.terminalLogs : [];
     const next = old.concat(incoming).slice(-250);
-    await prisma.agentTask.update({ where: { id: taskId }, data: { terminalLogs: next } });
+    const updated = await prisma.agentTask.update({
+      where: { id: taskId },
+      data: { terminalLogs: next },
+      select: { status: true, costRub: true, result: true },
+    });
+    terminalBus.publishTask(taskId, {
+      logs: next,
+      status: updated.status,
+      costRub: updated.costRub,
+      result: updated.result,
+    });
   } catch (err) {
     // Терминал не должен ронять выполнение задачи.
     console.error("[agent] terminal log:", err.message);
@@ -512,14 +590,25 @@ async function getTaskTerminal(req, res) {
 // middleware/chatQuota.js): демо/бесплатные уровни принудительно используют
 // FREE_TIER_MODEL (0 ₽), поэтому userId=null просто не на что списывать.
 async function run(req, res) {
+  let runUserId = null;
+  let runTaskId = null;
+  let holdRub = 0;
+  let freeAttempt = false;
   try {
     const { projectId, taskId, mode, instruction, diffText, attachments, history, settings } = req.body;
     const projectMode = mode === "plan" ? "plan" : "build";
     const userId = req.user?.id || null;
-    const balance = await getBalanceRub(userId);
-    if (userId && balance <= 0) return res.status(402).json({ error: "Недостаточно баланса. Пополните счёт." });
+    runUserId = userId;
+    runTaskId = taskId || null;
+    const funding = await prepareFunding(userId);
+    if (!funding.ok) return res.status(funding.status || 402).json({ error: funding.error });
+    holdRub = Number(funding.holdRub || 0);
+    freeAttempt = !!funding.freeAttempt;
     if (taskId && userId) {
-      await prisma.agentTask.updateMany({ where: { id: taskId, userId }, data: { status: "running", mode: projectMode } }).catch(() => {});
+      await prisma.agentTask.updateMany({
+        where: { id: taskId, userId },
+        data: { status: "running", mode: projectMode, reservedRub: holdRub, freeAttempt },
+      }).catch(() => {});
     }
     const messages = await buildMessages({ instruction, diffText, attachments, userId, projectId, history, settings });
     // Model Router: выбираем модель по типу задачи, тарифу, доступности
@@ -535,12 +624,14 @@ async function run(req, res) {
     });
     const forceModel = modelPick.model;
 
-    // Бюджет и трейс задачи (Этап 3, agent-оркестрация)
-    const budget = budgetFor(balance);
+    // Бюджет и трейс задачи. Для платного запуска бюджет не больше резерва;
+    // для бесплатной попытки расход не списывается с баланса.
+    const budget = budgetFor(freeAttempt ? 1e9 : holdRub);
     const trace = new AgentTrace({ userId, projectId, instruction, model: forceModel || "default" });
     trace.event("start", { instruction: instruction?.slice(0, 100), model: forceModel, reason: modelPick.reason, mode: projectMode });
     await appendTaskTerminal(taskId, userId, [
       `[Start] Задача принята · ${projectMode === "plan" ? "только план" : "план и реализация"}`,
+      freeAttempt ? "[Free] Бесплатная попытка · списание с баланса не выполняется" : `[Hold] Зарезервировано ${holdRub.toFixed(2)} ₽`,
       "[Think] Анализ проекта и подготовка контекста…",
     ]);
 
@@ -586,6 +677,8 @@ async function run(req, res) {
       useStream: false,
       maxAttempts: 25,
       strictValidation: true,
+      charge: !freeAttempt,
+      hold: !freeAttempt,
     });
 
     if (loopResult.error) {
@@ -666,7 +759,17 @@ async function run(req, res) {
     });
   } catch (err) {
     console.error("[agent] run() error:", err.message);
+    if (runTaskId && runUserId) {
+      await appendTaskTerminal(runTaskId, runUserId, "[Error] Критический сбой выполнения");
+      await prisma.agentTask.updateMany({
+        where: { id: runTaskId, userId: runUserId },
+        data: { status: "failed", reservedRub: 0 },
+      }).catch(() => {});
+    }
     res.status(502).json({ error: err.message });
+  } finally {
+    if (runUserId && holdRub > 0) await releaseReservation(runUserId);
+    if (runTaskId && runUserId) await prisma.agentTask.updateMany({ where: { id: runTaskId, userId: runUserId }, data: { reservedRub: 0 } }).catch(() => {});
   }
 }
 
@@ -675,21 +778,32 @@ async function run(req, res) {
 // Кэш-хиты по-прежнему отдаём одним куском — нет смысла "стримить" то, что
 // уже есть целиком и бесплатно.
 async function runStream(req, res) {
+  let runUserId = null;
+  let runTaskId = null;
+  let holdRub = 0;
+  let freeAttempt = false;
   const { projectId, taskId, mode, instruction, diffText, attachments, history, settings } = req.body;
   const projectMode = mode === "plan" ? "plan" : "build";
   const userId = req.user?.id || null;
+  runUserId = userId;
+  runTaskId = taskId || null;
 
   // Сначала проверяем доступность модели ДО открытия SSE — чтобы клиент
   // получил обычный JSON 400, а не обрывок стрима.
   let forceModel;
   let temperature;
-  const balance = await getBalanceRub(userId);
-  if (userId && balance <= 0) return res.status(402).json({ error: "Недостаточно баланса. Пополните счёт." });
+  const funding = await prepareFunding(userId);
+  if (!funding.ok) return res.status(funding.status || 402).json({ error: funding.error });
+  holdRub = Number(funding.holdRub || 0);
+  freeAttempt = !!funding.freeAttempt;
   if (taskId && userId) {
-    await prisma.agentTask.updateMany({ where: { id: taskId, userId }, data: { status: "running", mode: projectMode } }).catch(() => {});
+    await prisma.agentTask.updateMany({
+      where: { id: taskId, userId },
+      data: { status: "running", mode: projectMode, reservedRub: holdRub, freeAttempt },
+    }).catch(() => {});
   }
-  // Бюджет и трейс (Этап 3): единственный лимит — баланс клиента.
-  const budget = budgetFor(balance);
+  // Бюджет: платный запуск ограничен резервом, бесплатная попытка не списывает.
+  const budget = budgetFor(freeAttempt ? 1e9 : holdRub);
   const trace = new AgentTrace({ userId, projectId, instruction, model: "pending" });
   try {
     const forceModelRaw = await resolveModel(req);
@@ -707,11 +821,17 @@ async function runStream(req, res) {
     trace.event("start", { instruction: instruction?.slice(0, 100), model: forceModel, reason: modelPick.reason });
     await appendTaskTerminal(taskId, userId, [
       `[Start] Задача принята · ${projectMode === "plan" ? "только план" : "план и реализация"}`,
+      freeAttempt ? "[Free] Бесплатная попытка · списание с баланса не выполняется" : `[Hold] Зарезервировано ${holdRub.toFixed(2)} ₽`,
       "[Think] Анализ проекта и подготовка контекста…",
     ]);
     // Проверка отключена для runStream
   } catch (err) {
     console.error("[agent] runStream pre-check error:", err);
+    await releaseReservation(userId);
+    if (taskId && userId) {
+      await appendTaskTerminal(taskId, userId, "[Error] Критический сбой выполнения");
+      await prisma.agentTask.updateMany({ where: { id: taskId, userId }, data: { status: "failed", reservedRub: 0 } }).catch(() => {});
+    }
     return res.status(500).json({ error: "внутренняя ошибка сервера" });
   }
 
@@ -760,11 +880,19 @@ async function runStream(req, res) {
       useStream: true,
       maxAttempts: 25,
       strictValidation: true,
+      charge: !freeAttempt,
+      hold: !freeAttempt,
     });
 
     if (loopResult.error) {
       send({ type: "error", error: loopResult.error });
       await appendTaskTerminal(taskId, userId, traceTerminalLines(trace.events).concat([`[Error] ${loopResult.error}`]));
+      if (taskId && userId) {
+        await prisma.agentTask.updateMany({
+          where: { id: taskId, userId },
+          data: { status: "failed", reservedRub: 0 },
+        }).catch(() => {});
+      }
       return res.end();
     }
 
@@ -849,7 +977,16 @@ async function runStream(req, res) {
       ? 'Сервис ИИ не ответил вовремя. Попробуйте позже.'
       : 'Не удалось получить ответ от ИИ. Попробуйте позже.';
     send({ type: "error", error: msg });
+    if (runTaskId && runUserId) {
+      await appendTaskTerminal(runTaskId, runUserId, "[Error] Критический сбой выполнения");
+      await prisma.agentTask.updateMany({
+        where: { id: runTaskId, userId: runUserId },
+        data: { status: "failed", reservedRub: 0 },
+      }).catch(() => {});
+    }
   } finally {
+    if (runUserId && holdRub > 0) await releaseReservation(runUserId);
+    if (runTaskId && runUserId) await prisma.agentTask.updateMany({ where: { id: runTaskId, userId: runUserId }, data: { reservedRub: 0 } }).catch(() => {});
     res.end();
   }
 }

@@ -2,7 +2,7 @@
 //  Git-утилиты для проектов (Version Control / Rollback).
 //  Позволяют агенту делать коммиты и откатывать изменения.
 // =============================================================================
-const { execFile } = require("child_process");
+const { execFile, spawn } = require("child_process");
 const util = require("util");
 const fs = require("fs/promises");
 const path = require("path");
@@ -14,20 +14,87 @@ async function runGit(dir, args, opts = {}) {
 }
 
 // Импорт публичного Git-репозитория в пустую папку проекта.
-// URL проходит отдельную allowlist-валидацию в projectController; здесь
-// дополнительно запрещаем интерактивный ввод пароля и таймаут.
-async function clonePublicRepo(repoUrl, dest, { timeoutMs = 60000 } = {}) {
+// URL проходит allowlist-валидацию в projectController; здесь — таймаут,
+// запрет интерактивного ввода пароля и жёсткий лимит размера 50 МБ.
+async function dirSizeBytes(dir) {
+  let total = 0;
+  let entries;
+  try {
+    entries = await fs.readdir(dir, { withFileTypes: true });
+  } catch {
+    return 0;
+  }
+  for (const entry of entries) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) total += await dirSizeBytes(full);
+    else if (entry.isFile()) {
+      try { total += (await fs.stat(full)).size; } catch { /* файл исчез */ }
+    }
+  }
+  return total;
+}
+
+async function clonePublicRepo(repoUrl, dest, { timeoutMs = 60000, maxBytes = 50 * 1024 * 1024 } = {}) {
   const env = {
     ...process.env,
     GIT_TERMINAL_PROMPT: "0",
     GIT_ASKPASS: "echo",
   };
-  await execFileAsync(
-    "git",
-    ["-c", "core.symlinks=false", "clone", "--depth", "1", "--single-branch", "--no-tags", repoUrl, dest],
-    { timeout: timeoutMs, maxBuffer: 10 * 1024 * 1024, env }
-  );
-  return { ok: true };
+  return new Promise((resolve, reject) => {
+    const child = spawn(
+      "git",
+      ["-c", "core.symlinks=false", "clone", "--depth", "1", "--single-branch", "--no-tags", repoUrl, dest],
+      { env, detached: true, stdio: ["ignore", "pipe", "pipe"] }
+    );
+    let stderr = "";
+    let timer = null;
+    let sizeTimer = null;
+    let finished = false;
+
+    const cleanup = () => {
+      if (timer) clearTimeout(timer);
+      if (sizeTimer) clearInterval(sizeTimer);
+      timer = null;
+      sizeTimer = null;
+    };
+    const killTree = () => {
+      try { process.kill(-child.pid, "SIGKILL"); } catch { /* not a group */ }
+      try { child.kill("SIGKILL"); } catch { /* already gone */ }
+    };
+    const fail = (message) => {
+      if (finished) return;
+      finished = true;
+      cleanup();
+      killTree();
+      reject(new Error(message));
+    };
+
+    child.stderr.on("data", (chunk) => {
+      if (stderr.length < 8000) stderr += chunk.toString();
+    });
+    child.on("error", (err) => fail("git clone: " + err.message));
+    child.on("close", async (code) => {
+      if (finished) return;
+      let size = 0;
+      try { size = await dirSizeBytes(dest); } catch { /* ignore */ }
+      if (size > maxBytes) {
+        return fail("превышен лимит размера репозитория 50 МБ");
+      }
+      if (code !== 0) {
+        return fail("git clone завершился с ошибкой" + (stderr ? ": " + stderr.trim().slice(0, 400) : ""));
+      }
+      finished = true;
+      cleanup();
+      resolve({ ok: true, bytes: size });
+    });
+
+    timer = setTimeout(() => fail("git clone превысил таймаут 60 секунд"), timeoutMs);
+    sizeTimer = setInterval(async () => {
+      if (finished) return;
+      const size = await dirSizeBytes(dest).catch(() => 0);
+      if (size > maxBytes) fail("превышен лимит размера репозитория 50 МБ");
+    }, 500);
+  });
 }
 
 async function ensureGitRepo(dir) {

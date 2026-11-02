@@ -23,6 +23,13 @@ const MODELS = {
     usdPer1MInput: 3.0,
     usdPer1MOutput: 15.0,
   },
+  "openrouter-auto": {
+    provider: "openrouter",
+    tier: "smart",
+    // Консервативная оценка для auto-router.
+    usdPer1MInput: 0.5,
+    usdPer1MOutput: 1.5,
+  },
   // MOCK — виртуальная модель для локальной разработки без ключей и без денег.
   // Считает «токены» и возвращает предсказуемый ответ.
   mock: {
@@ -48,6 +55,6 @@ const TASK_MODEL = {
 };
 
 // Порядок fallback: deepseek → claude → mock. Ollama удалена из цепочки.
-const FALLBACK_ORDER = ["deepseek-chat", "claude-3-5-sonnet", "mock"];
+const FALLBACK_ORDER = ["deepseek-chat", "openrouter-auto", "claude-3-5-sonnet", "mock"];
 
 module.exports = { MODELS, TASK_MODEL, FALLBACK_ORDER };

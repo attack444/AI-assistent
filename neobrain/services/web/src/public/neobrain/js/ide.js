@@ -11,7 +11,9 @@
   const initialTaskId = shell.dataset.taskId || "";
   const projectSelect = $("ideProjectSelect");
   const treeEl = $("ideFileTree");
-  const editor = $("ideEditor");
+  const editorHost = $("ideEditor");
+  const editorFallback = $("ideEditorFallback");
+  const terminalHost = $("ideXterm");
   const empty = $("ideEditorEmpty");
   const wrap = $("ideEditorWrap");
   const previewPane = $("idePreviewPane");
@@ -29,8 +31,70 @@
   let activePath = "";
   let activeTask = null;
   let autoRunStarted = false;
-  let terminalTimer = null;
   let terminalTaskId = "";
+  let monacoEditor = null;
+  let term = null;
+  let termFit = null;
+  let terminalSocket = null;
+
+  function toast(message, icon) {
+    if (window.Swal) {
+      window.Swal.fire({ toast: true, position: "bottom-end", icon: icon || "success", title: message, showConfirmButton: false, timer: 2200, timerProgressBar: true });
+    }
+  }
+  function getEditorValue() {
+    return monacoEditor ? monacoEditor.getValue() : (editorFallback ? editorFallback.value : "");
+  }
+  function setEditorValue(value) {
+    if (monacoEditor) monacoEditor.setValue(value || "");
+    if (editorFallback) editorFallback.value = value || "";
+  }
+  function monacoLanguage(p) {
+    const ext = String(p || "").split(".").pop().toLowerCase();
+    return ({ js: "javascript", jsx: "javascript", ts: "typescript", tsx: "typescript", html: "html", htm: "html", css: "css", json: "json", md: "markdown", py: "python", sql: "sql", sh: "shell", yml: "yaml", yaml: "yaml" })[ext] || "plaintext";
+  }
+  function initMonaco() {
+    if (!editorHost || !window.require) return;
+    window.require.config({ paths: { vs: "https://cdn.jsdelivr.net/npm/monaco-editor@0.52.2/min/vs" } });
+    window.require(["vs/editor/editor.main"], function () {
+      if (!window.monaco) return;
+      monacoEditor = window.monaco.editor.create(editorHost, {
+        value: editorFallback ? editorFallback.value : "",
+        language: monacoLanguage(activePath || "index.html"),
+        theme: "vs-dark",
+        automaticLayout: true,
+        minimap: { enabled: true },
+        fontSize: 13,
+        lineHeight: 20,
+        scrollBeyondLastLine: false,
+        padding: { top: 10 },
+      });
+      if (editorFallback) editorFallback.style.display = "none";
+    });
+  }
+  function termLine(text) {
+    const color = /\[Error|\[Test\].*замечан/.test(text) ? "\x1b[31m" : /\[Done|\[Free/.test(text) ? "\x1b[32m" : /\[Think|\[Plan/.test(text) ? "\x1b[36m" : /\[Tool/.test(text) ? "\x1b[33m" : "";
+    return (color ? color : "") + text + (color ? "\x1b[0m" : "") + "\r\n";
+  }
+  function initTerminal() {
+    if (!terminalHost || !window.Terminal) return;
+    term = new window.Terminal({
+      convertEol: true,
+      cursorBlink: false,
+      fontSize: 10.5,
+      fontFamily: "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
+      theme: { background: "#0d0e12", foreground: "#d7d7df", cursor: "#a78bfa" },
+      scrollback: 500,
+    });
+    term.open(terminalHost);
+    if (window.FitAddon) {
+      termFit = new window.FitAddon.FitAddon();
+      term.loadAddon(termFit);
+      termFit.fit();
+      new ResizeObserver(() => { try { termFit.fit(); } catch (_) {} }).observe(terminalHost);
+    }
+    if (terminalText) terminalText.style.display = "none";
+  }
 
   function esc(s) {
     return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -113,11 +177,15 @@
       const res = await fetch(`/api/ide/projects/${encodeURIComponent(projectId)}/file?path=${encodeURIComponent(path)}`);
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "Не удалось открыть файл");
-      if (editor) {
-        editor.value = data.content || "";
-        editor.hidden = false;
-        editor.style.display = "block";
-        editor.style.height = "100%";
+      if (monacoEditor) {
+        setEditorValue(data.content || "");
+        const model = monacoEditor.getModel();
+        if (model && window.monaco) window.monaco.editor.setModelLanguage(model, monacoLanguage(path));
+        if (editorHost) editorHost.style.display = "block";
+      } else if (editorFallback) {
+        editorFallback.value = data.content || "";
+        editorFallback.style.display = "block";
+        editorFallback.style.height = "100%";
       }
       if (empty) empty.hidden = true;
       if (wrap) wrap.hidden = false;
@@ -136,16 +204,17 @@
   }
 
   async function saveFile() {
-    if (!projectId || !activePath || !editor) return;
+    if (!projectId || !activePath || (!monacoEditor && !editorFallback)) return;
     if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = "Сохраняю…"; }
     try {
       const res = await nbFetch(`/api/ide/projects/${encodeURIComponent(projectId)}/file`, {
         method: "PUT",
-        body: JSON.stringify({ path: activePath, content: editor.value }),
+        body: JSON.stringify({ path: activePath, content: getEditorValue() }),
       });
       const d = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(d.error || "Не удалось сохранить файл");
       setSaveMsg("Файл сохранён", true);
+      toast("Файл сохранён", "success");
       const output = $("ideOutputText");
       if (output) output.textContent = `${activePath}: сохранено ${d.bytes || 0} байт`;
     } catch (e) {
@@ -188,47 +257,60 @@
     } catch (e) { setSaveMsg(e.message, false); }
   }
 
-  // --- terminal -------------------------------------------------------------
-  function stopTerminalPolling() {
-    if (terminalTimer) clearInterval(terminalTimer);
-    terminalTimer = null;
+  // --- terminal (WebSocket + xterm.js) --------------------------------------
+  function terminalWrite(text) {
+    const value = String(text || "");
+    if (term) term.write(value.replace(/\n/g, "\r\n"));
+    else if (terminalText) {
+      terminalText.style.display = "block";
+      terminalText.textContent += value + "\n";
+    }
   }
 
   function renderTerminal(task) {
-    if (!terminalText) return;
     const logs = Array.isArray(task && task.logs) ? task.logs : [];
+    if (term) term.clear();
+    else if (terminalText) terminalText.textContent = "";
     if (!logs.length) {
-      terminalText.textContent = task && task.status === "pending"
-        ? "Задача в очереди. Запускаю…"
-        : "Терминал готов. Логи появятся после запуска задачи.";
+      terminalWrite(task && task.status === "pending" ? "[Queue] Задача в очереди. Запускаю…" : "Терминал готов. Логи появятся после запуска задачи.");
       return;
     }
-    const status = task.status === "failed"
-      ? "завершена с ошибкой"
-      : task.status === "completed"
-        ? "завершена"
-        : "выполняется";
-    terminalText.textContent = logs.map((l) => l && l.text ? l.text : "").filter(Boolean).join("\n") + `\n\n[Status] ${status}`;
+    logs.forEach((l) => { if (l && l.text) terminalWrite(termLine(l.text)); });
+    const status = task.status === "failed" ? "завершена с ошибкой" : task.status === "completed" ? "завершена" : "выполняется";
+    terminalWrite(termLine(`[Status] ${status}`));
+    if (termFit) { try { termFit.fit(); } catch (_) {} }
   }
 
-  async function refreshTerminal(taskId) {
-    if (!taskId || !terminalText) return;
-    try {
-      const res = await fetch(`/api/agent/tasks/${encodeURIComponent(taskId)}/terminal`);
-      if (!res.ok) return;
-      const d = await res.json();
-      if (!d.task || taskId !== terminalTaskId) return;
-      renderTerminal(d.task);
-      if (d.task.status === "completed" || d.task.status === "failed") stopTerminalPolling();
-    } catch (e) {}
+  function closeTerminalSocket() {
+    if (terminalSocket) {
+      try { terminalSocket.close(); } catch (_) {}
+      terminalSocket = null;
+    }
   }
 
-  function startTerminalPolling(taskId) {
+  function connectTerminal(taskId) {
     if (!taskId) return;
-    stopTerminalPolling();
     terminalTaskId = taskId;
-    refreshTerminal(taskId);
-    terminalTimer = setInterval(() => refreshTerminal(taskId), 1200);
+    closeTerminalSocket();
+    const proto = location.protocol === "https:" ? "wss:" : "ws:";
+    const url = `${proto}//${location.host}/ws/agent/terminal?task=${encodeURIComponent(taskId)}`;
+    try {
+      terminalSocket = new WebSocket(url);
+    } catch (e) {
+      terminalWrite("[Error] WebSocket недоступен: " + (e.message || e));
+      return;
+    }
+    terminalSocket.onopen = () => { terminalWrite("[WS] Терминал подключён"); };
+    terminalSocket.onmessage = (event) => {
+      try {
+        const msg = JSON.parse(event.data);
+        if (msg.type === "terminal" && msg.task) renderTerminal(msg.task);
+      } catch (e) {
+        terminalWrite("[Error] Некорректный ответ терминала");
+      }
+    };
+    terminalSocket.onerror = () => { terminalWrite("[Error] WebSocket недоступен"); };
+    terminalSocket.onclose = () => { terminalSocket = null; };
   }
 
   // --- assistant / AgentTask -------------------------------------------------
@@ -259,7 +341,7 @@
   async function runTask(task) {
     if (!task || !task.id) return;
     activeTask = task;
-    startTerminalPolling(task.id);
+    connectTerminal(task.id);
     if (assistantInput) assistantInput.value = task.instruction || "";
     setAssistantMsg("Выполняю задачу…", true);
     if (assistantSend) { assistantSend.disabled = true; assistantSend.textContent = "Выполняю…"; }
@@ -280,7 +362,8 @@
       if (note) note.textContent = "Результат сохранён в истории задачи.";
       await loadTree();
       await refreshBalance();
-      await refreshTerminal(task.id);
+      toast(d.completed === false ? "Задача завершилась с замечаниями" : "Задача выполнена", d.completed === false ? "warning" : "success");
+      if (window.NProgress) window.NProgress.done();
     } catch (e) {
       setAssistantMsg(e.message || String(e), false);
       appendAssistant("Ошибка: " + (e.message || String(e)));
@@ -315,7 +398,7 @@
       const task = d.task;
       if (!task) return;
       activeTask = task;
-      startTerminalPolling(task.id);
+      connectTerminal(task.id);
       if (assistantInput) assistantInput.value = task.instruction || "";
       if (task.result) {
         const box = $("ideTaskResult");
@@ -364,6 +447,8 @@
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") { e.preventDefault(); saveFile(); }
     });
     loadTree();
+    initMonaco();
+    initTerminal();
     loadInitialTask();
   }
 
