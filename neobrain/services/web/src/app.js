@@ -437,7 +437,23 @@ app.use((err, req, res, next) => {
       sendAdminAlert(`💥 5xx на NeoBrain\n${where}\n${text}`).catch(() => {});
     }).catch(() => {});
   } catch (e) { /* алерт не должен ломать ответ */ }
-  res.status(500).json({ error: "внутренняя ошибка сервера" });
+  const wantsHtml = !req.path.startsWith("/api/") && req.accepts(["html", "json"]) === "html";
+  if (!wantsHtml) return res.status(500).json({ error: "внутренняя ошибка сервера" });
+  try {
+    return res.status(500).render("partials/500", {
+      title: "500 — NeoBrain",
+      user: req.user,
+      site: "neobrain",
+      _site: "neobrain",
+      _layout: "app",
+      activeSite: null,
+      sites: [],
+      currentPath: "",
+    });
+  } catch (renderErr) {
+    console.error("[web] 500 render:", renderErr.message);
+    return res.status(500).json({ error: "внутренняя ошибка сервера" });
+  }
 });
 
 module.exports = app;

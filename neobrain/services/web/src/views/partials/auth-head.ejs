@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= typeof authTitle !== 'undefined' ? authTitle : title %></title>
+  <meta name="description" content="<%= typeof authDescription !== 'undefined' ? authDescription : 'NeoBrain — ИИ-агент для сайтов' %>">
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="stylesheet" href="/static/neobrain/css/style.css?v=109">
+  <link rel="stylesheet" href="/static/neobrain/css/app-v2.css?v=12">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; min-height: 100%; }
+    body.auth-page {
+      min-height: 100dvh;
+      overflow-x: hidden;
+      display: block;
+      background: var(--nb-bg);
+      color: var(--nb-text);
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    }
+    body.auth-page::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background:
+        radial-gradient(720px 440px at 12% 12%, rgba(128,103,242,.16), transparent 65%),
+        radial-gradient(620px 420px at 90% 86%, rgba(52,211,153,.07), transparent 65%);
+      animation: authAura 12s ease-in-out infinite alternate;
+    }
+    .auth-shell {
+      position: relative;
+      z-index: 1;
+      min-height: 100dvh;
+      display: grid;
+      grid-template-columns: minmax(0, 1.08fr) minmax(360px, .92fr);
+      align-items: center;
+      gap: 48px;
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 44px 36px;
+    }
+    .auth-visual { min-width: 0; }
+    .auth-brand { display: inline-flex; align-items: center; gap: 11px; text-decoration: none; margin-bottom: 38px; }
+    .auth-brand-mark {
+      width: 42px; height: 42px; border-radius: 12px; display: flex; align-items: center; justify-content: center;
+      color: #fff; font-weight: 900; font-size: 22px;
+      background: linear-gradient(135deg, var(--nb-accent), #22d3ee);
+      box-shadow: 0 8px 26px rgba(128,103,242,.32);
+    }
+    .auth-brand-name { color: var(--nb-text); font-size: 1.3rem; font-weight: 800; letter-spacing: -.03em; }
+    .auth-brand-name span { color: var(--nb-accent-2); }
+    .auth-eyebrow {
+      display: inline-flex; align-items: center; gap: 8px; padding: 6px 11px; margin-bottom: 18px;
+      border: 1px solid color-mix(in srgb, var(--nb-accent) 34%, transparent); border-radius: 999px;
+      background: color-mix(in srgb, var(--nb-accent) 10%, transparent);
+      color: var(--nb-accent-2); font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+    }
+    .auth-visual h1 { margin: 0 0 18px; color: var(--nb-text); font-size: clamp(2.3rem, 4.2vw, 3.7rem); line-height: 1.03; letter-spacing: -.055em; font-weight: 800; }
+    .auth-visual h1 span { background: linear-gradient(100deg, var(--nb-accent-2), #67e8f9); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+    .auth-sub { max-width: 520px; margin: 0 0 26px; color: var(--nb-muted); font-size: 14px; line-height: 1.65; }
+    .auth-benefits { list-style: none; display: grid; gap: 10px; max-width: 520px; margin: 0 0 28px; padding: 0; }
+    .auth-benefits li { display: flex; align-items: flex-start; gap: 10px; color: var(--nb-muted); font-size: 12.5px; line-height: 1.45; }
+    .auth-benefits li b { color: var(--nb-text); font-weight: 600; }
+    .auth-benefit-icon {
+      width: 28px; height: 28px; flex: 0 0 28px; display: flex; align-items: center; justify-content: center;
+      border: 1px solid var(--nb-line); border-radius: 8px; background: var(--nb-panel);
+      color: var(--nb-accent-2); font-size: 13px;
+    }
+    .auth-meta { display: flex; gap: 9px; flex-wrap: wrap; color: var(--nb-muted-2); font-size: 10.5px; }
+    .auth-meta span + span::before { content: "·"; margin-right: 9px; color: var(--nb-line-strong); }
+    .auth-side { width: 100%; max-width: 430px; margin-left: auto; }
+    .auth-panel {
+      padding: 22px;
+      border-radius: 16px;
+      background: color-mix(in srgb, var(--nb-panel) 92%, var(--nb-bg));
+      border: 1px solid var(--nb-line);
+      box-shadow: 0 24px 70px rgba(0,0,0,.45);
+      animation: authPanelIn .42s cubic-bezier(.2,.8,.25,1) both;
+    }
+    .auth-panel-head { margin-bottom: 16px; }
+    .auth-panel-head h1 { margin: 0 0 5px; color: var(--nb-text); font-size: 20px; line-height: 1.25; letter-spacing: -.03em; }
+    .auth-panel-head p { margin: 0; color: var(--nb-muted); font-size: 11.5px; line-height: 1.5; }
+    .auth-back { display: inline-flex; align-items: center; gap: 5px; margin-bottom: 14px; color: var(--nb-muted); font-size: 10.5px; text-decoration: none; }
+    .auth-back:hover { color: var(--nb-text); }
+    .auth-tabs { display: flex; gap: 4px; margin-bottom: 16px; padding: 4px; border: 1px solid var(--nb-line); border-radius: 10px; background: var(--nb-panel-2); }
+    .auth-tab { flex: 1; justify-content: center; border: 0; background: transparent; cursor: pointer; }
+    .auth-tab.is-active { background: var(--nb-accent-soft); color: var(--nb-text); border-color: transparent; }
+    .auth-form { display: flex; flex-direction: column; gap: 10px; animation: authPaneIn .24s ease both; }
+    .auth-field { display: flex; flex-direction: column; gap: 5px; }
+    .auth-label { color: var(--nb-muted); font-size: 10.5px; font-weight: 500; }
+    .auth-form .nb-input { padding: 10px 11px; font-size: 12px; }
+    .auth-pw { position: relative; display: block; }
+    .auth-pw .nb-input { padding-right: 64px; }
+    .auth-eye { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); padding: 6px 8px; border: 0; border-radius: 6px; background: transparent; color: var(--nb-accent-2); font-size: 9.5px; font-weight: 700; cursor: pointer; }
+    .auth-eye:hover { background: color-mix(in srgb, var(--nb-accent) 12%, transparent); }
+    .auth-submit { width: 100%; margin-top: 2px; padding: 10px 14px; font-size: 12.5px; }
+    .auth-submit span:last-child { transition: transform .15s; }
+    .auth-submit:hover span:last-child { transform: translateX(3px); }
+    .auth-alt { margin: 1px 0 0; text-align: center; font-size: 10.5px; }
+    .auth-alt a { color: var(--nb-muted); text-decoration: none; }
+    .auth-alt a:hover { color: var(--nb-text); }
+    .consent-label { display: flex; align-items: flex-start; gap: 7px; margin: 2px 0 1px; color: var(--nb-muted); font-size: 10px; line-height: 1.4; cursor: pointer; }
+    .consent-label input { width: 14px; height: 14px; margin-top: 1px; flex: 0 0 14px; accent-color: var(--nb-accent); }
+    .consent-label a, .auth-legal a { color: var(--nb-accent-2); }
+    .auth-legal { margin: 13px 0 0; color: var(--nb-muted-2); font-size: 9.5px; line-height: 1.5; text-align: center; }
+    .msg { min-height: 15px; margin: 2px 0 0; color: var(--nb-muted); font-size: 10.5px; text-align: center; }
+    .msg.error { color: var(--nb-danger); }
+    .msg.ok { color: var(--nb-success); }
+    .auth-or { display: flex; align-items: center; gap: 10px; margin: 12px 0 8px; color: var(--nb-muted-2); font-size: 9.5px; }
+    .auth-or::before, .auth-or::after { content: ""; flex: 1; height: 1px; background: var(--nb-line); }
+    .auth-social { display: grid; gap: 8px; }
+    .ya-btn { display: flex; align-items: center; justify-content: center; gap: 9px; width: 100%; padding: 9px 12px; border: 0; border-radius: 8px; background: #fc3f1d; color: #fff; font: inherit; font-size: 11.5px; font-weight: 700; cursor: pointer; }
+    .ya-btn:hover { background: #e63614; }
+    .vk-id-widget { min-height: 0; }
+    #vkIdContainer { display: flex; justify-content: center; }
+    .auth-perks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; margin-top: 10px; }
+    .auth-perk { padding: 8px; border: 1px solid var(--nb-line); border-radius: 9px; background: color-mix(in srgb, var(--nb-panel) 60%, transparent); color: var(--nb-muted); font-size: 9.5px; line-height: 1.25; }
+    .auth-perk strong { display: block; color: var(--nb-text); font-size: 10px; font-weight: 600; }
+    .auth-visual > * { animation: authUp .5s cubic-bezier(.2,.8,.25,1) both; }
+    .auth-visual > *:nth-child(2) { animation-delay: .04s; }
+    .auth-visual > *:nth-child(3) { animation-delay: .08s; }
+    .auth-visual > *:nth-child(4) { animation-delay: .12s; }
+    .auth-visual > *:nth-child(5) { animation-delay: .16s; }
+    .auth-visual > *:nth-child(6) { animation-delay: .2s; }
+    @keyframes authUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+    @keyframes authPanelIn { from { opacity: 0; transform: translateY(12px) scale(.99); } to { opacity: 1; transform: none; } }
+    @keyframes authPaneIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+    @keyframes authAura { from { opacity: .65; } to { opacity: 1; } }
+    @media (max-width: 900px) {
+      .auth-shell { grid-template-columns: 1fr; gap: 24px; max-width: 520px; padding: 30px 20px; }
+      .auth-visual h1 { font-size: 2.25rem; }
+      .auth-benefits { display: none; }
+      .auth-meta { display: none; }
+      .auth-side { max-width: none; margin: 0; }
+    }
+    @media (max-width: 480px) {
+      .auth-shell { padding: 22px 14px; gap: 18px; }
+      .auth-visual h1 { font-size: 1.95rem; }
+      .auth-brand { margin-bottom: 22px; }
+      .auth-sub { font-size: 12.5px; margin-bottom: 4px; }
+      .auth-panel { padding: 17px; }
+      .auth-perks { grid-template-columns: 1fr 1fr 1fr; }
+      .auth-perk { padding: 7px 6px; font-size: 8.5px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body class="app-shell auth-page">
+<div class="auth-shell">
+  <section class="auth-visual" aria-label="О NeoBrain">
+    <a class="auth-brand" href="/neobrain" aria-label="NeoBrain — на главную">
+      <span class="auth-brand-mark">N</span>
+      <span class="auth-brand-name">NeoBrain<span>.</span></span>
+    </a>
+    <div class="auth-eyebrow">Платформа для сайтов</div>
+    <h1><%= authHeading %><% if (typeof authHeadingAccent !== 'undefined' && authHeadingAccent) { %><br><span><%= authHeadingAccent %></span><% } %></h1>
+    <p class="auth-sub"><%= authSub %></p>
+    <ul class="auth-benefits">
+      <li><span class="auth-benefit-icon">✧</span><span><b>ИИ-агент в редакторе</b> — правки кода, превью и diff без программиста</span></li>
+      <li><span class="auth-benefit-icon">◈</span><span><b>Проверка и экспорт</b> — версии, «Отклонить» и ZIP с готовым кодом</span></li>
+      <li><span class="auth-benefit-icon">↗</span><span><b>SEO-аудит</b> — находите ошибки и исправляйте агентом</span></li>
+      <li><span class="auth-benefit-icon">◆</span><span><b>100 ₽ на баланс</b> после регистрации — попробовать бесплатно</span></li>
+    </ul>
+    <div class="auth-meta"><span>5MB2 Digital</span><span>Самозанятый · НПД</span><span>Без обязательных подписок</span></div>
+  </section>
+  <div class="auth-side">

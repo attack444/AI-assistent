@@ -80,6 +80,22 @@
     </a>
   </div>
 
+  <div class="app-nav-section">
+    <div class="app-nav-label">Ресурсы</div>
+    <a href="/neobrain/faq" class="app-nav-item<%= _isActive('/neobrain/faq') ? ' active' : '' %>">
+      <span class="app-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 4 2c-.9.7-1.5 1.2-1.5 2.3M12 17h.01"/></svg></span>
+      Частые вопросы
+    </a>
+    <a href="/neobrain/blog" class="app-nav-item<%= _isActive('/neobrain/blog') ? ' active' : '' %>">
+      <span class="app-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 4h11l3 3v13H5z"/><path d="M8 8h7M8 12h8M8 16h5"/></svg></span>
+      Блог
+    </a>
+    <a href="/neobrain/examples" class="app-nav-item<%= _isActive('/neobrain/examples') ? ' active' : '' %>">
+      <span class="app-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m7 15 3-3 2 2 3-4 3 5"/><circle cx="8" cy="9" r="1"/></svg></span>
+      Примеры сайтов
+    </a>
+  </div>
+
   <div class="nb-sidebar-bottom">
     <% if (!_isGuest) { %>
     <a class="app-balance-widget" href="/neobrain/balance">
@@ -107,10 +123,6 @@
       <a href="/help" class="app-nav-item">
         <span class="app-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5V5.5Z"/><path d="M8 7h8M8 11h6"/></svg></span>
         Документация
-      </a>
-      <a href="/neobrain/faq" class="app-nav-item">
-        <span class="app-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 4 2c-.9.7-1.5 1.2-1.5 2.3M12 17h.01"/></svg></span>
-        Помощь и поддержка
       </a>
     </div>
 

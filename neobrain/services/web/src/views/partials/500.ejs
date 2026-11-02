@@ -1,0 +1,22 @@
+<%- include('head', { title: '500 — NeoBrain', user: user, site: 'neobrain', _site: 'neobrain', _layout: 'app', activeSite: null, sites: [], currentPath: '' }) %>
+
+<div class="nb-page-head">
+  <div>
+    <h1>Что-то пошло не так</h1>
+    <p class="nb-page-sub">Мы уже знаем об ошибке и разбираемся. Попробуйте вернуться на главную или повторить действие через минуту.</p>
+  </div>
+</div>
+
+<section class="nb-card" style="max-width:760px">
+  <div class="nb-card-body" style="text-align:center;padding:42px 22px">
+    <div style="font-size:72px;line-height:1;font-weight:800;letter-spacing:-.06em;color:var(--nb-accent-2)">500</div>
+    <h2 style="margin:14px 0 8px;color:var(--nb-text)">Внутренняя ошибка</h2>
+    <p class="nb-hint" style="max-width:460px;margin:0 auto 20px">Данные не потеряны. Если ошибка повторится — напишите в поддержку и укажите, что вы делали.</p>
+    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+      <a class="nb-btn" href="/">На главную</a>
+      <a class="nb-btn nb-btn--ghost" href="/help">Помощь</a>
+    </div>
+  </div>
+</section>
+
+<%- include('foot') %>
