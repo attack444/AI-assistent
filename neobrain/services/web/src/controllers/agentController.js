@@ -651,6 +651,7 @@ async function run(req, res) {
         await appendTaskTerminal(taskId, userId, ["[Cache] Ответ найден в кэше · 0 ₽", "[Done] Задача завершена"]);
       }
       recordEvent(req, res, "agent_task", { cached: true });
+      if (runUserId && holdRub > 0) { await releaseReservation(runUserId); holdRub = 0; }
       return res.json({ ...cached, cached: true });
     }
 
@@ -684,6 +685,7 @@ async function run(req, res) {
     if (loopResult.error) {
       await appendTaskTerminal(taskId, userId, traceTerminalLines(trace.events).concat([`[Error] ${loopResult.error}`]));
       await saveAgentTask({ userId, projectId, taskId, mode: projectMode, status: "failed", instruction, result: loopResult.error, model: forceModel || "", costRub: budget.costRub }).catch(() => {});
+      if (runUserId && holdRub > 0) { await releaseReservation(runUserId); holdRub = 0; }
       return res.status(502).json({
         error: loopResult.error,
         budget: loopResult.budget,
@@ -744,6 +746,7 @@ async function run(req, res) {
     await appendTaskTerminal(taskId, userId, [
       `[Done] Задача ${fileCheck.incomplete ? "завершена с замечаниями" : "выполнена"} · ${Number(result.costRub || 0).toFixed(2)} ₽`,
     ]);
+    if (runUserId && holdRub > 0) { await releaseReservation(runUserId); holdRub = 0; }
     recordEvent(req, res, "agent_task", { cached: false });
     trace.event("done", {
       steps: budget.steps,
@@ -893,6 +896,7 @@ async function runStream(req, res) {
           data: { status: "failed", reservedRub: 0 },
         }).catch(() => {});
       }
+      if (runUserId && holdRub > 0) { await releaseReservation(runUserId); holdRub = 0; }
       return res.end();
     }
 
@@ -939,6 +943,7 @@ async function runStream(req, res) {
       completed: finalDoneEvent.completed,
       changedFiles: finalDoneEvent.changedFiles.length,
     });
+    if (runUserId && holdRub > 0) { await releaseReservation(runUserId); holdRub = 0; }
     send({
       type: "done",
       ...finalDoneEvent,
@@ -971,6 +976,7 @@ async function runStream(req, res) {
     await appendTaskTerminal(taskId, userId, [
       `[Done] Задача ${fileCheck.incomplete ? "завершена с замечаниями" : "выполнена"} · ${Number(finalDoneEvent.costRub || 0).toFixed(2)} ₽`,
     ]);
+    if (runUserId && holdRub > 0) { await releaseReservation(runUserId); holdRub = 0; }
   } catch (err) {
     console.error("[agent] runStream error:", err);
     const msg = (err.name === 'TimeoutError' || (err.message && err.message.includes('timeout')))
