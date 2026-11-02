@@ -27,6 +27,9 @@ const repoUrlSchema = z.string().url("нужен корректный git-URL").
   try {
     const u = new URL(url);
     if (u.protocol !== "https:") return false;
+    // Не принимаем токены/пароли в URL: они попадут в Project.repoUrl,
+    // stderr git и ответ об ошибке.
+    if (u.username || u.password) return false;
     const host = u.hostname.toLowerCase();
     const allowedHosts = new Set(["github.com", "gitlab.com", "bitbucket.org", "codeberg.org"]);
     if (!allowedHosts.has(host)) return false;

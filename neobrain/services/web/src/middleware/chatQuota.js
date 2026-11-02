@@ -92,7 +92,10 @@ function enforceTokenQuota(req, res, next) {
 // демо-трафик не бил по платным Claude/DeepSeek. Для paid — undefined
 // (обычный выбор модели по taskType, как раньше).
 function forceModelForTier(req) {
-  return req.chatTier === "paid" ? undefined : FREE_TIER_MODEL;
+  // Гость без аккаунта остаётся на бесплатной модели. Авторизованный
+  // free-аккаунт может выбрать любую модель: запуск идёт из freeAttemptsLeft
+  // и не списывает деньги.
+  return req.chatTier === "paid" || req.user ? undefined : FREE_TIER_MODEL;
 }
 
 module.exports = { chatTierGate, enforceTokenQuota, forceModelForTier, FREE_TIER_MODEL };

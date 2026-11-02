@@ -15,6 +15,7 @@ const providers = {
   mock: require("./providers/mock"),
   deepseek: require("./providers/deepseek"),
   claude: require("./providers/claude"),
+  openrouter: require("./providers/openrouter"),
 };
 
 // --- CIRCUIT BREAKER ------------------------------------------------------
@@ -54,6 +55,7 @@ function hasKey(modelId) {
   const p = MODELS[modelId]?.provider;
   if (p === "deepseek") return !!process.env.DEEPSEEK_API_KEY;
   if (p === "claude") return !!process.env.ANTHROPIC_API_KEY;
+  if (p === "openrouter") return !!process.env.OPENROUTER_API_KEY;
   return true; // mock всегда доступен
 }
 
@@ -197,6 +199,12 @@ function getModelsStatus() {
       if (!process.env.ANTHROPIC_API_KEY) { available = false; reason = "no_api_key"; }
       else {
         const st = getProviderStatus("claude");
+        if (st.down) { available = false; reason = st.reason || "temporary"; }
+      }
+    } else if (provider === "openrouter") {
+      if (!process.env.OPENROUTER_API_KEY) { available = false; reason = "no_api_key"; }
+      else {
+        const st = getProviderStatus("openrouter");
         if (st.down) { available = false; reason = st.reason || "temporary"; }
       }
     }

@@ -149,6 +149,7 @@
       const name = createName ? createName.value.trim() : "";
       if (!name) { if (createMsg) createMsg.textContent = "Введите название проекта"; return; }
       if (createBtn) { createBtn.disabled = true; createBtn.textContent = "Создаю…"; }
+      if (window.NProgress) window.NProgress.start();
       try {
         const body = { name, type: pendingTemplate ? pendingTemplate.type : "static" };
         if (pendingTemplate && pendingTemplate.key) body.template = pendingTemplate.key;
@@ -157,6 +158,7 @@
         if (!res.ok) throw new Error(d.error || "Не удалось создать проект");
         window.location.href = "/neobrain/ide?project=" + encodeURIComponent(d.project.id);
       } catch (err) {
+        if (window.NProgress) window.NProgress.done();
         if (createMsg) createMsg.textContent = err.message || String(err);
         if (createBtn) { createBtn.disabled = false; createBtn.textContent = "Создать проект →"; }
       }
@@ -187,12 +189,14 @@
       const name = document.getElementById("importProjectName")?.value.trim() || "Импортированный проект";
       if (!repoUrl) { if (importMsg) importMsg.textContent = "Укажите URL Git-репозитория"; return; }
       if (importMsg) importMsg.textContent = "Создаю…";
+      if (window.NProgress) window.NProgress.start();
       try {
         const res = await nbFetch("/api/projects", { method: "POST", body: JSON.stringify({ name, repoUrl, type: "static" }) });
         const d = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(d.error || "Не удалось импортировать");
         window.location.href = "/neobrain/ide?project=" + encodeURIComponent(d.project.id);
       } catch (err) {
+        if (window.NProgress) window.NProgress.done();
         if (importMsg) importMsg.textContent = err.message || String(err);
       }
     });

@@ -55,6 +55,11 @@ model User {
   // Экономика: сколько «токенов-денег» осталось у клиента (в рублях).
   // Списываем при каждой оплачиваемой задаче (pay-per-action).
   balanceRub   Decimal  @default(0) @db.Decimal(12, 2)
+  // Замороженная часть баланса под выполняющуюся AgentTask. Не может быть
+  // списана вторым запросом; освобождается после завершения/ошибки.
+  reservedRub  Decimal  @default(0) @db.Decimal(12, 2)
+  // Безопасный онбординг: 3 бесплатных запуска вместо денежного бонуса.
+  freeAttemptsLeft Int   @default(3)
   // Месячная квота на кол-во тяжёлых задач (SEO-аудит, деплой) — защита от абуза.
   monthlyQuota Int      @default(50)
 
@@ -761,6 +766,8 @@ model AgentTask {
   status      String   @default("completed") // pending | running | completed | failed
   agentRole   String   @default("developer") // slug из src/data/agent-roles.json
   terminalLogs Json?  // шаги выполнения для терминала IDE (не секреты)
+  reservedRub Decimal  @default(0) @db.Decimal(12, 2)
+  freeAttempt Boolean  @default(false)
   costRub     Decimal  @default(0) @db.Decimal(12, 4)
   cached      Boolean  @default(false)
   createdAt   DateTime @default(now())

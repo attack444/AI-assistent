@@ -65,10 +65,9 @@ async function myProgress(req, res) {
   }
 
   const balance = user ? Number(user.balanceRub) : 0;
-  // Стартовый «пробный» баланс = 100 ₽ (как при регистрации). Показываем, сколько
-  // из него уже израсходовано за всё время, а не только за месяц.
-  const startBalanceRub = 100;
-  const usedStartRub = Math.max(0, Math.min(startBalanceRub, startBalanceRub - balance));
+  // Стартового денежного бонуса больше нет: онбординг — 3 бесплатные попытки.
+  const startBalanceRub = 0;
+  const usedStartRub = 0;
 
   res.json({
     ok: true,

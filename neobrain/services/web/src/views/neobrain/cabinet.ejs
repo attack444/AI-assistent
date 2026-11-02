@@ -57,10 +57,10 @@
     <p class="hint">Считаются оплаченные задачи агента (SEO-аудит, правки кода).</p>
   </div>
   <div class="card">
-    <h3>Израсходовано из 100 ₽</h3>
-    <p class="price" id="usedStart">…</p>
+    <h3>Бесплатные попытки</h3>
+    <p class="price"><%= (typeof user.freeAttemptsLeft !== 'undefined') ? user.freeAttemptsLeft : '—' %></p>
     <div class="progress" id="startBar"><span id="startBarFill"></span></div>
-    <p class="hint">Стартовый баланс на пробу — когда закончится, переходите на тариф, чтобы не прерывать работу.</p>
+    <p class="hint">Три бесплатных запуска для знакомства. Дальше — оплата по факту с баланса.</p>
   </div>
   <div class="card">
     <h3>Доступ</h3>
@@ -71,7 +71,7 @@
        персональная ссылка + счётчик приглашённых. Копирование — на JS ниже. -->
   <div class="card">
     <h3>Приведи друга — получи 100 задач</h3>
-    <p class="hint">Друг зарегистрируется по вашей ссылке и получит стартовые 100 ₽, а вам начислим ещё 100 ₽ (≈ 100 задач) за каждого приглашённого.</p>
+    <p class="hint">Друг зарегистрируется по вашей ссылке и получит 3 бесплатные попытки, а вам начислим бонус за приглашённого.</p>
     <div class="row" style="gap:8px;align-items:stretch">
       <input type="text" id="refLink" readonly value="<%= (user.referralUrl || '') %>"
              style="flex:1;min-width:0" aria-label="Ваша реф-ссылка">
@@ -121,16 +121,10 @@
     if (!p) return;
     const month = p.month || {};
     document.getElementById("monthTasks").textContent = `${month.tasks || 0} (${month.spentRub || 0} ₽)`;
-    const used = (p.balance && p.balance.usedStartRub) || 0;
-    document.getElementById("usedStart").textContent = `${used} ₽ из ${p.balance ? p.balance.startBalanceRub : 100} ₽`;
     const fill = document.getElementById("startBarFill");
-    if (fill) {
-      const pct = Math.min(100, Math.round((used / 100) * 100));
-      fill.style.width = `${pct}%`;
-    }
+    if (fill) fill.style.width = "0%";
   }).catch(() => {
     document.getElementById("monthTasks").textContent = "—";
-    document.getElementById("usedStart").textContent = "—";
   });
 
   document.getElementById("changePwForm").addEventListener("submit", async (e) => {

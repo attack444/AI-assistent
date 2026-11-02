@@ -85,7 +85,70 @@ async function quote({ taskType, inputText, expectedOutputTokens, forceModel }) 
 // tools — нативные описания инструментов (OpenAI/DeepSeek function calling);
 // без них модель не может вызывать write_file/edit_file, и агент «описывает»
 // работу вместо того, чтобы её делать.
-async function complete({ taskType, messages, userId, projectId, forceModel, temperature, tools }) {
+// Единая точка списания. charge=false — бесплатная попытка/гость.
+// hold=true — списываем только из уже замороженного reservedRub.
+async function billUsage({ userId, projectId, taskType, model, promptTokens, outputTokens, costRub, charge, hold }) {
+  if (!charge) {
+    await prisma.tokenLog.create({
+      data: {
+        userId: userId || null, projectId: projectId || null,
+        taskType: taskType || "default", model: model || "free",
+        promptTokens: promptTokens || 0, outputTokens: outputTokens || 0,
+        costRub: 0, cached: false,
+      },
+    }).catch(() => {});
+    return;
+  }
+  if (!userId) {
+    await prisma.tokenLog.create({
+      data: {
+        userId: null, projectId: projectId || null,
+        taskType: taskType || "default", model: model || "unknown",
+        promptTokens: promptTokens || 0, outputTokens: outputTokens || 0,
+        costRub: 0, cached: false,
+      },
+    }).catch(() => {});
+    return;
+  }
+  const cost = Math.max(0, Number(costRub) || 0);
+  await prisma.$transaction(async (tx) => {
+    const u = await tx.user.findUnique({ where: { id: userId }, select: { balanceRub: true, reservedRub: true } });
+    if (!u) return;
+    const balance = Number(u.balanceRub || 0);
+    const reserved = Number(u.reservedRub || 0);
+    const cap = hold ? Math.min(balance, reserved) : balance;
+    const debit = Math.min(cost, cap);
+    if (debit > 0) {
+      const where = hold
+        ? { id: userId, balanceRub: { gte: debit }, reservedRub: { gte: debit } }
+        : { id: userId, balanceRub: { gte: debit } };
+      const updated = await tx.user.updateMany({
+        where,
+        data: {
+          balanceRub: { decrement: debit },
+          ...(hold ? { reservedRub: { decrement: debit } } : {}),
+        },
+      });
+      await tx.tokenLog.create({
+        data: {
+          userId, projectId: projectId || null, taskType: taskType || "default",
+          model: model || "unknown", promptTokens: promptTokens || 0,
+          outputTokens: outputTokens || 0, costRub: updated.count ? debit : 0, cached: false,
+        },
+      });
+      return;
+    }
+    await tx.tokenLog.create({
+      data: {
+        userId, projectId: projectId || null, taskType: taskType || "default",
+        model: model || "unknown", promptTokens: promptTokens || 0,
+        outputTokens: outputTokens || 0, costRub: 0, cached: false,
+      },
+    });
+  });
+}
+
+async function complete({ taskType, messages, userId, projectId, forceModel, temperature, tools, charge = true, hold = false }) {
   const cacheEligible = !forceModel && !CACHE_EXCLUDED_TASK_TYPES.has(taskType);
   if (cacheEligible) {
     const hit = await findCachedResponse(taskType, messages);
@@ -116,29 +179,14 @@ async function complete({ taskType, messages, userId, projectId, forceModel, tem
   }
   const r = await resp.json();
 
-  // Списываем деньги с баланса клиента и пишем лог (в одной транзакции).
-  await prisma.$transaction([
-    prisma.tokenLog.create({
-      data: {
-        userId: userId || null,
-        projectId: projectId || null,
-        taskType: taskType || "default",
-        model: r.model,
-        promptTokens: r.promptTokens,
-        outputTokens: r.outputTokens,
-        costRub: r.costRub,
-        cached: false,
-      },
-    }),
-    ...(userId
-      ? [
-          prisma.user.update({
-            where: { id: userId },
-            data: { balanceRub: { decrement: r.costRub } },
-          }),
-        ]
-      : []),
-  ]);
+  // Оплата: для AgentTask у пользователя уже заморожен резерв. Списываем
+  // только из резерва и только в пределах остатка — баланс физически не уходит
+  // в минус. Для остальных вызовов — в пределах текущего баланса.
+  await billUsage({
+    userId, projectId, taskType, model: r.model,
+    promptTokens: r.promptTokens, outputTokens: r.outputTokens, costRub: r.costRub,
+    charge, hold,
+  });
 
   if (cacheEligible && r.text) {
     await saveCachedResponse(taskType, messages, r.model, r.text);
@@ -151,7 +199,7 @@ async function complete({ taskType, messages, userId, projectId, forceModel, tem
 // {type:"delta"|"done"|"error", ...} — тот же контракт, что и у gateway,
 // плюс запись биллинга в token_logs/balanceRub после получения финального
 // события "done" (сумма токенов известна только когда ответ модели завершён).
-async function* completeStream({ taskType, messages, userId, projectId, forceModel, temperature, tools }) {
+async function* completeStream({ taskType, messages, userId, projectId, forceModel, temperature, tools, charge = true, hold = false }) {
   const cacheEligible = !forceModel && !CACHE_EXCLUDED_TASK_TYPES.has(taskType);
   if (cacheEligible) {
     const hit = await findCachedResponse(taskType, messages);
@@ -209,28 +257,11 @@ async function* completeStream({ taskType, messages, userId, projectId, forceMod
   }
 
   if (finalEvent) {
-    await prisma.$transaction([
-      prisma.tokenLog.create({
-        data: {
-          userId: userId || null,
-          projectId: projectId || null,
-          taskType: taskType || "default",
-          model: finalEvent.model,
-          promptTokens: finalEvent.promptTokens,
-          outputTokens: finalEvent.outputTokens,
-          costRub: finalEvent.costRub,
-          cached: false,
-        },
-      }),
-      ...(userId
-        ? [
-            prisma.user.update({
-              where: { id: userId },
-              data: { balanceRub: { decrement: finalEvent.costRub } },
-            }),
-          ]
-        : []),
-    ]);
+    await billUsage({
+      userId, projectId, taskType, model: finalEvent.model,
+      promptTokens: finalEvent.promptTokens, outputTokens: finalEvent.outputTokens,
+      costRub: finalEvent.costRub, charge, hold,
+    });
     if (cacheEligible && fullText) {
       await saveCachedResponse(taskType, messages, finalEvent.model, fullText);
     }

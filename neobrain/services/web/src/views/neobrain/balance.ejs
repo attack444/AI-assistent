@@ -76,6 +76,46 @@
   </section>
 </div>
 
+<section class="nb-card" style="margin-bottom:16px">
+  <div class="nb-card-head"><h2>Динамика расходов</h2><span class="nb-muted">Последние 7 дней</span></div>
+  <div class="nb-card-body">
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px">
+      <div id="nbBalanceUsageChart"></div>
+      <div id="nbBalanceRoleChart"></div>
+    </div>
+  </div>
+</section>
+
+<script type="application/json" id="nbBalanceUsageData"><%- JSON.stringify(usageChart || { days: [], costs: [], roles: [], roleCosts: [] }).replace(/</g, '\\u003c') %></script>
+<script>
+  (function () {
+    var node = document.getElementById("nbBalanceUsageData");
+    if (!node || !window.ApexCharts) return;
+    var data;
+    try { data = JSON.parse(node.textContent); } catch (e) { return; }
+    var money = function (v) { return Number(v || 0).toLocaleString("ru-RU", { maximumFractionDigits: 2 }) + " ₽"; };
+    new ApexCharts(document.getElementById("nbBalanceUsageChart"), {
+      chart: { type: "area", height: 210, toolbar: { show: false }, background: "transparent", foreColor: "#8f909d" },
+      series: [{ name: "Расход", data: data.costs || [] }],
+      xaxis: { categories: data.days || [], labels: { style: { colors: "#6e6f7a", fontSize: "10px" } } },
+      yaxis: { labels: { formatter: money, style: { colors: "#6e6f7a", fontSize: "10px" } } },
+      colors: ["#8067f2"], stroke: { curve: "smooth", width: 2 }, fill: { type: "gradient", gradient: { opacityFrom: .28, opacityTo: .02 } },
+      grid: { borderColor: "#25262d", strokeDashArray: 3 }, dataLabels: { enabled: false }, tooltip: { y: { formatter: money } }
+    }).render();
+    var roleEl = document.getElementById("nbBalanceRoleChart");
+    if (!data.roles || !data.roles.length) {
+      roleEl.innerHTML = '<div style="height:210px;display:flex;align-items:center;justify-content:center;color:#6e6f7a;font-size:11px;text-align:center">Траты по ролям появятся после запуска агентов</div>';
+      return;
+    }
+    new ApexCharts(roleEl, {
+      chart: { type: "donut", height: 210, background: "transparent", foreColor: "#8f909d" },
+      series: data.roleCosts || [], labels: data.roles || [], colors: ["#8067f2", "#22d3ee", "#34d399", "#fbbf24", "#f87171", "#a78bfa"],
+      legend: { position: "bottom", labels: { colors: "#8f909d" }, fontSize: "10px" },
+      dataLabels: { enabled: false }, stroke: { colors: ["#111215"], width: 2 }, tooltip: { y: { formatter: money } }
+    }).render();
+  })();
+</script>
+
 <section class="nb-card nb-balance-history">
   <div class="nb-card-head">
     <div class="nb-history-tabs" role="tablist" aria-label="История баланса">

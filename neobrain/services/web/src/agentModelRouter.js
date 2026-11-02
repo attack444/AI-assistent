@@ -22,7 +22,7 @@ const TASK_PREFERENCES = {
 
 // Какие модели относятся к какому tier.
 const TIER_MODELS = {
-  smart: ["claude-3-5-sonnet"],
+  smart: ["claude-3-5-sonnet", "openrouter-auto"],
   cheap: ["deepseek-chat"],
   mock: ["mock"],
 };

@@ -288,6 +288,8 @@ async function runAgentLoop({
   maxAttempts = DEFAULT_MAX_ITERATIONS,
   maxIterations = null,
   strictValidation = true,
+  charge = true,
+  hold = false,
 }) {
   const tools = projectDir ? getAgentTools() : undefined;
   const iterationLimit = Math.max(1, Number(maxIterations || maxAttempts) || DEFAULT_MAX_ITERATIONS);
@@ -327,6 +329,8 @@ async function runAgentLoop({
         forceModel,
         temperature,
         tools,
+        charge,
+        hold,
       })) {
         if (event.type === "delta") {
           iterationText += event.delta;
@@ -363,6 +367,8 @@ async function runAgentLoop({
           forceModel,
           temperature,
           tools,
+          charge,
+          hold,
         });
         iterationText = r.text || "";
         nativeToolCalls = Array.isArray(r.toolCalls) ? r.toolCalls : [];

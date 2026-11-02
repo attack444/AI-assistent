@@ -78,7 +78,7 @@ async function register(req, res) {
     user = await tx.user.create({
       data: {
         email: normalizedEmail, passwordHash, displayName,
-        role: "client", balanceRub: 100,
+        role: "client", balanceRub: 0, freeAttemptsLeft: 3,
         ...refData,
         referredById: referrer ? referrer.id : null,
       },
@@ -183,6 +183,8 @@ function publicUser(u) {
     notifyNews: !!u.notifyNews,
     role: u.role,
     balanceRub: Number(u.balanceRub),
+    reservedRub: Number(u.reservedRub || 0),
+    freeAttemptsLeft: Number(u.freeAttemptsLeft || 0),
     monthlyQuota: u.monthlyQuota,
     // Реф-программа: ссылка и счётчик приглашённых — для кабинета.
     referralUrl: u.referralUrl || null,

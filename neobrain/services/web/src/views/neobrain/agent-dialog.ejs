@@ -7,6 +7,7 @@
   var _selectedModel = settings && settings.model ? settings.model : Object.keys(_models)[0];
   var _roles = (typeof agentRoles !== 'undefined' && agentRoles) ? agentRoles : [];
   var _selectedRole = (typeof selectedRole !== 'undefined' && selectedRole) ? selectedRole : 'developer';
+  var _freeAttempts = Number(user.freeAttemptsLeft || 0);
 %>
 
 <div class="nb-page-head">
@@ -89,6 +90,7 @@
       <div class="nb-card-body">
         <span class="nb-muted">Баланс</span>
         <div class="nb-dialog-balance-amount"><%= _bal.toLocaleString('ru-RU', { maximumFractionDigits: 2 }) %> <span>₽</span></div>
+        <p class="nb-hint" style="margin:6px 0 0">Бесплатные попытки: <b><%= _freeAttempts %></b></p>
         <a class="nb-action-link" href="/neobrain/balance">Пополнить баланс →</a>
       </div>
     </section>

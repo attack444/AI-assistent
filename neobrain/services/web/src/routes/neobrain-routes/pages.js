@@ -78,6 +78,42 @@ pages.use(ah(async (req, res, next) => {
   res.locals.agentCount = agentCount;
   next();
 }));
+
+async function usageChartFor(userId) {
+  const days = [];
+  const labels = [];
+  const now = new Date();
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(now);
+    d.setHours(0, 0, 0, 0);
+    d.setDate(d.getDate() - i);
+    const key = d.toISOString().slice(0, 10);
+    days.push({ key, label: d.toLocaleDateString("ru-RU", { day: "2-digit", month: "2-digit" }), cost: 0 });
+    labels.push(d.toLocaleDateString("ru-RU", { day: "2-digit", month: "2-digit" }));
+  }
+  const byKey = new Map(days.map((d) => [d.key, d]));
+  const logs = await prisma.tokenLog.findMany({
+    where: { userId, createdAt: { gte: new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000) } },
+    select: { createdAt: true, costRub: true },
+  }).catch(() => []);
+  for (const l of logs) {
+    const key = new Date(l.createdAt).toISOString().slice(0, 10);
+    const day = byKey.get(key);
+    if (day) day.cost += Number(l.costRub || 0);
+  }
+  const roleRows = await prisma.agentTask.groupBy({
+    by: ["agentRole"],
+    where: { userId, costRub: { gt: 0 } },
+    _sum: { costRub: true },
+  }).catch(() => []);
+  const roleLabels = { frontend: "Frontend", python: "Python", reviewer: "Ревьюер", qa: "QA", debugger: "Отладка", seo: "SEO", developer: "Разработчик" };
+  return {
+    days: labels,
+    costs: days.map((d) => Math.round(d.cost * 100) / 100),
+    roles: roleRows.map((r) => roleLabels[r.agentRole] || r.agentRole).filter(Boolean),
+    roleCosts: roleRows.map((r) => Math.round(Number(r._sum.costRub || 0) * 100) / 100),
+  };
+}
 const { getApprovedReviews } = require("../../utils/reviewsHelper");
 const { reviewSchema } = require("../../utils/schema");
 
@@ -536,6 +572,7 @@ pages.get("/dashboard", requireAuth, ah(async (req, res) => {
   const quickStartDone = quickStartSteps.filter((s) => s.done).length;
   const hasActivity = projectCount > 0 || agentCount > 0;
   const isTestBalance = Number(req.user.balanceRub || 0) === 100 && successfulPayments === 0;
+  const usageChart = await usageChartFor(req.user.id);
 
   res.render("neobrain/app-overview", {
     title: "Обзор",
@@ -558,6 +595,7 @@ pages.get("/dashboard", requireAuth, ah(async (req, res) => {
     quickStartDone,
     hasActivity,
     isTestBalance,
+    usageChart,
   });
 }));
 
@@ -650,6 +688,7 @@ pages.get("/balance", requireAuth, ah(async (req, res) => {
     }).catch(() => []),
   ]);
   const balance = Number(req.user.balanceRub || 0);
+  const usageChart = await usageChartFor(userId);
   res.render("neobrain/balance", {
     title: "Баланс",
     user: req.user,
@@ -680,6 +719,7 @@ pages.get("/balance", requireAuth, ah(async (req, res) => {
     })),
     balanceTab: tab,
     balancePage: Math.max(paymentsPage, usagePage),
+    usageChart,
   });
 }));
 
