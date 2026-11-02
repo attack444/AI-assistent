@@ -10,6 +10,40 @@
     const role = document.getElementById("agentSelect");
     const start = document.getElementById("agentStart");
     const msg = document.getElementById("agentMsg");
+    const estimate = document.getElementById("agentEstimate");
+    let estimateSeq = 0;
+
+    async function refreshEstimate() {
+      if (!estimate) return;
+      const seq = ++estimateSeq;
+      const body = {
+        instruction: prompt ? prompt.value.trim().slice(0, 4000) : "",
+        mode: mode ? mode.value : "build",
+      };
+      if (model && model.value) body.model = model.value;
+      try {
+        const res = await nbFetch("/api/agent/quote", { method: "POST", body: JSON.stringify(body) });
+        const d = await res.json().catch(() => ({}));
+        if (seq !== estimateSeq) return;
+        if (!res.ok || typeof d.costRub !== "number") throw new Error(d.error || "quote failed");
+        const modelLabel = model && model.selectedOptions[0]
+          ? model.selectedOptions[0].textContent.trim()
+          : (d.model || "модель");
+        const modeLabel = body.mode === "plan" ? "Только план" : "План и реализация";
+        estimate.textContent = `≈ ${Number(d.costRub).toFixed(2)} ₽ · ${modelLabel} · ${modeLabel}`;
+      } catch {
+        if (seq === estimateSeq) estimate.textContent = "Не удалось рассчитать стоимость — она будет видна при запуске.";
+      }
+    }
+
+    model?.addEventListener("change", refreshEstimate);
+    mode?.addEventListener("change", refreshEstimate);
+    let estimateTimer = null;
+    prompt?.addEventListener("input", () => {
+      clearTimeout(estimateTimer);
+      estimateTimer = setTimeout(refreshEstimate, 450);
+    });
+    refreshEstimate();
 
     document.querySelectorAll("[data-prompt]").forEach((btn) => {
       btn.addEventListener("click", () => {

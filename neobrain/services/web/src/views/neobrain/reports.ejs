@@ -1,4 +1,4 @@
-<%- include('../partials/head', { title: title, user: user, site: 'neobrain', description: (typeof description !== 'undefined' ? description : undefined) }) %>
+<%- include('../partials/head', { title: title, user: user, site: 'neobrain', description: (typeof description !== 'undefined' ? description : undefined), _site: 'neobrain', _layout: 'app', activeSite: null, sites: [], currentPath: '/neobrain/reports' }) %>
 <h1>Отчёты и расходы</h1>
 <p class="lead">История ваших задач и трат — всё, за что вы платили и когда.</p>
 <div id="reportBox" class="list">Загрузка…</div>
@@ -15,7 +15,7 @@
         <div class="es-icon">📊</div>
         <h3>Пока нет задач</h3>
         <p>Запустите первую задачу в агенте — расход и история появятся здесь.</p>
-        <a class="btn" href="/neobrain/chat">Открыть ИИ-агента</a>
+        <a class="btn" href="/neobrain/ide">Открыть ИИ-агента</a>
       </div>`;
       return;
     }

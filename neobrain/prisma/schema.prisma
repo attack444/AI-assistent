@@ -760,6 +760,7 @@ model AgentTask {
   mode        String   @default("build") // build | plan
   status      String   @default("completed") // pending | running | completed | failed
   agentRole   String   @default("developer") // slug из src/data/agent-roles.json
+  terminalLogs Json?  // шаги выполнения для терминала IDE (не секреты)
   costRub     Decimal  @default(0) @db.Decimal(12, 4)
   cached      Boolean  @default(false)
   createdAt   DateTime @default(now())
