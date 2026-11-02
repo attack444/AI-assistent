@@ -280,10 +280,13 @@ prepare_infra() {
   docker network create --driver overlay --attachable neobrain_sandbox_overlay 2>/dev/null || true
   if [ -d "$DEPLOY_DIR/nginx-snippets" ]; then
     cp -f "$DEPLOY_DIR"/nginx-snippets/*.conf /etc/nginx/snippets/ 2>/dev/null || true
-    if command -v nginx >/dev/null 2>&1; then
+  fi
+  if [ -f "$DEPLOY_DIR/ensure-neobrain-ws.sh" ]; then
+    bash "$DEPLOY_DIR/ensure-neobrain-ws.sh" || true
+  fi
+  if command -v nginx >/dev/null 2>&1; then
       nginx -t 2>&1 | tail -1
       systemctl reload nginx 2>/dev/null || nginx -s reload 2>/dev/null || true
-    fi
   fi
 }
 
