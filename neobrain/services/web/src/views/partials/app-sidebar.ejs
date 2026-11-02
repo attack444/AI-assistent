@@ -15,12 +15,13 @@
   var _isActive = function (prefix) { return _cp === prefix || _cp.indexOf(prefix + '/') === 0; };
 %>
 <style>
-  /* Локальная полировка оболочки: app-v2.css не меняем. */
+  /* Локальная полировка оболочки: app-v2.css не меняем.
+     !important перебивает старый глобальный premium-sidebar из style.css,
+     который иначе возвращает полупрозрачный blur поверх нового фона. */
   .app-shell .app-sidebar {
-    background: linear-gradient(180deg,
-      color-mix(in srgb, var(--nb-sidebar) 72%, var(--nb-bg)) 0%,
-      color-mix(in srgb, var(--nb-sidebar) 46%, var(--nb-bg)) 100%);
-    border-right-color: color-mix(in srgb, var(--nb-line) 78%, transparent);
+    background: linear-gradient(180deg, var(--nb-sidebar) 0%, var(--nb-bg) 100%) !important;
+    border-right: 1px solid color-mix(in srgb, var(--nb-line) 78%, transparent) !important;
+    backdrop-filter: none !important;
   }
   .app-shell .app-main { max-width: 1120px; }
   @media (max-width: 1024px) {
