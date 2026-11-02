@@ -70,7 +70,7 @@ const runSchema = z.object({
   // Персональные настройки на этот запрос (перекрывают сохранённые в профиле).
   settings: z
     .object({
-      model: z.enum(["deepseek-chat", "claude-3-5-sonnet", "mock"]).optional(),
+      model: z.enum(["deepseek-chat", "openrouter-auto", "claude-3-5-sonnet", "mock"]).optional(),
       temperature: z.number().min(0).max(2).optional(),
       tone: z.enum(["assistant", "engineer"]).optional(),
       dialogue: z.boolean().optional(),

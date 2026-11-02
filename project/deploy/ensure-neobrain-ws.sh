@@ -4,13 +4,18 @@
 # блока Xterm.js получает 404 на handshake.
 set -euo pipefail
 
+# Бэкап нельзя держать в sites-enabled: nginx подхватывает все файлы каталога
+# и падает на duplicate upstream. Старые .pre-ws от предыдущих запусков чистим.
+mkdir -p /var/backups/neobrain
+rm -f /etc/nginx/sites-enabled/neobrain-site.conf.pre-ws.* 2>/dev/null || true
+
 insert_ws() {
   local CONF="$1"
   [ -f "$CONF" ] || return 0
   if grep -qE '^[[:space:]]*location[[:space:]]+/ws/' "$CONF"; then
     return 0
   fi
-  local BACKUP="${CONF}.pre-ws.$(date +%s)"
+  local BACKUP="/var/backups/neobrain/$(basename "$CONF").pre-ws.$(date +%s)"
   cp "$CONF" "$BACKUP"
   if ! python3 - "$CONF" <<'PY'
 import re, sys
