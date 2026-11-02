@@ -1,5 +1,4 @@
-<%- include('../partials/head', { title: title, user: user, site: 'neobrain', description: (typeof description !== 'undefined' ? description : undefined) }) %>
-<%- include('../partials/breadcrumbs', { breadcrumbs: [{ label: 'Главная', href: '/neobrain' }, { label: 'Блог', href: '/neobrain/blog' }, { label: post.title }] }) %>
+<%- include('../partials/head', { title: title, user: user, site: 'neobrain', description: (typeof description !== 'undefined' ? description : undefined), _site: 'neobrain', _layout: 'app', activeSite: null, sites: [], currentPath: '/neobrain/blog' }) %>
 <!-- Schema.org BlogPosting — статья индексируется как полноценный контент. -->
 <script type="application/ld+json"><%- JSON.stringify({
   "@context": "https://schema.org",
@@ -14,20 +13,39 @@
   mainEntityOfPage: (typeof canonicalUrl !== 'undefined') ? canonicalUrl : undefined,
   inLanguage: "ru"
 }) %></script>
-<div class="game-detail">
-  <div class="row" style="margin-top:16px">
-    <span class="tag-blog"><%= post.tag %></span>
-    <span class="hint" style="margin-left:8px"><%= post.date %></span>
-    <span class="hint"> · <%= post.readingTime %> мин чтения</span>
+
+<style>
+  .nb-blog-prose { color: var(--nb-muted); font-size: 13px; line-height: 1.7; }
+  .nb-blog-prose h2, .nb-blog-prose h3 { color: var(--nb-text); margin: 22px 0 8px; line-height: 1.35; }
+  .nb-blog-prose h2 { font-size: 18px; }
+  .nb-blog-prose h3 { font-size: 15px; }
+  .nb-blog-prose p { margin: 0 0 12px; }
+  .nb-blog-prose ul, .nb-blog-prose ol { margin: 0 0 14px; padding-left: 22px; }
+  .nb-blog-prose li { margin-bottom: 6px; }
+  .nb-blog-prose code { background: var(--nb-panel-2); border: 1px solid var(--nb-line); border-radius: 5px; padding: 1px 5px; color: var(--nb-text); font-size: .9em; }
+  .nb-blog-prose pre { overflow-x: auto; background: var(--nb-bg); border: 1px solid var(--nb-line); border-radius: var(--nb-radius); padding: 12px; }
+  .nb-blog-prose a { color: var(--nb-accent-2); }
+  .nb-blog-prose blockquote { margin: 0 0 14px; padding-left: 14px; border-left: 2px solid var(--nb-accent); }
+</style>
+
+<div class="nb-page-head">
+  <div>
+    <div class="nb-blog-meta" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px">
+      <span class="nb-badge"><%= post.tag %></span>
+      <span class="nb-muted"><%= post.date %> · <%= post.readingTime %> мин чтения</span>
+    </div>
+    <h1><%= post.title %></h1>
+    <p class="nb-page-sub">Архив: статья написана до того, как хостинг и деплой убрали из NeoBrain. Актуальный путь — IDE, diff, версии и ZIP.</p>
   </div>
-  <h1 style="margin:8px 0 0"><%= post.title %></h1>
-  <p class="hint" style="margin:8px 0 0">Архив: статья написана до того, как хостинг и деплой убрали из NeoBrain.
-    Актуальный путь — IDE, diff, версии и ZIP.</p>
-
-  <div class="prose" style="margin-top:16px"><%- post.body %></div>
-
-  <%- include('../partials/share', { shareTitle: post.title + ' — NeoBrain' }) %>
-
-  <p style="margin-top:24px"><a href="/neobrain/blog">← Все статьи блога</a></p>
 </div>
+
+<article class="nb-card">
+  <div class="nb-card-body">
+    <div class="nb-blog-prose"><%- post.body %></div>
+    <div style="margin-top:20px;padding-top:14px;border-top:1px solid var(--nb-line)">
+      <%- include('../partials/share', { shareTitle: post.title + ' — NeoBrain' }) %>
+    </div>
+    <p style="margin:20px 0 0"><a class="nb-link" href="/neobrain/blog">← Все статьи блога</a></p>
+  </div>
+</article>
 <%- include('../partials/foot') %>

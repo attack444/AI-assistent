@@ -1,34 +1,69 @@
-<%- include('../partials/head', { title: title, user: user, site: 'neobrain', description: (typeof description !== 'undefined' ? description : undefined) }) %>
-<%- include('../partials/breadcrumbs', { breadcrumbs: [{ label: 'Главная', href: '/neobrain' }, { label: 'Частые вопросы' }] }) %>
-<section class="hero">
-  <h1>Частые вопросы</h1>
-  <p class="lead">Коротко о том, как работает NeoBrain — если не нашли ответ, спросите в
-    <a href="#" id="openSupportLink">чат поддержки</a> в правом нижнем углу, он отвечает сразу.</p>
-</section>
+<%- include('../partials/head', { title: title, user: user, site: 'neobrain', description: (typeof description !== 'undefined' ? description : undefined), _site: 'neobrain', _layout: 'app', activeSite: null, sites: [], currentPath: '/neobrain/faq' }) %>
+
+<style>
+  .nb-faq-list { display: grid; gap: 8px; }
+  .nb-faq-item {
+    border: 1px solid var(--nb-line);
+    border-radius: var(--nb-radius);
+    background: color-mix(in srgb, var(--nb-panel) 88%, var(--nb-bg));
+    overflow: hidden;
+  }
+  .nb-faq-item summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    cursor: pointer;
+    padding: 13px 15px;
+    color: var(--nb-text);
+    font-size: 13px;
+    font-weight: 600;
+    list-style: none;
+  }
+  .nb-faq-item summary::-webkit-details-marker { display: none; }
+  .nb-faq-item summary::after { content: "+"; color: var(--nb-muted); font-size: 16px; line-height: 1; }
+  .nb-faq-item[open] summary::after { content: "−"; color: var(--nb-accent-2); }
+  .nb-faq-item[open] summary { border-bottom: 1px solid var(--nb-line); }
+  .nb-faq-answer { padding: 12px 15px 15px; color: var(--nb-muted); font-size: 12.5px; line-height: 1.65; white-space: pre-line; }
+</style>
+
+<div class="nb-page-head">
+  <div>
+    <h1>Частые вопросы</h1>
+    <p class="nb-page-sub">Коротко о том, как работает NeoBrain. Если ответа нет — напишите в поддержку.</p>
+  </div>
+</div>
 
 <% if (!groups || !groups.length) { %>
-  <p class="hint">Вопросы пока не добавлены — загляните позже.</p>
+  <div class="nb-card"><div class="nb-card-body"><p class="nb-hint" style="margin:0">Вопросы пока не добавлены — загляните позже.</p></div></div>
 <% } %>
 
-<% groups.forEach(function (group) { %>
-  <section class="card" style="margin-bottom:16px">
-    <h2><%= group.label %></h2>
-    <div class="faq-list">
-      <% group.items.forEach(function (item) { %>
-        <details class="faq-item">
-          <summary><%= item.question %></summary>
-          <div class="faq-answer"><%= item.answer %></div>
-        </details>
-      <% }) %>
+<% (groups || []).forEach(function (group) { %>
+  <section class="nb-card" style="margin-bottom:16px">
+    <div class="nb-card-head">
+      <h2><%= group.label %></h2>
+      <span class="nb-muted"><%= group.items.length %> вопросов</span>
+    </div>
+    <div class="nb-card-body">
+      <div class="nb-faq-list">
+        <% group.items.forEach(function (item) { %>
+          <details class="nb-faq-item">
+            <summary><%= item.question %></summary>
+            <div class="nb-faq-answer"><%= item.answer %></div>
+          </details>
+        <% }) %>
+      </div>
     </div>
   </section>
 <% }) %>
 
-<!-- Schema.org FAQPage — шанс попасть в расширенную выдачу Google/Яндекс прямо с ответами. -->
+<p class="nb-hint">Не нашли ответ? <a class="nb-link" href="#" id="openSupportLink">Напишите в чат поддержки</a> — он отвечает сразу.</p>
+
+<!-- Schema.org FAQPage для расширенных сниппетов. -->
 <script type="application/ld+json"><%- JSON.stringify({
   "@context": "https://schema.org",
   "@type": "FAQPage",
-  mainEntity: groups.flatMap(function (g) {
+  mainEntity: (groups || []).flatMap(function (g) {
     return g.items.map(function (item) {
       return {
         "@type": "Question",

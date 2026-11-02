@@ -1,36 +1,52 @@
-<%- include('../partials/head', { title: title, user: user, site: 'neobrain', description: (typeof description !== 'undefined' ? description : undefined) }) %>
-<%- include('../partials/breadcrumbs', { breadcrumbs: [{ label: 'Главная', href: '/neobrain' }, { label: 'Блог' }] }) %>
-<section class="hero">
-  <h1>Блог NeoBrain</h1>
-  <p class="lead">Статьи о работе с ИИ-агентом, коде, SEO и обучении программированию: как сделать сайт без программиста,
-    проверить diff и вывести страницу в топ.</p>
-</section>
+<%- include('../partials/head', { title: title, user: user, site: 'neobrain', description: (typeof description !== 'undefined' ? description : undefined), _site: 'neobrain', _layout: 'app', activeSite: null, sites: [], currentPath: '/neobrain/blog' }) %>
 
-<div class="card" style="margin:0 0 18px;border-left:3px solid var(--brand)">
-  <strong>Архив блога.</strong> Хостинг и деплой убраны из NeoBrain. Статьи о них оставлены для истории;
-  актуальный путь — IDE, diff, версии и ZIP.
+<style>
+  .nb-blog-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+  .nb-blog-card { display: flex; flex-direction: column; text-decoration: none; }
+  .nb-blog-card .nb-card-body { display: flex; flex-direction: column; gap: 8px; flex: 1; }
+  .nb-blog-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .nb-blog-card h2 { margin: 0; color: var(--nb-text); font-size: 15px; line-height: 1.35; }
+  .nb-blog-card h2 a { color: inherit; text-decoration: none; }
+  .nb-blog-card h2 a:hover { color: var(--nb-accent-2); }
+  .nb-blog-excerpt { margin: 0; color: var(--nb-muted); font-size: 12px; line-height: 1.55; }
+  .nb-blog-more { margin-top: auto; padding-top: 4px; color: var(--nb-accent-2); font-size: 11px; font-weight: 600; }
+  @media (max-width: 520px) { .nb-blog-grid { grid-template-columns: 1fr; } }
+</style>
+
+<div class="nb-page-head">
+  <div>
+    <h1>Блог NeoBrain</h1>
+    <p class="nb-page-sub">Практика работы с ИИ-агентом, кодом, SEO и обучением программированию.</p>
+  </div>
 </div>
 
+<section class="nb-card" style="margin-bottom:18px">
+  <div class="nb-card-body">
+    <p class="nb-hint" style="margin:0"><strong style="color:var(--nb-text)">Архив блога.</strong> Хостинг и деплой убраны из NeoBrain. Статьи о них оставлены для истории; актуальный путь — IDE, diff, версии и ZIP.</p>
+  </div>
+</section>
+
 <% if (typeof posts !== 'undefined' && posts.length) { %>
-<section class="cards">
+<section class="nb-blog-grid">
   <% posts.forEach(function(p){ %>
-    <article class="card">
-      <p style="margin:0 0 6px">
-        <span class="tag-blog"><%= p.tag %></span>
-        <span class="hint" style="margin-left:8px"><%= p.date %></span>
-        <span class="hint"> · <%= p.readingTime %> мин</span>
-      </p>
-      <h3 style="margin:4px 0 6px"><a href="/neobrain/blog/<%= p.slug %>"><%= p.title %></a></h3>
-      <p><%= String(p.description).slice(0, 140) %>…</p>
-      <p class="card-more"><a href="/neobrain/blog/<%= p.slug %>">Читать статью →</a></p>
+    <article class="nb-card nb-blog-card">
+      <div class="nb-card-body">
+        <div class="nb-blog-meta">
+          <span class="nb-badge"><%= p.tag %></span>
+          <span class="nb-muted"><%= p.date %> · <%= p.readingTime %> мин</span>
+        </div>
+        <h2><a href="/neobrain/blog/<%= p.slug %>"><%= p.title %></a></h2>
+        <p class="nb-blog-excerpt"><%= String(p.description).slice(0, 150) %>…</p>
+        <a class="nb-blog-more" href="/neobrain/blog/<%= p.slug %>">Читать статью →</a>
+      </div>
     </article>
   <% }) %>
 </section>
 <% } else { %>
-  <p class="hint">Статей пока нет.</p>
+  <div class="nb-card"><div class="nb-card-body"><p class="nb-hint" style="margin:0">Статей пока нет.</p></div></div>
 <% } %>
 
-<!-- Микроразметка блога: ItemList для списка статей (расширенные сниппеты). -->
+<!-- Микроразметка блога: ItemList для расширенных сниппетов. -->
 <script type="application/ld+json"><%- JSON.stringify({
   "@context": "https://schema.org",
   "@type": "ItemList",

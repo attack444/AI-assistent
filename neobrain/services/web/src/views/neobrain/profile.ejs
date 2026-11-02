@@ -9,6 +9,12 @@
   var _subLabel = subscription && subscription.plan ? String(subscription.plan) : 'Личный аккаунт';
 %>
 
+<style>
+  .nb-profile-tabpane[hidden] { display: none; }
+  .nb-profile-tabpane.nb-tab-enter { animation: nbProfileTabIn .2s ease; }
+  @keyframes nbProfileTabIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+</style>
+
 <div class="nb-page-head">
   <div>
     <h1>Личный профиль</h1>
@@ -23,14 +29,14 @@
 </div>
 
 <div class="nb-profile-tabs" role="tablist" aria-label="Разделы профиля">
-  <button type="button" class="nb-tab is-active" data-profile-tab="main" role="tab" aria-selected="true">Основные настройки</button>
-  <button type="button" class="nb-tab" data-profile-tab="security" role="tab" aria-selected="false">Безопасность</button>
-  <button type="button" class="nb-tab" data-profile-tab="notifications" role="tab" aria-selected="false">Уведомления</button>
+  <button type="button" class="nb-tab is-active" id="pfTabMain" data-profile-tab="main" role="tab" aria-selected="true" aria-controls="profileMain">Основные настройки</button>
+  <button type="button" class="nb-tab" id="pfTabSecurity" data-profile-tab="security" role="tab" aria-selected="false" aria-controls="profileSecurity">Безопасность</button>
+  <button type="button" class="nb-tab" id="pfTabNotifications" data-profile-tab="notifications" role="tab" aria-selected="false" aria-controls="profileNotifications">Уведомления</button>
 </div>
 
 <div class="nb-profile-grid">
   <div class="nb-profile-main">
-    <section class="nb-card" id="profileMain">
+    <section class="nb-card nb-profile-tabpane" id="profileMain" role="tabpanel" aria-labelledby="pfTabMain">
       <div class="nb-card-head"><h2>Основная информация</h2></div>
       <div class="nb-card-body">
         <div class="nb-profile-identity">
@@ -67,7 +73,7 @@
       </div>
     </section>
 
-    <section class="nb-card" id="profileSecurity">
+    <section class="nb-card nb-profile-tabpane" id="profileSecurity" role="tabpanel" aria-labelledby="pfTabSecurity" hidden>
       <div class="nb-card-head"><h2>Безопасность</h2></div>
       <div class="nb-card-body nb-profile-rows">
         <div class="nb-profile-row">
@@ -89,7 +95,7 @@
       </div>
     </section>
 
-    <section class="nb-card" id="profileNotifications">
+    <section class="nb-card nb-profile-tabpane" id="profileNotifications" role="tabpanel" aria-labelledby="pfTabNotifications" hidden>
       <div class="nb-card-head"><h2>Уведомления</h2></div>
       <div class="nb-card-body nb-profile-rows">
         <div class="nb-profile-row">
@@ -220,5 +226,5 @@
   </div>
 </div>
 
-<script src="/static/neobrain/js/profile.js?v=2"></script>
+<script src="/static/neobrain/js/profile.js?v=3"></script>
 <%- include('../partials/foot') %>
