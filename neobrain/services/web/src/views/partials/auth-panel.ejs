@@ -1,7 +1,7 @@
-<div class="auth-panel" data-reveal>
+<div class="auth-panel nb-card" data-reveal>
   <div class="auth-tabs" role="tablist" aria-label="Вход или регистрация">
-    <button type="button" class="auth-tab is-active" data-auth-tab="login" role="tab" aria-selected="true">Войти</button>
-    <button type="button" class="auth-tab" data-auth-tab="register" role="tab" aria-selected="false">Создать аккаунт</button>
+    <button type="button" class="nb-tab auth-tab is-active" data-auth-tab="login" role="tab" aria-selected="true">Войти</button>
+    <button type="button" class="nb-tab auth-tab" data-auth-tab="register" role="tab" aria-selected="false">Создать аккаунт</button>
   </div>
 
   <% if ((typeof vkConfigured !== 'undefined' && vkConfigured) || (typeof yandexConfigured !== 'undefined' && yandexConfigured)) { %>
@@ -27,16 +27,16 @@
   <form class="auth-form" id="loginForm" data-auth-pane="login">
     <div class="auth-field">
       <label class="auth-label" for="loginEmail">Email</label>
-      <input id="loginEmail" name="email" type="email" placeholder="you@example.ru" required autocomplete="email">
+      <input class="nb-input" id="loginEmail" name="email" type="email" placeholder="you@example.ru" required autocomplete="email">
     </div>
     <div class="auth-field">
       <label class="auth-label" for="loginPassword">Пароль</label>
       <span class="auth-pw">
-        <input id="loginPassword" name="password" type="password" placeholder="Ваш пароль" required autocomplete="current-password">
+        <input class="nb-input" id="loginPassword" name="password" type="password" placeholder="Ваш пароль" required autocomplete="current-password">
         <button type="button" class="auth-eye" data-pw-toggle>Показать</button>
       </span>
     </div>
-    <button class="btn auth-submit" type="submit"><span>Войти</span><span aria-hidden="true">→</span></button>
+    <button class="nb-btn auth-submit" type="submit"><span>Войти</span><span aria-hidden="true">→</span></button>
     <p class="msg" id="loginMsg"></p>
     <p class="auth-alt"><a href="/neobrain/forgot-password">Забыли пароль?</a></p>
   </form>
@@ -47,16 +47,16 @@
     <% } %>
     <div class="auth-field">
       <label class="auth-label" for="regName">Имя <em>необязательно</em></label>
-      <input id="regName" type="text" name="displayName" placeholder="Как к вам обращаться" autocomplete="name">
+      <input class="nb-input" id="regName" type="text" name="displayName" placeholder="Как к вам обращаться" autocomplete="name">
     </div>
     <div class="auth-field">
       <label class="auth-label" for="regEmail">Email</label>
-      <input id="regEmail" name="email" type="email" placeholder="you@example.ru" required autocomplete="email">
+      <input class="nb-input" id="regEmail" name="email" type="email" placeholder="you@example.ru" required autocomplete="email">
     </div>
     <div class="auth-field">
       <label class="auth-label" for="regPassword">Пароль</label>
       <span class="auth-pw">
-        <input id="regPassword" name="password" type="password" placeholder="Минимум 6 символов" required minlength="6" autocomplete="new-password">
+        <input class="nb-input" id="regPassword" name="password" type="password" placeholder="Минимум 6 символов" required minlength="6" autocomplete="new-password">
         <button type="button" class="auth-eye" data-pw-toggle>Показать</button>
       </span>
     </div>
@@ -64,7 +64,7 @@
       <input type="checkbox" name="consent" required>
       <span>Согласен на обработку <a href="/neobrain/privacy" target="_blank" rel="noopener">персональных данных</a></span>
     </label>
-    <button class="btn auth-submit" type="submit"><span>Создать аккаунт</span><span aria-hidden="true">→</span></button>
+    <button class="nb-btn auth-submit" type="submit"><span>Создать аккаунт</span><span aria-hidden="true">→</span></button>
     <p class="msg" id="regMsg"></p>
   </form>
 
@@ -75,9 +75,9 @@
 </div>
 
 <div class="auth-perks" data-reveal>
-  <div class="auth-perk"><span>🎁</span><span><strong>100 ₽</strong> на баланс</span></div>
-  <div class="auth-perk"><span>🔄</span><span><strong>Один</strong> аккаунт на всё</span></div>
-  <div class="auth-perk"><span>🔒</span><span><strong>Без</strong> скрытых списаний</span></div>
+  <div class="auth-perk"><strong>100 ₽</strong> на баланс</div>
+  <div class="auth-perk"><strong>Один</strong> аккаунт на всё</div>
+  <div class="auth-perk"><strong>Без</strong> скрытых списаний</div>
 </div>
 
 <script>
@@ -91,7 +91,11 @@
         t.classList.toggle("is-active", on);
         t.setAttribute("aria-selected", on ? "true" : "false");
       });
-      panes.forEach(function (p) { p.hidden = p.dataset.authPane !== name; });
+      panes.forEach(function (p) {
+        p.hidden = p.dataset.authPane !== name;
+        p.classList.remove("is-entering");
+        if (!p.hidden) { void p.offsetWidth; p.classList.add("is-entering"); }
+      });
     }
     tabs.forEach(function (t) {
       t.addEventListener("click", function () { show(t.dataset.authTab); });
