@@ -260,11 +260,10 @@ async function learnHome(req, res) {
     if (!byTrack[track]) byTrack[track] = [];
     const lessonIds = c.lessons.map((l) => l.id);
     const done = lessonIds.filter((id) => passedByLesson[id]).length;
-    byTrack[track].push({
-      ...c,
-      progressDone: done,
-      progressTotal: lessonIds.length,
-    });
+    // Прогресс нужен и в плоском courses (карточки learn-v2), и в byTrack.
+    c.progressDone = done;
+    c.progressTotal = lessonIds.length;
+    byTrack[track].push(c);
   }
 
   const config = require("../config");

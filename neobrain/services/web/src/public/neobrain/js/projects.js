@@ -140,7 +140,7 @@
     createModal?.addEventListener("click", (e) => { if (e.target === createModal) closeCreate(); });
     document.querySelectorAll("[data-template-name]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        pendingTemplate = { name: btn.dataset.templateName, type: btn.dataset.templateType || "static" };
+        pendingTemplate = { key: btn.dataset.template || "", name: btn.dataset.templateName, type: btn.dataset.templateType || "static" };
         openCreate(pendingTemplate.name);
       });
     });
@@ -150,7 +150,9 @@
       if (!name) { if (createMsg) createMsg.textContent = "Введите название проекта"; return; }
       if (createBtn) { createBtn.disabled = true; createBtn.textContent = "Создаю…"; }
       try {
-        const res = await nbFetch("/api/projects", { method: "POST", body: JSON.stringify({ name, type: pendingTemplate ? pendingTemplate.type : "static" }) });
+        const body = { name, type: pendingTemplate ? pendingTemplate.type : "static" };
+        if (pendingTemplate && pendingTemplate.key) body.template = pendingTemplate.key;
+        const res = await nbFetch("/api/projects", { method: "POST", body: JSON.stringify(body) });
         const d = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(d.error || "Не удалось создать проект");
         window.location.href = "/neobrain/ide?project=" + encodeURIComponent(d.project.id);

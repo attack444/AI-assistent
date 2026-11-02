@@ -41,27 +41,16 @@
   <div class="nb-card" style="margin-bottom:18px">
     <div class="nb-card-head"><h2>Начните с готовой основы</h2><span class="nb-muted">Шаблон создаст новый проект</span></div>
     <div class="nb-template-grid">
-      <article class="nb-template-card">
-        <div class="nb-template-icon">▣</div>
-        <h3>Веб-приложение</h3>
-        <p>Готовая структура интерфейса, стили и быстрый старт в браузере.</p>
-        <span class="nb-agent-tags"><span>React</span><span>TypeScript</span><span>Vite</span></span>
-        <button type="button" class="nb-action-link" data-template-name="Веб-приложение" data-template-type="static">Использовать шаблон →</button>
-      </article>
-      <article class="nb-template-card">
-        <div class="nb-template-icon"></div>
-        <h3>API на Python</h3>
-        <p>Маршруты, валидация данных и основа для серверного приложения.</p>
-        <span class="nb-agent-tags"><span>Python</span><span>FastAPI</span></span>
-        <button type="button" class="nb-action-link" data-template-name="API на Python" data-template-type="dynamic">Использовать шаблон →</button>
-      </article>
-      <article class="nb-template-card">
-        <div class="nb-template-icon">⌘</div>
-        <h3>Скрипт автоматизации</h3>
-        <p>Минимальное окружение для обработки файлов и повторяющихся задач.</p>
-        <span class="nb-agent-tags"><span>Python</span><span>Script</span></span>
-        <button type="button" class="nb-action-link" data-template-name="Скрипт автоматизации" data-template-type="static">Использовать шаблон →</button>
-      </article>
+      <% var _tplIcons = { landing: '▣', 'python-api': '</>', automation: '⌘' }; %>
+      <% (projectTemplates || []).forEach(function (t) { %>
+        <article class="nb-template-card">
+          <div class="nb-template-icon"><%= _tplIcons[t.key] || '◇' %></div>
+          <h3><%= t.title %></h3>
+          <p><%= t.description %></p>
+          <span class="nb-agent-tags"><% (t.tags || []).forEach(function (tag) { %><span><%= tag %></span><% }) %></span>
+          <button type="button" class="nb-action-link" data-template="<%= t.key %>" data-template-name="<%= t.title %>" data-template-type="<%= t.type %>">Использовать шаблон →</button>
+        </article>
+      <% }) %>
     </div>
   </div>
 </section>
@@ -70,7 +59,7 @@
   <section class="nb-card" id="importProject">
     <div class="nb-card-head"><h3>Уже есть репозиторий?</h3></div>
     <div class="nb-card-body">
-      <p class="nb-hint" style="margin-top:0">Укажите URL Git-репозитория. Доступ и ветку можно настроить на следующем шаге.</p>
+      <p class="nb-hint" style="margin-top:0">Укажите публичный Git-репозиторий — мы клонируем его в проект. Поддерживаются GitHub, GitLab, Bitbucket и Codeberg.</p>
       <form id="importForm">
         <label class="nb-field">
           <span class="nb-field-label">Ссылка на репозиторий</span>
@@ -109,7 +98,7 @@
         <span style="display:block;margin-bottom:6px;color:var(--muted);font-size:.85rem">Название</span>
         <input class="nb-input" type="text" name="name" placeholder="Например, «Кофейня Утро»" maxlength="120" required>
       </label>
-      <p class="hint" style="margin:0 0 14px">Проект создастся пустым. Дальше откройте IDE и опишите задачу агенту.</p>
+      <p class="hint" style="margin:0 0 14px">Проект создастся с выбранным шаблоном или пустой заготовкой. Дальше откройте IDE и опишите задачу агенту.</p>
       <button class="nb-btn" type="submit" id="createProjectBtn">Создать проект →</button>
       <p id="createMsg" class="msg" style="margin:10px 0 0"></p>
     </form>
@@ -126,5 +115,5 @@
   </div>
 </div>
 
-<script src="/static/neobrain/js/projects.js?v=11"></script>
+<script src="/static/neobrain/js/projects.js?v=12"></script>
 <%- include('../partials/foot') %>

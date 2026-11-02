@@ -23,7 +23,7 @@ function goneDeploy(req, res) {
   });
 }
 router.get("/projects", requireAuth, ah(projC.list));
-router.post("/projects", requireAuth, validate(projC.createSchema), ah(projC.create));
+router.post("/projects", requireAuth, rateLimit({ windowSec: 3600, max: 20 }), validate(projC.createSchema), ah(projC.create));
 
 // --- Деплой ---
 router.post("/projects/:id/deploy", requireAuth, goneDeploy);

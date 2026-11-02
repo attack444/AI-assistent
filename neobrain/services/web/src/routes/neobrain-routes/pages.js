@@ -59,6 +59,7 @@ const { chatTierGate, enforceTokenQuota } = require("../../middleware/chatQuota"
 const ah = require("../../utils/asyncHandler");
 const blogPosts = require("../../blogPosts");
 const agentRoles = require("../../agentRoles");
+const projectTemplates = require("../../projectTemplates");
 
 // Единый контекст app-shell: счётчики в сайдбаре не зависят от того, что
 // именно передал конкретный page-route. Один раз на страницу считаем полные
@@ -574,6 +575,7 @@ pages.get("/projects", requireAuth, ah(async (req, res) => {
     _layout: "app",
     activeSite: null,
     sites: projects,
+    projectTemplates: projectTemplates.list(),
     currentPath: "/neobrain/projects",
   });
 }));

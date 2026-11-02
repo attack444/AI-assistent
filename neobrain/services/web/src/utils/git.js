@@ -13,6 +13,23 @@ async function runGit(dir, args, opts = {}) {
   return stdout || stderr;
 }
 
+// Импорт публичного Git-репозитория в пустую папку проекта.
+// URL проходит отдельную allowlist-валидацию в projectController; здесь
+// дополнительно запрещаем интерактивный ввод пароля и таймаут.
+async function clonePublicRepo(repoUrl, dest, { timeoutMs = 60000 } = {}) {
+  const env = {
+    ...process.env,
+    GIT_TERMINAL_PROMPT: "0",
+    GIT_ASKPASS: "echo",
+  };
+  await execFileAsync(
+    "git",
+    ["-c", "core.symlinks=false", "clone", "--depth", "1", "--single-branch", "--no-tags", repoUrl, dest],
+    { timeout: timeoutMs, maxBuffer: 10 * 1024 * 1024, env }
+  );
+  return { ok: true };
+}
+
 async function ensureGitRepo(dir) {
   try {
     await fs.access(path.join(dir, ".git"));
@@ -202,5 +219,6 @@ module.exports = {
   revertLast,
   headSha,
   resolveCommit,
+  clonePublicRepo,
   MAX_DIFF,
 };
