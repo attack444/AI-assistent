@@ -1,11 +1,12 @@
 <%
+  var _isGuest = !user;
   var _cp = (typeof currentPath !== 'undefined' && currentPath) ? currentPath : '';
   if (_cp === '/') _cp = '/neobrain/dashboard';
-  var _name = (user && (user.displayName || user.email)) ? (user.displayName || user.email.split('@')[0]) : 'Пользователь';
+  var _name = _isGuest ? 'Гость' : ((user && (user.displayName || user.email)) ? (user.displayName || user.email.split('@')[0]) : 'Пользователь');
   var _parts = _name.trim().split(/\s+/).filter(Boolean);
-  var _initial = _parts.length > 1
+  var _initial = _isGuest ? '→' : (_parts.length > 1
     ? (_parts[0][0] + _parts[1][0]).toUpperCase()
-    : _name.trim().slice(0, 2).toUpperCase();
+    : _name.trim().slice(0, 2).toUpperCase());
   var _bal = user && user.balanceRub ? Number(user.balanceRub) : 0;
   var _projectsCount = (typeof projectCount !== 'undefined' && projectCount !== null)
     ? projectCount
@@ -13,6 +14,19 @@
   var _agentsCount = (typeof agentCount !== 'undefined' && agentCount !== null) ? agentCount : 0;
   var _isActive = function (prefix) { return _cp === prefix || _cp.indexOf(prefix + '/') === 0; };
 %>
+<style>
+  /* Локальная полировка оболочки: app-v2.css не меняем. */
+  .app-shell .app-sidebar {
+    background: linear-gradient(180deg,
+      color-mix(in srgb, var(--nb-sidebar) 72%, var(--nb-bg)) 0%,
+      color-mix(in srgb, var(--nb-sidebar) 46%, var(--nb-bg)) 100%);
+    border-right-color: color-mix(in srgb, var(--nb-line) 78%, transparent);
+  }
+  .app-shell .app-main { max-width: 1120px; }
+  @media (max-width: 1024px) {
+    .app-shell .app-main { max-width: 100%; }
+  }
+</style>
 <aside class="app-sidebar" id="appSidebar">
   <button type="button" class="app-sidebar-close" id="appSidebarClose" aria-label="Закрыть меню">✕</button>
 
@@ -24,8 +38,8 @@
   <div class="app-ws" title="Рабочее пространство">
     <div class="app-ws-avatar"><%= _initial %></div>
     <div class="app-ws-info">
-      <div class="app-ws-name"><%= (user && user.workspaceName) ? user.workspaceName : 'Моё пространство' %></div>
-      <div class="app-ws-sub">Личный аккаунт</div>
+      <div class="app-ws-name"><%= _isGuest ? 'Гостевое пространство' : ((user && user.workspaceName) ? user.workspaceName : 'Моё пространство') %></div>
+      <div class="app-ws-sub"><%= _isGuest ? 'Войдите, чтобы сохранять проекты' : 'Личный аккаунт' %></div>
     </div>
     <span class="app-ws-chevron" aria-hidden="true">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"/></svg>
@@ -66,6 +80,7 @@
   </div>
 
   <div class="nb-sidebar-bottom">
+    <% if (!_isGuest) { %>
     <a class="app-balance-widget" href="/neobrain/balance">
       <div class="app-balance-title">
         <span>Баланс</span>
@@ -75,6 +90,17 @@
       <span class="app-balance-hint">Доступно для задач и ИИ-агентов</span>
       <span class="app-balance-link">Управление балансом ↗</span>
     </a>
+    <% } else { %>
+    <a class="app-balance-widget" href="/login">
+      <div class="app-balance-title">
+        <span>Вход в NeoBrain</span>
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg>
+      </div>
+      <div class="app-balance-row"><strong>Войти <small>→</small></strong></div>
+      <span class="app-balance-hint">Проекты, баланс и история сохранятся в аккаунте</span>
+      <span class="app-balance-link">Создать аккаунт ↗</span>
+    </a>
+    <% } %>
 
     <div class="nb-bottom-nav">
       <a href="/help" class="app-nav-item">
@@ -87,6 +113,7 @@
       </a>
     </div>
 
+    <% if (!_isGuest) { %>
     <a class="app-user" href="/neobrain/profile">
       <span class="app-user-avatar"><%= _initial %></span>
       <span class="app-user-info">
@@ -97,6 +124,16 @@
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-2.8 2.8-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6v.2h-4v-.2a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1L4.2 17l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.6-1H3v-4h.2a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9L4.4 7l2.8-2.8.1.1a1.7 1.7 0 0 0 1.9.3 1.7 1.7 0 0 0 1-1.6V3h4v.2a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1L19.6 7l-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.6 1h.2v4h-.2a1.7 1.7 0 0 0-1.6 1Z"/></svg>
       </span>
     </a>
+    <% } else { %>
+    <a class="app-user" href="/login">
+      <span class="app-user-avatar">→</span>
+      <span class="app-user-info">
+        <span class="app-user-name">Войти в NeoBrain</span>
+        <span class="app-user-role">Гостевой режим</span>
+      </span>
+      <span class="app-user-more" aria-hidden="true">→</span>
+    </a>
+    <% } %>
   </div>
 </aside>
 <div class="app-overlay" id="appOverlay"></div>

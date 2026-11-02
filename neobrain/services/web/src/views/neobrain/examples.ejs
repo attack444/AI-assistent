@@ -1,20 +1,19 @@
-<%- include('../partials/head', { title: 'Примеры сайтов — NeoBrain', user: user, site: 'neobrain', description: 'Примеры сайтов, созданных ИИ на NeoBrain: кофейня «Утро», барбершоп «Классика», пекарня «Зерно», фитнес-клуб «Импульс» — живые демо-лендинги. Создайте свой сайт за 30 секунд.' }) %>
-<%- include('../partials/breadcrumbs', { breadcrumbs: [{ label: 'Главная', href: '/neobrain' }, { label: 'Примеры сайтов' }] }) %>
+<%- include('../partials/head', { title: 'Примеры сайтов — NeoBrain', user: user, site: 'neobrain', description: 'Примеры сайтов, созданных ИИ на NeoBrain: кофейня «Утро», барбершоп «Классика», пекарня «Зерно», фитнес-клуб «Импульс» — живые демо-лендинги. Создайте свой сайт за 30 секунд.', _site: 'neobrain', _layout: 'app', activeSite: null, sites: [], currentPath: '/neobrain/examples' }) %>
 
 <style>
   /* --- Витрина примеров (только эта страница) --- */
   .showcase-card {
-    background: var(--panel);
-    border: 1px solid var(--line);
-    border-radius: 16px;
+    background: var(--nb-panel);
+    border: 1px solid var(--nb-line);
+    border-radius: var(--nb-radius);
     overflow: hidden;
-    box-shadow: 0 20px 60px var(--glow-1);
-    margin: 24px 0;
+    box-shadow: none;
+    margin: 18px 0;
   }
   .showcase-frame {
     position: relative;
-    background: var(--badge-bg);
-    border-bottom: 1px solid var(--line);
+    background: var(--nb-panel-2);
+    border-bottom: 1px solid var(--nb-line);
     cursor: pointer;
   }
   .showcase-frame__bar {
@@ -22,8 +21,8 @@
     align-items: center;
     gap: 6px;
     padding: 10px 14px;
-    background: var(--badge-bg);
-    border-bottom: 1px solid var(--line);
+    background: var(--nb-panel-2);
+    border-bottom: 1px solid var(--nb-line);
   }
   .showcase-frame__dot { width: 11px; height: 11px; border-radius: 50%; display: inline-block; }
   .showcase-frame__dot:nth-child(1) { background: #ff5f57; }
@@ -33,11 +32,11 @@
     flex: 1;
     margin-left: 8px;
     padding: 4px 12px;
-    background: var(--panel);
-    border: 1px solid var(--line);
+    background: var(--nb-bg);
+    border: 1px solid var(--nb-line);
     border-radius: 8px;
     font-size: 12px;
-    color: var(--text-dim, inherit);
+    color: var(--nb-muted);
     text-align: center;
     overflow: hidden;
     white-space: nowrap;
@@ -79,24 +78,26 @@
     font-size: 15px;
     box-shadow: 0 8px 24px rgba(0,0,0,.35);
   }
-  .showcase-body { padding: 22px 24px 24px; }
-  .showcase-body h2 { margin: 0 0 6px; }
+  .showcase-body { padding: 20px 22px 22px; }
+  .showcase-body h2 { margin: 0 0 6px; color: var(--nb-text); font-size: 16px; }
+  .showcase-body p { color: var(--nb-muted); font-size: 12.5px; }
   .showcase-tags { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 14px; }
   .showcase-tag {
-    font-size: 12px;
+    font-size: 11px;
     padding: 4px 10px;
     border-radius: 999px;
-    background: var(--badge-bg);
-    border: 1px solid var(--line);
+    background: var(--nb-panel-2);
+    border: 1px solid var(--nb-line);
+    color: var(--nb-muted);
   }
   .showcase-cta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
-  .showcase-note { font-size: 13px; opacity: .7; margin-top: 12px; }
+  .showcase-note { font-size: 12px; color: var(--nb-muted-2); margin-top: 12px; }
   .placeholder-card {
-    border: 1px dashed var(--line);
-    border-radius: 14px;
+    border: 1px dashed var(--nb-line);
+    border-radius: var(--nb-radius);
     padding: 26px;
     text-align: center;
-    color: var(--text-dim, inherit);
+    color: var(--nb-muted);
     opacity: .85;
   }
   @media (max-width: 600px) {
@@ -104,19 +105,18 @@
   }
 </style>
 
-<section class="hero">
-  <h1>Примеры сайтов, созданных ИИ</h1>
-  <p class="lead">
-    Это не скриншоты «из будущего», а живые сайты — вы можете открыть каждый и пощупать.
-    NeoBrain генерирует сайт из текстового описания и сразу деплоит его на отдельный адрес.
-  </p>
-  <div class="cta">
-    <a class="btn" href="/neobrain/chat">Создать такой же сайт</a>
-    <a class="btn-ghost" href="/neobrain/plans">Тарифы</a>
+<div class="nb-page-head">
+  <div>
+    <h1>Примеры сайтов, созданных ИИ</h1>
+    <p class="nb-page-sub">Это не скриншоты «из будущего», а живые сайты — откройте каждый и посмотрите. NeoBrain собирает сайт из текстового описания и сразу публикует его на отдельном адресе.</p>
   </div>
-</section>
+  <div class="nb-page-actions">
+    <a class="nb-btn" href="/neobrain/ide">Создать такой же сайт</a>
+    <a class="nb-btn nb-btn--ghost" href="/neobrain/plans">Тарифы</a>
+  </div>
+</div>
 
-<h2 class="section-title" data-reveal>Работы</h2>
+<h2 class="nb-section-title">Работы</h2>
 
 <!-- Пример №1: Кофейня «Утро» -->
 <section class="showcase-card" data-reveal>
@@ -144,8 +144,8 @@
       <span class="showcase-tag">⚡ Проект за 30 сек</span>
     </div>
     <div class="showcase-cta">
-      <a class="btn btn-sm" href="https://utro.neobrain.site" target="_blank" rel="noopener">Открыть демо</a>
-      <a class="btn-ghost btn-sm" href="/neobrain/chat">Сделать такой же</a>
+      <a class="nb-btn nb-btn--sm" href="https://utro.neobrain.site" target="_blank" rel="noopener">Открыть демо</a>
+      <a class="nb-btn nb-btn--ghost nb-btn--sm" href="/neobrain/ide">Сделать такой же</a>
     </div>
     <p class="showcase-note">
       👉 Это демо-сайт: флажок «создан ИИ» и ссылка на NeoBrain видны на самом лендинге.
@@ -179,8 +179,8 @@
       <span class="showcase-tag">⚡ Проект за 30 сек</span>
     </div>
     <div class="showcase-cta">
-      <a class="btn btn-sm" href="https://neobrain.site/p/f2df42ef-ea24-4b78-a81e-eb7f3aaa6f4e/" target="_blank" rel="noopener">Открыть демо</a>
-      <a class="btn-ghost btn-sm" href="/neobrain/chat">Сделать такой же</a>
+      <a class="nb-btn nb-btn--sm" href="https://neobrain.site/p/f2df42ef-ea24-4b78-a81e-eb7f3aaa6f4e/" target="_blank" rel="noopener">Открыть демо</a>
+      <a class="nb-btn nb-btn--ghost nb-btn--sm" href="/neobrain/ide">Сделать такой же</a>
     </div>
     <p class="showcase-note">
       👉 Это демо-сайт: флажок «создан ИИ» и ссылка на NeoBrain видны на самом лендинге.
@@ -214,8 +214,8 @@
       <span class="showcase-tag">⚡ Проект за 30 сек</span>
     </div>
     <div class="showcase-cta">
-      <a class="btn btn-sm" href="https://neobrain.site/p/d43c57b9-64f3-4471-9117-5df976a250f0/" target="_blank" rel="noopener">Открыть демо</a>
-      <a class="btn-ghost btn-sm" href="/neobrain/chat">Сделать такой же</a>
+      <a class="nb-btn nb-btn--sm" href="https://neobrain.site/p/d43c57b9-64f3-4471-9117-5df976a250f0/" target="_blank" rel="noopener">Открыть демо</a>
+      <a class="nb-btn nb-btn--ghost nb-btn--sm" href="/neobrain/ide">Сделать такой же</a>
     </div>
     <p class="showcase-note">
       👉 Это демо-сайт: флажок «создан ИИ» и ссылка на NeoBrain видны на самом лендинге.
@@ -249,8 +249,8 @@
       <span class="showcase-tag">⚡ Проект за 30 сек</span>
     </div>
     <div class="showcase-cta">
-      <a class="btn btn-sm" href="https://neobrain.site/p/f8c55541-c2b7-4662-a23d-a75ff03a9a70/" target="_blank" rel="noopener">Открыть демо</a>
-      <a class="btn-ghost btn-sm" href="/neobrain/chat">Сделать такой же</a>
+      <a class="nb-btn nb-btn--sm" href="https://neobrain.site/p/f8c55541-c2b7-4662-a23d-a75ff03a9a70/" target="_blank" rel="noopener">Открыть демо</a>
+      <a class="nb-btn nb-btn--ghost nb-btn--sm" href="/neobrain/ide">Сделать такой же</a>
     </div>
     <p class="showcase-note">
       👉 Это демо-сайт: флажок «создан ИИ» и ссылка на NeoBrain видны на самом лендинге.
@@ -259,11 +259,11 @@
 </section>
 
 <!-- Плейсхолдеры под будущие примеры -->
-<section class="cards" data-reveal>
-  <div class="card placeholder-card">
+<section data-reveal style="margin-top:18px">
+  <div class="placeholder-card">
     <h3>Ваш сайт здесь</h3>
     <p>Создайте сайт через NeoBrain — и он появится в этой витрине как живой пример.</p>
-    <a class="btn-ghost" href="/neobrain/chat">Начать бесплатно</a>
+    <a class="nb-btn nb-btn--ghost nb-btn--sm" href="/neobrain/ide">Начать бесплатно</a>
   </div>
 </section>
 
@@ -282,7 +282,7 @@
       var href = a.getAttribute('href') || '';
       if (href.indexOf('utro.neobrain.site') !== -1 || href.indexOf('/p/') !== -1) hit('click_demo');
       
-      else if (href.indexOf('/neobrain/chat') !== -1) hit('click_create');
+      else if (href.indexOf('/neobrain/ide') !== -1) hit('click_create');
     });
   })();
 </script>

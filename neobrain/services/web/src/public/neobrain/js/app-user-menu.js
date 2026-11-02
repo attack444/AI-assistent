@@ -202,15 +202,20 @@
   // =========================================================================
   const avatar = document.getElementById("appAvatarBtn");
   if (avatar) {
+    const isGuest = avatar.dataset.auth === "0";
     const menu = el("div", "ux-pop ux-account");
     menu.hidden = true;
-    menu.innerHTML = `
-      <div class="ux-pop-head" id="uxAccountName">Аккаунт</div>
-      <a class="ux-menu-item" href="/neobrain/profile">⚙️ Настройки</a>
-      <a class="ux-menu-item" href="/neobrain/balance">💳 Баланс и тариф</a>
-      <a class="ux-menu-item" href="/neobrain/plans">💎 Тарифы</a>
-      <a class="ux-menu-item" href="/neobrain/faq">❔ Помощь</a>
-      <button type="button" class="ux-menu-item ux-menu-danger" id="uxLogout">Выйти</button>`;
+    menu.innerHTML = isGuest
+      ? `<div class="ux-pop-head" id="uxAccountName">Гостевой режим</div>
+         <a class="ux-menu-item" href="/login">→ Войти в NeoBrain</a>
+         <a class="ux-menu-item" href="/neobrain/plans">💎 Тарифы</a>
+         <a class="ux-menu-item" href="/help">❔ Помощь</a>`
+      : `<div class="ux-pop-head" id="uxAccountName">Аккаунт</div>
+         <a class="ux-menu-item" href="/neobrain/profile">⚙️ Настройки</a>
+         <a class="ux-menu-item" href="/neobrain/balance">💳 Баланс и тариф</a>
+         <a class="ux-menu-item" href="/neobrain/plans">💎 Тарифы</a>
+         <a class="ux-menu-item" href="/neobrain/faq">❔ Помощь</a>
+         <button type="button" class="ux-menu-item ux-menu-danger" id="uxLogout">Выйти</button>`;
     document.body.appendChild(menu);
 
     avatar.addEventListener("click", (e) => {
@@ -223,7 +228,7 @@
         menu.style.right = Math.max(12, window.innerWidth - rect.right) + "px";
       }
     });
-    menu.querySelector("#uxLogout").addEventListener("click", async () => {
+    menu.querySelector("#uxLogout")?.addEventListener("click", async () => {
       try { await api("/api/auth/logout", { method: "POST" }); } catch (e) { /* ignore */ }
       window.location.href = "/neobrain/login";
     });

@@ -28,13 +28,40 @@
   function initTabs() {
     const tabs = Array.from(document.querySelectorAll("[data-profile-tab]"));
     const sections = { main: $("profileMain"), security: $("profileSecurity"), notifications: $("profileNotifications") };
+
+    function showTab(name, animate) {
+      const active = sections[name] ? name : "main";
+      tabs.forEach((t) => {
+        const isActive = t.dataset.profileTab === active;
+        t.classList.toggle("is-active", isActive);
+        t.setAttribute("aria-selected", String(isActive));
+      });
+      Object.keys(sections).forEach((key) => {
+        const section = sections[key];
+        if (!section) return;
+        const isActive = key === active;
+        section.hidden = !isActive;
+        section.classList.remove("nb-tab-enter");
+        if (isActive && animate) {
+          // Перезапускаем локальную анимацию, не трогая app-v2.css.
+          void section.offsetWidth;
+          section.classList.add("nb-tab-enter");
+        }
+      });
+    }
+
     tabs.forEach((tab) => {
-      tab.addEventListener("click", () => {
-        tabs.forEach((t) => { t.classList.toggle("is-active", t === tab); t.setAttribute("aria-selected", String(t === tab)); });
-        const target = sections[tab.dataset.profileTab];
-        if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+      tab.addEventListener("click", () => showTab(tab.dataset.profileTab, true));
+      tab.addEventListener("keydown", (e) => {
+        if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+        e.preventDefault();
+        const idx = tabs.indexOf(tab);
+        const next = tabs[(idx + (e.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length];
+        next.focus();
+        showTab(next.dataset.profileTab, true);
       });
     });
+    showTab("main", false);
   }
 
   function initAvatar() {
