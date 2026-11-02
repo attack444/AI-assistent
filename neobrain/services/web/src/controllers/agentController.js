@@ -594,6 +594,7 @@ async function run(req, res) {
   let runTaskId = null;
   let holdRub = 0;
   let freeAttempt = false;
+  let selectedTaskModel = "";
   try {
     const { projectId, taskId, mode, instruction, diffText, attachments, history, settings } = req.body;
     const projectMode = mode === "plan" ? "plan" : "build";
@@ -616,12 +617,13 @@ async function run(req, res) {
         select: { model: true },
       }).catch(() => null);
       if (taskModel && taskModel.model) {
-        req.body.settings = { ...(req.body.settings || {}), model: taskModel.model };
+        selectedTaskModel = String(taskModel.model);
+        req.body.settings = { ...(req.body.settings || {}), model: selectedTaskModel };
       }
     }
     const messages = await buildMessages({ instruction, diffText, attachments, userId, projectId, history, settings });
     // Model Router: выбираем модель по типу задачи, тарифу, доступности
-    const forceModelRaw = await resolveModel(req);
+    const forceModelRaw = selectedTaskModel || await resolveModel(req);
     const temperature = await resolveTemperature(req);
     const userTier = req.chatTier || (req.user ? "free" : "guest");
     const availableModels = await llm.getModelsStatus().catch(() => null);
@@ -794,6 +796,7 @@ async function runStream(req, res) {
   let runTaskId = null;
   let holdRub = 0;
   let freeAttempt = false;
+  let selectedTaskModel = "";
   const { projectId, taskId, mode, instruction, diffText, attachments, history, settings } = req.body;
   const projectMode = mode === "plan" ? "plan" : "build";
   const userId = req.user?.id || null;
@@ -818,14 +821,15 @@ async function runStream(req, res) {
       select: { model: true },
     }).catch(() => null);
     if (taskModel && taskModel.model) {
-      req.body.settings = { ...(req.body.settings || {}), model: taskModel.model };
+      selectedTaskModel = String(taskModel.model);
+      req.body.settings = { ...(req.body.settings || {}), model: selectedTaskModel };
     }
   }
   // Бюджет: платный запуск ограничен резервом, бесплатная попытка не списывает.
   const budget = budgetFor(freeAttempt ? 1e9 : holdRub);
   const trace = new AgentTrace({ userId, projectId, instruction, model: "pending" });
   try {
-    const forceModelRaw = await resolveModel(req);
+    const forceModelRaw = selectedTaskModel || await resolveModel(req);
     temperature = await resolveTemperature(req);
     const userTier = req.chatTier || (req.user ? "free" : "guest");
     const availableModels = await llm.getModelsStatus().catch(() => null);
