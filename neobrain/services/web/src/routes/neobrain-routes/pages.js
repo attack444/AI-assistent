@@ -711,11 +711,10 @@ pages.get("/ide", requireAuth, ah(async (req, res) => {
       orderBy: { createdAt: "desc" },
       select: { id: true, name: true, slug: true, published: true, deployUrl: true, status: true },
     }),
-    prisma.project.count({ where: { ownerId: req.user.id } }).catch(() => 0),
     req.query.task
       ? prisma.agentTask.findFirst({
           where: { id: String(req.query.task), userId: req.user.id },
-          select: { id: true, instruction: true, result: true, model: true, mode: true, status: true, projectId: true, costRub: true, agentRole: true },
+          select: { id: true, instruction: true, result: true, model: true, mode: true, status: true, projectId: true, costRub: true, agentRole: true, terminalLogs: true },
         }).catch(() => null)
       : null,
   ]);
