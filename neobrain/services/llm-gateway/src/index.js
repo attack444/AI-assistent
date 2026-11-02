@@ -53,8 +53,8 @@ app.get("/models", requireAuth, (_req, res) => {
 
 // Смета: сколько примерно будет стоить задача. Клиент видит цену до подтверждения.
 app.post("/quote", requireAuth, (req, res) => {
-  const { taskType = "default", inputText = "", expectedOutputTokens } = req.body || {};
-  const model = gateway.pickModel(taskType);
+  const { taskType = "default", inputText = "", expectedOutputTokens, forceModel } = req.body || {};
+  const model = gateway.pickModel(taskType, forceModel);
   res.json(pricing.quote(model, inputText, expectedOutputTokens));
 });
 

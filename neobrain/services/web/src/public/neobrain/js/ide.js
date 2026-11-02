@@ -24,10 +24,13 @@
   const assistantSend = $("ideAssistantSend");
   const assistantLog = $("ideAssistantLog");
   const assistantMsg = $("ideAssistantMsg");
+  const terminalText = $("ideTerminalText");
 
   let activePath = "";
   let activeTask = null;
   let autoRunStarted = false;
+  let terminalTimer = null;
+  let terminalTaskId = "";
 
   function esc(s) {
     return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -145,8 +148,6 @@
       setSaveMsg("Файл сохранён", true);
       const output = $("ideOutputText");
       if (output) output.textContent = `${activePath}: сохранено ${d.bytes || 0} байт`;
-      const terminal = $("ideTerminalText");
-      if (terminal) terminal.textContent = `${activePath} сохранён.`;
     } catch (e) {
       setSaveMsg(e.message, false);
     } finally {
@@ -187,6 +188,49 @@
     } catch (e) { setSaveMsg(e.message, false); }
   }
 
+  // --- terminal -------------------------------------------------------------
+  function stopTerminalPolling() {
+    if (terminalTimer) clearInterval(terminalTimer);
+    terminalTimer = null;
+  }
+
+  function renderTerminal(task) {
+    if (!terminalText) return;
+    const logs = Array.isArray(task && task.logs) ? task.logs : [];
+    if (!logs.length) {
+      terminalText.textContent = task && task.status === "pending"
+        ? "Задача в очереди. Запускаю…"
+        : "Терминал готов. Логи появятся после запуска задачи.";
+      return;
+    }
+    const status = task.status === "failed"
+      ? "завершена с ошибкой"
+      : task.status === "completed"
+        ? "завершена"
+        : "выполняется";
+    terminalText.textContent = logs.map((l) => l && l.text ? l.text : "").filter(Boolean).join("\n") + `\n\n[Status] ${status}`;
+  }
+
+  async function refreshTerminal(taskId) {
+    if (!taskId || !terminalText) return;
+    try {
+      const res = await fetch(`/api/agent/tasks/${encodeURIComponent(taskId)}/terminal`);
+      if (!res.ok) return;
+      const d = await res.json();
+      if (!d.task || taskId !== terminalTaskId) return;
+      renderTerminal(d.task);
+      if (d.task.status === "completed" || d.task.status === "failed") stopTerminalPolling();
+    } catch (e) {}
+  }
+
+  function startTerminalPolling(taskId) {
+    if (!taskId) return;
+    stopTerminalPolling();
+    terminalTaskId = taskId;
+    refreshTerminal(taskId);
+    terminalTimer = setInterval(() => refreshTerminal(taskId), 1200);
+  }
+
   // --- assistant / AgentTask -------------------------------------------------
   function appendAssistant(text) {
     if (!assistantLog) return;
@@ -215,6 +259,7 @@
   async function runTask(task) {
     if (!task || !task.id) return;
     activeTask = task;
+    startTerminalPolling(task.id);
     if (assistantInput) assistantInput.value = task.instruction || "";
     setAssistantMsg("Выполняю задачу…", true);
     if (assistantSend) { assistantSend.disabled = true; assistantSend.textContent = "Выполняю…"; }
@@ -235,6 +280,7 @@
       if (note) note.textContent = "Результат сохранён в истории задачи.";
       await loadTree();
       await refreshBalance();
+      await refreshTerminal(task.id);
     } catch (e) {
       setAssistantMsg(e.message || String(e), false);
       appendAssistant("Ошибка: " + (e.message || String(e)));
@@ -269,6 +315,7 @@
       const task = d.task;
       if (!task) return;
       activeTask = task;
+      startTerminalPolling(task.id);
       if (assistantInput) assistantInput.value = task.instruction || "";
       if (task.result) {
         const box = $("ideTaskResult");

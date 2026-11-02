@@ -55,6 +55,7 @@ router.post(
 router.get("/agent/stats", requireAuth, ah(agentStatsC.getStats));
 router.post("/agent/tasks", requireAuth, rateLimit({ windowSec: 60, max: 20 }), validate(agentC.createTaskSchema), ah(agentC.createTask));
 router.get("/agent/tasks", requireAuth, ah(agentC.listTasks));
+router.get("/agent/tasks/:id/terminal", requireAuth, ah(agentC.getTaskTerminal));
 router.get("/agent/tasks/:id", requireAuth, ah(agentC.getTask));
 router.delete("/agent/tasks/:id", requireAuth, ah(agentC.deleteTask));
 

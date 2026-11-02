@@ -71,8 +71,8 @@
         <button type="button" class="nb-ide-terminal-tab" data-ide-term="output">Вывод</button>
       </div>
       <div class="nb-ide-terminal-body" id="ideTerminalPanel">
-        <p class="nb-muted">Редактор подключён к файлам проекта.</p>
-        <p id="ideTerminalText">Сохранение: Ctrl+S. Предпросмотр — отдельная вкладка.</p>
+        <p class="nb-muted">Терминал задач агента</p>
+        <div id="ideTerminalText" style="white-space:pre-wrap;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:10.5px;line-height:1.55;color:var(--nb-text)">Терминал готов. Логи появятся после запуска задачи.</div>
       </div>
       <div class="nb-ide-terminal-body" id="ideOutputPanel" hidden>
         <p class="nb-muted" id="ideOutputText">Вывод появится после сохранения файла.</p>
@@ -108,5 +108,5 @@
   </aside>
 </div>
 
-<script src="/static/neobrain/js/ide.js?v=1"></script>
+<script src="/static/neobrain/js/ide.js?v=2"></script>
 <%- include('../partials/foot') %>

@@ -302,15 +302,20 @@ async function resolveTemperature(req) {
 }
 
 // Смета цены (для кнопки «Показать цену» перед запуском).
+// Используем существующий pricing-движок gateway: он уже знает тарифы моделей,
+// курс USD/RUB и наценку. Режим влияет на ожидаемый размер ответа.
 async function quote(req, res) {
-  const { instruction = "", diffText = "", attachments = [] } = req.body || {};
+  const { instruction = "", diffText = "", attachments = [], model, mode } = req.body || {};
   const attachmentsText = (attachments || []).map((a) => a.content || "").join("\n");
+  const projectMode = mode === "plan" ? "plan" : "build";
+  const forceModel = typeof model === "string" && model.trim() ? model.trim().slice(0, 80) : undefined;
   const q = await llm.quote({
     taskType: "agent",
     inputText: `${instruction}\n${diffText}\n${attachmentsText}`,
-    expectedOutputTokens: 1500,
+    expectedOutputTokens: projectMode === "plan" ? 600 : 1800,
+    forceModel,
   });
-  res.json(q);
+  res.json({ ...q, mode: projectMode, estimated: true });
 }
 
 // Сохранить выполненную задачу агента в историю («что я уже сделал» в кабинете).
@@ -346,6 +351,48 @@ async function saveAgentTask({ userId, projectId, instruction, result, model, co
   }
 }
 
+// Терминал IDE: храним только короткие шаги выполнения (не промпты и не
+// секреты). Логи читаются опросом /api/agent/tasks/:id/terminal.
+function traceTerminalLines(events) {
+  const lines = [];
+  for (const ev of Array.isArray(events) ? events : []) {
+    if (ev.type === "plan") {
+      const steps = Array.isArray(ev.steps) ? ev.steps.length : 0;
+      lines.push(`[Plan] Составлен план${steps ? ` · шагов: ${steps}` : ""}`);
+    } else if (ev.type === "llm_call") {
+      const tok = (Number(ev.promptTokens) || 0) + (Number(ev.outputTokens) || 0);
+      lines.push(`[LLM] ${ev.model || "модель"}${tok ? ` · ${tok} токенов` : ""}`);
+    } else if (ev.type === "tool_call") {
+      lines.push(`[Tool] ${ev.tool || "tool"} · ${ev.ok === false ? "ошибка" : "OK"}${ev.error ? `: ${String(ev.error).slice(0, 160)}` : ""}`);
+    } else if (ev.type === "verify") {
+      const errors = Array.isArray(ev.errors) ? ev.errors.filter(Boolean).slice(0, 3) : [];
+      lines.push(`[Test] ${ev.ok ? "проверка пройдена" : "найдены замечания"}${errors.length ? `: ${errors.join("; ").slice(0, 240)}` : ""}`);
+    } else if (ev.type === "error") {
+      lines.push(`[Error] ${String(ev.message || "ошибка").slice(0, 240)}`);
+    }
+  }
+  return lines;
+}
+
+async function appendTaskTerminal(taskId, userId, lines) {
+  if (!taskId || !userId) return;
+  const incoming = (Array.isArray(lines) ? lines : [lines]).filter(Boolean).map((text) => ({
+    at: new Date().toISOString(),
+    text: String(text).slice(0, 500),
+  }));
+  if (!incoming.length) return;
+  try {
+    const task = await prisma.agentTask.findFirst({ where: { id: taskId, userId }, select: { terminalLogs: true } });
+    if (!task) return;
+    const old = Array.isArray(task.terminalLogs) ? task.terminalLogs : [];
+    const next = old.concat(incoming).slice(-250);
+    await prisma.agentTask.update({ where: { id: taskId }, data: { terminalLogs: next } });
+  } catch (err) {
+    // Терминал не должен ронять выполнение задачи.
+    console.error("[agent] terminal log:", err.message);
+  }
+}
+
 // Создание черновика задачи из экрана «Новая задача». Сама задача ещё не
 // выполняется: её запускает IDE/чат, передавая taskId в /api/agent/run.
 async function createTask(req, res) {
@@ -371,6 +418,7 @@ async function createTask(req, res) {
       status: "pending",
       costRub: 0,
       agentRole: role,
+      terminalLogs: [{ at: new Date().toISOString(), text: "[Queue] Задача создана и ожидает запуска" }],
     },
   });
   res.status(201).json({ ok: true, task });
@@ -422,6 +470,7 @@ async function getTask(req, res) {
       mode: true,
       status: true,
       agentRole: true,
+      terminalLogs: true,
       costRub: true,
       cached: true,
       projectId: true,
@@ -431,6 +480,32 @@ async function getTask(req, res) {
   });
   if (!task) return res.status(404).json({ error: "задача не найдена" });
   res.json({ ok: true, task });
+}
+
+// Терминал IDE: короткие шаги текущей задачи. Опрос вместо SSE — задача
+// выполняется в том же процессе, а логи обновляются по ходу run.
+async function getTaskTerminal(req, res) {
+  const task = await prisma.agentTask.findFirst({
+    where: { id: req.params.id, userId: req.user.id },
+    select: {
+      id: true,
+      status: true,
+      result: true,
+      costRub: true,
+      terminalLogs: true,
+    },
+  });
+  if (!task) return res.status(404).json({ error: "задача не найдена" });
+  res.json({
+    ok: true,
+    task: {
+      id: task.id,
+      status: task.status,
+      costRub: task.costRub,
+      result: task.result,
+      logs: Array.isArray(task.terminalLogs) ? task.terminalLogs : [],
+    },
+  });
 }
 
 // Запуск агента. req.user может быть null (гость в демо-режиме — см.
@@ -464,6 +539,10 @@ async function run(req, res) {
     const budget = budgetFor(balance);
     const trace = new AgentTrace({ userId, projectId, instruction, model: forceModel || "default" });
     trace.event("start", { instruction: instruction?.slice(0, 100), model: forceModel, reason: modelPick.reason, mode: projectMode });
+    await appendTaskTerminal(taskId, userId, [
+      `[Start] Задача принята · ${projectMode === "plan" ? "только план" : "план и реализация"}`,
+      "[Think] Анализ проекта и подготовка контекста…",
+    ]);
 
     // 0) Проверка доступности отключена: позволяем gateway самому сделать fallback на mock
     // const modelCheck = await checkModelAvailable(forceModel);
@@ -478,6 +557,7 @@ async function run(req, res) {
           userId, projectId, taskId, mode: projectMode, status: "completed",
           instruction, result: cached.text, model: cached.model, costRub: 0, cached: true,
         });
+        await appendTaskTerminal(taskId, userId, ["[Cache] Ответ найден в кэше · 0 ₽", "[Done] Задача завершена"]);
       }
       recordEvent(req, res, "agent_task", { cached: true });
       return res.json({ ...cached, cached: true });
@@ -509,6 +589,7 @@ async function run(req, res) {
     });
 
     if (loopResult.error) {
+      await appendTaskTerminal(taskId, userId, traceTerminalLines(trace.events).concat([`[Error] ${loopResult.error}`]));
       await saveAgentTask({ userId, projectId, taskId, mode: projectMode, status: "failed", instruction, result: loopResult.error, model: forceModel || "", costRub: budget.costRub }).catch(() => {});
       return res.status(502).json({
         error: loopResult.error,
@@ -516,6 +597,8 @@ async function run(req, res) {
         trace: loopResult.trace,
       });
     }
+
+    await appendTaskTerminal(taskId, userId, traceTerminalLines(trace.events));
 
     const fileCheck = await evaluateFileChanges({
       projectDir: agentProjectDir,
@@ -526,6 +609,11 @@ async function run(req, res) {
     const resultText = fileCheck.incomplete
       ? (loopResult.fullText ? loopResult.fullText + "\n\n" : "") + fileCheck.notice
       : loopResult.fullText;
+    await appendTaskTerminal(taskId, userId, [
+      fileCheck.incomplete
+        ? `[Test] Проверка изменений: есть замечания${fileCheck.notice ? ` — ${fileCheck.notice.slice(0, 240)}` : ""}`
+        : "[Test] Проверка изменений: OK",
+    ]);
 
     const result = {
       text: resultText,
@@ -560,6 +648,9 @@ async function run(req, res) {
       model: result.model,
       costRub: result.costRub,
     });
+    await appendTaskTerminal(taskId, userId, [
+      `[Done] Задача ${fileCheck.incomplete ? "завершена с замечаниями" : "выполнена"} · ${Number(result.costRub || 0).toFixed(2)} ₽`,
+    ]);
     recordEvent(req, res, "agent_task", { cached: false });
     trace.event("done", {
       steps: budget.steps,
@@ -614,6 +705,10 @@ async function runStream(req, res) {
     forceModel = modelPick.model;
     trace.meta.model = forceModel;
     trace.event("start", { instruction: instruction?.slice(0, 100), model: forceModel, reason: modelPick.reason });
+    await appendTaskTerminal(taskId, userId, [
+      `[Start] Задача принята · ${projectMode === "plan" ? "только план" : "план и реализация"}`,
+      "[Think] Анализ проекта и подготовка контекста…",
+    ]);
     // Проверка отключена для runStream
   } catch (err) {
     console.error("[agent] runStream pre-check error:", err);
@@ -638,6 +733,7 @@ async function runStream(req, res) {
           userId, projectId, taskId, mode: projectMode, status: "completed",
           instruction, result: cached.text, model: cached.model, costRub: 0, cached: true,
         });
+        await appendTaskTerminal(taskId, userId, ["[Cache] Ответ найден в кэше · 0 ₽", "[Done] Задача завершена"]);
       }
       send({ type: "delta", delta: cached.text });
       send({ type: "done", ...cached, cached: true });
@@ -668,8 +764,11 @@ async function runStream(req, res) {
 
     if (loopResult.error) {
       send({ type: "error", error: loopResult.error });
+      await appendTaskTerminal(taskId, userId, traceTerminalLines(trace.events).concat([`[Error] ${loopResult.error}`]));
       return res.end();
     }
+
+    await appendTaskTerminal(taskId, userId, traceTerminalLines(trace.events));
 
     const fileCheck = await evaluateFileChanges({
       projectDir: agentProjectDir,
@@ -683,6 +782,11 @@ async function runStream(req, res) {
       send({ type: "delta", delta: notice });
       finalText += notice;
     }
+    await appendTaskTerminal(taskId, userId, [
+      fileCheck.incomplete
+        ? `[Test] Проверка изменений: есть замечания${fileCheck.notice ? ` — ${fileCheck.notice.slice(0, 240)}` : ""}`
+        : "[Test] Проверка изменений: OK",
+    ]);
 
     const finalDoneEvent = {
       model: loopResult.result?.model || forceModel || "unknown",
@@ -736,6 +840,9 @@ async function runStream(req, res) {
       model: finalDoneEvent.model,
       costRub: finalDoneEvent.costRub,
     });
+    await appendTaskTerminal(taskId, userId, [
+      `[Done] Задача ${fileCheck.incomplete ? "завершена с замечаниями" : "выполнена"} · ${Number(finalDoneEvent.costRub || 0).toFixed(2)} ₽`,
+    ]);
   } catch (err) {
     console.error("[agent] runStream error:", err);
     const msg = (err.name === 'TimeoutError' || (err.message && err.message.includes('timeout')))
@@ -858,4 +965,4 @@ async function deleteTask(req, res) {
   }
 }
 
-module.exports = { deleteTask, quote, run, runStream, runSchema, buildMessages, listTasks, getTask, saveAgentTask, createTask, createTaskSchema, listTemplates, compress };
+module.exports = { deleteTask, quote, run, runStream, runSchema, buildMessages, listTasks, getTask, getTaskTerminal, saveAgentTask, createTask, createTaskSchema, listTemplates, compress };

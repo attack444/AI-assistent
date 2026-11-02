@@ -69,12 +69,12 @@ async function saveCachedResponse(taskType, messages, model, responseText) {
 }
 
 // Предварительная смета (цена ДО запуска задачи) — для показа клиенту.
-async function quote({ taskType, inputText, expectedOutputTokens }) {
+async function quote({ taskType, inputText, expectedOutputTokens, forceModel }) {
   const resp = await fetch(`${config.llmGatewayUrl}/quote`, {
     signal: AbortSignal.timeout(30000),
     method: "POST",
     headers: gatewayHeaders(),
-    body: JSON.stringify({ taskType, inputText, expectedOutputTokens }),
+    body: JSON.stringify({ taskType, inputText, expectedOutputTokens, forceModel }),
   });
   return resp.json();
 }
