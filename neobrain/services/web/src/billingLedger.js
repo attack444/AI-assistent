@@ -99,6 +99,22 @@ async function listUserEntries(userId, { limit = 100 } = {}) {
   });
 }
 
+// Инвариант задачи: hold = release + debit (refund — отдельное движение
+// баланса, в резерв не возвращается). Для running допускается остаток hold.
+// Используется scripts/billing-audit.js; чистая функция — для тестов.
+function auditTaskBalance({ status, entries = [] } = {}) {
+  const sums = { hold: 0, debit: 0, release: 0, refund: 0 };
+  for (const e of entries) {
+    if (e && Object.prototype.hasOwnProperty.call(sums, e.kind)) {
+      sums[e.kind] += Number(e.amountRub || 0);
+    }
+  }
+  const net = round4(sums.hold - sums.release - sums.debit);
+  const terminal = ["completed", "failed", "cancelled"].includes(status);
+  const ok = terminal ? Math.abs(net) <= 0.0001 : net >= -0.0001;
+  return { sums, net, terminal, ok };
+}
+
 module.exports = {
   record,
   entryData,
@@ -108,4 +124,5 @@ module.exports = {
   recordDebit,
   recordRefund,
   listUserEntries,
+  auditTaskBalance,
 };
