@@ -94,19 +94,38 @@
         value: editorFallback ? editorFallback.value : "",
         language: monacoLanguage(activePath || "index.html"),
         theme: "vs-dark",
-        automaticLayout: true,
+        // automaticLayout вместе с flex/min-height родителем уходил в
+        // бесконечный рост высоты (Monaco измерял уже выросший parent).
+        // Раскладываем вручную по размеру обёртки и debounce'им ResizeObserver.
+        automaticLayout: false,
         minimap: { enabled: true },
         fontSize: 13,
         lineHeight: 20,
         scrollBeyondLastLine: false,
         padding: { top: 10 },
       });
+      let layoutRaf = 0;
+      const layoutEditor = () => {
+        layoutRaf = 0;
+        if (!monacoEditor || !wrap) return;
+        monacoEditor.layout({
+          width: Math.max(1, wrap.clientWidth),
+          height: Math.max(1, wrap.clientHeight),
+        });
+      };
+      const scheduleEditorLayout = () => {
+        if (!layoutRaf) layoutRaf = requestAnimationFrame(layoutEditor);
+      };
+      scheduleEditorLayout();
+      if (typeof ResizeObserver !== "undefined" && wrap) {
+        new ResizeObserver(scheduleEditorLayout).observe(wrap);
+      }
       if (editorFallback) editorFallback.style.display = "none";
     });
   }
   function termLine(text) {
     const color = /\[Error|\[Test\].*замечан/.test(text) ? "\x1b[31m" : /\[Done|\[Free/.test(text) ? "\x1b[32m" : /\[Think|\[Plan/.test(text) ? "\x1b[36m" : /\[Tool/.test(text) ? "\x1b[33m" : "";
-    return (color ? color : "") + text + (color ? "\x1b[0m" : "") + "\r\n";
+    return (color ? color : "") + text + (color ? "\x1b[0m" : "") + "\n";
   }
   function initTerminal() {
     if (!terminalHost || !window.Terminal) return;
