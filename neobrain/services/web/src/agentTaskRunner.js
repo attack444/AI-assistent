@@ -59,7 +59,7 @@ async function projectDirFor(task) {
   return exists ? dir : null;
 }
 
-async function finishTask(task, status, result, model, costRub, { refundAttempt = false } = {}) {
+async function finishTask(task, status, result, model, costRub, { refundAttempt = false, trace = null } = {}) {
   await prisma.agentTask.update({
     where: { id: task.id },
     data: {
@@ -71,6 +71,7 @@ async function finishTask(task, status, result, model, costRub, { refundAttempt 
       leaseUntil: null,
       heartbeatAt: null,
       finishedAt: new Date(),
+      ...(trace && typeof trace.toJSON === "function" ? { trace: trace.toJSON() } : {}),
     },
   }).catch(() => {});
   // llm.complete(hold) уже списал фактическую стоимость из reservedRub.
@@ -197,7 +198,7 @@ async function executeAgentTask(taskId, userId) {
     if (modelStatus && modelStatus.available === false) {
       const reason = modelStatus.reason || "нет доступа к провайдеру";
       const message = `Модель ${forceModel} недоступна: ${reason}`;
-      await finishTask(task, "failed", message, forceModel, 0, { refundAttempt: true });
+      await finishTask(task, "failed", message, forceModel, 0, { refundAttempt: true, trace });
       await emit("run.failed", { status: "failed", error: message, text: `[Error] ${message}` });
       return { ok: false, error: message, status: "failed" };
     }
@@ -224,7 +225,7 @@ async function executeAgentTask(taskId, userId) {
     });
     const cached = await cache.get(cacheKey);
     if (cached && cached.text && !cached.text.trim().startsWith("{")) {
-      await finishTask(task, "completed", cached.text, cached.model || forceModel, 0, { refundAttempt: true });
+      await finishTask(task, "completed", cached.text, cached.model || forceModel, 0, { refundAttempt: true, trace });
       await emit("cache.hit", { status: "completed", text: "[Cache] Ответ найден в кэше · 0 ₽" });
       await emit("run.completed", { status: "completed", text: "[Done] Задача выполнена из кэша", model: cached.model || forceModel });
       return { ok: true, cached: true, status: "completed" };
@@ -290,6 +291,7 @@ async function executeAgentTask(taskId, userId) {
     if (loopResult.cancelled) {
       await finishTask(task, "cancelled", "Задача отменена пользователем", forceModel, budget.costRub, {
         refundAttempt: true,
+        trace,
       });
       await emit("run.cancelled", {
         status: "cancelled",
@@ -299,7 +301,7 @@ async function executeAgentTask(taskId, userId) {
     }
 
     if (loopResult.error) {
-      await finishTask(task, "failed", loopResult.error, forceModel, budget.costRub, { refundAttempt: true });
+      await finishTask(task, "failed", loopResult.error, forceModel, budget.costRub, { refundAttempt: true, trace });
       await emit("run.failed", { status: "failed", error: loopResult.error, text: `[Error] ${loopResult.error}` });
       return { ok: false, error: loopResult.error, status: "failed" };
     }
@@ -327,7 +329,7 @@ async function executeAgentTask(taskId, userId) {
         completed: true,
       }).catch(() => {});
     }
-    await finishTask(task, status, resultText, loopResult.result?.model || forceModel, budget.costRub);
+    await finishTask(task, status, resultText, loopResult.result?.model || forceModel, budget.costRub, { trace });
     await emit("run.completed", {
       status,
       text: `[Done] Задача ${fileCheck.incomplete ? "завершена с замечаниями" : "выполнена"} · ${Number(budget.costRub || 0).toFixed(2)} ₽`,
@@ -337,7 +339,7 @@ async function executeAgentTask(taskId, userId) {
     return { ok: !fileCheck.incomplete, status, text: resultText, costRub: budget.costRub };
   } catch (err) {
     console.error("[agent-runner] fatal:", err.message);
-    await finishTask(task, "failed", "Критический сбой выполнения", forceModel, budget.costRub, { refundAttempt: true });
+    await finishTask(task, "failed", "Критический сбой выполнения", forceModel, budget.costRub, { refundAttempt: true, trace });
     await emit("run.failed", { status: "failed", error: err.message, text: "[Error] Критический сбой выполнения" });
     return { ok: false, error: err.message, status: "failed" };
   } finally {

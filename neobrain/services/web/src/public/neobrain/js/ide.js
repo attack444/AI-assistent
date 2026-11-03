@@ -37,6 +37,9 @@
   let term = null;
   let termFit = null;
   let terminalSocket = null;
+  let terminalReconnectTimer = null;
+  let terminalReconnectAttempt = 0;
+  let terminalFinished = false;
   const taskWaiters = new Map();
 
   function settleTaskWaiters(taskId, task) {
@@ -351,6 +354,7 @@
 
   function renderTerminal(task) {
     const logs = Array.isArray(task && task.logs) ? task.logs : [];
+    terminalFinished = ["completed", "failed", "cancelled"].includes(task && task.status);
     if (term) term.clear();
     else if (terminalText) terminalText.textContent = "";
     if (!logs.length) {
@@ -365,14 +369,32 @@
   }
 
   function closeTerminalSocket() {
+    if (terminalReconnectTimer) {
+      clearTimeout(terminalReconnectTimer);
+      terminalReconnectTimer = null;
+    }
     if (terminalSocket) {
       try { terminalSocket.close(); } catch (_) {}
       terminalSocket = null;
     }
   }
 
+  function scheduleTerminalReconnect(taskId) {
+    if (terminalReconnectTimer || terminalFinished || terminalTaskId !== taskId) return;
+    const delay = Math.min(30000, 1000 * Math.pow(2, Math.min(terminalReconnectAttempt, 5)));
+    terminalReconnectAttempt++;
+    terminalReconnectTimer = setTimeout(() => {
+      terminalReconnectTimer = null;
+      if (terminalTaskId === taskId && !terminalFinished) connectTerminal(taskId);
+    }, delay);
+  }
+
   function connectTerminal(taskId) {
     if (!taskId) return;
+    if (terminalTaskId !== taskId) {
+      terminalReconnectAttempt = 0;
+      terminalFinished = false;
+    }
     terminalTaskId = taskId;
     closeTerminalSocket();
     const proto = location.protocol === "https:" ? "wss:" : "ws:";
@@ -381,9 +403,13 @@
       terminalSocket = new WebSocket(url);
     } catch (e) {
       terminalWrite("[Error] WebSocket недоступен: " + (e.message || e));
+      scheduleTerminalReconnect(taskId);
       return;
     }
-    terminalSocket.onopen = () => { terminalWrite("[WS] Терминал подключён"); };
+    terminalSocket.onopen = () => {
+      terminalReconnectAttempt = 0;
+      terminalWrite("[WS] Терминал подключён");
+    };
     terminalSocket.onmessage = (event) => {
       try {
         const msg = JSON.parse(event.data);
@@ -392,6 +418,7 @@
           const ev = msg.event;
           if (ev.text) terminalWrite(termLine(ev.text));
           if (["completed", "failed", "cancelled"].includes(ev.status)) {
+            terminalFinished = true;
             settleTaskWaiters(terminalTaskId, { id: terminalTaskId, status: ev.status });
           }
         }
@@ -400,7 +427,10 @@
       }
     };
     terminalSocket.onerror = () => { terminalWrite("[Error] WebSocket недоступен"); };
-    terminalSocket.onclose = () => { terminalSocket = null; };
+    terminalSocket.onclose = () => {
+      terminalSocket = null;
+      scheduleTerminalReconnect(taskId);
+    };
   }
 
   // --- assistant / AgentTask -------------------------------------------------

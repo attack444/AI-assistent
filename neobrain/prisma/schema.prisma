@@ -766,6 +766,9 @@ model AgentTask {
   attachments Json?    // [{ name, content }]
   history     Json?    // [{ role, content }]
   settings    Json?    // model/temperature/tone/dialogue, перекрывают профиль
+  // Полный трейс шагов (llm_call/tool_call/verify/error) — для отладки и
+  // observability. В отличие от terminalLogs, не обрезается до 250 строк.
+  trace       Json?
   result      String   @default("") @db.Text // полный ответ агента
   model       String   @default("")
   mode        String   @default("build") // build | plan

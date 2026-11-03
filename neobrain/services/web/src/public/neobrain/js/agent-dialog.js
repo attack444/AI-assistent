@@ -30,6 +30,7 @@
         mode: mode ? mode.value : "build",
       };
       if (model && model.value) body.model = model.value;
+      if (project && project.value) body.projectId = project.value;
       try {
         const res = await nbFetch("/api/agent/quote", { method: "POST", body: JSON.stringify(body) });
         const d = await res.json().catch(() => ({}));
@@ -39,7 +40,11 @@
           ? model.selectedOptions[0].textContent.trim()
           : (d.model || "модель");
         const modeLabel = body.mode === "plan" ? "Только план" : "План и реализация";
-        estimate.textContent = `≈ ${Number(d.costRub).toFixed(2)} ₽ · ${modelLabel} · ${modeLabel}`;
+        const max = Number(d.maxCostRub);
+        const reserve = Number.isFinite(max) && max > Number(d.costRub)
+          ? ` · резерв до ${max.toFixed(2)} ₽`
+          : "";
+        estimate.textContent = `≈ ${Number(d.costRub).toFixed(2)} ₽${reserve} · ${modelLabel} · ${modeLabel}`;
       } catch {
         if (seq === estimateSeq) estimate.textContent = "Не удалось рассчитать стоимость — она будет видна при запуске.";
       }
@@ -47,6 +52,7 @@
 
     model?.addEventListener("change", refreshEstimate);
     mode?.addEventListener("change", refreshEstimate);
+    project?.addEventListener("change", refreshEstimate);
     let estimateTimer = null;
     prompt?.addEventListener("input", () => {
       clearTimeout(estimateTimer);

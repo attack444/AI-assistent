@@ -8,6 +8,7 @@
 // =============================================================================
 const { execSync } = require("child_process");
 const path = require("path");
+const fs = require("fs");
 
 // --- Окружение ДО импорта приложения ---------------------------------------
 process.env.NODE_ENV = "test";
@@ -313,9 +314,11 @@ describe("Права доступа (RBAC)", () => {
 describe("AI-агент (gateway замокан)", () => {
   beforeEach(() => {
     // Мокаем обращения web → llm-gateway.
-    jest.spyOn(global, "fetch").mockImplementation(async (url) => {
+    jest.spyOn(global, "fetch").mockImplementation(async (url, opts) => {
       if (String(url).endsWith("/quote")) {
-        return { ok: true, status: 200, json: async () => ({ model: "mock", promptTokens: 10, costRub: 0.05 }) };
+        const input = JSON.parse(opts?.body || "{}").inputText || "";
+        const cost = 0.01 + String(input).length / 100000;
+        return { ok: true, status: 200, json: async () => ({ model: "mock", promptTokens: Math.ceil(input.length / 4), costRub: cost, maxCostRub: cost * 4 }) };
       }
       if (String(url).endsWith("/complete")) {
         return { ok: true, status: 200, json: async () => ({ ok: true, model: "mock", tier: "cheap", text: "ответ", promptTokens: 10, outputTokens: 5, costRub: 0.02 }) };
@@ -385,6 +388,31 @@ describe("AI-агент (gateway замокан)", () => {
     expect(task.instruction).toBe("покажи diff");
     expect(task.diffText).toBeNull();
     await agent.post(`/api/agent/tasks/${task.id}/cancel`).set("X-CSRF-Token", csrf).send({});
+  });
+
+  test("quote учитывает размер контекста проекта и отдаёт maxCostRub", async () => {
+    const agent = request.agent(app);
+    const csrf = await getCsrf(agent);
+    const reg = await agent.post("/api/auth/register").set("X-CSRF-Token", csrf)
+      .send({ email: "ctxquote@test.local", password: "password123", consent: true });
+    const project = await prisma.project.create({ data: { ownerId: reg.body.user.id, name: "Context Test" } });
+    const dir = path.join(config.sitesRoot, project.id);
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, "index.html"), "<html>" + "x".repeat(20000) + "</html>");
+
+    try {
+      const withoutCtx = await agent.post("/api/agent/quote").set("X-CSRF-Token", csrf)
+        .send({ instruction: "Измени заголовок" });
+      const withCtx = await agent.post("/api/agent/quote").set("X-CSRF-Token", csrf)
+        .send({ instruction: "Измени заголовок", projectId: project.id });
+      expect(withoutCtx.status).toBe(200);
+      expect(withCtx.status).toBe(200);
+      expect(withCtx.body.contextChars).toBeGreaterThan(15000);
+      expect(withCtx.body.promptTokens).toBeGreaterThan(withoutCtx.body.promptTokens);
+      expect(withCtx.body.maxCostRub).toBeGreaterThan(withCtx.body.costRub);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
 
@@ -1311,6 +1339,22 @@ describe("История задач ИИ-агента (/api/agent/tasks)", () =>
   test("GET /api/agent/tasks без входа — 401", async () => {
     const res = await request(app).get("/api/agent/tasks");
     expect(res.status).toBe(401);
+  });
+
+  test("GET задачи отдаёт сохранённый trace", async () => {
+    const { agent, user } = await registerAgent("tasktrace@test.local");
+    const trace = { meta: { model: "mock" }, durationMs: 12, events: [{ type: "llm_call", at: 1 }] };
+    const task = await prisma.agentTask.create({
+      data: {
+        userId: user.id,
+        taskType: "agent",
+        instruction: "трассировка",
+        trace,
+      },
+    });
+    const res = await agent.get(`/api/agent/tasks/${task.id}`);
+    expect(res.status).toBe(200);
+    expect(res.body.task.trace).toEqual(trace);
   });
 });
 

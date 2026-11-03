@@ -5,6 +5,35 @@
 
 ---
 
+## 2026-11-03 — Agent Runtime v2.4: смета с контекстом, trace в БД, reconnect Xterm
+
+**Смета и hold учитывают проект.** `quote` и `estimateHoldRub` добавляют к
+входу размер снимка проекта (`buildProjectContext`, до 70 КБ, кэш 60 секунд).
+Раньше большие проекты получали hold только за текст инструкции и worker
+упирался в `budget_exceeded`. В диалоге теперь видно
+`≈ X ₽ · резерв до Y ₽` (`maxCostRub`), а смена проекта пересчитывает смету.
+
+**Trace в БД.** `AgentTask.trace` (JSONB, миграция
+`20261103190000_agent_task_trace`) сохраняет полный `AgentTrace`
+(llm_call/tool_call/verify/error) при завершении задачи; `GET
+/api/agent/tasks/:id` отдаёт его. `terminalLogs` остаётся короткой
+milestone-проекцией для Xterm.
+
+**Reconnect Xterm.** Клиент переподключает WebSocket с экспоненциальным
+backoff (1→30 с), после reconnect получает свежий снапшот (терминал
+очищается, дублей нет) и продолжает live-события. При завершённой задаче
+переподключение не запускается.
+
+**Проверено:** полный Jest — **24 suites / 203 tests**; локальный прогон
+`agent_worker` с мок-LLM: завершённая задача содержит `trace.events` с
+`llm_call`; контекстная смета — тест `quote учитывает размер контекста
+проекта` (20 КБ `index.html` → `contextChars > 15000`, `promptTokens` и
+`maxCostRub` растут).
+
+**Осталось:** Группа 3 — billing ledger, лимит 200/день, fraud-аудит.
+
+---
+
 ## 2026-11-03 — Agent Runtime v2.3: весь авторизованный /run → 202
 
 Последний синхронный путь для авторизованных клиентов закрыт.
@@ -32,11 +61,13 @@
 - `scripts/agent-acceptance.js` переведён на 202 + polling
   `/api/agent/tasks/:id` до терминального статуса.
 
-**Проверено:** полный Jest — **24 suites / 200 tests**; локальный сквозной
+**Проверено:** полный Jest — **24 suites / 201 tests**; локальный сквозной
 прогон с mock-gateway и `agent_worker`: `/run` без `taskId` → 202 →
 completed, diff/вложения/history/settings дошли до модели, temperature 0.3,
 tone=engineer, повтор → 200 `deduplicated`, hold освобождён, баланс
-1.00 → 0.99.
+1.00 → 0.99. На проде: e2e `agent-runtime.spec.ts` — 1 passed (30.1s),
+`/api/agent/run/stream` авторизованному отдаёт `202 application/json`
+с `taskId`; миграция применена, running-задач 0.
 
 **Осталось:** смета/hold с учётом project context + `maxCostRub` в UI;
 trace в БД; reconnect Xterm; billing ledger и лимит 200/день (Группа 3).
