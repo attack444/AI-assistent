@@ -5,6 +5,42 @@
 
 ---
 
+## 2026-11-03 — Agent Runtime v2.2: legacy /run → 202, реальный баланс DeepInfra
+
+Продолжение v2.1 (`b240ed96` / merge `ef5eb3fb`).
+
+**Legacy `/api/agent/run` с `taskId`** больше не выполняет агента в
+HTTP-процессе: владелец задачи получает `202` и тот же контур
+`outbox → BullMQ → agent_worker`, что и IDE. Ответ помечен
+`Deprecation: true` и `Link: </api/agent/tasks/:id/run>; rel="successor-version"`.
+Синхронный путь оставлен только для запросов **без** `taskId`
+(чат/`scripts/agent-acceptance.js`), чтобы не ломать контракт одним релизом.
+
+**DeepInfra: реальный баланс вместо «ключ есть — значит доступна».**
+Gateway перед отдачей `/models` проверяет
+`GET https://api.deepinfra.com/v1/me?checklist=true` (кэш 5 минут) и отдаёт
+`available:false, reason:"no_balance"` при нулевом балансе. Web-preflight
+`startTask` теперь не создаёт hold и не списывает бесплатную попытку на
+модель, которая гарантированно вернёт 402. Сеть/5xx — fail-open; уже
+подтверждённый нулевой баланс не сбрасывается при временной ошибке.
+
+**UI:** заголовок роли в диалоге новой задачи обновляется при выборе
+(`#agentRoleTitle`), а не всегда показывает «Агент-разработчик».
+
+**E2E:** новый постоянный сценарий
+[`e2e/tests/agent-runtime.spec.ts`](../e2e/tests/agent-runtime.spec.ts) на
+живом проде: идемпотентность создания, отмена черновика, durable mock-задача
+`202 → completed`. Прогон на проде: **1 passed (18.0s)**.
+
+**Проверено:** `node --check`; логика баланса — mock-fetch (0 → no_balance,
+12.5 → available, network → fail-open); интеграционные тесты
+`Agent Runtime` + `agentWatchdog` — 6 passed.
+
+**Осталось:** синхронный `/run` без `taskId` (чат) → 202-контур; e2e
+UI-роли на 360/390/768/1440; DeepInfra пополнить (внешнее действие).
+
+---
+
 ## 2026-11-03 — Agent Runtime v2.1: outbox, cancel, watchdog, Role Packs
 
 Продолжение durable-runtime (коммит `64f5cfc1`). Закрыты четыре

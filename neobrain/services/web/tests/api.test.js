@@ -1395,6 +1395,26 @@ describe("Agent Runtime: outbox, idempotency, cancel", () => {
     expect(fresh.cancelRequested).toBe(true);
     expect(fresh.status).toBe("running");
   });
+
+  test("legacy /api/agent/run с taskId делегирует в durable 202", async () => {
+    const { agent, csrf, user } = await registerAgent("legacy-run@test.local");
+    await prisma.user.update({ where: { id: user.id }, data: { balanceRub: 10, freeAttemptsLeft: 0 } });
+    const created = await agent.post("/api/agent/tasks").set("X-CSRF-Token", csrf)
+      .send({ instruction: "Сделай лендинг", mode: "build" });
+    expect(created.status).toBe(201);
+    const run = await agent.post("/api/agent/run").set("X-CSRF-Token", csrf)
+      .send({ taskId: created.body.task.id, instruction: "Сделай лендинг" });
+    expect(run.status).toBe(202);
+    expect(run.body.status).toBe("queued");
+    expect(run.headers.deprecation).toBe("true");
+    const fresh = await prisma.agentTask.findUnique({ where: { id: created.body.task.id } });
+    expect(fresh.status).toBe("queued");
+    const outbox = await prisma.agentTaskOutbox.findFirst({ where: { taskId: fresh.id } });
+    expect(outbox).toBeTruthy();
+    // Снимаем job через штатную отмену и убираем задачу из тестовой БД.
+    await agent.post(`/api/agent/tasks/${fresh.id}/cancel`).set("X-CSRF-Token", csrf).send({});
+    await prisma.agentTask.delete({ where: { id: fresh.id } });
+  });
 });
 
 describe("Отчёты SEO и PDF (/api/seo/reports)", () => {

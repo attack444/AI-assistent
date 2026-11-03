@@ -858,18 +858,18 @@ async function run(req, res) {
     const userId = req.user?.id || null;
     runUserId = userId;
     runTaskId = taskId || null;
-    // Legacy /run не должен повторно запускать уже завершённую/идущую задачу:
-    // это списывало бы деньги и меняло файлы второй раз.
+
+    // Legacy /run с taskId больше не выполняет агента синхронно: владелец
+    // задачи получает тот же 202-контур, что и IDE (outbox → BullMQ →
+    // agent_worker). Синхронный путь остаётся только для запросов без taskId
+    // (чат/скрипты), чтобы не ломать их контракт одним релизом.
     if (taskId && userId) {
-      const existing = await prisma.agentTask.findFirst({
-        where: { id: taskId, userId },
-        select: { status: true },
-      });
-      if (!existing) return res.status(404).json({ error: "задача не найдена" });
-      if (["running", "completed", "cancelled"].includes(existing.status)) {
-        return res.status(409).json({ error: "задача уже выполняется или завершена" });
-      }
+      req.params.id = taskId;
+      res.setHeader("Deprecation", "true");
+      res.setHeader("Link", '</api/agent/tasks/:id/run>; rel="successor-version"');
+      return startTask(req, res);
     }
+
     const roleOverride = agent_role ? agentRoles.resolveSlug(String(agent_role)) : null;
     if (roleOverride) selectedTaskRole = roleOverride;
     const estimatedHold = userId
@@ -879,29 +879,6 @@ async function run(req, res) {
     if (!funding.ok) return res.status(funding.status || 402).json({ error: funding.error });
     holdRub = Number(funding.holdRub || 0);
     freeAttempt = !!funding.freeAttempt;
-    if (taskId && userId) {
-      await prisma.agentTask.updateMany({
-        where: { id: taskId, userId },
-        data: {
-          status: "running",
-          mode: projectMode,
-          reservedRub: holdRub,
-          freeAttempt,
-          ...(roleOverride ? { agentRole: roleOverride } : {}),
-        },
-      }).catch(() => {});
-      // Модель, выбранная в диалоге, уже сохранена в задаче. Для run по taskId
-      // она приоритетнее настроек профиля (в старом UI settings мог не дойти).
-      const taskModel = await prisma.agentTask.findFirst({
-        where: { id: taskId, userId },
-        select: { model: true, agentRole: true },
-      }).catch(() => null);
-      if (taskModel && taskModel.model) {
-        selectedTaskModel = String(taskModel.model);
-        req.body.settings = { ...(req.body.settings || {}), model: selectedTaskModel };
-      }
-      if (!roleOverride && taskModel && taskModel.agentRole) selectedTaskRole = String(taskModel.agentRole);
-    }
     const messages = await buildMessages({ instruction, diffText, attachments, userId, projectId, history, settings, agentRole: selectedTaskRole });
     // Model Router: выбираем модель по типу задачи, тарифу, доступности
     const forceModelRaw = selectedTaskModel || await resolveModel(req);

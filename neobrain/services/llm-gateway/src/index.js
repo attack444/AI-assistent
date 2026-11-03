@@ -41,7 +41,10 @@ function requireAuth(req, res, next) {
 app.get("/health", (_req, res) => res.json({ ok: true, service: "llm-gateway" }));
 
 // /models открыт только авторизованным сервисам (web/worker), наружу не публикуется.
-app.get("/models", requireAuth, (_req, res) => {
+// Перед отдачей статуса обновляем реальный баланс DeepInfra (кэш 5 минут):
+// web использует available=false как preflight и не списывает попытку зря.
+app.get("/models", requireAuth, async (_req, res) => {
+  await gateway.refreshDeepInfraBalance().catch(() => {});
   res.json({
     models: MODELS,
     status: gateway.getModelsStatus(),

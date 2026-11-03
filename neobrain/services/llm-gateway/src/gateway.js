@@ -50,6 +50,36 @@ function getProviderStatus(providerName) {
   return { down: false };
 }
 
+// --- БАЛАНС DEEPINFRA ------------------------------------------------------
+// Ключ может быть валиден, а баланс — нулевым: тогда модели DeepInfra вернут
+// 402, а пользователь уже потратит бесплатную попытку. Проверяем реальный
+// баланс (/v1/me?checklist=true) с кэшем 5 минут. Сеть/5xx — fail-open:
+// не блокируем модели из-за временной недоступности billing-API.
+const BALANCE_TTL_MS = 5 * 60 * 1000;
+let deepinfraBalance = { at: 0, value: null, checked: false, error: null };
+let balanceProbe = null;
+
+async function refreshDeepInfraBalance({ force = false } = {}) {
+  if (!process.env.DEEPINFRA_API_KEY) return deepinfraBalance;
+  if (!force && Date.now() - deepinfraBalance.at < BALANCE_TTL_MS) return deepinfraBalance;
+  if (balanceProbe) return balanceProbe;
+  balanceProbe = (async () => {
+    try {
+      const value = await providers.deepinfra.getBalance();
+      deepinfraBalance = { at: Date.now(), value, checked: true, error: null };
+    } catch (err) {
+      // Значение не сбрасываем: если баланс уже был подтверждён нулевым —
+      // модель остаётся недоступной, пока не проверим успешно снова.
+      deepinfraBalance = { ...deepinfraBalance, at: Date.now(), error: err.message };
+      console.warn("[gateway] DeepInfra balance:", err.message);
+    } finally {
+      balanceProbe = null;
+    }
+    return deepinfraBalance;
+  })();
+  return balanceProbe;
+}
+
 // Есть ли у нас реальный ключ для провайдера этой модели?
 function hasKey(modelId) {
   const p = MODELS[modelId]?.provider;
@@ -206,7 +236,10 @@ function getModelsStatus() {
       }
     } else if (provider === "deepinfra") {
       if (!process.env.DEEPINFRA_API_KEY) { available = false; reason = "no_api_key"; }
-      else {
+      else if (deepinfraBalance.checked && deepinfraBalance.value != null && deepinfraBalance.value <= 0) {
+        available = false;
+        reason = "no_balance";
+      } else {
         const st = getProviderStatus("deepinfra");
         if (st.down) { available = false; reason = st.reason || "temporary"; }
       }
@@ -216,4 +249,13 @@ function getModelsStatus() {
   return out;
 }
 
-module.exports = { complete, completeStream, getModelsStatus, pickModel, buildChain, MODELS, markProviderDown };
+module.exports = {
+  complete,
+  completeStream,
+  getModelsStatus,
+  refreshDeepInfraBalance,
+  pickModel,
+  buildChain,
+  MODELS,
+  markProviderDown,
+};
