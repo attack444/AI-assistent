@@ -3,6 +3,7 @@
 //  Админский агрегированный дашборд — отдельно, см. adminController.js.
 // =============================================================================
 const prisma = require("../db");
+const billingLedger = require("../billingLedger");
 
 async function myUsage(req, res) {
   const take = Math.min(Number(req.query.limit) || 50, 200);
@@ -91,4 +92,21 @@ async function myProgress(req, res) {
   });
 }
 
-module.exports = { myUsage, myProgress };
+// Личный ledger клиента: hold/debit/release/refund/topup. Только свои записи,
+// без доступа к чужим. Это аудит-история, баланс по-прежнему в users.
+async function myBilling(req, res) {
+  const entries = await billingLedger.listUserEntries(req.user.id, { limit: req.query.limit });
+  res.json({
+    ok: true,
+    entries: entries.map((e) => ({
+      id: e.id,
+      kind: e.kind,
+      amountRub: Number(e.amountRub),
+      taskId: e.taskId,
+      meta: e.meta || null,
+      createdAt: e.createdAt,
+    })),
+  });
+}
+
+module.exports = { myUsage, myProgress, myBilling };

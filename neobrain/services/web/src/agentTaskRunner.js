@@ -78,7 +78,7 @@ async function finishTask(task, status, result, model, costRub, { refundAttempt 
   // Возвращаем только остаток hold этой задачи, а не исходную сумму: иначе
   // освобождение одной задачи съедает резерв параллельной.
   const remaining = Math.max(0, Number(task.reservedRub || 0) - Number(costRub || 0));
-  await releaseReservation(task.userId, remaining);
+  await releaseReservation(task.userId, remaining, { taskId: task.id, meta: { status } });
   // Возвращаем бесплатную попытку только если модель не потратила ничего:
   // при costRub > 0 пользователь уже получил результат работы.
   if (refundAttempt && task.freeAttempt && Number(costRub || 0) <= 0) {
@@ -243,6 +243,7 @@ async function executeAgentTask(taskId, userId) {
       projectDir: agentProjectDir,
       userId,
       projectId: task.projectId,
+      taskId: task.id,
       forceModel,
       temperature: settings.temperature,
       budget,

@@ -46,6 +46,7 @@ router.get("/reviews", ah(reviewC.listApproved));
 
 // Личная история расходов + прогресс воронки.
 router.get("/reports/me", requireAuth, ah(reportC.myUsage));
+router.get("/reports/me/billing", requireAuth, ah(reportC.myBilling));
 router.get("/reports/progress", requireAuth, ah(reportC.myProgress));
 
 // Подписка (статус для кабинета).

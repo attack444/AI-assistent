@@ -37,6 +37,8 @@ const llmSettings = require("../llmSettings");
 const agentSettingsC = require("./agentSettingsController");
 const agentRoles = require("../agentRoles");
 const { getRolePack, rolePromptSuffix } = require("../agentRolePacks");
+const billingLedger = require("../billingLedger");
+const { releaseReservation, refundFreeAttempt } = require("../agentBilling");
 const terminalBus = require("../terminalBus");
 
 // Вложение файла из "скрепки" в чате — только текстовые файлы (код/конфиги),
@@ -299,7 +301,7 @@ function budgetFor(balance) {
 }
 
 // Hold/reserve: атомарно замораживаем сумму только если она реально свободна.
-async function reserveBalance(userId, amount) {
+async function reserveBalance(userId, amount, taskId = null) {
   const value = Math.max(0, Number(amount) || 0);
   if (!userId || value <= 0) return false;
   try {
@@ -310,24 +312,15 @@ async function reserveBalance(userId, amount) {
         AND ("balanceRub" - "reservedRub") >= ${value}
       RETURNING "id"
     `;
-    return Array.isArray(rows) && rows.length > 0;
+    if (Array.isArray(rows) && rows.length > 0) {
+      await billingLedger.recordHold({ userId, taskId, amountRub: value, meta: { source: "agent_task" } });
+      return true;
+    }
+    return false;
   } catch (e) {
     console.error("[agent] reserve:", e.message);
     return false;
   }
-}
-
-async function releaseReservation(userId, amount = null) {
-  if (!userId) return;
-  if (amount != null) {
-    await prisma.$executeRaw`
-      UPDATE "users"
-      SET "reservedRub" = GREATEST(0, "reservedRub" - ${Number(amount)}::numeric)
-      WHERE "id" = ${userId}
-    `.catch(() => {});
-    return;
-  }
-  await prisma.user.updateMany({ where: { id: userId }, data: { reservedRub: 0 } }).catch(() => {});
 }
 
 async function claimFreeAttempt(userId) {
@@ -339,16 +332,8 @@ async function claimFreeAttempt(userId) {
   return r.count > 0;
 }
 
-async function refundFreeAttempt(userId) {
-  if (!userId) return;
-  await prisma.user.updateMany({
-    where: { id: userId },
-    data: { freeAttemptsLeft: { increment: 1 } },
-  }).catch(() => {});
-}
-
 // Возвращает { ok, holdRub, freeAttempt, status, error }.
-async function prepareFunding(userId, requestedHold = null) {
+async function prepareFunding(userId, requestedHold = null, taskId = null) {
   if (!userId) return { ok: true, holdRub: 0, freeAttempt: true };
   const u = await prisma.user.findUnique({
     where: { id: userId },
@@ -380,7 +365,7 @@ async function prepareFunding(userId, requestedHold = null) {
   const target = Number.isFinite(requested) && requested > 0
     ? Math.min(available, Math.max(0.01, Math.round(requested * 100) / 100))
     : available;
-  const held = await reserveBalance(userId, target);
+  const held = await reserveBalance(userId, target, taskId);
   if (!held) {
     return { ok: false, status: 409, error: "Не удалось зарезервировать средства. Обновите баланс и повторите." };
   }
@@ -739,7 +724,7 @@ async function startTask(req, res) {
   // сначала снимаем именно его остаток, чтобы не зарезервировать дважды.
   if (Number(task.reservedRub || 0) > 0) {
     const stale = Math.max(0, Number(task.reservedRub) - Number(task.costRub || 0));
-    await releaseReservation(userId, stale);
+    await releaseReservation(userId, stale, { taskId });
   }
   const estimated = await estimateHoldRub({
     instruction: task.instruction,
@@ -750,7 +735,7 @@ async function startTask(req, res) {
     projectId: task.projectId,
     userId,
   });
-  const funding = await prepareFunding(userId, estimated);
+  const funding = await prepareFunding(userId, estimated, taskId);
   if (!funding.ok) return res.status(funding.status || 402).json({ error: funding.error });
   const holdRub = Number(funding.holdRub || 0);
   const freeAttempt = !!funding.freeAttempt;
@@ -783,7 +768,7 @@ async function startTask(req, res) {
   });
 
   if (!prepared) {
-    await releaseReservation(userId, holdRub);
+    await releaseReservation(userId, holdRub, { taskId });
     if (freeAttempt) await refundFreeAttempt(userId);
     return res.status(409).json({ error: "задача уже запущена" });
   }
@@ -864,7 +849,7 @@ async function cancelTask(req, res) {
     return res.status(409).json({ error: "задача уже изменила статус" });
   }
 
-  await releaseReservation(userId, Number(task.reservedRub || 0));
+  await releaseReservation(userId, Number(task.reservedRub || 0), { taskId });
   if (task.freeAttempt && Number(task.costRub || 0) <= 0) await refundFreeAttempt(userId);
 
   const { cancelOutboxForTask } = require("../agentOutbox");
@@ -1085,6 +1070,7 @@ async function run(req, res) {
       projectDir: agentProjectDir,
       userId,
       projectId,
+      taskId: taskId || null,
       forceModel,
       temperature,
       budget,
@@ -1309,6 +1295,7 @@ async function runStream(req, res) {
       projectDir: agentProjectDir,
       userId,
       projectId,
+      taskId: taskId || null,
       forceModel,
       temperature,
       budget,

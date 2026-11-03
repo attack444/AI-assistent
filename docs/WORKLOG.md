@@ -5,6 +5,40 @@
 
 ---
 
+## 2026-11-03 — Группа 3: billing ledger (hold/debit/release/topup)
+
+Первый шаг [FINANCE & ANTI-FRAUD]: append-only журнал денежных движений.
+`balanceRub`/`reservedRub` пока остаются источником истины, ledger пишется
+рядом и даёт аудит, идемпотентность и историю для поддержки.
+
+**Модель/миграция.** `BillingEntry` (миграция `20261103200000_billing_ledger`):
+`userId`, `taskId?`, `kind`, `amountRub`, `idempotencyKey UNIQUE`, `meta`,
+`createdAt`. Виды: `hold | debit | release | refund | topup | bonus`.
+
+**Что пишется:**
+- `hold` — при успешном атомарном резерве `reservedRub` (startTask);
+- `debit` — при каждом реальном списании в `llm.billUsage`, ключ
+  `debit:token:<tokenLogId>` (двойная запись одного расхода невозможна);
+- `release` — при освобождении остатка hold (успех/failed/cancel/watchdog),
+  с `taskId` и статусом в meta;
+- `topup` — в той же транзакции, что и зачисление баланса Robokassa,
+  ключ `topup:payment:<paymentId>` (повторный вебхук не дублирует).
+
+**Новый API:** `GET /api/reports/me/billing` — только свои движения ledger,
+без доступа к чужим.
+
+**Осознанно не сделано:** суточный лимит 200 задач для paid — противоречит
+решению владельца «никаких искусственных лимитов, только оплата и ресурсы».
+
+**Проверено:** полный Jest — **24 suites / 205 tests**; тесты проверяют
+hold+release по задаче, debit через `llm.complete` (0.02 ₽, баланс 10→9.98),
+topup ровно один при двух вебхуках Robokassa, изоляцию `/reports/me/billing`.
+
+**Осталось по Группе 3:** сверка ledger ↔ balance/Robokassa (reconciliation),
+refund-политика при сбое после частичного дебета, fraud-правила/алерты.
+
+---
+
 ## 2026-11-03 — Agent Runtime v2.4: смета с контекстом, trace в БД, reconnect Xterm
 
 **Смета и hold учитывают проект.** `quote` и `estimateHoldRub` добавляют к

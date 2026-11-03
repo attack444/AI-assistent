@@ -89,6 +89,7 @@ model User {
   lessonProgress      LessonProgress[]
   learnProfile        LearnProfile?
   agentTasks         AgentTask[]
+  billingEntries     BillingEntry[]
   seoAuditReports    SeoAuditReport[]
   emailLogs          EmailLog[]
   apiKeys            ApiKey[]
@@ -794,6 +795,7 @@ model AgentTask {
   createdAt   DateTime @default(now())
   events      AgentTaskEvent[]
   outbox      AgentTaskOutbox[]
+  billingEntries BillingEntry[]
 
   @@unique([userId, clientRequestId])
   @@index([userId])
@@ -824,6 +826,27 @@ model AgentTaskOutbox {
   @@index([status, createdAt])
   @@index([taskId])
   @@map("agent_task_outbox")
+}
+
+// Append-only журнал денежных движений. Пока balanceRub/reservedRub остаются
+// источником истины (их меняют атомарные SQL/транзакции), ledger фиксирует
+// каждое движение для аудита, сверки с Robokassa и защиты от двойных списаний.
+// idempotencyKey UNIQUE: повторная запись того же движения не создаёт дубль.
+model BillingEntry {
+  id             String    @id @default(uuid())
+  userId         String
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  taskId         String?
+  task           AgentTask? @relation(fields: [taskId], references: [id], onDelete: SetNull)
+  kind           String    // hold | debit | release | refund | topup | bonus
+  amountRub      Decimal   @db.Decimal(12, 4)
+  idempotencyKey String    @unique
+  meta           Json?
+  createdAt      DateTime  @default(now())
+
+  @@index([userId, createdAt])
+  @@index([taskId])
+  @@map("billing_entries")
 }
 
 // События выполнения AgentTask — источник истины для Xterm и аудита.
