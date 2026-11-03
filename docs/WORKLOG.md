@@ -5,6 +5,35 @@
 
 ---
 
+## 2026-11-03 — Agent Runtime v2.4: смета с контекстом, trace в БД, reconnect Xterm
+
+**Смета и hold учитывают проект.** `quote` и `estimateHoldRub` добавляют к
+входу размер снимка проекта (`buildProjectContext`, до 70 КБ, кэш 60 секунд).
+Раньше большие проекты получали hold только за текст инструкции и worker
+упирался в `budget_exceeded`. В диалоге теперь видно
+`≈ X ₽ · резерв до Y ₽` (`maxCostRub`), а смена проекта пересчитывает смету.
+
+**Trace в БД.** `AgentTask.trace` (JSONB, миграция
+`20261103190000_agent_task_trace`) сохраняет полный `AgentTrace`
+(llm_call/tool_call/verify/error) при завершении задачи; `GET
+/api/agent/tasks/:id` отдаёт его. `terminalLogs` остаётся короткой
+milestone-проекцией для Xterm.
+
+**Reconnect Xterm.** Клиент переподключает WebSocket с экспоненциальным
+backoff (1→30 с), после reconnect получает свежий снапшот (терминал
+очищается, дублей нет) и продолжает live-события. При завершённой задаче
+переподключение не запускается.
+
+**Проверено:** полный Jest — **24 suites / 203 tests**; локальный прогон
+`agent_worker` с мок-LLM: завершённая задача содержит `trace.events` с
+`llm_call`; контекстная смета — тест `quote учитывает размер контекста
+проекта` (20 КБ `index.html` → `contextChars > 15000`, `promptTokens` и
+`maxCostRub` растут).
+
+**Осталось:** Группа 3 — billing ledger, лимит 200/день, fraud-аудит.
+
+---
+
 ## 2026-11-03 — Agent Runtime v2.3: весь авторизованный /run → 202
 
 Последний синхронный путь для авторизованных клиентов закрыт.

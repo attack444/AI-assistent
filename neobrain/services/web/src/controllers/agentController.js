@@ -111,6 +111,27 @@ async function resolveOwnedRepoDir(projectId, userId) {
   return exists ? dir : null;
 }
 
+// Размер снимка проекта для сметы. Без него большие проекты получали hold
+// только за текст инструкции, а worker упирался в budget_exceeded.
+// Кэш 60 секунд: quote вызывается на каждый ввод, а чтение 70 КБ файлов
+// на каждую букву — лишняя нагрузка.
+const contextSizeCache = new Map();
+const CONTEXT_SIZE_TTL_MS = 60_000;
+async function projectContextChars(projectId, userId) {
+  if (!projectId || !userId) return 0;
+  const key = `${userId}:${projectId}`;
+  const hit = contextSizeCache.get(key);
+  if (hit && Date.now() - hit.at < CONTEXT_SIZE_TTL_MS) return hit.chars;
+  const dir = await resolveOwnedRepoDir(projectId, userId);
+  let chars = 0;
+  if (dir) {
+    const ctx = await buildProjectContext(dir).catch(() => "");
+    chars = ctx ? ctx.length : 0;
+  }
+  contextSizeCache.set(key, { at: Date.now(), chars });
+  return chars;
+}
+
 function attachmentsToPrompt(attachments) {
   if (!attachments || !attachments.length) return "";
   return (
@@ -366,12 +387,14 @@ async function prepareFunding(userId, requestedHold = null) {
   return { ok: true, holdRub: target, freeAttempt: false };
 }
 
-async function estimateHoldRub({ instruction, diffText, attachments, projectMode, forceModel }) {
+async function estimateHoldRub({ instruction, diffText, attachments, projectMode, forceModel, projectId, userId }) {
   try {
     const attachmentsText = (attachments || []).map((a) => a.content || "").join("\n");
+    const contextChars = await projectContextChars(projectId, userId);
+    const contextPad = contextChars > 0 ? "\n" + "x".repeat(Math.min(contextChars, 70000)) : "";
     const q = await llm.quote({
       taskType: "agent",
-      inputText: `${instruction || ""}\n${diffText || ""}\n${attachmentsText}`,
+      inputText: `${instruction || ""}\n${diffText || ""}\n${attachmentsText}${contextPad}`,
       expectedOutputTokens: projectMode === "plan" ? 600 : 1800,
       forceModel,
     });
@@ -424,16 +447,22 @@ async function resolveTemperature(req) {
 // курс USD/RUB и наценку. Режим влияет на ожидаемый размер ответа.
 async function quote(req, res) {
   const { instruction = "", diffText = "", attachments = [], model, mode } = req.body || {};
+  const rawProjectId = req.body?.projectId;
+  const projectId = typeof rawProjectId === "string" && z.string().uuid().safeParse(rawProjectId).success
+    ? rawProjectId
+    : null;
   const attachmentsText = (attachments || []).map((a) => a.content || "").join("\n");
   const projectMode = mode === "plan" ? "plan" : "build";
   const forceModel = typeof model === "string" && model.trim() ? model.trim().slice(0, 80) : undefined;
+  const contextChars = await projectContextChars(projectId, req.user?.id);
+  const contextPad = contextChars > 0 ? "\n" + "x".repeat(Math.min(contextChars, 70000)) : "";
   const q = await llm.quote({
     taskType: "agent",
-    inputText: `${instruction}\n${diffText}\n${attachmentsText}`,
+    inputText: `${instruction}\n${diffText}\n${attachmentsText}${contextPad}`,
     expectedOutputTokens: projectMode === "plan" ? 600 : 1800,
     forceModel,
   });
-  res.json({ ...q, mode: projectMode, estimated: true });
+  res.json({ ...q, mode: projectMode, estimated: true, contextChars });
 }
 
 // Сохранить выполненную задачу агента в историю («что я уже сделал» в кабинете).
@@ -714,8 +743,12 @@ async function startTask(req, res) {
   }
   const estimated = await estimateHoldRub({
     instruction: task.instruction,
+    diffText: task.diffText || "",
+    attachments: Array.isArray(task.attachments) ? task.attachments : [],
     projectMode,
     forceModel: requestedModel || undefined,
+    projectId: task.projectId,
+    userId,
   });
   const funding = await prepareFunding(userId, estimated);
   if (!funding.ok) return res.status(funding.status || 402).json({ error: funding.error });
@@ -898,6 +931,7 @@ async function getTask(req, res) {
       status: true,
       agentRole: true,
       terminalLogs: true,
+      trace: true,
       costRub: true,
       cached: true,
       projectId: true,
@@ -979,7 +1013,7 @@ async function run(req, res) {
     const roleOverride = agent_role ? agentRoles.resolveSlug(String(agent_role)) : null;
     if (roleOverride) selectedTaskRole = roleOverride;
     const estimatedHold = userId
-      ? await estimateHoldRub({ instruction, diffText, attachments, projectMode, forceModel: req.body.settings?.model })
+      ? await estimateHoldRub({ instruction, diffText, attachments, projectMode, forceModel: req.body.settings?.model, projectId, userId })
       : null;
     const funding = await prepareFunding(userId, estimatedHold);
     if (!funding.ok) return res.status(funding.status || 402).json({ error: funding.error });
@@ -1194,7 +1228,7 @@ async function runStream(req, res) {
   let forceModel;
   let temperature;
   const estimatedHold = userId
-    ? await estimateHoldRub({ instruction, diffText, attachments, projectMode, forceModel: req.body.settings?.model })
+    ? await estimateHoldRub({ instruction, diffText, attachments, projectMode, forceModel: req.body.settings?.model, projectId, userId })
     : null;
   const funding = await prepareFunding(userId, estimatedHold);
   if (!funding.ok) return res.status(funding.status || 402).json({ error: funding.error });
