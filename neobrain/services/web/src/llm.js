@@ -309,7 +309,7 @@ async function getModelsStatus() {
   try {
     const resp = await fetch(`${config.llmGatewayUrl}/models`, {
       headers: gatewayHeaders(),
-      signal: AbortSignal.timeout(5000),
+      signal: AbortSignal.timeout(15000),
     });
     if (!resp.ok) return null;
     const data = await resp.json();

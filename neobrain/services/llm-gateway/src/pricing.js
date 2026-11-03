@@ -17,9 +17,23 @@
 //  Вывод: рутину гоним на дешёвой модели, сложное — на мощной. Разница ~12x.
 // =============================================================================
 const { MODELS } = require("./models");
+const catalog = require("./deepinfraCatalog");
 
 const USD_RUB_RATE = Number(process.env.USD_RUB_RATE || 95);
 const PRICE_MARKUP = Number(process.env.PRICE_MARKUP || 1.5);
+
+function getModelMeta(modelId) {
+  return MODELS[modelId] || catalog.getModel(modelId) || null;
+}
+
+// Себестоимость в долларах.
+function costUsd(modelId, promptTokens, outputTokens) {
+  const m = getModelMeta(modelId) || MODELS.mock;
+  return (
+    (promptTokens / 1e6) * m.usdPer1MInput +
+    (outputTokens / 1e6) * m.usdPer1MOutput
+  );
+}
 
 // Грубая оценка числа токенов по тексту ДО обращения к модели
 // (для показа клиенту цены заранее). ~4 символа на токен — практичное правило.
@@ -28,20 +42,19 @@ function estimateTokens(text) {
   return Math.ceil(String(text).length / 4);
 }
 
-// Себестоимость в долларах.
-function costUsd(modelId, promptTokens, outputTokens) {
-  const m = MODELS[modelId] || MODELS.mock;
-  return (
-    (promptTokens / 1e6) * m.usdPer1MInput +
-    (outputTokens / 1e6) * m.usdPer1MOutput
-  );
-}
-
 // Итоговая цена в рублях (с курсом и наценкой), округлённая до копеек.
 function costRub(modelId, promptTokens, outputTokens) {
   const usd = costUsd(modelId, promptTokens, outputTokens);
   const rub = usd * USD_RUB_RATE * PRICE_MARKUP;
   return Math.round(rub * 10000) / 10000; // 4 знака — для мелких задач
+}
+
+// Цена за 1M токенов в рублях — для карточки модели в UI.
+function priceRubPer1M(modelId) {
+  return {
+    input: costRub(modelId, 1_000_000, 0),
+    output: costRub(modelId, 0, 1_000_000),
+  };
 }
 
 // Предварительная смета: по входному тексту и ожидаемому размеру ответа.
@@ -63,4 +76,4 @@ function quote(modelId, inputText, expectedOutputTokens = 1500) {
   };
 }
 
-module.exports = { estimateTokens, costUsd, costRub, quote, USD_RUB_RATE, PRICE_MARKUP };
+module.exports = { estimateTokens, costUsd, costRub, priceRubPer1M, getModelMeta, quote, USD_RUB_RATE, PRICE_MARKUP };

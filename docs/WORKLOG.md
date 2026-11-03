@@ -5,6 +5,34 @@
 
 ---
 
+## 2026-11-03 — Каталог DeepInfra (85 моделей) и карточки моделей
+
+**Каталог.** Gateway тянет `GET https://api.deepinfra.com/models/list` (кэш
+1 час, прогрев на старте), оставляет активные `text-generation` с тегом
+`tools` — **85 моделей**. id = `deepinfra:<model_name>`, провайдеру уходит
+`apiModel`. Цена из `cents_per_*_token` пересчитывается в ₽/1M; для каждой
+модели есть описание, контекст, tags, tier и `supportsTools`.
+Цены/выбор работают и в `quote`, и в `complete` (явный dynamic forceModel не
+подменяется fallback-цепочкой).
+
+**UI (без изменения дизайна).** В существующем `select#agentModel` —
+динамические опции, недоступные по-прежнему `disabled` с причиной; под
+селектом добавлена строка на существующем `.nb-hint` (`#agentModelInfo`):
+контекст, вход/выход ₽/1M, tags, короткое описание. Новых CSS-файлов и
+компонентов нет.
+
+**Проверено:** 27 suites / **216 tests**; каталог — фильтрация/цены/tier;
+dynamic `complete` через мок DeepInfra; UI на 360/390/768/1440 — 0 overflow,
+описание/цена переключаются, ошибок страницы нет.
+
+**Решение по готовым агентам и ops-агенту** — [AGENT_STRATEGY.md](AGENT_STRATEGY.md):
+не заменяем runtime чужим кодом (Kilo/Cline — VS Code, OpenHands — тяжёлый
+Python, Cursor — proprietary); перенимаем repo-map/diff/approval-паттерны.
+Внутренний ops-агент — поэтапно: read-only наблюдатель → рекомендации →
+allowlist-действия с approval; без root/shell в клиентском worker.
+
+---
+
 ## 2026-11-03 — Группа 3: billing ledger (hold/debit/release/topup)
 
 Первый шаг [FINANCE & ANTI-FRAUD]: append-only журнал денежных движений.
