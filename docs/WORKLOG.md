@@ -27,12 +27,19 @@
 **Новый API:** `GET /api/reports/me/billing` — только свои движения ledger,
 без доступа к чужим.
 
+**Сверка:** `neobrain/scripts/billing-audit.js` проверяет инвариант
+`hold = release + debit` по задачам и наличие ровно одной topup-записи с
+суммой для каждого успешного `balance_topup` (с момента появления ledger).
+Запуск в web-контейнере: `node scripts/billing-audit.js [--json]`, exit 1
+при расхождениях — можно ставить в cron/алерт.
+
 **Осознанно не сделано:** суточный лимит 200 задач для paid — противоречит
 решению владельца «никаких искусственных лимитов, только оплата и ресурсы».
 
-**Проверено:** полный Jest — **24 suites / 205 tests**; тесты проверяют
+**Проверено:** полный Jest — **25 suites / 209 tests**; тесты проверяют
 hold+release по задаче, debit через `llm.complete` (0.02 ₽, баланс 10→9.98),
-topup ровно один при двух вебхуках Robokassa, изоляцию `/reports/me/billing`.
+topup ровно один при двух вебхуках Robokassa, изоляцию `/reports/me/billing`,
+инвариант `hold = release + debit` (включая running/refund).
 На проде миграция `20261103200000_billing_ledger` применена, таблица
 `billing_entries` создана, `/api/reports/me/billing` без входа → 401;
 записей 0, пока нет платных задач/пополнений.
