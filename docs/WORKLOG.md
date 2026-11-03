@@ -28,7 +28,10 @@ backoff (1→30 с), после reconnect получает свежий снап
 `agent_worker` с мок-LLM: завершённая задача содержит `trace.events` с
 `llm_call`; контекстная смета — тест `quote учитывает размер контекста
 проекта` (20 КБ `index.html` → `contextChars > 15000`, `promptTokens` и
-`maxCostRub` растут).
+`maxCostRub` растут). На проде: e2e `agent-runtime.spec.ts` — 1 passed
+(16.4s), `trace.events` у живой mock-задачи не пуст; смета в UI
+`≈ 0.28 ₽ · резерв до 1.13 ₽`, 0 переполнения на 360/390/768/1440
+(на 360 текст переносится на 2 строки — 30 px, без overflow).
 
 **Осталось:** Группа 3 — billing ledger, лимит 200/день, fraud-аудит.
 

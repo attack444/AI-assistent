@@ -73,18 +73,22 @@ test("agent runtime: idempotency, cancel, legacy 202, durable mock task", async 
   const legacyDone = await waitTerminal(legacyTask.id);
   expect(legacyDone?.status).toBe("completed");
 
+  const stamp = Date.now();
   // 4) Прямой durable-запуск: 202 → worker → completed.
-  const directTask = await createTask({ instruction: "E2E: durable runtime", mode: "build", model: "mock" });
+  const directTask = await createTask({ instruction: `E2E: durable runtime ${stamp}`, mode: "build", model: "mock" });
   const directRun = await api.post(`/api/agent/tasks/${directTask.id}/run`, { data: {}, headers });
   expect(directRun.status()).toBe(202);
   expect((await directRun.json()).status).toBe("queued");
   const directDone = await waitTerminal(directTask.id);
   expect(directDone?.status).toBe("completed");
   expect(String(directDone?.result || "").length).toBeGreaterThan(0);
+  // v2.4: trace сохраняется в БД вместе с задачей.
+  expect(Array.isArray(directDone?.trace?.events)).toBe(true);
+  expect(directDone.trace.events.length).toBeGreaterThan(0);
 
   // 5) /api/agent/run без taskId (авторизованный) — тоже 202 + worker.
   const autoRun = await api.post("/api/agent/run", {
-    data: { instruction: "E2E: run without taskId", mode: "build", model: "mock", clientRequestId: randomUUID() },
+    data: { instruction: `E2E: run without taskId ${stamp}`, mode: "build", model: "mock", clientRequestId: randomUUID() },
     headers,
   });
   expect(autoRun.status()).toBe(202);
