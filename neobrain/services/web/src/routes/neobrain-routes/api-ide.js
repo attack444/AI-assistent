@@ -11,17 +11,18 @@ router.get("/ide/projects/:id/tree", requireAuth, ah(projFilesC.listFiles));
 router.get("/ide/projects/:id/file", requireAuth, ah(projFilesC.readFile));
 router.put("/ide/projects/:id/file", requireAuth, validate(projFilesC.writeSchema), ah(projFilesC.writeFile));
 
-// Превью: для статического проекта — /p/<id>/, для опубликованного — поддомен.
-// Генерацию HTML/ассетов делает существующий deployProxy/worker; IDE только
-// получает корректный URL для iframe.
+// Превью всегда локальное: даже опубликованный проект в редакторе должен
+// показывать текущие файлы из SITES_ROOT, а не старую версию на поддомене.
+// ?preview=1 включает серверную чистку и тему; X-Frame-Options для /p/
+// ограничен SAMEORIGIN, чтобы iframe IDE не блокировался.
 router.get("/ide/projects/:id/preview", requireAuth, ah(async (req, res) => {
   const project = await prisma.project.findFirst({
     where: { id: req.params.id, ownerId: req.user.id },
     select: { id: true, slug: true, published: true, deployUrl: true, status: true },
   });
   if (!project) return res.status(404).json({ error: "проект не найден" });
-  let url = project.deployUrl || `/p/${project.id}/`;
-  if (project.published && project.slug) url = `https://${project.slug}.neobrain.site/`;
+  const theme = req.query.theme === "light" ? "light" : "dark";
+  const url = `/p/${encodeURIComponent(project.id)}/?preview=1&theme=${theme}`;
   res.json({ ok: true, url, published: !!project.published, status: project.status || null, projectId: project.id });
 }));
 
