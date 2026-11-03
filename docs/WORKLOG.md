@@ -42,7 +42,8 @@ Gateway перед отдачей `/models` проверяет
 12.5 → available, network → fail-open); интеграционные тесты
 `Agent Runtime` + `agentWatchdog` — 6 passed; полный Jest — 24 suites /
 199 tests; в проде gateway отдаёт `available:false, reason:"no_balance"`
-для обеих моделей DeepInfra.
+для обеих моделей DeepInfra, UI показывает их disabled; Claude тоже disabled
+(`no_api_key` — ANTHROPIC_API_KEY не настроен), доступны DeepSeek и mock.
 
 **Осталось:** синхронный `/run` без `taskId` (чат) → 202-контур; e2e
 UI-роли на 360/390/768/1440 закрыт этим прогоном; DeepInfra пополнить
