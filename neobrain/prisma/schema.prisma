@@ -760,6 +760,12 @@ model AgentTask {
 
   taskType    String   @default("agent") // "agent" | "meta-gen" ...
   instruction String   @db.Text // текст задачи, как ввёл пользователь
+  // Вход legacy /api/agent/run → durable: чтобы 202-контур не терял diff,
+  // вложения и историю диалога, они сохраняются вместе с задачей.
+  diffText    String?  @db.Text
+  attachments Json?    // [{ name, content }]
+  history     Json?    // [{ role, content }]
+  settings    Json?    // model/temperature/tone/dialogue, перекрывают профиль
   result      String   @default("") @db.Text // полный ответ агента
   model       String   @default("")
   mode        String   @default("build") // build | plan

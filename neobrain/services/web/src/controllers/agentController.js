@@ -54,6 +54,8 @@ const runSchema = z.object({
   // Роль при повторном запуске: без неё нельзя сменить специализацию задачи,
   // созданной из чата (agent_role есть только в createTaskSchema).
   agent_role: z.string().max(40).optional().nullable(),
+  // Идемпотентность для 202-запуска без готового taskId.
+  clientRequestId: z.string().uuid().optional().nullable(),
   instruction: z.string().min(3, "опиши задачу").max(4000),
   // Для diff-режима: либо projectId СВОЕГО проекта (diff соберём на сервере),
   // либо готовый diff-текст, либо вложенные файлы. Произвольный путь к
@@ -573,6 +575,109 @@ async function createTask(req, res) {
   }
 }
 
+// =============================================================================
+//  Durable-путь для legacy POST /api/agent/run (без taskId).
+//
+//  Раньше авторизованный пользователь получал синхронный ответ: web сам
+//  выполнял runAgentLoop, Nginx мог оборвать запрос на 60 секундах, а
+//  повторный клик — создать вторую задачу. Теперь создаём AgentTask с теми
+//  же входными данными (diff/вложения/история/настройки) и запускаем через
+//  startTask: 202 → outbox → agent_worker. Гости остаются на старом
+//  синхронном демо-пути, потому что AgentTask требует userId.
+// =============================================================================
+async function createTaskFromRun(userId, body) {
+  const projectId = body.projectId || null;
+  if (projectId) {
+    const project = await prisma.project.findFirst({
+      where: { id: projectId, ownerId: userId },
+      select: { id: true },
+    });
+    if (!project) {
+      const err = new Error("проект не найден");
+      err.status = 404;
+      throw err;
+    }
+  }
+
+  if (body.clientRequestId) {
+    const existing = await prisma.agentTask.findFirst({
+      where: { userId, clientRequestId: body.clientRequestId },
+    });
+    if (existing) return { task: existing, deduplicated: true };
+  }
+
+  const settings = body.settings && typeof body.settings === "object" ? body.settings : null;
+  try {
+    const task = await prisma.agentTask.create({
+      data: {
+        userId,
+        projectId,
+        taskType: "agent",
+        instruction: String(body.instruction || "").slice(0, 4000),
+        diffText: body.diffText ? String(body.diffText).slice(0, 200000) : null,
+        attachments: Array.isArray(body.attachments) && body.attachments.length
+          ? body.attachments
+          : null,
+        history: Array.isArray(body.history) && body.history.length ? body.history : null,
+        settings,
+        result: "",
+        model: String(body.model || settings?.model || "").slice(0, 80),
+        mode: body.mode === "plan" ? "plan" : "build",
+        status: "pending",
+        costRub: 0,
+        agentRole: agentRoles.resolveSlug(String(body.agent_role || "developer")),
+        clientRequestId: body.clientRequestId || null,
+        terminalLogs: [{ at: new Date().toISOString(), text: "[Queue] Задача создана и ожидает запуска" }],
+      },
+    });
+    return { task, deduplicated: false };
+  } catch (err) {
+    // Параллельный дубль по уникальному (userId, clientRequestId).
+    if (err && err.code === "P2002" && body.clientRequestId) {
+      const existing = await prisma.agentTask.findFirst({
+        where: { userId, clientRequestId: body.clientRequestId },
+      });
+      if (existing) return { task: existing, deduplicated: true };
+    }
+    throw err;
+  }
+}
+
+async function startDurableFromRun(req, res) {
+  const userId = req.user.id;
+  const taskId = req.body.taskId || null;
+  if (taskId) {
+    req.params.id = taskId;
+    res.setHeader("Deprecation", "true");
+    res.setHeader("Link", '</api/agent/tasks/:id/run>; rel="successor-version"');
+    return startTask(req, res);
+  }
+
+  let prepared;
+  try {
+    prepared = await createTaskFromRun(userId, req.body);
+  } catch (err) {
+    return res.status(err.status || 500).json({ error: err.message || "не удалось создать задачу" });
+  }
+
+  const task = prepared.task;
+  res.setHeader("Deprecation", "true");
+  res.setHeader("Link", '</api/agent/tasks/:id/run>; rel="successor-version"');
+
+  // Идемпотентный повтор: не перезапускаем уже принятую/завершённую задачу.
+  if (prepared.deduplicated && ["queued", "running", "completed", "cancelled"].includes(task.status)) {
+    return res.status(task.status === "completed" ? 200 : 202).json({
+      ok: true,
+      taskId: task.id,
+      status: task.status,
+      deduplicated: true,
+    });
+  }
+
+  req.params.id = task.id;
+  return startTask(req, res);
+}
+
 // Durable launch: HTTP только резервирует средства и ставит job в BullMQ.
 // Реальное выполнение — agent_worker (см. src/agentWorker.js).
 async function startTask(req, res) {
@@ -859,15 +964,16 @@ async function run(req, res) {
     runUserId = userId;
     runTaskId = taskId || null;
 
-    // Legacy /run с taskId больше не выполняет агента синхронно: владелец
-    // задачи получает тот же 202-контур, что и IDE (outbox → BullMQ →
-    // agent_worker). Синхронный путь остаётся только для запросов без taskId
-    // (чат/скрипты), чтобы не ломать их контракт одним релизом.
-    if (taskId && userId) {
-      req.params.id = taskId;
-      res.setHeader("Deprecation", "true");
-      res.setHeader("Link", '</api/agent/tasks/:id/run>; rel="successor-version"');
-      return startTask(req, res);
+    // Авторизованный клиент больше не выполняется в HTTP-процессе: и с
+    // taskId, и без него — 202 и тот же durable-контур, что и IDE
+    // (outbox → BullMQ → agent_worker). Синхронный путь ниже остаётся только
+    // для гостей: AgentTask требует userId, а демо-режим бесплатный.
+    if (userId) {
+      // Задачу ведёт startTask/finally ниже — не обнулять её hold в finally
+      // этого (legacy) запроса.
+      runUserId = null;
+      runTaskId = null;
+      return startDurableFromRun(req, res);
     }
 
     const roleOverride = agent_role ? agentRoles.resolveSlug(String(agent_role)) : null;
@@ -1073,6 +1179,13 @@ async function runStream(req, res) {
   const userId = req.user?.id || null;
   runUserId = userId;
   runTaskId = taskId || null;
+  // Авторизованный клиент: SSE-путь больше не выполняет агента в web.
+  // Получает 202 + taskId и подписывается на /ws/agent/terminal (как IDE).
+  if (userId) {
+    runUserId = null;
+    runTaskId = null;
+    return startDurableFromRun(req, res);
+  }
   const roleOverride = agent_role ? agentRoles.resolveSlug(String(agent_role)) : null;
   if (roleOverride) selectedTaskRole = roleOverride;
 
@@ -1087,27 +1200,6 @@ async function runStream(req, res) {
   if (!funding.ok) return res.status(funding.status || 402).json({ error: funding.error });
   holdRub = Number(funding.holdRub || 0);
   freeAttempt = !!funding.freeAttempt;
-  if (taskId && userId) {
-    await prisma.agentTask.updateMany({
-      where: { id: taskId, userId },
-      data: {
-        status: "running",
-        mode: projectMode,
-        reservedRub: holdRub,
-        freeAttempt,
-        ...(roleOverride ? { agentRole: roleOverride } : {}),
-      },
-    }).catch(() => {});
-    const taskModel = await prisma.agentTask.findFirst({
-      where: { id: taskId, userId },
-      select: { model: true, agentRole: true },
-    }).catch(() => null);
-    if (taskModel && taskModel.model) {
-      selectedTaskModel = String(taskModel.model);
-      req.body.settings = { ...(req.body.settings || {}), model: selectedTaskModel };
-    }
-    if (!roleOverride && taskModel && taskModel.agentRole) selectedTaskRole = String(taskModel.agentRole);
-  }
   // Бюджет: платный запуск ограничен резервом, бесплатная попытка не списывает.
   const budget = budgetFor(freeAttempt ? 1e9 : holdRub);
   const trace = new AgentTrace({ userId, projectId, instruction, model: "pending" });

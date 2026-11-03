@@ -82,8 +82,19 @@ test("agent runtime: idempotency, cancel, legacy 202, durable mock task", async 
   expect(directDone?.status).toBe("completed");
   expect(String(directDone?.result || "").length).toBeGreaterThan(0);
 
+  // 5) /api/agent/run без taskId (авторизованный) — тоже 202 + worker.
+  const autoRun = await api.post("/api/agent/run", {
+    data: { instruction: "E2E: run without taskId", mode: "build", model: "mock", clientRequestId: randomUUID() },
+    headers,
+  });
+  expect(autoRun.status()).toBe(202);
+  const autoId = (await autoRun.json()).taskId;
+  expect(autoId).toBeTruthy();
+  const autoDone = await waitTerminal(autoId);
+  expect(autoDone?.status).toBe("completed");
+
   // Уборка: удаляем свои задачи (аккаунт остаётся, как и в остальных e2e).
-  for (const id of [firstTask.id, legacyTask.id, directTask.id]) {
+  for (const id of [firstTask.id, legacyTask.id, directTask.id, autoId]) {
     await api.delete(`/api/agent/tasks/${id}`, { headers }).catch(() => {});
   }
 });

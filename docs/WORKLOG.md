@@ -5,6 +5,44 @@
 
 ---
 
+## 2026-11-03 — Agent Runtime v2.3: весь авторизованный /run → 202
+
+Последний синхронный путь для авторизованных клиентов закрыт.
+
+**`POST /api/agent/run`**
+- С `taskId` и **без** него — один durable-контур: задача создаётся/берётся,
+  `startTask` резервирует hold, ставит outbox/job и отвечает `202`.
+- `run/stream` для авторизованного клиента тоже отвечает `202 + taskId`
+  (гость остаётся на синхронном SSE-демо).
+- Гость без аккаунта — синхронный путь сохранён: `AgentTask` требует `userId`.
+- Legacy-finally больше не обнуляет `reservedRub` чужой (только что
+  запущенной) задачи: переменные задачи сбрасываются перед делегированием.
+
+**Вход задачи не теряется при переходе на 202**
+- `AgentTask` получил `diffText`, `attachments`, `history`, `settings`
+  (миграция `20261103180000_agent_task_input_snapshot`, JSONB/TEXT,
+  идемпотентна).
+- `agent_worker` передаёт их в `buildMessages`; настройки запуска
+  перекрывают профиль (temperature/tone/dialogue), а `model` берётся из
+  задачи.
+- Идемпотентность: повторный `/run` с тем же `clientRequestId` и уже
+  принятой задачей возвращает тот же `taskId` с `deduplicated:true`.
+
+**Инструменты**
+- `scripts/agent-acceptance.js` переведён на 202 + polling
+  `/api/agent/tasks/:id` до терминального статуса.
+
+**Проверено:** полный Jest — **24 suites / 200 tests**; локальный сквозной
+прогон с mock-gateway и `agent_worker`: `/run` без `taskId` → 202 →
+completed, diff/вложения/history/settings дошли до модели, temperature 0.3,
+tone=engineer, повтор → 200 `deduplicated`, hold освобождён, баланс
+1.00 → 0.99.
+
+**Осталось:** смета/hold с учётом project context + `maxCostRub` в UI;
+trace в БД; reconnect Xterm; billing ledger и лимит 200/день (Группа 3).
+
+---
+
 ## 2026-11-03 — Agent Runtime v2.2: legacy /run → 202, реальный баланс DeepInfra
 
 Продолжение v2.1 (`b240ed96` / merge `ef5eb3fb`).
@@ -42,7 +80,8 @@ Gateway перед отдачей `/models` проверяет
 12.5 → available, network → fail-open); интеграционные тесты
 `Agent Runtime` + `agentWatchdog` — 6 passed; полный Jest — 24 suites /
 199 tests; в проде gateway отдаёт `available:false, reason:"no_balance"`
-для обеих моделей DeepInfra.
+для обеих моделей DeepInfra, UI показывает их disabled; Claude тоже disabled
+(`no_api_key` — ANTHROPIC_API_KEY не настроен), доступны DeepSeek и mock.
 
 **Осталось:** синхронный `/run` без `taskId` (чат) → 202-контур; e2e
 UI-роли на 360/390/768/1440 закрыт этим прогоном; DeepInfra пополнить
