@@ -1,24 +1,26 @@
-// OpenRouter — единый OpenAI-совместимый агрегатор моделей по одному ключу.
-// Ключ: OPENROUTER_API_KEY. Модель задаётся gateway-каталогом.
+// DeepInfra — единый OpenAI-совместимый агрегатор моделей по одному ключу.
+// Ключ: DEEPINFRA_API_KEY. Модели задаются gateway-каталогом.
 const { estimateTokens } = require("../pricing");
 const { fetchWithRetry } = require("../retry");
 
-const API_URL = "https://openrouter.ai/api/v1/chat/completions";
+const API_URL = "https://api.deepinfra.com/v1/openai/chat/completions";
 const MAX_OUTPUT_TOKENS = 8192;
-const API_MODEL = { "openrouter-auto": "openrouter/auto" };
+const API_MODEL = {
+  "deepinfra-deepseek-v3": "deepseek-ai/DeepSeek-V3",
+  "deepinfra-llama-33-70b": "meta-llama/Llama-3.3-70B-Instruct-Turbo",
+};
 
 function headers(key) {
   return {
     "Content-Type": "application/json",
     Authorization: `Bearer ${key}`,
-    "HTTP-Referer": "https://neobrain.site",
-    "X-Title": "NeoBrain",
+    "User-Agent": "NeoBrain/1.0",
   };
 }
 
 async function complete({ model, messages, temperature, tools }) {
-  const key = process.env.OPENROUTER_API_KEY;
-  if (!key) throw new Error("OPENROUTER_API_KEY не задан");
+  const key = process.env.DEEPINFRA_API_KEY;
+  if (!key) throw new Error("DEEPINFRA_API_KEY не задан");
   const body = { model: API_MODEL[model] || model, messages, stream: false, max_tokens: MAX_OUTPUT_TOKENS };
   if (typeof temperature === "number" && temperature >= 0 && temperature <= 2) body.temperature = temperature;
   if (Array.isArray(tools) && tools.length) {
@@ -30,10 +32,10 @@ async function complete({ model, messages, temperature, tools }) {
     method: "POST",
     headers: headers(key),
     body: JSON.stringify(body),
-  }), { label: "OpenRouter" });
+  }), { label: "DeepInfra" });
   if (!resp.ok) {
     const text = await resp.text();
-    throw new Error(`OpenRouter ${resp.status}: ${text.slice(0, 200)}`);
+    throw new Error(`DeepInfra ${resp.status}: ${text.slice(0, 200)}`);
   }
   const data = await resp.json();
   const msg = data.choices?.[0]?.message || {};
@@ -48,8 +50,8 @@ async function complete({ model, messages, temperature, tools }) {
 }
 
 async function* completeStream({ model, messages, temperature, tools }) {
-  const key = process.env.OPENROUTER_API_KEY;
-  if (!key) throw new Error("OPENROUTER_API_KEY не задан");
+  const key = process.env.DEEPINFRA_API_KEY;
+  if (!key) throw new Error("DEEPINFRA_API_KEY не задан");
   const body = { model: API_MODEL[model] || model, messages, stream: true, max_tokens: MAX_OUTPUT_TOKENS };
   if (typeof temperature === "number" && temperature >= 0 && temperature <= 2) body.temperature = temperature;
   if (Array.isArray(tools) && tools.length) {
@@ -61,10 +63,10 @@ async function* completeStream({ model, messages, temperature, tools }) {
     method: "POST",
     headers: headers(key),
     body: JSON.stringify(body),
-  }), { label: "OpenRouter" });
+  }), { label: "DeepInfra" });
   if (!resp.ok || !resp.body) {
     const text = await resp.text().catch(() => "");
-    throw new Error(`OpenRouter ${resp.status}: ${text.slice(0, 200)}`);
+    throw new Error(`DeepInfra ${resp.status}: ${text.slice(0, 200)}`);
   }
   const reader = resp.body.getReader();
   const decoder = new TextDecoder();

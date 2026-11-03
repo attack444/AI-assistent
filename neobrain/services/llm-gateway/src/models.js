@@ -23,12 +23,17 @@ const MODELS = {
     usdPer1MInput: 3.0,
     usdPer1MOutput: 15.0,
   },
-  "openrouter-auto": {
-    provider: "openrouter",
+  "deepinfra-deepseek-v3": {
+    provider: "deepinfra",
+    tier: "cheap",
+    usdPer1MInput: 0.27,
+    usdPer1MOutput: 1.1,
+  },
+  "deepinfra-llama-33-70b": {
+    provider: "deepinfra",
     tier: "smart",
-    // Консервативная оценка для auto-router.
-    usdPer1MInput: 0.5,
-    usdPer1MOutput: 1.5,
+    usdPer1MInput: 0.23,
+    usdPer1MOutput: 0.4,
   },
   // MOCK — виртуальная модель для локальной разработки без ключей и без денег.
   // Считает «токены» и возвращает предсказуемый ответ.
@@ -55,6 +60,6 @@ const TASK_MODEL = {
 };
 
 // Порядок fallback: deepseek → claude → mock. Ollama удалена из цепочки.
-const FALLBACK_ORDER = ["deepseek-chat", "openrouter-auto", "claude-3-5-sonnet", "mock"];
+const FALLBACK_ORDER = ["deepseek-chat", "deepinfra-deepseek-v3", "deepinfra-llama-33-70b", "claude-3-5-sonnet", "mock"];
 
 module.exports = { MODELS, TASK_MODEL, FALLBACK_ORDER };
