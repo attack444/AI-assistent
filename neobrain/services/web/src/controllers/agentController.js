@@ -70,7 +70,7 @@ const runSchema = z.object({
   // Персональные настройки на этот запрос (перекрывают сохранённые в профиле).
   settings: z
     .object({
-      model: z.enum(["deepseek-chat", "openrouter-auto", "claude-3-5-sonnet", "mock"]).optional(),
+      model: z.enum(["deepseek-chat", "deepinfra-deepseek-v3", "deepinfra-llama-33-70b", "claude-3-5-sonnet", "mock"]).optional(),
       temperature: z.number().min(0).max(2).optional(),
       tone: z.enum(["assistant", "engineer"]).optional(),
       dialogue: z.boolean().optional(),
@@ -300,7 +300,7 @@ async function claimFreeAttempt(userId) {
 }
 
 // Возвращает { ok, holdRub, freeAttempt, status, error }.
-async function prepareFunding(userId) {
+async function prepareFunding(userId, requestedHold = null) {
   if (!userId) return { ok: true, holdRub: 0, freeAttempt: true };
   const u = await prisma.user.findUnique({
     where: { id: userId },
@@ -326,11 +326,34 @@ async function prepareFunding(userId) {
   if (available <= 0) {
     return { ok: false, status: 409, error: "Средства уже зарезервированы другой задачей. Дождитесь её завершения." };
   }
-  const held = await reserveBalance(userId, available);
+  const requested = Number(requestedHold);
+  // Если смета недоступна — консервативно держим весь свободный остаток.
+  // Иначе — maxCostRub из quote, но не больше свободного баланса.
+  const target = Number.isFinite(requested) && requested > 0
+    ? Math.min(available, Math.max(0.01, Math.round(requested * 100) / 100))
+    : available;
+  const held = await reserveBalance(userId, target);
   if (!held) {
     return { ok: false, status: 409, error: "Не удалось зарезервировать средства. Обновите баланс и повторите." };
   }
-  return { ok: true, holdRub: available, freeAttempt: false };
+  return { ok: true, holdRub: target, freeAttempt: false };
+}
+
+async function estimateHoldRub({ instruction, diffText, attachments, projectMode, forceModel }) {
+  try {
+    const attachmentsText = (attachments || []).map((a) => a.content || "").join("\n");
+    const q = await llm.quote({
+      taskType: "agent",
+      inputText: `${instruction || ""}\n${diffText || ""}\n${attachmentsText}`,
+      expectedOutputTokens: projectMode === "plan" ? 600 : 1800,
+      forceModel,
+    });
+    const max = Number(q.maxCostRub || q.costRub);
+    return Number.isFinite(max) && max > 0 ? max : null;
+  } catch (e) {
+    console.error("[agent] quote/hold:", e.message);
+    return null;
+  }
 }
 
 async function resolveModel(req) {
@@ -601,7 +624,10 @@ async function run(req, res) {
     const userId = req.user?.id || null;
     runUserId = userId;
     runTaskId = taskId || null;
-    const funding = await prepareFunding(userId);
+    const estimatedHold = userId
+      ? await estimateHoldRub({ instruction, diffText, attachments, projectMode, forceModel: req.body.settings?.model })
+      : null;
+    const funding = await prepareFunding(userId, estimatedHold);
     if (!funding.ok) return res.status(funding.status || 402).json({ error: funding.error });
     holdRub = Number(funding.holdRub || 0);
     freeAttempt = !!funding.freeAttempt;
@@ -807,7 +833,10 @@ async function runStream(req, res) {
   // получил обычный JSON 400, а не обрывок стрима.
   let forceModel;
   let temperature;
-  const funding = await prepareFunding(userId);
+  const estimatedHold = userId
+    ? await estimateHoldRub({ instruction, diffText, attachments, projectMode, forceModel: req.body.settings?.model })
+    : null;
+  const funding = await prepareFunding(userId, estimatedHold);
   if (!funding.ok) return res.status(funding.status || 402).json({ error: funding.error });
   holdRub = Number(funding.holdRub || 0);
   freeAttempt = !!funding.freeAttempt;

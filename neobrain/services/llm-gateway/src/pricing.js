@@ -48,11 +48,16 @@ function costRub(modelId, promptTokens, outputTokens) {
 function quote(modelId, inputText, expectedOutputTokens = 1500) {
   const promptTokens = estimateTokens(inputText);
   const rub = costRub(modelId, promptTokens, expectedOutputTokens);
+  // Оценка «с запасом» для hold: агент делает несколько вызовов и может
+  // превысить одну смету. Резервируем 4× оценку, но не больше свободного
+  // баланса — фактическое списание всё равно ограничено резервом.
+  const maxCostRub = Math.max(0.01, Math.round(rub * 4 * 10000) / 10000);
   return {
     model: modelId,
     promptTokens,
     expectedOutputTokens,
     costRub: rub,
+    maxCostRub,
     rate: USD_RUB_RATE,
     markup: PRICE_MARKUP,
   };

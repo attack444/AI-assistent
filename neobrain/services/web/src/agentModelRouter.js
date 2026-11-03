@@ -22,8 +22,8 @@ const TASK_PREFERENCES = {
 
 // Какие модели относятся к какому tier.
 const TIER_MODELS = {
-  smart: ["claude-3-5-sonnet", "openrouter-auto"],
-  cheap: ["deepseek-chat"],
+  smart: ["claude-3-5-sonnet", "deepinfra-llama-33-70b"],
+  cheap: ["deepseek-chat", "deepinfra-deepseek-v3"],
   mock: ["mock"],
 };
 
