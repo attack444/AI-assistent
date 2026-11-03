@@ -69,7 +69,10 @@ function pickModel(taskType, forceModel) {
 }
 
 // Построить очередь попыток: выбранная модель + остальные доступные (fallback).
-function buildChain(primary) {
+function buildChain(primary, forced = false) {
+  // Явный выбор пользователя не подменяем: он должен получить именно эту
+  // модель (или честную ошибку), а не «тихий» fallback на другую.
+  if (forced) return [primary];
   const chain = [primary];
   for (const m of FALLBACK_ORDER) {
     if (m !== primary && hasKey(m)) chain.push(m);
@@ -92,7 +95,7 @@ function buildChain(primary) {
 // Пробрасывается провайдерам, которые её поддерживают (deepseek/claude).
 async function complete({ taskType = "default", messages = [], forceModel, temperature, tools } = {}) {
   const primary = pickModel(taskType, forceModel);
-  const chain = buildChain(primary);
+  const chain = buildChain(primary, !!forceModel && !!MODELS[forceModel]);
 
   let lastError;
   for (const modelId of chain) {
@@ -136,7 +139,7 @@ async function complete({ taskType = "default", messages = [], forceModel, tempe
 // показанного клиенту текста было бы хуже, чем честно сообщить об ошибке).
 async function* completeStream({ taskType = "default", messages = [], forceModel, temperature, tools } = {}) {
   const primary = pickModel(taskType, forceModel);
-  const chain = buildChain(primary);
+  const chain = buildChain(primary, !!forceModel && !!MODELS[forceModel]);
 
   let lastError;
   for (const modelId of chain) {
