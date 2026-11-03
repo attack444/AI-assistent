@@ -325,7 +325,7 @@ describe("AI-агент (gateway замокан)", () => {
   });
   afterEach(() => jest.restoreAllMocks());
 
-  test("quote → цена, run → списывает баланс", async () => {
+  test("quote → 202 durable: hold зарезервирован, синхронного списания нет", async () => {
     const agent = request.agent(app);
     const csrf = await getCsrf(agent);
     await agent.post("/api/auth/register").set("X-CSRF-Token", csrf)
@@ -337,13 +337,21 @@ describe("AI-агент (gateway замокан)", () => {
     expect(quote.status).toBe(200);
     expect(quote.body.costRub).toBeGreaterThan(0);
 
-    const before = (await agent.get("/api/auth/me")).body.user.balanceRub;
+    const before = (await prisma.user.findUnique({ where: { email: "agent@test.local" } })).balanceRub;
     const run = await agent.post("/api/agent/run").set("X-CSRF-Token", csrf)
-      .send({ instruction: "почини баг", diffText: "- a\n+ b" });
-    expect(run.status).toBe(200);
-    expect(run.body.text).toBe("ответ");
-    const after = (await agent.get("/api/auth/me")).body.user.balanceRub;
-    expect(after).toBeLessThan(before); // деньги списались
+      .send({ instruction: "почини баг", diffText: "- a\n+ b", clientRequestId: require("crypto").randomUUID() });
+    expect(run.status).toBe(202);
+    expect(run.body.taskId).toBeTruthy();
+    expect(run.headers.deprecation).toBe("true");
+
+    const task = await prisma.agentTask.findUnique({ where: { id: run.body.taskId } });
+    expect(task.status).toBe("queued");
+    expect(task.diffText).toBe("- a\n+ b");
+    const user = await prisma.user.findUnique({ where: { email: "agent@test.local" } });
+    expect(Number(user.reservedRub)).toBeGreaterThan(0);
+    expect(Number(user.balanceRub)).toBe(Number(before)); // ещё не списано
+
+    await agent.post(`/api/agent/tasks/${task.id}/cancel`).set("X-CSRF-Token", csrf).send({});
   });
 
   test("тариф хостинга без баланса не включает платный режим", async () => {
@@ -362,30 +370,21 @@ describe("AI-агент (gateway замокан)", () => {
     expect(run.status).toBe(402); // без баланса ИИ недоступен
   });
 
-  test("repoDir от клиента игнорируется — не читаем произвольные каталоги сервера", async () => {
-    let sentToGateway = null;
-    jest.spyOn(global, "fetch").mockImplementation(async (url, opts) => {
-      if (String(url).endsWith("/complete")) {
-        sentToGateway = JSON.parse(opts.body);
-        return { ok: true, status: 200, json: async () => ({ ok: true, model: "mock", tier: "cheap", text: "ответ", promptTokens: 10, outputTokens: 5, costRub: 0.02 }) };
-      }
-      return { ok: false, status: 404, json: async () => ({}), text: async () => "" };
-    });
-
+  test("repoDir от клиента игнорируется — в задачу не попадает произвольный путь", async () => {
     const agent = request.agent(app);
     const csrf = await getCsrf(agent);
     await agent.post("/api/auth/register").set("X-CSRF-Token", csrf)
       .send({ email: "repodir@test.local", password: "password123" , consent: true });
 
-    // Репозиторий самого проекта — гарантированно существующий git-каталог
-    // на диске, который клиенту читать нельзя.
     const run = await agent.post("/api/agent/run").set("X-CSRF-Token", csrf)
       .send({ instruction: "покажи diff", repoDir: path.join(__dirname, "..", "..", "..", "..") });
-    expect(run.status).toBe(200);
+    expect(run.status).toBe(202);
 
-    const userMsg = sentToGateway.messages.find((m) => m.role === "user").content;
-    expect(userMsg.startsWith("Задача:")).toBe(true); // без diff-контекста
-    expect(userMsg).not.toContain("ИЗМЕНЁННЫЕ файлы");
+    const task = await prisma.agentTask.findUnique({ where: { id: run.body.taskId } });
+    expect(task.projectId).toBeNull();
+    expect(task.instruction).toBe("покажи diff");
+    expect(task.diffText).toBeNull();
+    await agent.post(`/api/agent/tasks/${task.id}/cancel`).set("X-CSRF-Token", csrf).send({});
   });
 });
 
@@ -768,6 +767,9 @@ describe("Трёхуровневый лимит ИИ-чата (/api/agent/run)",
     fetchCalls = [];
     jest.spyOn(global, "fetch").mockImplementation(async (url, opts) => {
       const u = String(url);
+      if (u.endsWith("/quote")) {
+        return { ok: true, status: 200, json: async () => ({ model: "mock", promptTokens: 10, costRub: 0.05, maxCostRub: 0.1 }) };
+      }
       if (u.endsWith("/complete")) {
         fetchCalls.push(JSON.parse(opts.body));
         return { ok: true, status: 200, json: async () => ({ ok: true, model: "mock", tier: "cheap", text: "ответ агента", promptTokens: 10, outputTokens: 5, costRub: 0.05 }) };
@@ -831,15 +833,18 @@ describe("Трёхуровневый лимит ИИ-чата (/api/agent/run)",
     const userId = reg.body.user.id;
     await prisma.user.update({ where: { id: userId }, data: { balanceRub: 1000 } });
 
+    const ids = new Set();
     for (let i = 0; i < 7; i++) {
       const res = await agent.post("/api/agent/run").set("X-CSRF-Token", csrf).send({ instruction: `задача ${i}` });
-      expect(res.status).toBe(200);
+      expect(res.status).toBe(202);
+      ids.add(res.body.taskId);
     }
-    expect(fetchCalls.length).toBe(7);
-    // Платному тарифу модель по умолчанию — internal.agentModel (deepseek-chat),
-    // НЕ принудительная бесплатная (forceModelForTier для paid → undefined,
-    // а resolveModel подставляет обычную модель по умолчанию).
-    expect(fetchCalls[0].forceModel).toBe("deepseek-chat");
+    expect(ids.size).toBe(7);
+    // Web больше не ходит в модель на /run — это делает agent_worker.
+    expect(fetchCalls.length).toBe(0);
+    const tasks = await prisma.agentTask.findMany({ where: { userId } });
+    expect(tasks.length).toBe(7);
+    expect(tasks.every((t) => t.status === "queued")).toBe(true);
   });
 
   test("тариф хостинга без баланса не включает ИИ: план starter, баланс 0 → 402", async () => {
@@ -1409,11 +1414,56 @@ describe("Agent Runtime: outbox, idempotency, cancel", () => {
     expect(run.headers.deprecation).toBe("true");
     const fresh = await prisma.agentTask.findUnique({ where: { id: created.body.task.id } });
     expect(fresh.status).toBe("queued");
+    expect(Number(fresh.reservedRub)).toBeGreaterThan(0); // hold не обнулён legacy-finally
     const outbox = await prisma.agentTaskOutbox.findFirst({ where: { taskId: fresh.id } });
     expect(outbox).toBeTruthy();
     // Снимаем job через штатную отмену и убираем задачу из тестовой БД.
     await agent.post(`/api/agent/tasks/${fresh.id}/cancel`).set("X-CSRF-Token", csrf).send({});
     await prisma.agentTask.delete({ where: { id: fresh.id } });
+  });
+
+  test("legacy /run без taskId: 202, вход сохраняется, повтор идемпотентен", async () => {
+    const { agent, csrf, user } = await registerAgent("legacy-direct@test.local");
+    await prisma.user.update({ where: { id: user.id }, data: { balanceRub: 10, freeAttemptsLeft: 0 } });
+    const clientRequestId = require("crypto").randomUUID();
+    const body = {
+      instruction: "Сделай лендинг",
+      diffText: "- old\n+ new",
+      attachments: [{ name: "a.txt", content: "hello" }],
+      history: [{ role: "user", content: "привет" }],
+      settings: { temperature: 0.3, dialogue: true },
+      clientRequestId,
+    };
+    const first = await agent.post("/api/agent/run").set("X-CSRF-Token", csrf).send(body);
+    expect(first.status).toBe(202);
+    expect(first.body.taskId).toBeTruthy();
+    const task = await prisma.agentTask.findUnique({ where: { id: first.body.taskId } });
+    expect(task.diffText).toBe("- old\n+ new");
+    expect(task.attachments).toEqual([{ name: "a.txt", content: "hello" }]);
+    expect(task.history).toEqual([{ role: "user", content: "привет" }]);
+    expect(task.settings).toEqual({ temperature: 0.3, dialogue: true });
+    expect(task.clientRequestId).toBe(clientRequestId);
+
+    const second = await agent.post("/api/agent/run").set("X-CSRF-Token", csrf).send(body);
+    expect(second.status).toBe(202);
+    expect(second.body.deduplicated).toBe(true);
+    expect(second.body.taskId).toBe(first.body.taskId);
+    expect(await prisma.agentTask.count({ where: { clientRequestId } })).toBe(1);
+
+    await agent.post(`/api/agent/tasks/${task.id}/cancel`).set("X-CSRF-Token", csrf).send({});
+    await prisma.agentTask.delete({ where: { id: task.id } });
+  });
+
+  test("/api/agent/run/stream авторизованный → 202 JSON, а не SSE", async () => {
+    const { agent, csrf, user } = await registerAgent("stream-durable@test.local");
+    await prisma.user.update({ where: { id: user.id }, data: { balanceRub: 10, freeAttemptsLeft: 0 } });
+    const res = await agent.post("/api/agent/run/stream").set("X-CSRF-Token", csrf)
+      .send({ instruction: "Проверка stream → durable", model: "mock" });
+    expect(res.status).toBe(202);
+    expect(res.headers["content-type"]).toContain("application/json");
+    expect(res.body.taskId).toBeTruthy();
+    await agent.post(`/api/agent/tasks/${res.body.taskId}/cancel`).set("X-CSRF-Token", csrf).send({});
+    await prisma.agentTask.delete({ where: { id: res.body.taskId } });
   });
 });
 

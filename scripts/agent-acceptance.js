@@ -4,10 +4,10 @@
  *
  * Проверяет главное обещание продукта: после задачи в проекте РЕАЛЬНО
  * меняются файлы, а не появляется описание. Каждая задача:
- *   1) отправляется в /api/agent/run с проектом;
- *   2) после ответа проверяется, появились/изменились ли файлы (mtime) и
- *      изменилось ли содержимое каталога;
- *   3) пишется PASS/FAIL, стоимость, время.
+ *   1) отправляется в /api/agent/run с проектом → 202 + taskId (durable);
+ *   2) скрипт опрашивает /api/agent/tasks/:id до completed/failed;
+ *   3) после завершения проверяются файлы (mtime) и содержимое каталога;
+ *   4) пишется PASS/FAIL, стоимость, время.
  *
  * Запуск (нужны креды):
  *   NB_EMAIL=... NB_PW=... node scripts/agent-acceptance.js [--all] [--project=<id>]
@@ -136,13 +136,25 @@ function diffSnapshots(before, after) {
         body: JSON.stringify({ instruction: t.prompt, projectId }),
       });
       httpStatus = r.status;
-      const d = await r.json().catch(() => ({}));
-      text = String(d.text || '');
+      let d = await r.json().catch(() => ({}));
+      // Durable-путь: 202 + taskId, ждём терминального статуса опросом.
+      if (httpStatus === 202 && d.taskId) {
+        const deadline = Date.now() + 10 * 60 * 1000;
+        while (Date.now() < deadline) {
+          const tr = await req(`/api/agent/tasks/${d.taskId}`);
+          const td = await tr.json().catch(() => ({}));
+          if (td.task) d = td.task;
+          if (['completed', 'failed', 'cancelled'].includes(d.status)) break;
+          await new Promise((res) => setTimeout(res, 2000));
+        }
+      }
+      text = String(d.result || d.text || '');
       cost = d.costRub != null ? d.costRub : null;
-      completed = typeof d.completed === 'boolean' ? d.completed : null;
+      completed = d.status ? d.status === 'completed' : (typeof d.completed === 'boolean' ? d.completed : null);
       changedFiles = Array.isArray(d.changedFiles) ? d.changedFiles : [];
       if (httpStatus >= 400) apiError = d.error || ('HTTP ' + httpStatus);
       if (d.error) apiError = d.error;
+      if (d.status === 'failed' || d.status === 'cancelled') apiError = d.result || d.status;
     } catch (e) {
       results.push({ id: t.id, pass: false, why: 'ошибка запроса: ' + e.message });
       continue;

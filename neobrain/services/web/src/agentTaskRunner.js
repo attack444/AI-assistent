@@ -138,7 +138,12 @@ async function executeAgentTask(taskId, userId) {
   };
 
   const projectMode = task.mode === "plan" ? "plan" : "build";
-  const settings = await agentSettingsC.getUserSettings(userId).catch(() => ({}));
+  const profileSettings = await agentSettingsC.getUserSettings(userId).catch(() => ({}));
+  // Настройки конкретного запуска (legacy /run) перекрывают профиль.
+  const taskSettings = task.settings && typeof task.settings === "object" && !Array.isArray(task.settings)
+    ? task.settings
+    : {};
+  const settings = { ...profileSettings, ...taskSettings };
   const internal = llmSettings.get();
   const availableModels = await llm.getModelsStatus().catch(() => null);
   const requestedModel = task.model || settings.model || undefined;
@@ -201,11 +206,11 @@ async function executeAgentTask(taskId, userId) {
     const projectDir = await projectDirFor(task);
     const messages = await buildMessages({
       instruction: task.instruction,
-      diffText: "",
-      attachments: [],
+      diffText: task.diffText || "",
+      attachments: Array.isArray(task.attachments) ? task.attachments : [],
       userId,
       projectId: task.projectId,
-      history: [],
+      history: Array.isArray(task.history) ? task.history : [],
       settings,
       agentRole: task.agentRole,
     });
