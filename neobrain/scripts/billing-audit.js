@@ -11,8 +11,14 @@
 //    node scripts/billing-audit.js [--json]
 //  Exit code 1 — найдены расхождения (можно ставить в cron/алерт).
 // =============================================================================
-const prisma = require("../services/web/src/db");
-const { auditTaskBalance } = require("../services/web/src/billingLedger");
+const fs = require("fs");
+const path = require("path");
+// В контейнере web код лежит в /app/src, в репозитории — в services/web/src.
+const srcDir = fs.existsSync(path.join(__dirname, "..", "src", "db.js"))
+  ? path.join(__dirname, "..", "src")
+  : path.join(__dirname, "..", "services", "web", "src");
+const prisma = require(path.join(srcDir, "db"));
+const { auditTaskBalance } = require(path.join(srcDir, "billingLedger"));
 
 async function auditTasks() {
   const tasks = await prisma.agentTask.findMany({
