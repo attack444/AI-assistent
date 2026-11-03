@@ -33,6 +33,9 @@
 **Проверено:** полный Jest — **24 suites / 205 tests**; тесты проверяют
 hold+release по задаче, debit через `llm.complete` (0.02 ₽, баланс 10→9.98),
 topup ровно один при двух вебхуках Robokassa, изоляцию `/reports/me/billing`.
+На проде миграция `20261103200000_billing_ledger` применена, таблица
+`billing_entries` создана, `/api/reports/me/billing` без входа → 401;
+записей 0, пока нет платных задач/пополнений.
 
 **Осталось по Группе 3:** сверка ledger ↔ balance/Robokassa (reconciliation),
 refund-политика при сбое после частичного дебета, fraud-правила/алерты.
