@@ -4,7 +4,23 @@
   var _bal = Number(user.balanceRub || 0);
   var _projects = (typeof projects !== 'undefined' && projects) ? projects : [];
   var _models = (typeof availableModels !== 'undefined' && availableModels) ? availableModels : {};
-  var _selectedModel = settings && settings.model ? settings.model : Object.keys(_models)[0];
+  var _modelsStatus = (typeof modelsStatus !== 'undefined' && modelsStatus) ? modelsStatus : null;
+  var _modelStatusById = {};
+  (_modelsStatus || []).forEach(function (s) { _modelStatusById[s.id] = s; });
+  function _modelAvailable(id) {
+    var s = _modelStatusById[id];
+    return !s || s.available !== false;
+  }
+  function _modelNote(id) {
+    var s = _modelStatusById[id];
+    if (!s || s.available !== false) return '';
+    var reasons = { no_balance: 'нет баланса провайдера', no_api_key: 'ключ не настроен', temporary: 'временно недоступна' };
+    return ' — ' + (reasons[s.reason] || 'недоступна');
+  }
+  var _modelIds = Object.keys(_models);
+  var _selectedModel = settings && settings.model && _modelAvailable(settings.model)
+    ? settings.model
+    : (_modelIds.find(_modelAvailable) || _modelIds[0]);
   var _roles = (typeof agentRoles !== 'undefined' && agentRoles) ? agentRoles : [];
   var _selectedRole = (typeof selectedRole !== 'undefined' && selectedRole) ? selectedRole : 'developer';
   var _freeAttempts = Number(user.freeAttemptsLeft || 0);
@@ -70,8 +86,8 @@
         <label class="nb-field">
           <span class="nb-field-label">Модель</span>
           <select class="nb-select" id="agentModel" aria-label="Модель">
-            <% Object.entries(_models).forEach(function ([id, label]) { %>
-              <option value="<%= id %>" <%= id === _selectedModel ? 'selected' : '' %>><%= label %></option>
+            <% Object.entries(_models).forEach(function ([id, label]) { var _s = _modelStatusById[id]; var _off = _s && _s.available === false; %>
+              <option value="<%= id %>" <%= id === _selectedModel ? 'selected' : '' %> <%= _off ? 'disabled' : '' %> title="<%= _off ? _modelNote(id).replace(/^ — /, '') : '' %>"><%= label %><%= _off ? _modelNote(id) : '' %></option>
             <% }) %>
           </select>
         </label>
