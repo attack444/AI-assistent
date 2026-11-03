@@ -40,6 +40,7 @@
   let terminalReconnectTimer = null;
   let terminalReconnectAttempt = 0;
   let terminalFinished = false;
+  let terminalLastEventId = 0;
   const taskWaiters = new Map();
 
   function settleTaskWaiters(taskId, task) {
@@ -394,11 +395,13 @@
     if (terminalTaskId !== taskId) {
       terminalReconnectAttempt = 0;
       terminalFinished = false;
+      terminalLastEventId = 0;
     }
     terminalTaskId = taskId;
     closeTerminalSocket();
     const proto = location.protocol === "https:" ? "wss:" : "ws:";
-    const url = `${proto}//${location.host}/ws/agent/terminal?task=${encodeURIComponent(taskId)}`;
+    const after = terminalLastEventId > 0 ? `&after=${encodeURIComponent(terminalLastEventId)}` : "";
+    const url = `${proto}//${location.host}/ws/agent/terminal?task=${encodeURIComponent(taskId)}${after}`;
     try {
       terminalSocket = new WebSocket(url);
     } catch (e) {
@@ -416,6 +419,13 @@
         if (msg.type === "terminal" && msg.task) renderTerminal(msg.task);
         if (msg.type === "agent_event" && msg.event) {
           const ev = msg.event;
+          const eid = Number(ev.id);
+          if (Number.isFinite(eid) && eid > 0) {
+            // Реконнект replay'ит события после after — не дублируем уже
+            // показанные строки.
+            if (eid <= terminalLastEventId) return;
+            terminalLastEventId = eid;
+          }
           if (ev.text) terminalWrite(termLine(ev.text));
           if (["completed", "failed", "cancelled"].includes(ev.status)) {
             terminalFinished = true;
