@@ -215,6 +215,7 @@
       if (!res.ok) throw new Error(d.error || "Не удалось сохранить файл");
       setSaveMsg("Файл сохранён", true);
       toast("Файл сохранён", "success");
+      reloadPreview();
       const output = $("ideOutputText");
       if (output) output.textContent = `${activePath}: сохранено ${d.bytes || 0} байт`;
     } catch (e) {
@@ -255,6 +256,16 @@
       const status = $("ideStatusRight");
       if (status) status.textContent = d.published ? "Превью опубликовано" : "Черновик /p/";
     } catch (e) { setSaveMsg(e.message, false); }
+  }
+
+  // После Ctrl+S обновляем уже открытый iframe, не переключая вкладку.
+  function reloadPreview() {
+    if (!previewFrame || !previewPane || previewPane.hidden) return;
+    try {
+      const u = new URL(previewFrame.src, location.href);
+      u.searchParams.set("_r", String(Date.now()));
+      previewFrame.src = u.toString();
+    } catch (e) { /* iframe ещё не инициализирован */ }
   }
 
   // --- terminal (WebSocket + xterm.js) --------------------------------------

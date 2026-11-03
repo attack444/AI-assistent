@@ -12,8 +12,12 @@ function securityHeaders(req, res, next) {
   // (иначе в VK будет «белый экран»), а вместо него в CSP ограничиваем
   // frame-ancestors доверенными доменами платформ.
   const isGame = req.path.startsWith("/static/games/");
+  const isPreview = req.path.startsWith("/p/");
   if (!isGame) {
-    res.setHeader("X-Frame-Options", "DENY"); // нельзя встроить в iframe
+    // Превью проектов — единственная зона, которую можно встраивать в iframe
+    // самого neobrain.site. Для остальных страниц clickjacking-защита остаётся
+    // жёсткой (DENY).
+    res.setHeader("X-Frame-Options", isPreview ? "SAMEORIGIN" : "DENY");
   }
   res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
   // CSP: разрешаем свои скрипты/стили + Chart.js с CDN на дашборде.

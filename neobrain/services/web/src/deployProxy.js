@@ -51,7 +51,13 @@ function proxyToContainer(req, res, projectId, type) {
     timeout: 10_000,
   };
   const proxyReq = http.request(options, (proxyRes) => {
-    const headers = { ...proxyRes.headers, "content-security-policy": PREVIEW_CSP };
+    const headers = {
+      ...proxyRes.headers,
+      "content-security-policy": PREVIEW_CSP,
+      // dynamic-приложение может присылать свой DENY — для локального
+      // превью это не должно ломать iframe.
+      "x-frame-options": "SAMEORIGIN",
+    };
     res.writeHead(proxyRes.statusCode || 502, headers);
     proxyRes.pipe(res);
   });
@@ -74,7 +80,7 @@ const PREVIEW_CSP = "sandbox allow-scripts allow-forms allow-popups allow-modals
 router.use((req, res, next) => {
   res.setHeader("Content-Security-Policy", PREVIEW_CSP);
   res.setHeader("Referrer-Policy", "no-referrer");
-  res.removeHeader("X-Frame-Options");
+  // X-Frame-Options уже выставлен securityHeaders как SAMEORIGIN для /p/.
   next();
 });
 
@@ -130,7 +136,8 @@ router.use("/:projectId", async (req, res) => {
     const html = await fs.readFile(indexPath, "utf8").catch(() => null);
     if (html == null) return res.status(404).send("Not found");
     res.set("Cache-Control", "no-store");
-    res.type("html").send(cleanPreviewHtml(html, req.query.theme));
+    res.set("Content-Type", "text/html; charset=utf-8");
+    res.send(cleanPreviewHtml(html, req.query.theme));
     return;
   }
 
