@@ -19,9 +19,41 @@ const util = require("util");
 const execFileAsync = util.promisify(execFile);
 
 // Проверка пути — через safeJoinReal (лексика + realpath против symlink).
+const MAX_FILE_BYTES = 2 * 1024 * 1024; // как в IDE API: 2 МиБ на файл
+const MAX_READ_BYTES = 512 * 1024; // больше в промпт не влезет и не нужно
+const MAX_PROJECT_BYTES = 50 * 1024 * 1024; // как в IDE API: 50 МБ на проект
+
+async function projectSizeBytes(dir, skipNames = new Set([".git", "node_modules"])) {
+  let total = 0;
+  let entries;
+  try {
+    entries = await fs.readdir(dir, { withFileTypes: true });
+  } catch (e) {
+    return total;
+  }
+  for (const entry of entries) {
+    if (skipNames.has(entry.name)) continue;
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      total += await projectSizeBytes(full, skipNames);
+    } else if (entry.isFile()) {
+      const st = await fs.stat(full).catch(() => null);
+      if (st) total += st.size;
+    }
+  }
+  return total;
+}
+
 async function readFile(projectDir, args) {
   try {
     const filePath = await safeJoinReal(projectDir, args.path);
+    const st = await fs.stat(filePath).catch(() => null);
+    if (st && st.isFile() && st.size > MAX_READ_BYTES) {
+      return {
+        ok: false,
+        error: `Файл больше ${Math.round(MAX_READ_BYTES / 1024)} КБ — прочитайте его частями через search_files или отредактируйте точечно.`,
+      };
+    }
     const content = await fs.readFile(filePath, "utf8");
     return { ok: true, content };
   } catch (err) {
@@ -32,7 +64,19 @@ async function readFile(projectDir, args) {
 async function writeFile(projectDir, args) {
   try {
     const filePath = await safeJoinReal(projectDir, args.path);
-    
+    const bytes = Buffer.byteLength(String(args.content ?? ""), "utf8");
+    if (bytes > MAX_FILE_BYTES) {
+      return { ok: false, error: `Файл больше ${Math.round(MAX_FILE_BYTES / 1024 / 1024)} МБ — такую запись агент не выполняет.` };
+    }
+
+    // Квота проекта: не даём агенту забить диск. Считаем только рабочее
+    // дерево (без .git/node_modules), как и IDE API.
+    const existing = await fs.stat(filePath).then((s) => s.size).catch(() => 0);
+    const total = await projectSizeBytes(projectDir);
+    if (total - existing + bytes > MAX_PROJECT_BYTES) {
+      return { ok: false, error: `Превышена квота проекта ${Math.round(MAX_PROJECT_BYTES / 1024 / 1024)} МБ.` };
+    }
+
     // Валидируем код ПЕРЕД записью (используем наш валидатор)
     const ext = args.path.split(".").pop().toLowerCase();
     if (["html", "css", "js", "json"].includes(ext)) {
@@ -92,6 +136,10 @@ async function searchFiles(projectDir, args) {
 async function editFile(projectDir, args) {
   try {
     const filePath = await safeJoinReal(projectDir, args.path);
+    const st = await fs.stat(filePath).catch(() => null);
+    if (st && st.size > MAX_FILE_BYTES) {
+      return { ok: false, error: `Файл больше ${Math.round(MAX_FILE_BYTES / 1024 / 1024)} МБ — точечная правка недоступна.` };
+    }
     let content = await fs.readFile(filePath, "utf8");
     
     if (!content.includes(args.old_string)) {
@@ -99,6 +147,14 @@ async function editFile(projectDir, args) {
     }
     
     content = content.replace(args.old_string, args.new_string);
+    const nextBytes = Buffer.byteLength(content, "utf8");
+    if (nextBytes > MAX_FILE_BYTES) {
+      return { ok: false, error: `После правки файл больше ${Math.round(MAX_FILE_BYTES / 1024 / 1024)} МБ — запись отменена.` };
+    }
+    const total = await projectSizeBytes(projectDir);
+    if (total - (st ? st.size : 0) + nextBytes > MAX_PROJECT_BYTES) {
+      return { ok: false, error: `Превышена квота проекта ${Math.round(MAX_PROJECT_BYTES / 1024 / 1024)} МБ.` };
+    }
     
     // Валидируем после правки
     const ext = args.path.split(".").pop().toLowerCase();

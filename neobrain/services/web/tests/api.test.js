@@ -1309,6 +1309,94 @@ describe("История задач ИИ-агента (/api/agent/tasks)", () =>
   });
 });
 
+// Durable runtime: idempotency create, outbox→queue, отмена до выполнения.
+describe("Agent Runtime: outbox, idempotency, cancel", () => {
+  beforeEach(() => {
+    jest.spyOn(global, "fetch").mockImplementation(async (url) => {
+      if (String(url).endsWith("/quote")) {
+        return { ok: true, status: 200, json: async () => ({ model: "mock", promptTokens: 10, costRub: 0.05, maxCostRub: 0.2 }) };
+      }
+      return { ok: false, status: 404, json: async () => ({}), text: async () => "" };
+    });
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  async function registerAgent(email) {
+    const agent = request.agent(app);
+    const csrf = await getCsrf(agent);
+    const reg = await agent.post("/api/auth/register").set("X-CSRF-Token", csrf)
+      .send({ email, password: "password123", consent: true });
+    return { agent, csrf, user: reg.body.user };
+  }
+
+  test("повторный POST /api/agent/tasks с clientRequestId не создаёт дубль", async () => {
+    const { agent, csrf } = await registerAgent("idem@test.local");
+    const clientRequestId = require("crypto").randomUUID();
+    const body = { instruction: "Сделай лендинг", mode: "build", clientRequestId };
+    const first = await agent.post("/api/agent/tasks").set("X-CSRF-Token", csrf).send(body);
+    const second = await agent.post("/api/agent/tasks").set("X-CSRF-Token", csrf).send(body);
+    expect(first.status).toBe(201);
+    expect(second.status).toBe(200);
+    expect(second.body.deduplicated).toBe(true);
+    expect(second.body.task.id).toBe(first.body.task.id);
+    expect(await prisma.agentTask.count()).toBe(1);
+  });
+
+  test("start → 202 + outbox dispatched, cancel до worker'а отменяет и снимает hold", async () => {
+    const { agent, csrf, user } = await registerAgent("cancel@test.local");
+    await prisma.user.update({ where: { id: user.id }, data: { balanceRub: 10, freeAttemptsLeft: 0 } });
+
+    const created = await agent.post("/api/agent/tasks").set("X-CSRF-Token", csrf)
+      .send({ instruction: "Сделай лендинг", mode: "build" });
+    expect(created.status).toBe(201);
+
+    const run = await agent.post(`/api/agent/tasks/${created.body.task.id}/run`)
+      .set("X-CSRF-Token", csrf).send({});
+    expect(run.status).toBe(202);
+    expect(run.body.status).toBe("queued");
+    expect(run.body.dispatched).toBe(true);
+
+    const queued = await prisma.agentTask.findUnique({ where: { id: created.body.task.id } });
+    expect(queued.status).toBe("queued");
+    expect(Number(queued.reservedRub)).toBeGreaterThan(0);
+    const outbox = await prisma.agentTaskOutbox.findFirst({ where: { taskId: queued.id } });
+    expect(outbox.status).toBe("dispatched");
+
+    const reservedBefore = Number((await prisma.user.findUnique({ where: { id: user.id } })).reservedRub);
+    expect(reservedBefore).toBeGreaterThan(0);
+
+    const cancel = await agent.post(`/api/agent/tasks/${queued.id}/cancel`)
+      .set("X-CSRF-Token", csrf).send({});
+    expect(cancel.status).toBe(200);
+    expect(cancel.body.status).toBe("cancelled");
+
+    const after = await prisma.agentTask.findUnique({ where: { id: queued.id } });
+    expect(after.status).toBe("cancelled");
+    expect(Number(after.reservedRub)).toBe(0);
+    const u = await prisma.user.findUnique({ where: { id: user.id } });
+    expect(Number(u.reservedRub)).toBe(0);
+  });
+
+  test("cancel у running только ставит флаг, задачу завершает worker", async () => {
+    const { agent, csrf, user } = await registerAgent("cancel-run@test.local");
+    const task = await prisma.agentTask.create({
+      data: {
+        userId: user.id,
+        taskType: "agent",
+        instruction: "долгая задача",
+        status: "running",
+        agentRole: "developer",
+      },
+    });
+    const res = await agent.post(`/api/agent/tasks/${task.id}/cancel`).set("X-CSRF-Token", csrf).send({});
+    expect(res.status).toBe(202);
+    expect(res.body.status).toBe("cancelling");
+    const fresh = await prisma.agentTask.findUnique({ where: { id: task.id } });
+    expect(fresh.cancelRequested).toBe(true);
+    expect(fresh.status).toBe("running");
+  });
+});
+
 describe("Отчёты SEO и PDF (/api/seo/reports)", () => {
   async function registerAgent(email) {
     const agent = request.agent(app);

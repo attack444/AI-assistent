@@ -8,6 +8,7 @@ const config = require("./config");
 const prisma = require("./db");
 const { executeAgentTask } = require("./agentTaskRunner");
 const { appendTaskEvent } = require("./agentEventStore");
+const { failTaskAndRelease } = require("./agentBilling");
 
 const QUEUE_NAME = "agent-task";
 const CONCURRENCY = Math.max(1, Number(process.env.AGENT_WORKER_CONCURRENCY || 2));
@@ -15,26 +16,13 @@ const CONCURRENCY = Math.max(1, Number(process.env.AGENT_WORKER_CONCURRENCY || 2
 const connection = new IORedis(config.redisUrl, { maxRetriesPerRequest: null });
 
 async function failTask(taskId, userId, message) {
-  const task = await prisma.agentTask.findFirst({
-    where: { id: taskId, userId },
-    select: { reservedRub: true },
-  }).catch(() => null);
-  await prisma.agentTask.updateMany({
-    where: { id: taskId, userId },
-    data: {
-      status: "failed",
-      result: String(message || "Критический сбой выполнения").slice(0, 40000),
-      reservedRub: 0,
-      finishedAt: new Date(),
-    },
-  }).catch(() => {});
-  if (task) {
-    await prisma.$executeRaw`
-      UPDATE "users"
-      SET "reservedRub" = GREATEST(0, "reservedRub" - ${Number(task.reservedRub || 0)}::numeric)
-      WHERE "id" = ${userId}
-    `.catch(() => {});
-  }
+  const ok = await failTaskAndRelease({
+    taskId,
+    userId,
+    message: message || "Критический сбой выполнения",
+    statuses: ["queued", "running"],
+  }).catch(() => false);
+  if (!ok) return;
   await appendTaskEvent({
     taskId,
     userId,
@@ -69,8 +57,14 @@ worker.on("failed", async (job, err) => {
 });
 worker.on("error", (err) => console.error("[agent-worker] error:", err.message));
 
+// Watchdog живёт рядом с consumer'ом: именно этот процесс продлевает lease,
+// поэтому он же замечает задачи, чей worker умер.
+const watchdog = require("./agentWatchdog");
+watchdog.start();
+
 async function shutdown(signal) {
   console.log(`[agent-worker] ${signal}, shutting down`);
+  watchdog.stop();
   await worker.close().catch(() => {});
   await connection.quit().catch(() => {});
   await prisma.$disconnect().catch(() => {});

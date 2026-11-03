@@ -125,13 +125,19 @@ const TOOLS = [
 ];
 
 /** Массив схем для передачи в gateway.complete({ tools }). */
-function getAgentTools() {
+function getAgentTools({ allowedTools = null } = {}) {
   // run_command с Фазы 3.2 выполняется в worker-песочнице (docker, без сети).
   // Аварийный выключатель — DISABLE_RUN_COMMAND=1.
+  let tools = TOOLS;
   if (process.env.DISABLE_RUN_COMMAND === "1") {
-    return TOOLS.filter((t) => t.function.name !== "run_command");
+    tools = tools.filter((t) => t.function.name !== "run_command");
   }
-  return TOOLS;
+  // Role Packs: роль может запретить опасные или ненужные инструменты.
+  if (Array.isArray(allowedTools) && allowedTools.length > 0) {
+    const allowed = new Set(allowedTools);
+    tools = tools.filter((t) => allowed.has(t.function.name));
+  }
+  return tools;
 }
 
 /** Имена инструментов, доступных через нативные вызовы. */

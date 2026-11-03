@@ -64,6 +64,7 @@ router.post(
   ah(agentC.startTask)
 );
 router.get("/agent/tasks", requireAuth, ah(agentC.listTasks));
+router.post("/agent/tasks/:id/cancel", requireAuth, rateLimit({ windowSec: 60, max: 20 }), ah(agentC.cancelTask));
 router.get("/agent/tasks/:id/terminal", requireAuth, ah(agentC.getTaskTerminal));
 router.get("/agent/tasks/:id/events", requireAuth, ah(agentC.getTaskEvents));
 router.get("/agent/tasks/:id", requireAuth, ah(agentC.getTask));

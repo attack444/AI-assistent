@@ -70,6 +70,7 @@
         if (role && role.value) body.agent_role = role.value;
         if (model && model.value) body.model = model.value;
         if (project && project.value) body.project_context = project.value;
+        if (window.crypto && crypto.randomUUID) body.clientRequestId = crypto.randomUUID();
         const res = await nbFetch("/api/agent/tasks", { method: "POST", body: JSON.stringify(body) });
         const d = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(d.error || "Не удалось создать задачу");
