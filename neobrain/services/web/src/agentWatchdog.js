@@ -25,7 +25,15 @@ let timer = null;
 let sweeping = false;
 
 async function failOne(task, message, statuses) {
-  const ok = await failTaskAndRelease({ taskId: task.id, userId: task.userId, message, statuses }).catch((err) => {
+  const ok = await failTaskAndRelease({
+    taskId: task.id,
+    userId: task.userId,
+    message,
+    statuses,
+    // Умерший worker мог успеть списать часть денег — за неполученный
+    // результат возвращаем фактический debit. Для queued дебета ещё нет.
+    refundCost: statuses.includes("running"),
+  }).catch((err) => {
     console.error("[agent-watchdog] fail:", err.message);
     return false;
   });

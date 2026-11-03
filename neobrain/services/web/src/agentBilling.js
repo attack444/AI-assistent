@@ -45,6 +45,7 @@ async function failTaskAndRelease({
   message,
   statuses = ["queued", "running"],
   refundIfUnbilled = true,
+  refundCost = false,
 } = {}) {
   if (!taskId || !userId) return false;
   const task = await prisma.agentTask
@@ -73,6 +74,22 @@ async function failTaskAndRelease({
   // остаток этой задачи, иначе пострадает резерв параллельной.
   const remaining = Math.max(0, Number(task.reservedRub || 0) - Number(task.costRub || 0));
   await releaseReservation(userId, remaining, { taskId, meta: { status: "failed" } });
+
+  // Системный сбой worker'а/watchdog'а после частичного дебета: клиент не
+  // получил результат, поэтому возвращаем фактически списанное. Обычные
+  // ошибки задачи (failed по качеству) сюда не попадают — там refundCost=false.
+  const spent = Number(task.costRub || 0);
+  if (refundCost && spent > 0) {
+    await prisma.user
+      .update({ where: { id: userId }, data: { balanceRub: { increment: spent } } })
+      .catch(() => {});
+    await billingLedger.recordRefund({
+      userId, taskId, amountRub: spent, reason: message,
+      meta: { source: "system_failure" },
+    });
+    await prisma.agentTask.updateMany({ where: { id: taskId }, data: { costRub: 0 } }).catch(() => {});
+  }
+
   if (refundIfUnbilled && task.freeAttempt && Number(task.costRub || 0) <= 0) {
     await refundFreeAttempt(userId);
   }

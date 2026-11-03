@@ -79,6 +79,45 @@ describe("agentWatchdog", () => {
     expect(events.some((e) => e.type === "run.failed")).toBe(true);
   });
 
+  test("системный сбой после дебета: refund возвращает фактическую стоимость", async () => {
+    const user = await prisma.user.create({
+      data: {
+        email: "watchdog-refund@test.local",
+        passwordHash: await bcrypt.hash("password123", 10),
+        role: "client",
+        balanceRub: 0.99,
+        reservedRub: 0,
+        freeAttemptsLeft: 0,
+      },
+    });
+    const task = await prisma.agentTask.create({
+      data: {
+        userId: user.id,
+        taskType: "agent",
+        instruction: "умерший worker после дебета",
+        status: "running",
+        freeAttempt: false,
+        reservedRub: 0.01,
+        costRub: 0.01,
+        startedAt: new Date(Date.now() - 10 * 60_000),
+        leaseUntil: new Date(Date.now() - 60_000),
+      },
+    });
+
+    await sweep(new Date());
+    const fresh = await prisma.agentTask.findUnique({ where: { id: task.id } });
+    expect(fresh.status).toBe("failed");
+    expect(Number(fresh.costRub)).toBe(0);
+
+    const freshUser = await prisma.user.findUnique({ where: { id: user.id } });
+    expect(Number(freshUser.balanceRub)).toBeCloseTo(1);
+    expect(Number(freshUser.reservedRub)).toBe(0);
+
+    const refund = await prisma.billingEntry.findFirst({ where: { taskId: task.id, kind: "refund" } });
+    expect(refund).toBeTruthy();
+    expect(Number(refund.amountRub)).toBeCloseTo(0.01);
+  });
+
   test("живой lease не трогается", async () => {
     const user = await prisma.user.create({
       data: {

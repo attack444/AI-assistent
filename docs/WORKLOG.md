@@ -29,21 +29,29 @@
 
 **Сверка:** `neobrain/scripts/billing-audit.js` проверяет инвариант
 `hold = release + debit` по задачам, наличие ровно одной topup-записи с
-суммой для каждого успешного `balance_topup` (с момента появления ledger)
-и «битых» пользователей (`balanceRub < 0`, `reservedRub < 0` или
-`reservedRub > balanceRub`). Запуск в web-контейнере:
+суммой для каждого успешного `balance_topup` (с момента появления ledger),
+topup без успешного платежа и «битых» пользователей (`balanceRub < 0`,
+`reservedRub < 0` или `reservedRub > balanceRub`). Запуск в web-контейнере:
 `node scripts/billing-audit.js [--json]`, exit 1 при расхождениях.
 Дополнительно `billingAudit.startBillingAudit()` раз в сутки сам гоняет ту же
 сверку и шлёт VK-алерт (дедуп на дату в Redis); ошибки аудита только
 логируются и не роняют web.
 
+**Refund при системном сбое.** Если worker/watchdog убил задачу уже после
+частичного дебета, клиент не получил результат: `failTaskAndRelease` с
+`refundCost:true` возвращает фактически списанное на баланс, пишет
+`refund`-запись и обнуляет `costRub` задачи. Обычные `failed`
+(задача не выполнена по качеству) не рефандятся — работа модели уже
+потреблена.
+
 **Осознанно не сделано:** суточный лимит 200 задач для paid — противоречит
 решению владельца «никаких искусственных лимитов, только оплата и ресурсы».
 
-**Проверено:** полный Jest — **25 suites / 209 tests**; тесты проверяют
+**Проверено:** полный Jest — **25 suites / 210 tests**; тесты проверяют
 hold+release по задаче, debit через `llm.complete` (0.02 ₽, баланс 10→9.98),
 topup ровно один при двух вебхуках Robokassa, изоляцию `/reports/me/billing`,
-инвариант `hold = release + debit` (включая running/refund).
+инвариант `hold = release + debit` (включая running/refund) и refund
+0.01 ₽ при системном сбое после дебета.
 На проде миграция `20261103200000_billing_ledger` применена, таблица
 `billing_entries` создана, `/api/reports/me/billing` без входа → 401;
 записей 0, пока нет платных задач/пополнений.

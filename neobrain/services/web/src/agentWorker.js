@@ -21,6 +21,7 @@ async function failTask(taskId, userId, message) {
     userId,
     message: message || "Критический сбой выполнения",
     statuses: ["queued", "running"],
+    refundCost: true,
   }).catch(() => false);
   if (!ok) return;
   await appendTaskEvent({

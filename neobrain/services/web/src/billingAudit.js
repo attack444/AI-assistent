@@ -30,10 +30,15 @@ async function auditTasks() {
   const failures = [];
   for (const t of tasks) {
     const r = auditTaskBalance({ status: t.status, entries: t.billingEntries });
-    if (!r.ok) {
+    const issues = [];
+    if (r.sums.debit > r.sums.hold + 0.0001) issues.push("debit > hold");
+    if (r.sums.release > r.sums.hold + 0.0001) issues.push("release > hold");
+    if (!r.ok) issues.push(r.terminal ? "net != 0" : "отрицательный остаток hold");
+    if (issues.length) {
       failures.push({
         taskId: t.id,
         status: t.status,
+        issues,
         net: r.net,
         sums: r.sums,
         instruction: String(t.instruction || "").slice(0, 80),
@@ -65,6 +70,7 @@ async function auditTopups() {
   });
   const byKey = new Map(entries.map((e) => [e.idempotencyKey, Number(e.amountRub)]));
   const failures = [];
+  const paymentIds = new Set(payments.map((p) => String(p.id)));
   for (const p of payments) {
     const key = `topup:payment:${p.id}`;
     if (!byKey.has(key)) {
@@ -79,6 +85,14 @@ async function auditTopups() {
         paymentRub: Number(p.amountRub),
         ledgerRub: ledgerAmount,
       });
+    }
+  }
+  // Обратная проверка: topup-запись без успешного платежа.
+  for (const [key, amountRub] of byKey.entries()) {
+    if (!key.startsWith("topup:payment:")) continue;
+    const paymentId = key.slice("topup:payment:".length);
+    if (!paymentIds.has(String(paymentId))) {
+      failures.push({ ledgerKey: key, issue: "topup без успешного платежа", ledgerRub: amountRub });
     }
   }
   return { checked: payments.length, failures };
