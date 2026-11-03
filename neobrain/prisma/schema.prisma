@@ -763,18 +763,38 @@ model AgentTask {
   result      String   @default("") @db.Text // полный ответ агента
   model       String   @default("")
   mode        String   @default("build") // build | plan
-  status      String   @default("completed") // pending | running | completed | failed
+  status      String   @default("completed") // pending | queued | running | completed | failed | cancelled
   agentRole   String   @default("developer") // slug из src/data/agent-roles.json
   terminalLogs Json?  // шаги выполнения для терминала IDE (не секреты)
   reservedRub Decimal  @default(0) @db.Decimal(12, 2)
   freeAttempt Boolean  @default(false)
   costRub     Decimal  @default(0) @db.Decimal(12, 4)
   cached      Boolean  @default(false)
+  queuedAt    DateTime?
+  startedAt   DateTime?
+  finishedAt  DateTime?
+  cancelRequested Boolean @default(false)
   createdAt   DateTime @default(now())
+  events      AgentTaskEvent[]
 
   @@index([userId])
   @@index([createdAt])
+  @@index([status])
   @@map("agent_tasks")
+}
+
+// События выполнения AgentTask — источник истины для Xterm и аудита.
+// seq = id (autoincrement) стабилен в рамках задачи по порядку вставки.
+model AgentTaskEvent {
+  id        Int      @id @default(autoincrement())
+  taskId    String
+  task      AgentTask @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  type      String   // run.started | plan | llm | tool.started | tool.finished | verify | file.changed | run.completed | run.failed
+  payload   Json?
+  createdAt DateTime @default(now())
+
+  @@index([taskId, id])
+  @@map("agent_task_events")
 }
 
 // -----------------------------------------------------------------------------
