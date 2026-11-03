@@ -49,6 +49,7 @@ const server = app.listen(config.port, "0.0.0.0", () => {
 
     wss.on("connection", async (ws, req, url) => {
       const taskId = String(url.searchParams.get("task") || "");
+      const after = Math.max(0, Number(url.searchParams.get("after") || 0) || 0);
       if (!taskId) { ws.close(1008, "task required"); return; }
       try {
         const fakeReq = { cookies: parseCookies(req.headers.cookie), headers: req.headers };
@@ -72,8 +73,18 @@ const server = app.listen(config.port, "0.0.0.0", () => {
             task: { id: t.id, status: t.status, result: t.result, costRub: t.costRub, logs: Array.isArray(t.terminalLogs) ? t.terminalLogs : [] },
           }));
         };
-        await send();
-        const off = terminalBus.subscribeTask(taskId, () => send());
+        // Первое подключение — полный снапшот терминала. Реконнект с after —
+        // только пропущенные события из БД, без повторной отрисовки всего лога.
+        if (after > 0) {
+          const { listTaskEvents } = require("./agentEventStore");
+          const missed = await listTaskEvents(taskId, fakeReq.user.id, after, 1000).catch(() => []);
+          for (const event of missed || []) {
+            if (ws.readyState === 1) ws.send(JSON.stringify({ type: "agent_event", event }));
+          }
+        } else {
+          await send();
+        }
+        const off = after ? () => {} : terminalBus.subscribeTask(taskId, () => send());
 
         // Durability: worker публикует события в Redis Stream. Подписка
         // работает и когда задача выполняется в отдельном контейнере.
