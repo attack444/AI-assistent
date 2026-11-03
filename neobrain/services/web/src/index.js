@@ -161,6 +161,10 @@ onboardingMail.startScheduler();
 const costReport = require("./costReport");
 costReport.startCostReporter();
 
+// Ежедневная сверка billing ledger (hold/debit/release/topup) с VK-алертом
+// при расхождениях; платежи и баланс не меняет.
+require("./billingAudit").startBillingAudit();
+
 // -----------------------------------------------------------------------------
 //  Страховка от "весь сайт лёг из-за одного плохого запроса".
 //
