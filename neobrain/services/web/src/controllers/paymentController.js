@@ -8,6 +8,7 @@ const gamePaymentC = require("./gamePaymentController");
 const audit = require("../utils/audit");
 const robokassa = require("../robokassa");
 const subC = require("./subscriptionController");
+const billingLedger = require("../billingLedger");
 const { sendAdminAlert } = require("../notify");
 const { recordEvent } = require("../utils/analytics");
 
@@ -253,6 +254,16 @@ async function fulfillPayment(payment) {
       await tx.user.update({
         where: { id: user.id },
         data: { balanceRub: { increment: Number(payment.amountRub) } },
+      });
+      // Ledger в той же транзакции: пополнение и аудит-запись либо оба
+      // применяются, либо оба откатываются (paymentId — идемпотентный ключ).
+      await tx.billingEntry.create({
+        data: billingLedger.topupData({
+          userId: user.id,
+          paymentId: payment.id,
+          amountRub: Number(payment.amountRub),
+          meta: { productType: payment.productType, provider: "robokassa" },
+        }),
       });
       claimed = true;
     });

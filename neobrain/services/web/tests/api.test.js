@@ -34,6 +34,7 @@ const redis = require("../src/redis");
 const config = require("../src/config");
 const gitUtils = require("../src/utils/git");
 const app = require("../src/app");
+const llm = require("../src/llm");
 
 // Достаём CSRF-токен: делаем GET, читаем куку csrf из ответа.
 async function getCsrf(agent) {
@@ -413,6 +414,35 @@ describe("AI-агент (gateway замокан)", () => {
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
+  });
+
+  test("llm.complete с taskId пишет debit в billing ledger", async () => {
+    const agent = request.agent(app);
+    const csrf = await getCsrf(agent);
+    const reg = await agent.post("/api/auth/register").set("X-CSRF-Token", csrf)
+      .send({ email: "ledger-debit@test.local", password: "password123", consent: true });
+    const userId = reg.body.user.id;
+    await prisma.user.update({ where: { id: userId }, data: { balanceRub: 10, freeAttemptsLeft: 0 } });
+    const task = await prisma.agentTask.create({
+      data: { userId, taskType: "agent", instruction: "ledger debit" },
+    });
+
+    const result = await llm.complete({
+      taskType: "agent",
+      messages: [{ role: "user", content: "ledger" }],
+      userId,
+      taskId: task.id,
+      forceModel: "mock",
+      charge: true,
+      hold: false,
+    });
+    expect(result.text).toBe("ответ");
+
+    const debit = await prisma.billingEntry.findFirst({ where: { taskId: task.id, kind: "debit" } });
+    expect(debit).toBeTruthy();
+    expect(Number(debit.amountRub)).toBe(0.02);
+    const user = await prisma.user.findUnique({ where: { id: userId } });
+    expect(Number(user.balanceRub)).toBe(9.98);
   });
 });
 
@@ -926,6 +956,28 @@ describe("Личная история расходов (/api/reports/me)", () =>
     expect(res.body.logs[0].costRub).toBeCloseTo(1.23);
   });
 
+  test("GET /api/reports/me/billing — только свои движения ledger", async () => {
+    const agent = request.agent(app);
+    const csrf = await getCsrf(agent);
+    const reg = await agent.post("/api/auth/register").set("X-CSRF-Token", csrf)
+      .send({ email: "ledger-me@test.local", password: "password123", consent: true });
+    const userId = reg.body.user.id;
+    const other = await prisma.user.create({
+      data: { email: "ledger-other@test.local", passwordHash: await bcrypt.hash("password123", 10), role: "client" },
+    });
+    await prisma.billingEntry.create({
+      data: { userId, kind: "topup", amountRub: 100, idempotencyKey: "topup:test:me" },
+    });
+    await prisma.billingEntry.create({
+      data: { userId: other.id, kind: "topup", amountRub: 999, idempotencyKey: "topup:test:other" },
+    });
+    const res = await agent.get("/api/reports/me/billing");
+    expect(res.status).toBe(200);
+    expect(res.body.entries).toHaveLength(1);
+    expect(res.body.entries[0].kind).toBe("topup");
+    expect(res.body.entries[0].amountRub).toBe(100);
+  });
+
   test("без входа — 401", async () => {
     const res = await request(app).get("/api/reports/me");
     expect(res.status).toBe(401);
@@ -1042,6 +1094,11 @@ describe("Robokassa Result URL", () => {
     }
     const fresh = await prisma.user.findUnique({ where: { id: user.id } });
     expect(Number(fresh.balanceRub)).toBe(100);
+
+    // Ledger: один платёж = одна topup-запись, повторный вебхук её не дублирует.
+    const topups = await prisma.billingEntry.findMany({ where: { userId: user.id, kind: "topup" } });
+    expect(topups).toHaveLength(1);
+    expect(Number(topups[0].amountRub)).toBe(100);
   });
 
   test("продление хостинга добавляет дни к остатку", async () => {
@@ -1413,6 +1470,9 @@ describe("Agent Runtime: outbox, idempotency, cancel", () => {
 
     const reservedBefore = Number((await prisma.user.findUnique({ where: { id: user.id } })).reservedRub);
     expect(reservedBefore).toBeGreaterThan(0);
+    const holdEntry = await prisma.billingEntry.findFirst({ where: { taskId: queued.id, kind: "hold" } });
+    expect(holdEntry).toBeTruthy();
+    expect(Number(holdEntry.amountRub)).toBe(reservedBefore);
 
     const cancel = await agent.post(`/api/agent/tasks/${queued.id}/cancel`)
       .set("X-CSRF-Token", csrf).send({});
@@ -1424,6 +1484,9 @@ describe("Agent Runtime: outbox, idempotency, cancel", () => {
     expect(Number(after.reservedRub)).toBe(0);
     const u = await prisma.user.findUnique({ where: { id: user.id } });
     expect(Number(u.reservedRub)).toBe(0);
+    const releaseEntry = await prisma.billingEntry.findFirst({ where: { taskId: queued.id, kind: "release" } });
+    expect(releaseEntry).toBeTruthy();
+    expect(Number(releaseEntry.amountRub)).toBe(reservedBefore);
   });
 
   test("cancel у running только ставит флаг, задачу завершает worker", async () => {

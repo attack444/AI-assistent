@@ -7,17 +7,21 @@
 //  только hold задачи. Здесь единственная реализация.
 // =============================================================================
 const prisma = require("./db");
+const billingLedger = require("./billingLedger");
 
 // Освободить hold. amount == null — снять весь резерв пользователя (legacy,
 // только для случаев, когда сумма неизвестна).
-async function releaseReservation(userId, amount = null) {
+async function releaseReservation(userId, amount = null, { taskId = null, kind = "release", meta = null } = {}) {
   if (!userId) return;
   if (amount != null) {
+    const value = Number(amount);
+    if (!(value > 0)) return;
     await prisma.$executeRaw`
       UPDATE "users"
-      SET "reservedRub" = GREATEST(0, "reservedRub" - ${Number(amount)}::numeric)
+      SET "reservedRub" = GREATEST(0, "reservedRub" - ${value}::numeric)
       WHERE "id" = ${userId}
     `.catch(() => {});
+    await billingLedger.recordRelease({ userId, taskId, amountRub: value, meta });
     return;
   }
   await prisma.user.updateMany({ where: { id: userId }, data: { reservedRub: 0 } }).catch(() => {});
@@ -68,7 +72,7 @@ async function failTaskAndRelease({
   // llm.complete(hold) уже списал стоимость из reservedRub; возвращаем только
   // остаток этой задачи, иначе пострадает резерв параллельной.
   const remaining = Math.max(0, Number(task.reservedRub || 0) - Number(task.costRub || 0));
-  await releaseReservation(userId, remaining);
+  await releaseReservation(userId, remaining, { taskId, meta: { status: "failed" } });
   if (refundIfUnbilled && task.freeAttempt && Number(task.costRub || 0) <= 0) {
     await refundFreeAttempt(userId);
   }

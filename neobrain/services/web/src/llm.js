@@ -6,6 +6,7 @@
 const crypto = require("crypto");
 const config = require("./config");
 const prisma = require("./db");
+const billingLedger = require("./billingLedger");
 
 // L11-FIX.2: заголовки для вызовов к llm-gateway — общий bearer-токен,
 // чтобы платные эндпоинты шлюза (quote/complete/stream) не были открыты
@@ -87,7 +88,7 @@ async function quote({ taskType, inputText, expectedOutputTokens, forceModel }) 
 // работу вместо того, чтобы её делать.
 // Единая точка списания. charge=false — бесплатная попытка/гость.
 // hold=true — списываем только из уже замороженного reservedRub.
-async function billUsage({ userId, projectId, taskType, model, promptTokens, outputTokens, costRub, charge, hold }) {
+async function billUsage({ userId, projectId, taskId = null, taskType, model, promptTokens, outputTokens, costRub, charge, hold }) {
   if (!charge) {
     await prisma.tokenLog.create({
       data: {
@@ -111,6 +112,8 @@ async function billUsage({ userId, projectId, taskType, model, promptTokens, out
     return;
   }
   const cost = Math.max(0, Number(costRub) || 0);
+  let tokenLogId = null;
+  let debitAmount = 0;
   await prisma.$transaction(async (tx) => {
     const u = await tx.user.findUnique({ where: { id: userId }, select: { balanceRub: true, reservedRub: true } });
     if (!u) return;
@@ -129,26 +132,38 @@ async function billUsage({ userId, projectId, taskType, model, promptTokens, out
           ...(hold ? { reservedRub: { decrement: debit } } : {}),
         },
       });
-      await tx.tokenLog.create({
+      const log = await tx.tokenLog.create({
         data: {
           userId, projectId: projectId || null, taskType: taskType || "default",
           model: model || "unknown", promptTokens: promptTokens || 0,
           outputTokens: outputTokens || 0, costRub: updated.count ? debit : 0, cached: false,
         },
       });
+      tokenLogId = log.id;
+      debitAmount = updated.count ? debit : 0;
       return;
     }
-    await tx.tokenLog.create({
+    const log = await tx.tokenLog.create({
       data: {
         userId, projectId: projectId || null, taskType: taskType || "default",
         model: model || "unknown", promptTokens: promptTokens || 0,
         outputTokens: outputTokens || 0, costRub: 0, cached: false,
       },
     });
+    tokenLogId = log.id;
   });
+  if (tokenLogId && debitAmount > 0) {
+    await billingLedger.recordDebit({
+      userId,
+      taskId,
+      amountRub: debitAmount,
+      tokenLogId,
+      meta: { model, taskType, promptTokens, outputTokens },
+    });
+  }
 }
 
-async function complete({ taskType, messages, userId, projectId, forceModel, temperature, tools, charge = true, hold = false }) {
+async function complete({ taskType, messages, userId, projectId, taskId = null, forceModel, temperature, tools, charge = true, hold = false }) {
   const cacheEligible = !forceModel && !CACHE_EXCLUDED_TASK_TYPES.has(taskType);
   if (cacheEligible) {
     const hit = await findCachedResponse(taskType, messages);
@@ -183,7 +198,7 @@ async function complete({ taskType, messages, userId, projectId, forceModel, tem
   // только из резерва и только в пределах остатка — баланс физически не уходит
   // в минус. Для остальных вызовов — в пределах текущего баланса.
   await billUsage({
-    userId, projectId, taskType, model: r.model,
+    userId, projectId, taskId, taskType, model: r.model,
     promptTokens: r.promptTokens, outputTokens: r.outputTokens, costRub: r.costRub,
     charge, hold,
   });
@@ -199,7 +214,7 @@ async function complete({ taskType, messages, userId, projectId, forceModel, tem
 // {type:"delta"|"done"|"error", ...} — тот же контракт, что и у gateway,
 // плюс запись биллинга в token_logs/balanceRub после получения финального
 // события "done" (сумма токенов известна только когда ответ модели завершён).
-async function* completeStream({ taskType, messages, userId, projectId, forceModel, temperature, tools, charge = true, hold = false }) {
+async function* completeStream({ taskType, messages, userId, projectId, taskId = null, forceModel, temperature, tools, charge = true, hold = false }) {
   const cacheEligible = !forceModel && !CACHE_EXCLUDED_TASK_TYPES.has(taskType);
   if (cacheEligible) {
     const hit = await findCachedResponse(taskType, messages);
@@ -258,7 +273,7 @@ async function* completeStream({ taskType, messages, userId, projectId, forceMod
 
   if (finalEvent) {
     await billUsage({
-      userId, projectId, taskType, model: finalEvent.model,
+      userId, projectId, taskId, taskType, model: finalEvent.model,
       promptTokens: finalEvent.promptTokens, outputTokens: finalEvent.outputTokens,
       costRub: finalEvent.costRub, charge, hold,
     });
