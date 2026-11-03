@@ -6,10 +6,11 @@
   },
   {
     "title": "Проекты и IDE",
-    "desc": "Создание проекта, файлы, diff и ZIP.",
+    "desc": "Создание проекта, файлы, diff, ZIP, Monaco Editor, Xterm.js и WebSocket-терминал.",
     "links": [
       { "title": "Создать проект", "href": "/neobrain/projects" },
-      { "title": "Открыть NeoBrain IDE", "href": "/neobrain/ide" }
+      { "title": "Открыть NeoBrain IDE", "href": "/neobrain/ide" },
+      { "title": "Monaco, Xterm и WebSocket", "href": "/help/ide-monaco-xterm" }
     ]
   },
   {
