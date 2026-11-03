@@ -15,13 +15,34 @@ const { z } = require("zod");
 const prisma = require("../db");
 const config = require("../config");
 const { safeJoin, safeJoinReal } = require("../utils/safePath");
+const { dirSize } = require("../utils/dirSize");
 
 const MAX_FILE_BYTES = 2 * 1024 * 1024;
+const MAX_PROJECT_BYTES = 50 * 1024 * 1024;
+const MAX_PATH_BYTES = 1024;
+
+const pathSchema = z
+  .string()
+  .min(1)
+  .max(500)
+  .refine((value) => Buffer.byteLength(value, "utf8") <= MAX_PATH_BYTES, {
+    message: `путь длиннее ${MAX_PATH_BYTES} байт`,
+  })
+  .refine((value) => !value.includes("\0"), { message: "NUL-символ в пути запрещён" });
+
+const contentSchema = z
+  .string()
+  .max(MAX_FILE_BYTES)
+  .refine((value) => Buffer.byteLength(value, "utf8") <= MAX_FILE_BYTES, {
+    message: `файл больше ${MAX_FILE_BYTES} байт`,
+  });
 
 const writeSchema = z.object({
-  path: z.string().min(1).max(500),
-  content: z.string().max(MAX_FILE_BYTES),
-});
+  path: pathSchema,
+  content: contentSchema,
+}).strict();
+
+const readQuerySchema = z.object({ path: pathSchema });
 
 function projectDir(projectId) {
   return path.join(config.sitesRoot, projectId);
@@ -75,8 +96,11 @@ async function listFiles(req, res) {
 async function readFile(req, res) {
   const project = await loadOwnedProject(req, res);
   if (!project) return;
-  const relPath = String(req.query.path || "");
-  if (!relPath) return res.status(400).json({ error: "нужен параметр path" });
+  const parsed = readQuerySchema.safeParse({ path: req.query.path });
+  if (!parsed.success) {
+    return res.status(400).json({ error: "неверный path", details: parsed.error.issues.map((i) => i.message) });
+  }
+  const relPath = parsed.data.path;
 
   try {
     const target = await safeJoinReal(projectDir(project.id), relPath);
@@ -97,15 +121,30 @@ async function readFile(req, res) {
 async function writeFile(req, res) {
   const project = await loadOwnedProject(req, res);
   if (!project) return;
-  const { path: relPath, content } = req.body;
+  const parsed = writeSchema.safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).json({ error: "неверные данные файла", details: parsed.error.issues.map((i) => i.message) });
+  }
+  const { path: relPath, content } = parsed.data;
+  const bytes = Buffer.byteLength(content, "utf8");
+  if (bytes > MAX_FILE_BYTES) {
+    return res.status(413).json({ error: `файл больше ${MAX_FILE_BYTES} байт` });
+  }
 
   try {
     // 2026-10-25: гарантировать корень проекта до safeJoinReal (realpath(root) падал на ENOENT)
     await fs.mkdir(projectDir(project.id), { recursive: true });
     const target = await safeJoinReal(projectDir(project.id), relPath);
+    // Защита от заполнения диска множеством мелких файлов: общий лимит
+    // проекта 50 МБ (совпадает с лимитом Git-импорта).
+    const existing = await fs.stat(target).then((s) => (s.isFile() ? s.size : 0)).catch(() => 0);
+    const current = await dirSize(projectDir(project.id));
+    if (current - existing + bytes > MAX_PROJECT_BYTES) {
+      return res.status(413).json({ error: "проект превысит лимит 50 МБ" });
+    }
     await fs.mkdir(path.dirname(target), { recursive: true });
     await fs.writeFile(target, content, "utf8");
-    res.json({ ok: true, path: relPath, bytes: Buffer.byteLength(content, "utf8") });
+    res.json({ ok: true, path: relPath, bytes });
   } catch (err) {
     res.status(err.status || 400).json({ error: err.message });
   }

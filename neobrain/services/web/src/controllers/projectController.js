@@ -23,7 +23,13 @@ const { effectivePlan, GB } = require("../hostingLimits");
 const { dirSize } = require("../utils/dirSize");
 const { fetchPublic } = require("../utils/ssrf");
 
-const repoUrlSchema = z.string().url("нужен корректный git-URL").refine((url) => {
+const repoUrlSchema = z
+  .string()
+  .trim()
+  .max(500, "git-URL длиннее 500 символов")
+  .url("нужен корректный git-URL")
+  .refine((url) => Buffer.byteLength(url, "utf8") <= 2048, { message: "git-URL слишком длинный" })
+  .refine((url) => {
   try {
     const u = new URL(url);
     if (u.protocol !== "https:") return false;
