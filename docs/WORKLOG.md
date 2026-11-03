@@ -32,11 +32,13 @@
 - `scripts/agent-acceptance.js` переведён на 202 + polling
   `/api/agent/tasks/:id` до терминального статуса.
 
-**Проверено:** полный Jest — **24 suites / 200 tests**; локальный сквозной
+**Проверено:** полный Jest — **24 suites / 201 tests**; локальный сквозной
 прогон с mock-gateway и `agent_worker`: `/run` без `taskId` → 202 →
 completed, diff/вложения/history/settings дошли до модели, temperature 0.3,
 tone=engineer, повтор → 200 `deduplicated`, hold освобождён, баланс
-1.00 → 0.99.
+1.00 → 0.99. На проде: e2e `agent-runtime.spec.ts` — 1 passed (30.1s),
+`/api/agent/run/stream` авторизованному отдаёт `202 application/json`
+с `taskId`; миграция применена, running-задач 0.
 
 **Осталось:** смета/hold с учётом project context + `maxCostRub` в UI;
 trace в БД; reconnect Xterm; billing ledger и лимит 200/день (Группа 3).
