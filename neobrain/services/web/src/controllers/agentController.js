@@ -659,7 +659,7 @@ async function run(req, res) {
       forceModel: forceModelRaw,
       availableModels,
     });
-    const forceModel = modelPick.model;
+    const forceModel = selectedTaskModel || modelPick.model;
 
     // Бюджет и трейс задачи. Для платного запуска бюджет не больше резерва;
     // для бесплатной попытки расход не списывается с баланса.
@@ -868,7 +868,7 @@ async function runStream(req, res) {
       forceModel: forceModelRaw,
       availableModels,
     });
-    forceModel = modelPick.model;
+    forceModel = selectedTaskModel || modelPick.model;
     trace.meta.model = forceModel;
     trace.event("start", { instruction: instruction?.slice(0, 100), model: forceModel, reason: modelPick.reason });
     await appendTaskTerminal(taskId, userId, [
