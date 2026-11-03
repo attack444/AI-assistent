@@ -90,6 +90,16 @@
     window.require.config({ paths: { vs: "https://cdn.jsdelivr.net/npm/monaco-editor@0.52.2/min/vs" } });
     window.require(["vs/editor/editor.main"], function () {
       if (!window.monaco) return;
+      // Monaco не умеет жить в flex-контейнере с auto-высотой: он измеряет
+      // уже выросший parent и уходит в бесконечный рост. Даём обёртке
+      // конкретную высоту до create(); CSS-файлы не меняются.
+      if (wrap) {
+        const shellHeight = shell && shell.clientHeight ? shell.clientHeight : 650;
+        const editorHeight = Math.max(420, shellHeight - 35 - 27 - 150 - 25);
+        wrap.style.flex = `0 0 ${editorHeight}px`;
+        wrap.style.height = `${editorHeight}px`;
+        wrap.style.overflow = "hidden";
+      }
       monacoEditor = window.monaco.editor.create(editorHost, {
         value: editorFallback ? editorFallback.value : "",
         language: monacoLanguage(activePath || "index.html"),
@@ -129,6 +139,15 @@
   }
   function initTerminal() {
     if (!terminalHost || !window.Terminal) return;
+    // Xterm должен получить конечную высоту. Иначе FitAddon считает высоту
+    // по содержимому и терминал вылезает из 150px-панели, а строки не
+    // отрисовываются. CSS-файлы не трогаем.
+    if (terminalHost.parentElement) {
+      terminalHost.parentElement.style.height = "calc(100% - 35px)";
+      terminalHost.parentElement.style.boxSizing = "border-box";
+      terminalHost.parentElement.style.overflow = "hidden";
+    }
+    terminalHost.style.height = "100%";
     term = new window.Terminal({
       convertEol: true,
       cursorBlink: false,
