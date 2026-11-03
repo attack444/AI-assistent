@@ -10,6 +10,15 @@
 // =============================================================================
 const { MODELS, TASK_MODEL, FALLBACK_ORDER } = require("./models");
 const pricing = require("./pricing");
+const catalog = require("./deepinfraCatalog");
+
+function modelMeta(modelId) {
+  return MODELS[modelId] || catalog.getModel(modelId) || null;
+}
+
+async function refreshCatalog(force = false) {
+  return catalog.refresh(force);
+}
 
 const providers = {
   mock: require("./providers/mock"),
@@ -82,7 +91,7 @@ async function refreshDeepInfraBalance({ force = false } = {}) {
 
 // Есть ли у нас реальный ключ для провайдера этой модели?
 function hasKey(modelId) {
-  const p = MODELS[modelId]?.provider;
+  const p = modelMeta(modelId)?.provider;
   if (p === "deepseek") return !!process.env.DEEPSEEK_API_KEY;
   if (p === "claude") return !!process.env.ANTHROPIC_API_KEY;
   if (p === "deepinfra") return !!process.env.DEEPINFRA_API_KEY;
@@ -91,7 +100,7 @@ function hasKey(modelId) {
 
 // Выбор модели по типу задачи с учётом наличия ключей.
 function pickModel(taskType, forceModel) {
-  if (forceModel && MODELS[forceModel]) return forceModel;
+  if (forceModel && modelMeta(forceModel)) return forceModel;
   const preferred = TASK_MODEL[taskType] || TASK_MODEL.default;
   if (hasKey(preferred)) return preferred;
   // Нет ключа для предпочтительной — берём первую доступную из fallback.
@@ -113,8 +122,8 @@ function buildChain(primary, forced = false) {
   chain.sort((a, b) => {
     if (a === "mock") return 1;
     if (b === "mock") return -1;
-    const da = getProviderStatus(MODELS[a].provider).down ? 1 : 0;
-    const db = getProviderStatus(MODELS[b].provider).down ? 1 : 0;
+    const da = getProviderStatus(modelMeta(a)?.provider).down ? 1 : 0;
+    const db = getProviderStatus(modelMeta(b)?.provider).down ? 1 : 0;
     return da - db;
   });
   return chain;
@@ -125,18 +134,19 @@ function buildChain(primary, forced = false) {
 // Пробрасывается провайдерам, которые её поддерживают (deepseek/claude).
 async function complete({ taskType = "default", messages = [], forceModel, temperature, tools } = {}) {
   const primary = pickModel(taskType, forceModel);
-  const chain = buildChain(primary, !!forceModel && !!MODELS[forceModel]);
+  const chain = buildChain(primary, !!forceModel && !!modelMeta(forceModel));
 
   let lastError;
   for (const modelId of chain) {
-    const provider = providers[MODELS[modelId].provider];
+    const meta = modelMeta(modelId) || MODELS.mock;
+    const provider = providers[meta.provider];
     try {
-      const r = await provider.complete({ model: modelId, messages, temperature, tools });
-      markProviderUp(MODELS[modelId].provider);
+      const r = await provider.complete({ model: meta.apiModel || modelId, messages, temperature, tools });
+      markProviderUp(meta.provider);
       return {
         ok: true,
         model: modelId,
-        tier: MODELS[modelId].tier,
+        tier: meta.tier,
         text: r.text,
         // Нативные вызовы инструментов: если модель вернула tool_calls,
         // текст может быть пустым, а работа продолжается в оркестраторе.
@@ -152,7 +162,7 @@ async function complete({ taskType = "default", messages = [], forceModel, tempe
       const msg = String(err && err.message || "");
       if (msg.includes("402") || msg.includes("401") || msg.includes("403")) {
         const reason = msg.includes("402") ? "no_balance" : "no_key";
-        markProviderDown(MODELS[modelId].provider, reason);
+        markProviderDown(meta.provider, reason);
       }
       // Пробуем следующую модель в цепочке.
     }
@@ -169,20 +179,21 @@ async function complete({ taskType = "default", messages = [], forceModel, tempe
 // показанного клиенту текста было бы хуже, чем честно сообщить об ошибке).
 async function* completeStream({ taskType = "default", messages = [], forceModel, temperature, tools } = {}) {
   const primary = pickModel(taskType, forceModel);
-  const chain = buildChain(primary, !!forceModel && !!MODELS[forceModel]);
+  const chain = buildChain(primary, !!forceModel && !!modelMeta(forceModel));
 
   let lastError;
   for (const modelId of chain) {
-    const provider = providers[MODELS[modelId].provider];
+    const meta = modelMeta(modelId) || MODELS.mock;
+    const provider = providers[meta.provider];
     if (typeof provider.completeStream !== "function") continue;
     let startedStreaming = false;
     try {
-      for await (const chunk of provider.completeStream({ model: modelId, messages, temperature, tools })) {
+      for await (const chunk of provider.completeStream({ model: meta.apiModel || modelId, messages, temperature, tools })) {
         if (chunk.done) {
           yield {
             type: "done",
             model: modelId,
-            tier: MODELS[modelId].tier,
+            tier: meta.tier,
             promptTokens: chunk.promptTokens,
             outputTokens: chunk.outputTokens,
             costRub: pricing.costRub(modelId, chunk.promptTokens, chunk.outputTokens),
@@ -202,7 +213,7 @@ async function* completeStream({ taskType = "default", messages = [], forceModel
       const msg = String(err && err.message || "");
       if (msg.includes("402") || msg.includes("401") || msg.includes("403")) {
         const reason = msg.includes("402") ? "no_balance" : "no_key";
-        markProviderDown(MODELS[modelId].provider, reason);
+        markProviderDown(meta.provider, reason);
       }
       if (startedStreaming) {
         yield { type: "error", error: err.message };
@@ -216,35 +227,55 @@ async function* completeStream({ taskType = "default", messages = [], forceModel
 
 
 // Публичный статус моделей для UI (используется web-сервисом).
+function providerAvailability(provider) {
+  if (provider === "deepseek") {
+    if (!process.env.DEEPSEEK_API_KEY) return { available: false, reason: "no_api_key" };
+    const st = getProviderStatus("deepseek");
+    return st.down ? { available: false, reason: st.reason || "temporary" } : { available: true, reason: null };
+  }
+  if (provider === "claude") {
+    if (!process.env.ANTHROPIC_API_KEY) return { available: false, reason: "no_api_key" };
+    const st = getProviderStatus("claude");
+    return st.down ? { available: false, reason: st.reason || "temporary" } : { available: true, reason: null };
+  }
+  if (provider === "deepinfra") {
+    if (!process.env.DEEPINFRA_API_KEY) return { available: false, reason: "no_api_key" };
+    if (deepinfraBalance.checked && deepinfraBalance.value != null && deepinfraBalance.value <= 0) {
+      return { available: false, reason: "no_balance" };
+    }
+    const st = getProviderStatus("deepinfra");
+    return st.down ? { available: false, reason: st.reason || "temporary" } : { available: true, reason: null };
+  }
+  return { available: true, reason: null };
+}
+
+function statusFor(id, meta) {
+  const { available, reason } = providerAvailability(meta.provider);
+  return {
+    id,
+    tier: meta.tier,
+    provider: meta.provider,
+    available,
+    reason,
+    label: meta.label || id,
+    description: meta.description || null,
+    contextLength: meta.contextLength || null,
+    supportsTools: meta.supportsTools !== false,
+    tags: Array.isArray(meta.tags) ? meta.tags : [],
+    priceRubPer1M: pricing.priceRubPer1M(id),
+  };
+}
+
 function getModelsStatus() {
   const out = [];
+  const seen = new Set();
   for (const [id, meta] of Object.entries(MODELS)) {
-    const provider = meta.provider;
-    let available = true;
-    let reason = null;
-    if (provider === "deepseek") {
-      if (!process.env.DEEPSEEK_API_KEY) { available = false; reason = "no_api_key"; }
-      else {
-        const st = getProviderStatus("deepseek");
-        if (st.down) { available = false; reason = st.reason || "temporary"; }
-      }
-    } else if (provider === "claude") {
-      if (!process.env.ANTHROPIC_API_KEY) { available = false; reason = "no_api_key"; }
-      else {
-        const st = getProviderStatus("claude");
-        if (st.down) { available = false; reason = st.reason || "temporary"; }
-      }
-    } else if (provider === "deepinfra") {
-      if (!process.env.DEEPINFRA_API_KEY) { available = false; reason = "no_api_key"; }
-      else if (deepinfraBalance.checked && deepinfraBalance.value != null && deepinfraBalance.value <= 0) {
-        available = false;
-        reason = "no_balance";
-      } else {
-        const st = getProviderStatus("deepinfra");
-        if (st.down) { available = false; reason = st.reason || "temporary"; }
-      }
-    }
-    out.push({ id, tier: meta.tier, provider, available, reason });
+    out.push(statusFor(id, meta));
+    seen.add(id);
+  }
+  for (const meta of catalog.list()) {
+    if (seen.has(meta.id)) continue;
+    out.push(statusFor(meta.id, meta));
   }
   return out;
 }
@@ -253,6 +284,7 @@ module.exports = {
   complete,
   completeStream,
   getModelsStatus,
+  refreshCatalog,
   refreshDeepInfraBalance,
   pickModel,
   buildChain,

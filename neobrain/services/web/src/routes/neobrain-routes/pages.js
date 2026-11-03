@@ -189,11 +189,14 @@ pages.get("/agent", ah(async (req, res) => {
   const [projects, settings, modelsStatus] = await Promise.all([
     prisma.project.findMany({ where: { ownerId: req.user.id }, orderBy: { createdAt: "desc" }, select: { id: true, name: true } }),
     agentSettingsC.getUserSettings(req.user.id).catch(() => null),
-    // Реальный статус моделей: gateway проверяет ключи, health и баланс
-    // DeepInfra. Недоступные модели показываем disabled, а не даём выбрать
-    // и получить 409 уже после ввода задачи.
+    // Реальный статус моделей: gateway проверяет ключи, health, баланс
+    // DeepInfra и отдаёт каталог DeepInfra (tools-модели) с описанием/ценой.
     llm.getModelsStatus().catch(() => null),
   ]);
+  const modelOptions = {};
+  for (const m of modelsStatus || []) {
+    modelOptions[m.id] = llmSettings.AVAILABLE_MODELS[m.id] || m.label || m.id;
+  }
   res.render("neobrain/agent-dialog", {
     title: "Диалог с ИИ-агентом",
     user: req.user,
@@ -204,7 +207,7 @@ pages.get("/agent", ah(async (req, res) => {
     sites: [],
     currentPath: "/neobrain/agents",
     projects,
-    availableModels: llmSettings.AVAILABLE_MODELS,
+    availableModels: Object.keys(modelOptions).length ? modelOptions : llmSettings.AVAILABLE_MODELS,
     modelsStatus,
     settings,
     agentRoles: agentRoles.list(),

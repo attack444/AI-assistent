@@ -44,7 +44,10 @@ app.get("/health", (_req, res) => res.json({ ok: true, service: "llm-gateway" })
 // Перед отдачей статуса обновляем реальный баланс DeepInfra (кэш 5 минут):
 // web использует available=false как preflight и не списывает попытку зря.
 app.get("/models", requireAuth, async (_req, res) => {
-  await gateway.refreshDeepInfraBalance().catch(() => {});
+  await Promise.all([
+    gateway.refreshCatalog().catch(() => {}),
+    gateway.refreshDeepInfraBalance().catch(() => {}),
+  ]);
   res.json({
     models: MODELS,
     status: gateway.getModelsStatus(),
@@ -55,8 +58,9 @@ app.get("/models", requireAuth, async (_req, res) => {
 });
 
 // Смета: сколько примерно будет стоить задача. Клиент видит цену до подтверждения.
-app.post("/quote", requireAuth, (req, res) => {
+app.post("/quote", requireAuth, async (req, res) => {
   const { taskType = "default", inputText = "", expectedOutputTokens, forceModel } = req.body || {};
+  await gateway.refreshCatalog().catch(() => {});
   const model = gateway.pickModel(taskType, forceModel);
   res.json(pricing.quote(model, inputText, expectedOutputTokens));
 });
@@ -68,6 +72,7 @@ app.post("/complete", requireAuth, async (req, res) => {
     if (!Array.isArray(messages) || messages.length === 0) {
       return res.status(400).json({ ok: false, error: "messages[] обязателен" });
     }
+    await gateway.refreshCatalog().catch(() => {});
     const result = await gateway.complete({ taskType, messages, forceModel, temperature, tools });
     res.json(result);
   } catch (err) {
@@ -84,6 +89,7 @@ app.post("/complete/stream", requireAuth, async (req, res) => {
   if (!Array.isArray(messages) || messages.length === 0) {
     return res.status(400).json({ ok: false, error: "messages[] обязателен" });
   }
+  await gateway.refreshCatalog().catch(() => {});
   res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
   res.setHeader("Cache-Control", "no-cache");
   res.setHeader("Connection", "keep-alive");
@@ -102,4 +108,10 @@ app.post("/complete/stream", requireAuth, async (req, res) => {
 });
 
 const PORT = Number(process.env.GATEWAY_PORT || 8090);
-app.listen(PORT, () => console.log(`[llm-gateway] слушает порт ${PORT}`));
+app.listen(PORT, () => {
+  console.log(`[llm-gateway] слушает порт ${PORT}`);
+  // Прогреваем каталог/баланс до первого запроса /models, чтобы страница
+  // выбора модели не ждала внешний DeepInfra API.
+  gateway.refreshCatalog().catch((e) => console.warn("[gateway] catalog prewarm:", e.message));
+  gateway.refreshDeepInfraBalance().catch((e) => console.warn("[gateway] balance prewarm:", e.message));
+});

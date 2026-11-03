@@ -16,24 +16,44 @@ const MODELS = {
     tier: "cheap",
     usdPer1MInput: 0.27, // $0.27 за 1M входных токенов
     usdPer1MOutput: 1.1, // $1.10 за 1M выходных токенов
+    label: "DeepSeek Chat",
+    description: "Быстрая и дешёвая модель для кода, правок и рутины.",
+    contextLength: 65536,
+    supportsTools: true,
+    tags: ["tools", "cheap"],
   },
   "claude-3-5-sonnet": {
     provider: "claude",
     tier: "smart",
     usdPer1MInput: 3.0,
     usdPer1MOutput: 15.0,
+    label: "Claude 3.5 Sonnet",
+    description: "Сильная модель для сложных задач, архитектуры и ревью.",
+    contextLength: 200000,
+    supportsTools: true,
+    tags: ["tools", "reasoning"],
   },
   "deepinfra-deepseek-v3": {
     provider: "deepinfra",
     tier: "cheap",
     usdPer1MInput: 0.27,
     usdPer1MOutput: 1.1,
+    label: "DeepInfra · DeepSeek V3 (legacy)",
+    description: "Старый id DeepInfra DeepSeek V3; оставлен для совместимости.",
+    contextLength: 65536,
+    supportsTools: true,
+    tags: ["tools", "legacy"],
   },
   "deepinfra-llama-33-70b": {
     provider: "deepinfra",
     tier: "smart",
     usdPer1MInput: 0.23,
     usdPer1MOutput: 0.4,
+    label: "DeepInfra · Llama 3.3 70B (legacy)",
+    description: "Старый id DeepInfra Llama 3.3 70B; оставлен для совместимости.",
+    contextLength: 131072,
+    supportsTools: true,
+    tags: ["tools", "legacy"],
   },
   // MOCK — виртуальная модель для локальной разработки без ключей и без денег.
   // Считает «токены» и возвращает предсказуемый ответ.
@@ -42,6 +62,11 @@ const MODELS = {
     tier: "cheap",
     usdPer1MInput: 0.2,
     usdPer1MOutput: 0.8,
+    label: "Mock",
+    description: "Тестовая заглушка без реальных токенов и списаний.",
+    contextLength: 8192,
+    supportsTools: false,
+    tags: ["test"],
   },
 };
 

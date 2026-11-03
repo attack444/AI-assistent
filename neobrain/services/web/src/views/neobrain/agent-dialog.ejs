@@ -86,10 +86,18 @@
         <label class="nb-field">
           <span class="nb-field-label">Модель</span>
           <select class="nb-select" id="agentModel" aria-label="Модель">
-            <% Object.entries(_models).forEach(function ([id, label]) { var _s = _modelStatusById[id]; var _off = _s && _s.available === false; %>
-              <option value="<%= id %>" <%= id === _selectedModel ? 'selected' : '' %> <%= _off ? 'disabled' : '' %> title="<%= _off ? _modelNote(id).replace(/^ — /, '') : '' %>"><%= label %><%= _off ? _modelNote(id) : '' %></option>
+            <% Object.entries(_models).forEach(function ([id, label]) { var _s = _modelStatusById[id] || {}; var _off = _s.available === false; var _p = _s.priceRubPer1M || {}; %>
+              <option value="<%= id %>" <%= id === _selectedModel ? 'selected' : '' %> <%= _off ? 'disabled' : '' %>
+                title="<%= String(_s.description || '').slice(0, 240) %>"
+                data-context="<%= _s.contextLength || '' %>"
+                data-price-in="<%= _p.input != null ? _p.input : '' %>"
+                data-price-out="<%= _p.output != null ? _p.output : '' %>"
+                data-tools="<%= _s.supportsTools === false ? '0' : '1' %>"
+                data-tags="<%= Array.isArray(_s.tags) ? _s.tags.join(', ') : '' %>"
+                data-desc="<%= String(_s.description || '').slice(0, 180) %>"><%= label %><%= _off ? _modelNote(id) : '' %></option>
             <% }) %>
           </select>
+          <p class="nb-hint" id="agentModelInfo" style="margin-top:8px"></p>
         </label>
         <label class="nb-field" style="margin-top:12px">
           <span class="nb-field-label">Контекст проекта</span>

@@ -9,10 +9,32 @@
     const model = document.getElementById("agentModel");
     const role = document.getElementById("agentSelect");
     const roleTitle = document.getElementById("agentRoleTitle");
+    const modelInfo = document.getElementById("agentModelInfo");
     const start = document.getElementById("agentStart");
     const msg = document.getElementById("agentMsg");
     const estimate = document.getElementById("agentEstimate");
     let estimateSeq = 0;
+
+    function syncModelInfo() {
+      if (!model || !modelInfo) return;
+      const opt = model.selectedOptions[0];
+      if (!opt) { modelInfo.textContent = ""; return; }
+      const parts = [];
+      const ctx = Number(opt.dataset.context || 0);
+      if (ctx > 0) parts.push(`контекст ${Math.round(ctx / 1024)}K`);
+      const pin = Number(opt.dataset.priceIn || 0);
+      const pout = Number(opt.dataset.priceOut || 0);
+      if (pin > 0 || pout > 0) {
+        parts.push(`вход ${pin.toFixed(2)} ₽/1M · выход ${pout.toFixed(2)} ₽/1M`);
+      }
+      if (opt.dataset.tools === "0") parts.push("без tools");
+      const tags = String(opt.dataset.tags || "").trim();
+      if (tags) parts.push(tags);
+      const desc = String(opt.dataset.desc || "").trim();
+      modelInfo.textContent = parts.join(" · ") + (desc ? ` — ${desc}` : "");
+    }
+    model?.addEventListener("change", syncModelInfo);
+    syncModelInfo();
 
     function syncRoleTitle() {
       if (!role || !roleTitle) return;
