@@ -4,6 +4,7 @@ const { estimateTokens } = require("../pricing");
 const { fetchWithRetry } = require("../retry");
 
 const API_URL = "https://api.deepinfra.com/v1/openai/chat/completions";
+const BALANCE_URL = "https://api.deepinfra.com/v1/me?checklist=true";
 const MAX_OUTPUT_TOKENS = 8192;
 const API_MODEL = {
   "deepinfra-deepseek-v3": "deepseek-ai/DeepSeek-V3",
@@ -16,6 +17,28 @@ function headers(key) {
     Authorization: `Bearer ${key}`,
     "User-Agent": "NeoBrain/1.0",
   };
+}
+
+function parseBalance(data) {
+  // DeepInfra отдаёт текущий Stripe-баланс в checklist.stripe_balance
+  // (USD). Старый/альтернативный формат — верхнеуровневый stripe_balance.
+  const raw = data?.checklist?.stripe_balance ?? data?.stripe_balance ?? null;
+  const n = Number(raw);
+  return Number.isFinite(n) ? n : null;
+}
+
+// Реальный баланс аккаунта. Нужен, чтобы не запускать задачу на модели,
+// которая гарантированно вернёт 402 (ключ есть, денег нет).
+async function getBalance() {
+  const key = process.env.DEEPINFRA_API_KEY;
+  if (!key) return null;
+  const resp = await fetch(BALANCE_URL, {
+    signal: AbortSignal.timeout(5000),
+    headers: headers(key),
+  });
+  if (!resp.ok) throw new Error(`DeepInfra balance ${resp.status}`);
+  const data = await resp.json();
+  return parseBalance(data);
 }
 
 async function complete({ model, messages, temperature, tools }) {
@@ -114,4 +137,4 @@ async function* completeStream({ model, messages, temperature, tools }) {
   };
 }
 
-module.exports = { complete, completeStream };
+module.exports = { complete, completeStream, getBalance, parseBalance };

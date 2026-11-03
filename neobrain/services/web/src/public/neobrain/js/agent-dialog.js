@@ -8,10 +8,19 @@
     const mode = document.getElementById("agentMode");
     const model = document.getElementById("agentModel");
     const role = document.getElementById("agentSelect");
+    const roleTitle = document.getElementById("agentRoleTitle");
     const start = document.getElementById("agentStart");
     const msg = document.getElementById("agentMsg");
     const estimate = document.getElementById("agentEstimate");
     let estimateSeq = 0;
+
+    function syncRoleTitle() {
+      if (!role || !roleTitle) return;
+      const label = role.selectedOptions[0] ? role.selectedOptions[0].textContent.trim() : "";
+      if (label) roleTitle.textContent = label;
+    }
+    role?.addEventListener("change", syncRoleTitle);
+    syncRoleTitle();
 
     async function refreshEstimate() {
       if (!estimate) return;
