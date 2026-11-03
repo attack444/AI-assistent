@@ -78,4 +78,20 @@ describe("agentTools security", () => {
       else process.env.DISABLE_RUN_COMMAND = prev;
     }
   });
+
+  test("write_file не принимает файл больше 2 МБ", async () => {
+    const project = tmpDir("agent-sec-big-");
+    const r = await runTool("write_file", { path: "big.txt", content: "x".repeat(2 * 1024 * 1024 + 1) }, project);
+    expect(r.ok).toBe(false);
+    expect(String(r.error || "")).toMatch(/больше|МБ/i);
+    expect(fs.existsSync(path.join(project, "big.txt"))).toBe(false);
+  });
+
+  test("read_file не читает файл больше 512 КБ", async () => {
+    const project = tmpDir("agent-sec-read-");
+    fs.writeFileSync(path.join(project, "huge.txt"), "x".repeat(512 * 1024 + 1));
+    const r = await runTool("read_file", { path: "huge.txt" }, project);
+    expect(r.ok).toBe(false);
+    expect(String(r.error || "")).toMatch(/больше|КБ/i);
+  });
 });

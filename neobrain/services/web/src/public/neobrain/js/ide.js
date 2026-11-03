@@ -27,6 +27,7 @@
   const assistantLog = $("ideAssistantLog");
   const assistantMsg = $("ideAssistantMsg");
   const terminalText = $("ideTerminalText");
+  const cancelTaskBtn = $("ideCancelTask");
 
   let activePath = "";
   let activeTask = null;
@@ -438,6 +439,11 @@
     if (!task || !task.id) return;
     activeTask = task;
     connectTerminal(task.id);
+    if (cancelTaskBtn) {
+      cancelTaskBtn.hidden = ["completed", "failed", "cancelled"].includes(task.status);
+      cancelTaskBtn.disabled = false;
+      cancelTaskBtn.textContent = "Отменить";
+    }
     if (assistantInput) assistantInput.value = task.instruction || "";
     setAssistantMsg("Выполняю задачу…", true);
     if (assistantSend) { assistantSend.disabled = true; assistantSend.textContent = "Выполняю…"; }
@@ -485,6 +491,7 @@
       appendAssistant("Ошибка: " + (e.message || String(e)));
     } finally {
       if (assistantSend) { assistantSend.disabled = false; assistantSend.textContent = "↑ Отправить"; }
+      if (cancelTaskBtn) cancelTaskBtn.hidden = true;
     }
   }
 
@@ -495,6 +502,7 @@
     try {
       const body = { instruction, mode: "build" };
       if (projectId) body.project_context = projectId;
+      if (window.crypto && crypto.randomUUID) body.clientRequestId = crypto.randomUUID();
       const res = await nbFetch("/api/agent/tasks", { method: "POST", body: JSON.stringify(body) });
       const d = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(d.error || "Не удалось создать задачу");
@@ -556,6 +564,27 @@
       });
     });
     assistantSend?.addEventListener("click", createAndRunTask);
+    cancelTaskBtn?.addEventListener("click", async () => {
+      const id = activeTask && activeTask.id;
+      if (!id || cancelTaskBtn.disabled) return;
+      cancelTaskBtn.disabled = true;
+      cancelTaskBtn.textContent = "Отменяю…";
+      try {
+        const res = await nbFetch(`/api/agent/tasks/${encodeURIComponent(id)}/cancel`, {
+          method: "POST",
+          body: "{}",
+        });
+        const d = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(d.error || "Не удалось отменить задачу");
+        if (d.status === "cancelled") cancelTaskBtn.hidden = true;
+        setAssistantMsg(d.status === "cancelled" ? "Задача отменена" : "Останавливаю после текущего шага…", true);
+        toast("Отмена запрошена", "success");
+      } catch (e) {
+        cancelTaskBtn.disabled = false;
+        cancelTaskBtn.textContent = "Отменить";
+        setAssistantMsg(e.message || String(e), false);
+      }
+    });
     assistantInput?.addEventListener("keydown", (e) => {
       if ((e.ctrlKey || e.metaKey) && e.key === "Enter") createAndRunTask();
     });

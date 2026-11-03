@@ -20,6 +20,11 @@ const { buildMessages } = require("./controllers/agentController");
 const { snapshotProject, evaluateFileChanges } = require("./agentChanges");
 const { commitChanges, ensureGitRepo } = require("./utils/git");
 const { appendTaskEvent } = require("./agentEventStore");
+const { releaseReservation, refundFreeAttempt } = require("./agentBilling");
+const { getRolePack } = require("./agentRolePacks");
+
+const LEASE_MS = Math.max(60_000, Number(process.env.AGENT_TASK_LEASE_MS || 3 * 60 * 1000));
+const HEARTBEAT_MS = Math.max(5000, Math.min(60_000, Math.floor(LEASE_MS / 4)));
 
 function eventText(ev) {
   if (!ev || !ev.type) return null;
@@ -54,25 +59,7 @@ async function projectDirFor(task) {
   return exists ? dir : null;
 }
 
-async function releaseReservation(userId, amount = null) {
-  if (!userId) return;
-  if (amount != null) {
-    await prisma.$executeRaw`
-      UPDATE "users"
-      SET "reservedRub" = GREATEST(0, "reservedRub" - ${Number(amount)}::numeric)
-      WHERE "id" = ${userId}
-    `.catch(() => {});
-    return;
-  }
-  await prisma.user.updateMany({ where: { id: userId }, data: { reservedRub: 0 } }).catch(() => {});
-}
-
-async function refundFreeAttempt(userId) {
-  if (!userId) return;
-  await prisma.user.updateMany({ where: { id: userId }, data: { freeAttemptsLeft: { increment: 1 } } }).catch(() => {});
-}
-
-async function finishTask(task, status, result, model, costRub) {
+async function finishTask(task, status, result, model, costRub, { refundAttempt = false } = {}) {
   await prisma.agentTask.update({
     where: { id: task.id },
     data: {
@@ -81,10 +68,34 @@ async function finishTask(task, status, result, model, costRub) {
       model: model || "",
       costRub: Number(costRub || 0),
       reservedRub: 0,
+      leaseUntil: null,
+      heartbeatAt: null,
       finishedAt: new Date(),
     },
   }).catch(() => {});
-  await releaseReservation(task.userId, Number(task.reservedRub || 0));
+  // llm.complete(hold) уже списал фактическую стоимость из reservedRub.
+  // Возвращаем только остаток hold этой задачи, а не исходную сумму: иначе
+  // освобождение одной задачи съедает резерв параллельной.
+  const remaining = Math.max(0, Number(task.reservedRub || 0) - Number(costRub || 0));
+  await releaseReservation(task.userId, remaining);
+  // Возвращаем бесплатную попытку только если модель не потратила ничего:
+  // при costRub > 0 пользователь уже получил результат работы.
+  if (refundAttempt && task.freeAttempt && Number(costRub || 0) <= 0) {
+    await refundFreeAttempt(task.userId);
+  }
+}
+
+function startHeartbeat(taskId, userId) {
+  const beat = () => {
+    prisma.agentTask.updateMany({
+      where: { id: taskId, userId, status: "running" },
+      data: { leaseUntil: new Date(Date.now() + LEASE_MS), heartbeatAt: new Date() },
+    }).catch(() => {});
+  };
+  beat();
+  const timer = setInterval(beat, HEARTBEAT_MS);
+  timer.unref?.();
+  return () => clearInterval(timer);
 }
 
 async function executeAgentTask(taskId, userId) {
@@ -97,10 +108,34 @@ async function executeAgentTask(taskId, userId) {
   }
 
   const claimed = await prisma.agentTask.updateMany({
-    where: { id: task.id, userId, status: "queued" },
-    data: { status: "running", startedAt: new Date(), finishedAt: null, cancelRequested: false },
+    // cancelRequested:false в условии закрывает гонку «пользователь отменил
+    // задачу в момент, когда worker уже собирался её взять».
+    where: { id: task.id, userId, status: "queued", cancelRequested: false },
+    data: {
+      status: "running",
+      startedAt: new Date(),
+      finishedAt: null,
+      leaseUntil: new Date(Date.now() + LEASE_MS),
+      heartbeatAt: new Date(),
+    },
   });
   if (!claimed.count) return { skipped: true, status: "already_claimed" };
+
+  const stopHeartbeat = startHeartbeat(task.id, userId);
+
+  // Проверка отмены не чаще раза в секунду: между итерациями и tool calls
+  // это дешёвый SELECT, а не отдельный канал.
+  let cancelFlag = false;
+  let cancelCheckedAt = 0;
+  const shouldStop = async () => {
+    if (Date.now() - cancelCheckedAt < 1000) return cancelFlag;
+    const row = await prisma.agentTask
+      .findFirst({ where: { id: task.id, userId }, select: { cancelRequested: true } })
+      .catch(() => null);
+    cancelFlag = !!row?.cancelRequested;
+    cancelCheckedAt = Date.now();
+    return cancelFlag;
+  };
 
   const projectMode = task.mode === "plan" ? "plan" : "build";
   const settings = await agentSettingsC.getUserSettings(userId).catch(() => ({}));
@@ -149,6 +184,20 @@ async function executeAgentTask(taskId, userId) {
     }
     await emit("run.thinking", { text: "[Think] Анализ проекта и подготовка контекста…" });
 
+    // Preflight: явно выбранная модель, у которой нет ключа/доступа, не должна
+    // стоить пользователю бесплатной попытки. Проверяем до первого LLM-вызова.
+    const modelStatus = Array.isArray(availableModels)
+      ? availableModels.find((m) => m.id === forceModel)
+      : null;
+    if (modelStatus && modelStatus.available === false) {
+      const reason = modelStatus.reason || "нет доступа к провайдеру";
+      const message = `Модель ${forceModel} недоступна: ${reason}`;
+      await finishTask(task, "failed", message, forceModel, 0, { refundAttempt: true });
+      await emit("run.failed", { status: "failed", error: message, text: `[Error] ${message}` });
+      return { ok: false, error: message, status: "failed" };
+    }
+
+    const rolePack = getRolePack(task.agentRole);
     const projectDir = await projectDirFor(task);
     const messages = await buildMessages({
       instruction: task.instruction,
@@ -158,6 +207,7 @@ async function executeAgentTask(taskId, userId) {
       projectId: task.projectId,
       history: [],
       settings,
+      agentRole: task.agentRole,
     });
 
     // Кэш: ключ обязан включать модель/режим/роль. Иначе кэш подменяет выбор.
@@ -169,9 +219,7 @@ async function executeAgentTask(taskId, userId) {
     });
     const cached = await cache.get(cacheKey);
     if (cached && cached.text && !cached.text.trim().startsWith("{")) {
-      await finishTask(task, "completed", cached.text, cached.model || forceModel, 0);
-      // Кэш не стоил модели — бесплатную попытку возвращаем.
-      if (task.freeAttempt) await refundFreeAttempt(task.userId);
+      await finishTask(task, "completed", cached.text, cached.model || forceModel, 0, { refundAttempt: true });
       await emit("cache.hit", { status: "completed", text: "[Cache] Ответ найден в кэше · 0 ₽" });
       await emit("run.completed", { status: "completed", text: "[Done] Задача выполнена из кэша", model: cached.model || forceModel });
       return { ok: true, cached: true, status: "completed" };
@@ -198,6 +246,8 @@ async function executeAgentTask(taskId, userId) {
       strictValidation: true,
       charge: !task.freeAttempt,
       hold: !task.freeAttempt,
+      allowedTools: rolePack.allowedTools,
+      shouldStop,
       onEvent: async (ev) => {
         if (ev.type === "tool_call") {
           await emit("tool.started", { text: `[Tool] ${ev.tool || "tool"}…`, tool: ev.tool });
@@ -207,6 +257,15 @@ async function executeAgentTask(taskId, userId) {
         } else if (ev.type === "llm") {
           const tok = (Number(ev.promptTokens) || 0) + (Number(ev.outputTokens) || 0);
           await emit("llm", { text: `[LLM] ${ev.model || "модель"}${tok ? ` · ${tok} токенов` : ""}`, model: ev.model });
+          // Фиксируем фактическую стоимость в задаче по ходу выполнения:
+          // если worker умрёт, watchdog освободит только остаток hold, а не
+          // исходную сумму (иначе пострадает резерв параллельной задачи).
+          await prisma.agentTask
+            .updateMany({
+              where: { id: task.id, userId, status: "running" },
+              data: { costRub: Number(budget.costRub || 0) },
+            })
+            .catch(() => {});
         } else if (ev.type === "plan") {
           await emit("plan", { text: `[Plan] Составлен план · шагов: ${Array.isArray(ev.steps) ? ev.steps.length : 0}` });
         } else if (ev.type === "verify") {
@@ -223,8 +282,19 @@ async function executeAgentTask(taskId, userId) {
       },
     });
 
+    if (loopResult.cancelled) {
+      await finishTask(task, "cancelled", "Задача отменена пользователем", forceModel, budget.costRub, {
+        refundAttempt: true,
+      });
+      await emit("run.cancelled", {
+        status: "cancelled",
+        text: `[Cancel] Задача отменена${Number(budget.costRub || 0) > 0 ? ` · списано ${Number(budget.costRub || 0).toFixed(2)} ₽` : ""}`,
+      });
+      return { ok: false, cancelled: true, status: "cancelled" };
+    }
+
     if (loopResult.error) {
-      await finishTask(task, "failed", loopResult.error, forceModel, budget.costRub);
+      await finishTask(task, "failed", loopResult.error, forceModel, budget.costRub, { refundAttempt: true });
       await emit("run.failed", { status: "failed", error: loopResult.error, text: `[Error] ${loopResult.error}` });
       return { ok: false, error: loopResult.error, status: "failed" };
     }
@@ -262,9 +332,11 @@ async function executeAgentTask(taskId, userId) {
     return { ok: !fileCheck.incomplete, status, text: resultText, costRub: budget.costRub };
   } catch (err) {
     console.error("[agent-runner] fatal:", err.message);
-    await finishTask(task, "failed", "Критический сбой выполнения", forceModel, budget.costRub);
+    await finishTask(task, "failed", "Критический сбой выполнения", forceModel, budget.costRub, { refundAttempt: true });
     await emit("run.failed", { status: "failed", error: err.message, text: "[Error] Критический сбой выполнения" });
     return { ok: false, error: err.message, status: "failed" };
+  } finally {
+    stopHeartbeat();
   }
 }
 

@@ -1,13 +1,10 @@
 // =============================================================================
-//  ARCHITECTURE PLACEHOLDER — очередь долгих AgentTask.
+//  Очередь долгих AgentTask (BullMQ).
 //
-//  Сейчас выполнение AgentTask.run() остаётся в HTTP-процессе (см.
-//  controllers/agentController.js). Этот файл НЕ подключён к HTTP-роутам:
-//  в очереди пока нет consumer'а, поэтому enqueue сюда задач сломал бы запуск.
-//
-//  Следующий этап: отдельный worker-сервис забирает job из "agent-task",
-//  выполняет runAgentLoop и пишет terminalLogs/status/result в БД. HTTP
-//  роут будет только создавать AgentTask + ставить job и возвращать taskId.
+//  Producer — HTTP-процесс и outbox-диспетчер (src/agentOutbox.js).
+//  Consumer — отдельный сервис agent_worker (src/agentWorker.js).
+//  attempts = 1: агент меняет файлы и списывает токены, автоматический retry
+//  мог бы дважды изменить проект и дважды списать деньги.
 // =============================================================================
 const { Queue } = require("bullmq");
 const { z } = require("zod");
@@ -21,13 +18,10 @@ const agentTaskJobSchema = z.object({
   projectId: z.string().uuid().nullable().optional(),
   instruction: z.string().min(3).max(4000),
   mode: z.enum(["build", "plan"]).default("build"),
-  model: z.enum([
-    "deepseek-chat",
-    "deepinfra-deepseek-v3",
-    "deepinfra-llama-33-70b",
-    "claude-3-5-sonnet",
-    "mock",
-  ]).optional(),
+  // Модель — подсказка для job; источник истины всё равно AgentTask.model.
+  // Не ограничиваем enum: настройки профиля могут содержать модель новее,
+  // чем список в этой схеме, и это не должно ломать постановку в очередь.
+  model: z.string().max(80).optional(),
   temperature: z.number().min(0).max(2).optional(),
 }).strict();
 
@@ -50,15 +44,29 @@ function getAgentTaskQueue() {
   return queue;
 }
 
-async function enqueueAgentTask(payload) {
+async function enqueueAgentTask(payload, { jobId = null } = {}) {
   const data = agentTaskJobSchema.parse(payload);
-  const job = await getAgentTaskQueue().add(AGENT_TASK_QUEUE, data, {
-    // Уникальный jobId на попытку: taskId остаётся idempotency-ключом на
-    // уровне AgentTask (атомарный claim в API), а failed-job с тем же id не
-    // блокирует осознанный повторный запуск.
-    jobId: `${data.taskId}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-  });
+  // jobId по умолчанию — уникальный на попытку: taskId остаётся idempotency-
+  // ключом на уровне AgentTask (атомарный claim в API), а старый failed-job
+  // с тем же id не блокирует осознанный повторный запуск.
+  // Диспетчер outbox передаёт jobId = id записи outbox: повторная доставка
+  // той же записи не создаёт второй job.
+  const id = jobId || `${data.taskId}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  const job = await getAgentTaskQueue().add(AGENT_TASK_QUEUE, data, { jobId: id });
   return { jobId: String(job.id), taskId: data.taskId };
+}
+
+async function removeAgentTaskJob(jobId) {
+  if (!jobId) return false;
+  try {
+    const job = await getAgentTaskQueue().getJob(String(jobId));
+    if (!job) return false;
+    await job.remove();
+    return true;
+  } catch (err) {
+    console.error("[agent-queue] remove:", err.message);
+    return false;
+  }
 }
 
 async function getAgentTaskJob(taskId) {
@@ -70,5 +78,6 @@ module.exports = {
   agentTaskJobSchema,
   getAgentTaskQueue,
   enqueueAgentTask,
+  removeAgentTaskJob,
   getAgentTaskJob,
 };

@@ -774,13 +774,47 @@ model AgentTask {
   startedAt   DateTime?
   finishedAt  DateTime?
   cancelRequested Boolean @default(false)
+  // Идемпотентность создания: повторный POST /api/agent/tasks с тем же
+  // clientRequestId возвращает уже созданную задачу, а не создаёт вторую.
+  clientRequestId String?
+  // Lease/heartbeat: worker продлевает аренду, пока жив. Если срок истёк —
+  // watchdog завершает задачу failed и освобождает hold (иначе она навсегда
+  // останется running после падения контейнера).
+  leaseUntil  DateTime?
+  heartbeatAt DateTime?
   createdAt   DateTime @default(now())
   events      AgentTaskEvent[]
+  outbox      AgentTaskOutbox[]
 
+  @@unique([userId, clientRequestId])
   @@index([userId])
   @@index([createdAt])
   @@index([status])
   @@map("agent_tasks")
+}
+
+// Transactional outbox для постановки AgentTask в BullMQ.
+// Задача сначала коммитится в queued + outbox в одной транзакции, затем
+// диспетчер ставит job. Если web упадёт между этими шагами, outbox переживёт
+// рестарт и job будет поставлен позже — задача не зависнет навсегда.
+model AgentTaskOutbox {
+  id           String    @id @default(uuid())
+  taskId       String
+  task         AgentTask @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  status       String    @default("pending") // pending | dispatching | dispatched | failed | cancelled
+  attempts     Int       @default(0)
+  jobId        String    @default("")
+  lastError    String    @default("")
+  // Backoff: повторная доставка не раньше этого времени (Redis может быть
+  // недоступен минутами — не долбим его каждые 2 секунды).
+  availableAt  DateTime  @default(now())
+  dispatchedAt DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@index([status, createdAt])
+  @@index([taskId])
+  @@map("agent_task_outbox")
 }
 
 // События выполнения AgentTask — источник истины для Xterm и аудита.

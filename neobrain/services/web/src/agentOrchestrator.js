@@ -291,8 +291,12 @@ async function runAgentLoop({
   strictValidation = true,
   charge = true,
   hold = false,
+  // Role Packs: подмножество инструментов, разрешённых роли.
+  allowedTools = null,
+  // Кооперативная отмена: worker проверяет cancelRequested между шагами.
+  shouldStop = null,
 }) {
-  const tools = projectDir ? getAgentTools() : undefined;
+  const tools = projectDir ? getAgentTools({ allowedTools }) : undefined;
   const iterationLimit = Math.max(1, Number(maxIterations || maxAttempts) || DEFAULT_MAX_ITERATIONS);
   let currentMessages = [...messages];
   let fullText = "";
@@ -313,6 +317,20 @@ async function runAgentLoop({
 
   for (let iteration = 0; iteration < iterationLimit; iteration++) {
     iterations = iteration + 1;
+
+    // Отмена до вызова модели: не тратим токены на шаг, который пользователь
+    // уже отменил.
+    if (shouldStop && await shouldStop()) {
+      trace.event("cancelled", { iteration: iterations });
+      return {
+        cancelled: true,
+        fullText,
+        budget: budget.report(),
+        trace: trace.toJSON(),
+        iterations,
+        stopReason: "cancelled",
+      };
+    }
     let iterationText = "";
     let buffer = "";
     let isJson = null;
@@ -470,8 +488,15 @@ async function runAgentLoop({
     const writtenPaths = [];
     const legacyResults = [];
     let loopDetected = null;
+    let cancelledDuringTools = false;
 
     for (const call of calls) {
+      // Отмена между tool calls: не начинаем следующий инструмент (запись
+      // файла/команду), если пользователь уже нажал «Отменить».
+      if (shouldStop && await shouldStop()) {
+        cancelledDuringTools = true;
+        break;
+      }
       if (!call.name) {
         trace.error("tool_call_without_name");
         if (call.native) {
@@ -510,6 +535,10 @@ async function runAgentLoop({
       let toolResult;
       if (call.argsError) {
         toolResult = { ok: false, error: call.argsError };
+      } else if (Array.isArray(allowedTools) && allowedTools.length > 0 && !allowedTools.includes(call.name)) {
+        // Модель могла вызвать инструмент текстовым JSON в обход схем: роль
+        // остаётся ограничением на исполнение, а не только на показ.
+        toolResult = { ok: false, error: `Инструмент «${call.name}» недоступен для выбранной роли` };
       } else {
         try {
           toolResult = await getRunTool()(call.name, call.args, { projectDir, projectId, userId });
@@ -563,6 +592,18 @@ async function runAgentLoop({
       } else {
         legacyResults.push({ tool: call.name, result: toolResult });
       }
+    }
+
+    if (cancelledDuringTools) {
+      trace.event("cancelled", { iteration: iterations });
+      return {
+        cancelled: true,
+        fullText,
+        budget: budget.report(),
+        trace: trace.toJSON(),
+        iterations,
+        stopReason: "cancelled",
+      };
     }
 
     if (loopDetected) {

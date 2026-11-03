@@ -12,6 +12,9 @@ require("./uptimeWatchdog").start();
 require("./dailyDigest").start();
 require("./siteCare").start();
 require("./seoSiteMonitor").start();
+// Transactional outbox: добирает queued-задачи, которые не успели попасть в
+// BullMQ (падение web между коммитом статуса и queue.add).
+require("./agentOutbox").startOutboxDispatcher();
 
 const server = app.listen(config.port, "0.0.0.0", () => {
   console.log(`[web] слушает http://0.0.0.0:${config.port} (env=${config.nodeEnv})`);

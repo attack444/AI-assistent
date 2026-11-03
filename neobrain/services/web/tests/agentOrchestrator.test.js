@@ -308,4 +308,65 @@ describe("agentOrchestrator", () => {
     });
     expect(r.error).toMatch(/network fail/);
   });
+
+  test("отмена до первого LLM-вызова не тратит модель", async () => {
+    const llm = makeMockLLM([{ text: "не должно вызваться" }]);
+    const r = await runAgentLoop({
+      llm, messages: [{ role: "user", content: "x" }],
+      budget: makeBudget(), trace: makeTrace(), useStream: false,
+      shouldStop: async () => true,
+    });
+    expect(r.cancelled).toBe(true);
+    expect(r.stopReason).toBe("cancelled");
+    expect(llm.seen.length).toBe(0);
+  });
+
+  test("отмена между tool calls не выполняет следующий инструмент", async () => {
+    const dir = tmpProject();
+    const llm = makeMockLLM([
+      {
+        toolCalls: [
+          nativeCall("write_file", { path: "should-not-exist.txt", content: "x" }, "call_1"),
+        ],
+      },
+      { text: "готово" },
+    ]);
+    let checks = 0;
+    const r = await runAgentLoop({
+      llm, messages: [{ role: "user", content: "запиши файл" }],
+      projectDir: dir,
+      budget: makeBudget(), trace: makeTrace(), useStream: false,
+      strictValidation: false,
+      // 1-я проверка — в начале итерации (false), 2-я — перед tool call (true).
+      shouldStop: async () => ++checks > 1,
+    });
+    expect(r.cancelled).toBe(true);
+    expect(llm.seen.length).toBe(1);
+    expect(fs.existsSync(path.join(dir, "should-not-exist.txt"))).toBe(false);
+  });
+
+  test("allowedTools ограничивает и схемы, и исполнение", async () => {
+    const dir = tmpProject();
+    const llm = makeMockLLM([
+      { toolCalls: [nativeCall("write_file", { path: "blocked.txt", content: "x" }, "call_1")] },
+      { text: "готово" },
+    ]);
+    const events = [];
+    const r = await runAgentLoop({
+      llm, messages: [{ role: "user", content: "пиши" }],
+      projectDir: dir,
+      budget: makeBudget(), trace: makeTrace(), useStream: false,
+      strictValidation: false,
+      allowedTools: ["read_file"],
+      onEvent: (ev) => events.push(ev),
+    });
+    // Роль reviewer: write_file даже не показывается модели.
+    const names = llm.seen[0].tools.map((t) => t.function.name);
+    expect(names).toEqual(["read_file"]);
+    // И если модель вызвала его текстом — исполнение запрещено.
+    expect(fs.existsSync(path.join(dir, "blocked.txt"))).toBe(false);
+    const toolEvent = events.find((e) => e.type === "tool" && e.tool === "write_file");
+    expect(toolEvent).toBeTruthy();
+    expect(toolEvent.ok).toBe(false);
+  });
 });
