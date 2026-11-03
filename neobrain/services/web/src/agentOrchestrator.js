@@ -153,6 +153,7 @@ async function postWriteChecks({
     const checkedLabel = ranTestSite ? "test_site + verify_code" : "verify_code";
 
     trace.verify({ ok: verifyOk, errors: errs });
+    onEvent({ type: "verify", ok: verifyOk, errors: errs });
     if (!verifyOk) {
       extraFeedback += `\n\n[СИСТЕМА] ⚠️ Найдены ошибки (${checkedLabel}):\n- ${errs.join("\n- ")}\nТы ОБЯЗАН исправить их.`;
     } else {
@@ -405,6 +406,13 @@ async function runAgentLoop({
         outputTokens: doneEvent.outputTokens,
         costRub: doneEvent.costRub,
       });
+      onEvent({
+        type: "llm",
+        model: doneEvent.model,
+        promptTokens: doneEvent.promptTokens,
+        outputTokens: doneEvent.outputTokens,
+        costRub: doneEvent.costRub,
+      });
       if (!stepCheck.ok) {
         trace.error("budget_exceeded: " + stepCheck.reason);
         onEvent({ type: "error", error: "Превышен бюджет: " + stepCheck.reason });
@@ -511,6 +519,13 @@ async function runAgentLoop({
         }
       }
       trace.toolCall(call.name, call.args, toolResult, Date.now() - toolStart);
+      onEvent({
+        type: "tool",
+        tool: call.name,
+        ok: toolResult?.ok !== false,
+        error: toolResult?.ok === false ? toolResult.error : undefined,
+        durationMs: Date.now() - toolStart,
+      });
 
       // П.1.4: файл реально изменился → событие patch для UI.
       if (beforeFileInfo && toolResult && toolResult.ok) {
@@ -536,6 +551,7 @@ async function runAgentLoop({
       }
       if (toolResult && toolResult.ok && call.name === "create_plan" && Array.isArray(call.args?.steps)) {
         trace.plan(call.args.steps);
+        onEvent({ type: "plan", steps: call.args.steps });
       }
 
       if (call.native) {

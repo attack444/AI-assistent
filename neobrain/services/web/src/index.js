@@ -71,9 +71,51 @@ const server = app.listen(config.port, "0.0.0.0", () => {
         };
         await send();
         const off = terminalBus.subscribeTask(taskId, () => send());
+
+        // Durability: worker публикует события в Redis Stream. Подписка
+        // работает и когда задача выполняется в отдельном контейнере.
+        const IORedis = require("ioredis");
+        const config = require("./config");
+        const { streamKey } = require("./agentEventStore");
+        const sub = new IORedis(config.redisUrl, { maxRetriesPerRequest: null });
+        let closed = false;
+        let lastId = "$";
+        (async () => {
+          while (!closed) {
+            let rows;
+            try {
+              rows = await sub.xread("BLOCK", 30000, "STREAMS", streamKey(taskId), lastId);
+            } catch (err) {
+              if (!closed) console.error("[ws] stream read:", err.message);
+              break;
+            }
+            if (!rows) continue;
+            for (const [, entries] of rows) {
+              for (const [id, fields] of entries) {
+                lastId = id;
+                const idx = fields.indexOf("event");
+                const raw = idx >= 0 ? fields[idx + 1] : null;
+                if (!raw || ws.readyState !== 1) continue;
+                try {
+                  const event = JSON.parse(raw);
+                  ws.send(JSON.stringify({ type: "agent_event", event }));
+                } catch (err) {
+                  console.error("[ws] event parse:", err.message);
+                }
+              }
+            }
+          }
+        })();
+
         const heartbeat = setInterval(() => { try { ws.ping(); } catch (_) {} }, 25000);
-        ws.on("close", () => { off(); clearInterval(heartbeat); });
-        ws.on("error", () => { off(); clearInterval(heartbeat); });
+        const cleanup = () => {
+          closed = true;
+          off();
+          clearInterval(heartbeat);
+          sub.quit().catch(() => {});
+        };
+        ws.on("close", cleanup);
+        ws.on("error", cleanup);
       } catch (err) {
         console.error("[ws] terminal:", err.message);
         try { ws.close(1011, "internal"); } catch (_) {}
@@ -84,15 +126,10 @@ const server = app.listen(config.port, "0.0.0.0", () => {
   }
 })();
 
-// После рестарта web-процесса активных агентских задач нет: снимаем заморозку
-// и закрываем «running», иначе деньги навсегда останутся в reservedRub.
-try {
-  const prisma = require("./db");
-  prisma.user.updateMany({ where: { reservedRub: { gt: 0 } }, data: { reservedRub: 0 } }).catch(() => {});
-  prisma.agentTask.updateMany({ where: { status: "running" }, data: { status: "failed" } }).catch(() => {});
-} catch (e) {
-  console.error("[web] stale reservation cleanup:", e.message);
-}
+// Durable tasks могут выполняться в отдельном agent_worker. Поэтому web при
+// старте НЕ снимает reservedRub и НЕ закрывает running: иначе рестарт web
+// обнулит резерв задачи, которая сейчас считается worker'ом.
+// Зависшие задачи разбирает watchdog (agent-worker) по lease/heartbeat.
 
 // -----------------------------------------------------------------------------
 //  Фоновый планировщик онбординг-писем (welcome сразу, nudge/upsell по

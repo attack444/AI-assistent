@@ -36,6 +36,38 @@
   let term = null;
   let termFit = null;
   let terminalSocket = null;
+  const taskWaiters = new Map();
+
+  function settleTaskWaiters(taskId, task) {
+    if (!taskId || !task || !["completed", "failed", "cancelled"].includes(task.status)) return;
+    const waiter = taskWaiters.get(taskId);
+    if (!waiter) return;
+    taskWaiters.delete(taskId);
+    clearTimeout(waiter.timer);
+    if (waiter.poll) clearInterval(waiter.poll);
+    waiter.resolve(task);
+  }
+
+  function waitForTask(taskId) {
+    return new Promise((resolve) => {
+      const finish = (task) => {
+        const waiter = taskWaiters.get(taskId);
+        if (!waiter) return;
+        taskWaiters.delete(taskId);
+        clearTimeout(waiter.timer);
+        if (waiter.poll) clearInterval(waiter.poll);
+        resolve(task);
+      };
+      const timer = setTimeout(() => finish(null), 30 * 60 * 1000);
+      // Резерв, если WebSocket не доставил финальное событие. Терминал
+      // остаётся на WS; это только статус завершения.
+      const poll = setInterval(async () => {
+        const t = await fetchTask(taskId);
+        if (t && ["completed", "failed", "cancelled"].includes(t.status)) finish(t);
+      }, 5000);
+      taskWaiters.set(taskId, { resolve, timer, poll });
+    });
+  }
 
   function toast(message, icon) {
     if (window.Swal) {
@@ -290,6 +322,7 @@
     const status = task.status === "failed" ? "завершена с ошибкой" : task.status === "completed" ? "завершена" : "выполняется";
     terminalWrite(termLine(`[Status] ${status}`));
     if (termFit) { try { termFit.fit(); } catch (_) {} }
+    settleTaskWaiters(task.id, task);
   }
 
   function closeTerminalSocket() {
@@ -316,6 +349,13 @@
       try {
         const msg = JSON.parse(event.data);
         if (msg.type === "terminal" && msg.task) renderTerminal(msg.task);
+        if (msg.type === "agent_event" && msg.event) {
+          const ev = msg.event;
+          if (ev.text) terminalWrite(termLine(ev.text));
+          if (["completed", "failed", "cancelled"].includes(ev.status)) {
+            settleTaskWaiters(terminalTaskId, { id: terminalTaskId, status: ev.status });
+          }
+        }
       } catch (e) {
         terminalWrite("[Error] Некорректный ответ терминала");
       }
@@ -349,6 +389,13 @@
     } catch (e) {}
   }
 
+  async function fetchTask(taskId) {
+    const res = await fetch(`/api/agent/tasks/${encodeURIComponent(taskId)}`);
+    if (!res.ok) return null;
+    const d = await res.json().catch(() => ({}));
+    return d.task || null;
+  }
+
   async function runTask(task) {
     if (!task || !task.id) return;
     activeTask = task;
@@ -357,23 +404,43 @@
     setAssistantMsg("Выполняю задачу…", true);
     if (assistantSend) { assistantSend.disabled = true; assistantSend.textContent = "Выполняю…"; }
     try {
-      const body = {
-        instruction: task.instruction,
-        taskId: task.id,
-        mode: task.mode === "plan" ? "plan" : "build",
-      };
-      if (task.projectId) body.projectId = task.projectId;
-      if (task.model) body.settings = { model: task.model };
-      const res = await nbFetch("/api/agent/run", { method: "POST", body: JSON.stringify(body) });
-      const d = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(d.error || "Задача не выполнена");
-      appendAssistant(d.text || "Задача выполнена.");
-      setAssistantMsg(d.completed === false ? "Задача завершилась с замечаниями" : "Готово", d.completed !== false);
+      let finalTask = null;
+      if (task.status === "queued" || task.status === "running") {
+        const current = await fetchTask(task.id);
+        if (current && ["completed", "failed", "cancelled"].includes(current.status)) {
+          finalTask = current;
+        } else {
+          finalTask = await waitForTask(task.id);
+        }
+      } else {
+        const waiter = waitForTask(task.id);
+        const res = await nbFetch(`/api/agent/tasks/${encodeURIComponent(task.id)}/run`, {
+          method: "POST",
+          body: "{}",
+        });
+        const d = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(d.error || "Задача не поставлена в очередь");
+        finalTask = await waiter;
+      }
+      finalTask = finalTask || await fetchTask(task.id);
+      if (!finalTask) throw new Error("Не удалось получить статус задачи");
+      finalTask = await fetchTask(task.id) || finalTask;
+      if (!["completed", "failed", "cancelled"].includes(finalTask.status)) {
+        throw new Error("Задача ещё выполняется. Обновите страницу или дождитесь завершения.");
+      }
+      if (finalTask.status === "failed" || finalTask.status === "cancelled") {
+        throw new Error(finalTask.result || "Задача завершилась с ошибкой");
+      }
+      const text = finalTask.result || "Задача выполнена.";
+      appendAssistant(text);
+      const box = $("ideTaskResult");
+      if (box) { box.textContent = text; box.style.whiteSpace = "pre-wrap"; }
       const note = $("ideTaskResultNote");
       if (note) note.textContent = "Результат сохранён в истории задачи.";
+      setAssistantMsg("Готово", true);
       await loadTree();
       await refreshBalance();
-      toast(d.completed === false ? "Задача завершилась с замечаниями" : "Задача выполнена", d.completed === false ? "warning" : "success");
+      toast("Задача выполнена", "success");
       if (window.NProgress) window.NProgress.done();
     } catch (e) {
       setAssistantMsg(e.message || String(e), false);
@@ -418,7 +485,7 @@
         if (note) note.textContent = task.status === "failed" ? "Задача завершилась с ошибкой." : "Результат сохранён в истории задачи.";
         return;
       }
-      if (task.status === "pending" && !autoRunStarted) {
+      if (["pending", "queued", "running"].includes(task.status) && !autoRunStarted) {
         autoRunStarted = true;
         await runTask(task);
       }

@@ -53,9 +53,10 @@ function getAgentTaskQueue() {
 async function enqueueAgentTask(payload) {
   const data = agentTaskJobSchema.parse(payload);
   const job = await getAgentTaskQueue().add(AGENT_TASK_QUEUE, data, {
-    // taskId — idempotency key: повторная постановка той же задачи не создаст
-    // второй job.
-    jobId: data.taskId,
+    // Уникальный jobId на попытку: taskId остаётся idempotency-ключом на
+    // уровне AgentTask (атомарный claim в API), а failed-job с тем же id не
+    // блокирует осознанный повторный запуск.
+    jobId: `${data.taskId}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
   });
   return { jobId: String(job.id), taskId: data.taskId };
 }

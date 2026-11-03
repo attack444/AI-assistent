@@ -181,6 +181,10 @@ deploy_stack() {
   docker service update --force --image deploy-neobrain-gateway:latest --detach neobrain_gateway > /dev/null
   log "  → Принудительное обновление worker (stop-first)"
   docker service update --force --image deploy-neobrain-worker:latest --detach neobrain_worker > /dev/null
+  log "  → Принудительное обновление agent_worker (stop-first)"
+  if docker service inspect "${STACK_NAME}_agent_worker" >/dev/null 2>&1; then
+    docker service update --force --image deploy-neobrain-web:latest --detach "${STACK_NAME}_agent_worker" > /dev/null
+  fi
   log "✅ Все сервисы обновлены (--force)"
 }
 
@@ -191,7 +195,7 @@ wait_ready() {
   local START=$(date +%s)
   while true; do
     local ALL_READY=1
-    for svc in web gateway worker; do
+    for svc in web gateway worker agent_worker; do
       local R=$(docker service ls --filter "name=${STACK_NAME}_${svc}" --format '{{.Replicas}}' | head -1)
       if [[ "$R" != "1/1" ]]; then ALL_READY=0; fi
     done
