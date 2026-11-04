@@ -19,10 +19,11 @@
 - Миграция `20261104130000_two_factor_auth`; `publicUser` отдаёт только
   `twoFactorEnabled`, секрет/коды наружу не попадают.
 - Командные workspace не делали — это отдельное продуктовое решение.
+- E2E `auth-forms` приведён к текущим редиректам (IDE/профиль), 4/4 на проде.
 
 **Проверено:** TOTP-вектор RFC, шифрование/повторы, полный integration flow
 (setup → enable → TOTP → recovery → disable), UI 2FA enable/login/disable на
-360px (0 overflow), полный Jest — **31 suites / 230 tests**.
+360px (0 overflow), полный Jest — **31 suites / 230 tests**, e2e auth — 4/4.
 
 ---
 
