@@ -52,7 +52,17 @@ jobs:
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
         run: |
           set -o pipefail
+          if [ -z "$DEEPSEEK_API_KEY" ]; then
+            echo "::error::DEEPSEEK_API_KEY не задан в GitHub Secrets"
+            exit 1
+          fi
           dsh --profile headless "Ты — независимый аудитор репозитория NeoBrain. Проведи аудит безопасности и качества кода текущего репозитория. Найди потенциальные баги, критические уязвимости, регрессии в тестах и несогласованность фронтенда с бэкендом. НЕ МЕНЯЙ файлы, не делай commit/push, не устанавливай пакеты и не выполняй команды, изменяющие репозиторий. Верни отчёт на русском в Markdown: краткий итог, затем findings с severity (critical/high/medium/low), путём файла и конкретным предложением. Если находок нет — так и напиши." | tee scan-report.md
+          # Жёсткая проверка: агент не должен менять уже отслеживаемые файлы.
+          if ! git diff --quiet; then
+            echo "::error::Агент изменил файлы репозитория — отчёт сохранён, workflow остановлен"
+            git diff --stat
+            exit 1
+          fi
           {
             echo ""
             echo "---"
