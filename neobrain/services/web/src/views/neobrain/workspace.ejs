@@ -1,0 +1,126 @@
+<%- include('../partials/head', { title: 'Командное пространство — NeoBrain', user: user, site: 'neobrain', _site: 'neobrain', _layout: 'app', activeSite: null, sites: [], currentPath: '/neobrain/workspace' }) %>
+
+<div class="nb-page-head">
+  <div>
+    <h1>Командное пространство</h1>
+    <p class="nb-page-sub">Общие проекты, участники и роли. Баланс команды — у владельца.</p>
+  </div>
+</div>
+
+<div class="nb-profile-grid">
+  <div class="nb-profile-main">
+    <section class="nb-card">
+      <div class="nb-card-head"><h2><%= current ? current.name : 'Пространство' %></h2></div>
+      <div class="nb-card-body">
+        <% if (current) { %>
+          <p class="nb-hint">Ваша роль: <b><%= current.role %></b> · проектов: <%= current.projectCount || 0 %></p>
+          <div class="nb-table-wrap">
+            <table class="nb-table">
+              <thead><tr><th>Участник</th><th>Email</th><th>Роль</th><th></th></tr></thead>
+              <tbody>
+                <% members.forEach(function (m) { %>
+                  <tr>
+                    <td><%= m.displayName || m.userId.slice(0, 8) %></td>
+                    <td><%= m.email || '—' %></td>
+                    <td><%= m.role %></td>
+                    <td>
+                      <% if ((current.role === 'owner' || current.role === 'admin') && m.role !== 'owner') { %>
+                        <button type="button" class="nb-btn nb-btn--ghost nb-btn--sm" data-remove-member="<%= m.userId %>">Удалить</button>
+                      <% } %>
+                    </td>
+                  </tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </div>
+
+          <% if (current.role === 'owner' || current.role === 'admin') { %>
+            <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--line)">
+              <b style="font-size:12px">Добавить участника</b>
+              <p class="nb-hint">Пользователь должен быть уже зарегистрирован на NeoBrain.</p>
+              <input type="email" id="wsMemberEmail" class="nb-input" placeholder="email@example.ru" style="margin-bottom:8px">
+              <select id="wsMemberRole" class="nb-select" style="margin-bottom:8px">
+                <option value="editor">Editor — работает с файлами</option>
+                <option value="viewer">Viewer — только смотрит</option>
+                <% if (current.role === 'owner') { %><option value="admin">Admin — участники и проекты</option><% } %>
+              </select>
+              <button type="button" class="nb-btn" id="wsAddMember">Добавить</button>
+            </div>
+          <% } %>
+        <% } %>
+        <p class="nb-profile-msg" id="wsMsg"></p>
+      </div>
+    </section>
+  </div>
+
+  <aside class="nb-dialog-side">
+    <section class="nb-card">
+      <div class="nb-card-head"><h3>Мои пространства</h3></div>
+      <div class="nb-card-body nb-profile-rows">
+        <% workspaces.forEach(function (w) { %>
+          <div class="nb-profile-row">
+            <div>
+              <div class="nb-profile-row-title"><%= w.name %></div>
+              <div class="nb-profile-row-sub"><%= w.type === 'personal' ? 'личное' : 'команда' %> · <%= w.role %></div>
+            </div>
+            <a class="nb-btn nb-btn--ghost nb-btn--sm" href="/neobrain/workspace?workspace=<%= w.id %>">Открыть</a>
+          </div>
+        <% }) %>
+        <div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--line)">
+          <b style="font-size:12px">Новая команда</b>
+          <input type="text" id="wsNewName" class="nb-input" placeholder="Название команды" style="margin:8px 0">
+          <button type="button" class="nb-btn" id="wsCreate">Создать</button>
+        </div>
+      </div>
+    </section>
+  </aside>
+</div>
+
+<script>
+(function () {
+  var currentId = "<%= current ? current.id : '' %>";
+  var msg = document.getElementById("wsMsg");
+  function show(text, ok) {
+    if (!msg) return;
+    msg.textContent = text || "";
+    msg.style.color = ok ? "var(--nb-success, #34d399)" : "var(--nb-danger, #f87171)";
+  }
+  async function api(url, opts) {
+    var res = await nbFetch(url, opts || {});
+    var data = {};
+    try { data = await res.json(); } catch (e) {}
+    if (!res.ok) throw new Error(data.error || "Ошибка запроса");
+    return data;
+  }
+  document.getElementById("wsCreate")?.addEventListener("click", async function () {
+    var name = (document.getElementById("wsNewName")?.value || "").trim();
+    if (!name) return show("Введите название", false);
+    try {
+      await api("/api/workspaces", { method: "POST", body: JSON.stringify({ name: name }) });
+      location.reload();
+    } catch (e) { show(e.message, false); }
+  });
+  document.getElementById("wsAddMember")?.addEventListener("click", async function () {
+    var email = (document.getElementById("wsMemberEmail")?.value || "").trim();
+    var role = document.getElementById("wsMemberRole")?.value || "editor";
+    if (!email) return show("Введите email", false);
+    try {
+      await api("/api/workspaces/" + encodeURIComponent(currentId) + "/members", {
+        method: "POST", body: JSON.stringify({ email: email, role: role }),
+      });
+      location.reload();
+    } catch (e) { show(e.message, false); }
+  });
+  document.querySelectorAll("[data-remove-member]").forEach(function (btn) {
+    btn.addEventListener("click", async function () {
+      if (!confirm("Удалить участника?")) return;
+      try {
+        await api("/api/workspaces/" + encodeURIComponent(currentId) + "/members/" + encodeURIComponent(btn.dataset.removeMember), { method: "DELETE" });
+        location.reload();
+      } catch (e) { show(e.message, false); }
+    });
+  });
+})();
+</script>
+
+<%- include('../partials/foot') %>

@@ -98,6 +98,14 @@
         <span style="display:block;margin-bottom:6px;color:var(--muted);font-size:.85rem">Название</span>
         <input class="nb-input" type="text" name="name" placeholder="Например, «Кофейня Утро»" maxlength="120" required>
       </label>
+      <label style="display:block;margin-bottom:12px">
+        <span style="display:block;margin-bottom:6px;color:var(--muted);font-size:.85rem">Пространство</span>
+        <select class="nb-select" id="projectWorkspace" name="workspaceId">
+          <% (typeof workspaces !== 'undefined' ? workspaces : []).forEach(function (w) { if (w.role === 'viewer') return; %>
+            <option value="<%= w.id %>"><%= w.name %><%= w.type === 'personal' ? ' (личное)' : ' (команда)' %></option>
+          <% }) %>
+        </select>
+      </label>
       <p class="hint" style="margin:0 0 14px">Проект создастся с выбранным шаблоном или пустой заготовкой. Дальше откройте IDE и опишите задачу агенту.</p>
       <button class="nb-btn" type="submit" id="createProjectBtn">Создать проект →</button>
       <p id="createMsg" class="msg" style="margin:10px 0 0"></p>
@@ -115,5 +123,5 @@
   </div>
 </div>
 
-<script src="/static/neobrain/js/projects.js?v=12"></script>
+<script src="/static/neobrain/js/projects.js?v=13"></script>
 <%- include('../partials/foot') %>

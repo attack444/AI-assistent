@@ -24,6 +24,8 @@ api.use(csrfCheck); // защита от CSRF на всех POST/PUT/DELETE
 api.use(require("./neobrain-routes/api-onboarding"));
 // Auth: email + VK ID + Yandex ID.
 api.use(require("./neobrain-routes/api-auth"));
+// Командные workspace: участники и роли.
+api.use(require("./neobrain-routes/api-workspaces"));
 // GitHub OAuth (привязка аккаунта для деплоя).
 api.use(require("./neobrain-routes/api-github"));
 // Игры 5MB2: лидерборды.

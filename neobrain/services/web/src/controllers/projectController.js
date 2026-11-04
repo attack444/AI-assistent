@@ -46,17 +46,19 @@ const repoUrlSchema = z
   } catch { return false; }
 }, { message: "разрешены публичные https-репозитории GitHub, GitLab, Bitbucket и Codeberg" });
 
+const access = require("../utils/workspaceAccess");
 const createSchema = z.object({
   name: z.string().min(1).max(120),
   repoUrl: repoUrlSchema.optional().or(z.literal("")),
   template: z.enum(["landing", "python-api", "automation"]).optional(),
   domain: z.string().max(200).optional().or(z.literal("")),
   type: z.enum(["static", "dynamic"]).default("static"),
+  workspaceId: z.string().uuid().optional(),
 });
 
 async function list(req, res) {
   const projects = await prisma.project.findMany({
-    where: { ownerId: req.user.id },
+    where: await access.projectWhere(req.user.id),
     orderBy: { createdAt: "desc" },
   });
   res.json({ projects });
@@ -64,13 +66,22 @@ async function list(req, res) {
 
 async function create(req, res) {
   const { name, repoUrl, template, domain, type } = req.body;
+  const personal = await access.ensurePersonalWorkspace(req.user.id);
+  const workspaceId = req.body.workspaceId || personal.id;
+  const role = await access.roleForWorkspace(workspaceId, req.user.id);
+  if (!access.atLeast(role, "editor")) {
+    return res.status(403).json({ error: "нет прав создавать проекты в этом workspace" });
+  }
+  const workspace = await prisma.workspace.findUnique({ where: { id: workspaceId }, select: { ownerId: true } });
+  if (!workspace) return res.status(404).json({ error: "workspace не найден" });
   const projectType = type === "dynamic" ? "dynamic" : "static";
   const tpl = template ? projectTemplates.get(template) : null;
   if (template && !tpl) return res.status(400).json({ error: "неизвестный шаблон проекта" });
 
   const project = await prisma.project.create({
     data: {
-      ownerId: req.user.id,
+      ownerId: workspace.ownerId,
+      workspaceId,
       name,
       repoUrl: repoUrl || null,
       domain: domain || null,

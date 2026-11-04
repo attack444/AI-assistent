@@ -30,6 +30,14 @@ enum Role {
   admin
 }
 
+// Роли участника workspace (не путать с Role аккаунта).
+enum WorkspaceRole {
+  owner
+  admin
+  editor
+  viewer
+}
+
 model User {
   id           String   @id @default(uuid())
   // email/пароль опциональны с тех пор, как появился вход через VK (OAuth):
@@ -90,6 +98,8 @@ model User {
   tokenLogs          TokenLog[]
   sessions           Session[]
   webauthnCredentials WebAuthnCredential[]
+  ownedWorkspaces    Workspace[]        @relation("WorkspaceOwner")
+  workspaceMembers   WorkspaceMember[]
   subscription       Subscription?
   supportTickets     SupportTicket[]
   passwordResetTokens PasswordResetToken[]
@@ -246,6 +256,8 @@ model Project {
   id        String   @id @default(uuid())
   ownerId   String
   owner     User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  workspaceId String?
+  workspace Workspace? @relation(fields: [workspaceId], references: [id], onDelete: SetNull)
   name      String
   repoUrl   String? // git-репозиторий для автодеплоя и diff-режима
   domain    String? // домен, куда деплоим
@@ -512,6 +524,37 @@ model WebAuthnCredential {
 
   @@index([userId])
   @@map("webauthn_credentials")
+}
+
+// Командное пространство. personal — личное (создаётся лениво), team — общее.
+// Баланс и биллинг остаются у owner; участники получают доступ к проектам.
+model Workspace {
+  id        String   @id @default(uuid())
+  name      String
+  type      String   @default("team") // personal | team
+  ownerId   String
+  owner     User     @relation("WorkspaceOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  members   WorkspaceMember[]
+  projects  Project[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([ownerId])
+  @@map("workspaces")
+}
+
+model WorkspaceMember {
+  id          String        @id @default(uuid())
+  workspaceId String
+  workspace   Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role        WorkspaceRole @default(viewer)
+  createdAt   DateTime      @default(now())
+
+  @@unique([workspaceId, userId])
+  @@index([userId])
+  @@map("workspace_members")
 }
 
 // -----------------------------------------------------------------------------
