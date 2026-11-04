@@ -153,9 +153,88 @@
 
   function init2fa() {
     const modal = $("pf2faModal");
-    $("pf2faBtn")?.addEventListener("click", () => { if (modal) modal.hidden = false; });
-    $("pf2faClose")?.addEventListener("click", () => { if (modal) modal.hidden = true; });
-    modal?.addEventListener("click", (e) => { if (e.target === modal) modal.hidden = true; });
+    const setup = $("pf2faSetup");
+    const disable = $("pf2faDisable");
+    const secretBox = $("pf2faSecretBox");
+    const recovery = $("pf2faRecovery");
+    const msgEl = $("pf2faMsg");
+    let secret = "";
+
+    function open() {
+      if (!modal) return;
+      modal.hidden = false;
+      if (recovery) recovery.hidden = true;
+      if (msgEl) msgEl.textContent = "";
+    }
+    function close() {
+      if (modal) modal.hidden = true;
+    }
+
+    $("pf2faBtn")?.addEventListener("click", open);
+    $("pf2faClose")?.addEventListener("click", close);
+    modal?.addEventListener("click", (e) => { if (e.target === modal) close(); });
+
+    $("pf2faStart")?.addEventListener("click", async () => {
+      const btn = $("pf2faStart");
+      const password = $("pf2faPassword")?.value || "";
+      if (!password) return msg(msgEl, "Введите пароль", false);
+      if (btn) btn.disabled = true;
+      try {
+        const res = await nbFetch("/api/auth/2fa/setup", { method: "POST", body: JSON.stringify({ password }) });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || "Не удалось начать настройку");
+        secret = data.secret || "";
+        if ($("pf2faSecret")) $("pf2faSecret").textContent = secret;
+        if ($("pf2faUri")) $("pf2faUri").href = data.otpauth || "#";
+        if (secretBox) secretBox.hidden = false;
+        msg(msgEl, "Секрет создан. Введите код из приложения.", true);
+      } catch (e) {
+        msg(msgEl, e.message || String(e), false);
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    });
+
+    $("pf2faEnable")?.addEventListener("click", async () => {
+      const btn = $("pf2faEnable");
+      const code = $("pf2faCode")?.value || "";
+      if (!code) return msg(msgEl, "Введите код", false);
+      if (btn) btn.disabled = true;
+      try {
+        const res = await nbFetch("/api/auth/2fa/enable", { method: "POST", body: JSON.stringify({ code }) });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || "Не удалось включить 2FA");
+        if (setup) setup.hidden = true;
+        if (recovery) recovery.hidden = false;
+        if ($("pf2faRecoveryList")) $("pf2faRecoveryList").textContent = (data.recoveryCodes || []).join("\n");
+        msg(msgEl, "2FA включена. Сохраните резервные коды.", true);
+      } catch (e) {
+        msg(msgEl, e.message || String(e), false);
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    });
+
+    $("pf2faDisableBtn")?.addEventListener("click", async () => {
+      const btn = $("pf2faDisableBtn");
+      const password = $("pf2faDisablePwd")?.value || "";
+      const code = $("pf2faDisableCode")?.value || "";
+      if (!password || !code) return msg(msgEl, "Введите пароль и код", false);
+      if (btn) btn.disabled = true;
+      try {
+        const res = await nbFetch("/api/auth/2fa/disable", { method: "POST", body: JSON.stringify({ password, code }) });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || "Не удалось отключить 2FA");
+        msg(msgEl, "2FA отключена", true);
+        setTimeout(() => location.reload(), 600);
+      } catch (e) {
+        msg(msgEl, e.message || String(e), false);
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    });
+
+    $("pf2faRecoveryDone")?.addEventListener("click", () => location.reload());
   }
 
   function initLogout() {

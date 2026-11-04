@@ -8,12 +8,52 @@ function setMsg(el, text, kind) {
   el.classList.toggle("ok", kind === "ok");
 }
 
+let pending2faChallenge = "";
+
+// OAuth-вход для аккаунта с 2FA не создаёт сессию: возвращаем на форму
+// с пояснением, что нужен пароль + код.
+if (new URLSearchParams(location.search).get("twofa") === "1") {
+  const el = document.getElementById("loginMsg");
+  if (el) setMsg(el, "Для аккаунта включена 2FA. Войдите по email и паролю, затем введите код.", null);
+}
+
+function loginRedirect() {
+  tmrGoal("login");
+  // Возврат туда, откуда пришли (?next=), но только на внутренние
+  // /neobrain/* — защита от open redirect. Иначе — в кабинет.
+  const nextRaw = new URLSearchParams(location.search).get("next") || "";
+  const next = /^\/neobrain\/[a-z0-9/_.-]*$/i.test(nextRaw) && !nextRaw.startsWith("//")
+    ? nextRaw : "/neobrain/dashboard";
+  // Небольшая пауза, чтобы пиксель успел отправить beacon перед редиректом.
+  setTimeout(() => { location.href = next; }, 400);
+}
+
 document.getElementById("loginForm")?.addEventListener("submit", async (e) => {
   e.preventDefault();
   const f = e.target;
   const msg = document.getElementById("loginMsg");
+  const twoFaBox = document.getElementById("login2fa");
+  const twoFaCode = document.getElementById("login2faCode");
   setMsg(msg, "", null);
   try {
+    // Второй шаг: пароль уже проверен, отправляем challenge + код.
+    if (pending2faChallenge) {
+      const res = await nbFetch("/api/auth/login/2fa", {
+        method: "POST",
+        body: JSON.stringify({ challenge: pending2faChallenge, code: twoFaCode?.value || "" }),
+      });
+      let data = {};
+      try { data = await res.json(); } catch (_) { /* пустой ответ */ }
+      if (!res.ok) {
+        setMsg(msg, data.error || "Неверный код. Попробуйте ещё раз.", "error");
+        return;
+      }
+      pending2faChallenge = "";
+      setMsg(msg, "Готово!", "ok");
+      loginRedirect();
+      return;
+    }
+
     const res = await nbFetch("/api/auth/login", {
       method: "POST",
       body: JSON.stringify({ email: f.email.value, password: f.password.value }),
@@ -24,15 +64,18 @@ document.getElementById("loginForm")?.addEventListener("submit", async (e) => {
       setMsg(msg, data.error || "Не удалось войти. Попробуйте ещё раз.", "error");
       return;
     }
+    if (data.twoFactorRequired) {
+      pending2faChallenge = data.challenge || "";
+      if (twoFaBox) twoFaBox.hidden = false;
+      if (twoFaCode) {
+        twoFaCode.value = "";
+        twoFaCode.focus();
+      }
+      setMsg(msg, "Введите код из приложения-аутентификатора.", null);
+      return;
+    }
     setMsg(msg, "Готово!", "ok");
-    tmrGoal("login");
-    // Возврат туда, откуда пришли (?next=), но только на внутренние
-    // /neobrain/* — защита от open redirect. Иначе — в кабинет.
-    const nextRaw = new URLSearchParams(location.search).get("next") || "";
-    const next = /^\/neobrain\/[a-z0-9/_.-]*$/i.test(nextRaw) && !nextRaw.startsWith("//")
-      ? nextRaw : "/neobrain/dashboard";
-    // Небольшая пауза, чтобы пиксель успел отправить beacon перед редиректом.
-    setTimeout(() => { location.href = next; }, 400);
+    loginRedirect();
   } catch (err) {
     // Сетевая ошибка / сервер недоступен: раньше тут падало в консоль без
     // сообщения пользователю — форма просто «молчала».

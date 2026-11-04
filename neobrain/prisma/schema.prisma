@@ -63,6 +63,12 @@ model User {
   // Месячная квота на кол-во тяжёлых задач (SEO-аудит, деплой) — защита от абуза.
   monthlyQuota Int      @default(50)
 
+  // 2FA (TOTP): секрет хранится зашифрованным (AES-GCM, ключ из SESSION_SECRET),
+  // recovery-коды — только HMAC-хеши. Никогда не отдаём их в API/UI.
+  twoFactorSecret        String?
+  twoFactorEnabled       Boolean  @default(false)
+  twoFactorRecoveryCodes String[] @default([])
+
   // Реф-программа «Приведи друга — получи 100 задач» (§4.3, Волна 10).
   // referralCode — короткий код (по умолчанию генерируется при регистрации),
   // referralUrl — публичная ссылка вида /?ref=КОД для раздачи друзьям.

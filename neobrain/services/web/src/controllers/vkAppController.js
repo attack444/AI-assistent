@@ -83,9 +83,13 @@ async function page(req, res) {
         `${req.protocol}://${req.get("host")}`,
         req.cookies ? req.cookies.nb_ref : null
       );
-      await auth.createSession(vkUser, req, res);
-      // Кука nb_ref одноразовая — очищаем после учёта реф-связи.
-      res.clearCookie("nb_ref", { httpOnly: true, sameSite: "lax", secure: req.secure });
+      if (vkUser.twoFactorEnabled) {
+        error = "Для аккаунта включена 2FA. Войдите на сайте по email и паролю.";
+      } else {
+        await auth.createSession(vkUser, req, res);
+        // Кука nb_ref одноразовая — очищаем после учёта реф-связи.
+        res.clearCookie("nb_ref", { httpOnly: true, sameSite: "lax", secure: req.secure });
+      }
     }
   }
   // Если params пусты — просто ждём клиентский вход через vk-bridge.
@@ -117,6 +121,13 @@ async function miniLogin(req, res) {
     `${req.protocol}://${req.get("host")}`,
     req.cookies ? req.cookies.nb_ref : null
   );
+  if (user.twoFactorEnabled) {
+    return res.status(403).json({
+      ok: false,
+      twoFactorRequired: true,
+      error: "Для аккаунта включена 2FA. Войдите на сайте по email и паролю.",
+    });
+  }
   await auth.createSession(user, req, res);
   // Кука nb_ref одноразовая — очищаем после учёта реф-связи.
   res.clearCookie("nb_ref", { httpOnly: true, sameSite: "lax", secure: req.secure });

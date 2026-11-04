@@ -116,6 +116,11 @@ async function callback(req, res) {
 
     const user = await findOrCreateByProfile(profile, req);
 
+    // Не обходим 2FA через OAuth: аккаунт с 2FA входит только по паролю + коду.
+    if (user.twoFactorEnabled) {
+      return res.redirect("/neobrain/login?twofa=1");
+    }
+
     await auth.createSession(user, req, res);
     // Кука nb_ref одноразовая — очищаем после учёта реф-связи.
     res.clearCookie("nb_ref", { httpOnly: true, sameSite: "lax", secure: req.secure });
