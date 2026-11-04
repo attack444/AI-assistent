@@ -15,10 +15,16 @@
     <span class="nb-muted" id="ideProjectCaption"><%= _project ? _project.name : 'Проект не выбран' %></span>
   </div>
   <div class="nb-ide-page-actions">
+    <select class="nb-select" id="ideWorkspaceFilter" aria-label="Пространство" style="width:170px;min-height:34px">
+      <option value="">Все пространства</option>
+      <% (typeof workspaces !== 'undefined' ? workspaces : []).forEach(function (w) { %>
+        <option value="<%= w.id %>"><%= w.name %><%= w.role === 'viewer' ? ' · view' : '' %></option>
+      <% }) %>
+    </select>
     <select class="nb-select" id="ideProjectSelect" aria-label="Выбрать проект" style="width:210px;min-height:34px">
       <% if (!projects.length) { %><option value="">Нет проектов</option><% } %>
       <% projects.forEach(function (p) { %>
-        <option value="<%= p.id %>" <%= _project && p.id === _project.id ? 'selected' : '' %>><%= p.name %></option>
+        <option value="<%= p.id %>" data-workspace="<%= p.workspace ? p.workspace.id : '' %>" <%= _project && p.id === _project.id ? 'selected' : '' %>><%= p.name %></option>
       <% }) %>
     </select>
     <a class="nb-btn nb-btn--ghost nb-btn--sm" href="/neobrain/projects">+ Создать проект</a>
@@ -111,5 +117,5 @@
   </aside>
 </div>
 
-<script src="/static/neobrain/js/ide.js?v=3"></script>
+<script src="/static/neobrain/js/ide.js?v=4"></script>
 <%- include('../partials/foot') %>

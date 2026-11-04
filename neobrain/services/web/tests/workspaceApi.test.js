@@ -88,6 +88,11 @@ test("owner добавляет editor/viewer, проект виден по ро�
   const listV = await viewer.agent.get("/api/projects");
   expect(listV.body.projects.some((p) => p.id === projectId)).toBe(true);
 
+  const exportE = await editor.agent.get(`/api/projects/${projectId}/export`);
+  expect(exportE.status).toBe(200);
+  const deleteE = await editor.agent.delete(`/api/projects/${projectId}`);
+  expect(deleteE.status).toBe(403);
+
   const invite = await owner.agent.post(`/api/workspaces/${wsId}/invites`).set("X-CSRF-Token", owner.token)
     .send({ role: "editor" });
   expect(invite.status).toBe(201);

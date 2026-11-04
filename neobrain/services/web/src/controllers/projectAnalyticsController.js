@@ -164,7 +164,7 @@ async function getStats(projectId, days) {
 // GET /api/projects/:id/analytics — только владелец проекта.
 async function stats(req, res) {
   const project = await prisma.project.findFirst({
-    where: { id: req.params.id, ownerId: req.user.id },
+    where: { id: req.params.id, ownerId: req.projectOwnerId },
     select: { id: true },
   });
   if (!project) return res.status(404).json({ error: "проект не найден" });

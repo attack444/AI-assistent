@@ -823,18 +823,22 @@ pages.get("/agents", requireAuth, ah(async (req, res) => {
 // NeoBrain IDE (Figma): рабочий редактор нового интерфейса.
 // Старый fullscreen /neobrain/chat ниже оставлен только как redirect.
 pages.get("/ide", requireAuth, ah(async (req, res) => {
-  const [projects, task] = await Promise.all([
+  const [projects, task, workspaces] = await Promise.all([
     prisma.project.findMany({
       where: await workspaceAccess.projectWhere(req.user.id),
       orderBy: { createdAt: "desc" },
-      select: { id: true, name: true, slug: true, published: true, deployUrl: true, status: true },
+      select: {
+        id: true, name: true, slug: true, published: true, deployUrl: true, status: true,
+        workspace: { select: { id: true, name: true } },
+      },
     }),
     req.query.task
       ? prisma.agentTask.findFirst({
-          where: { id: String(req.query.task), userId: req.user.id },
+          where: { id: String(req.query.task), OR: [{ userId: req.user.id }, { billingUserId: req.user.id }] },
           select: { id: true, instruction: true, result: true, model: true, mode: true, status: true, projectId: true, costRub: true, agentRole: true, terminalLogs: true },
         }).catch(() => null)
       : null,
+    workspaceAccess.listForUser(req.user.id),
   ]);
   const requested = String(req.query.project || "");
   const selectedProject = projects.find((p) => p.id === requested) || projects[0] || null;
@@ -848,6 +852,7 @@ pages.get("/ide", requireAuth, ah(async (req, res) => {
     activeSite: null,
     sites: [],
     projects,
+    workspaces,
     selectedProject,
     selectedProjectId: selectedProject ? selectedProject.id : "",
     balance: Number(req.user.balanceRub || 0),

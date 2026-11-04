@@ -282,7 +282,7 @@ async function generate(req, res) {
   const { description, name: requestedName } = req.body;
   const mode = req.body && req.body.mode === "compact" ? "compact" : "full";
   const userId = req.user.id;
-  const project = await prisma.project.findFirst({ where: { id: req.params.id, ownerId: userId } });
+  const project = await prisma.project.findFirst({ where: { id: req.params.id, ownerId: req.projectOwnerId } });
   if (!project) return res.status(404).json({ error: "проект не найден" });
 
   const MAX_ATTEMPTS = 2;

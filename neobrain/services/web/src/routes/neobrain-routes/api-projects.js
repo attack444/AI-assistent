@@ -7,6 +7,8 @@ const {
   requireAuth, validate, rateLimit, enforceQuota, requireBalance, ah,
 } = require("./_shared");
 const router = express.Router();
+const { projectAccessParam } = require("../../middleware/projectAccess");
+router.param("id", projectAccessParam);
 
 // --- Проекты: список и создание ---
 // =============================================================================
@@ -91,7 +93,7 @@ router.post("/projects/:id/care/apply-safe", requireAuth, ah(projC.applySafeFixe
 // Бэкапы сайта
 router.get("/projects/:id/care", requireAuth, ah(async (req, res) => {
   const project = await prisma.project.findFirst({
-    where: { id: req.params.id, ownerId: req.user.id },
+    where: { id: req.params.id, ownerId: req.projectOwnerId },
     select: { id: true, name: true, slug: true, domain: true, published: true, status: true, ownerId: true },
   });
   if (!project) return res.status(404).json({ error: "проект не найден" });
