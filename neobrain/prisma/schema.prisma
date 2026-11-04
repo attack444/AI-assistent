@@ -102,6 +102,7 @@ model User {
   workspaceMembers   WorkspaceMember[]
   subscription       Subscription?
   supportTickets     SupportTicket[]
+  supportConversations SupportConversation[]
   passwordResetTokens PasswordResetToken[]
   lessonProgress      LessonProgress[]
   learnProfile        LearnProfile?
@@ -740,6 +741,42 @@ model SupportFaq {
   @@map("support_faq")
 }
 
+enum SupportConversationStatus {
+  ai // ведёт ИИ
+  pending_admin // нужен оператор
+  operator // оператор подключился
+  closed
+}
+
+model SupportConversation {
+  id            String                    @id @default(uuid())
+  userId        String?
+  user          User?                     @relation(fields: [userId], references: [id], onDelete: SetNull)
+  guestKey      String?
+  status        SupportConversationStatus @default(ai)
+  escalatedAt  DateTime?
+  lastMessageAt DateTime                  @default(now())
+  createdAt     DateTime                  @default(now())
+  updatedAt     DateTime                  @updatedAt
+  messages      SupportMessage[]
+
+  @@index([userId, updatedAt])
+  @@index([guestKey, updatedAt])
+  @@map("support_conversations")
+}
+
+model SupportMessage {
+  id             String              @id @default(uuid())
+  conversationId String
+  conversation   SupportConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  role           String // user | assistant | operator | system
+  content        String              @db.Text
+  createdAt      DateTime            @default(now())
+
+  @@index([conversationId, createdAt])
+  @@map("support_messages")
+}
+
 enum SupportStatus {
   resolved // ИИ ответил сам, эскалация не нужна
   pending_admin // критичный вопрос (напр. оплата) — нужен админ, отправлен алерт в Telegram
@@ -749,6 +786,7 @@ model SupportTicket {
   id         String        @id @default(uuid())
   userId     String?
   user       User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+  conversationId String?
   message    String
   aiResponse String
   status     SupportStatus @default(resolved)
@@ -756,6 +794,7 @@ model SupportTicket {
 
   @@index([status])
   @@index([createdAt])
+  @@index([conversationId])
   @@map("support_tickets")
 }
 
