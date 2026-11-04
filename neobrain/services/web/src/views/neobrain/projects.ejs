@@ -8,6 +8,11 @@
   <div class="nb-page-actions">
     <a class="nb-btn nb-btn--ghost" href="#importProject">Импорт из Git</a>
     <input type="file" id="zipFile" accept=".zip,application/zip" hidden>
+    <select class="nb-select" id="zipWorkspace" aria-label="Пространство для ZIP" style="width:150px">
+      <% (typeof workspaces !== 'undefined' ? workspaces : []).forEach(function (w) { if (w.role === 'viewer') return; %>
+        <option value="<%= w.id %>"><%= w.type === 'personal' ? 'Личное' : w.name %></option>
+      <% }) %>
+    </select>
     <button type="button" class="nb-btn nb-btn--ghost" id="importZipBtn">Импорт ZIP</button>
     <button type="button" class="nb-btn" id="openCreateModal">+ Создать проект</button>
   </div>
@@ -70,6 +75,14 @@
         <label class="nb-field" style="margin-top:10px">
           <span class="nb-field-label">Название проекта</span>
           <input class="nb-input" type="text" name="name" id="importProjectName" placeholder="Мой проект" maxlength="120" aria-label="Название проекта">
+        </label>
+        <label class="nb-field" style="margin-top:10px">
+          <span class="nb-field-label">Пространство</span>
+          <select class="nb-select" name="workspaceId" id="importWorkspace">
+            <% (typeof workspaces !== 'undefined' ? workspaces : []).forEach(function (w) { if (w.role === 'viewer') return; %>
+              <option value="<%= w.id %>"><%= w.name %><%= w.type === 'personal' ? ' (личное)' : ' (команда)' %></option>
+            <% }) %>
+          </select>
         </label>
         <div class="nb-action-footer" style="justify-content:flex-end">
           <span class="nb-hint" id="importMsg"></span>

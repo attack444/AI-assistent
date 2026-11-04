@@ -62,6 +62,12 @@ test("owner добавляет editor/viewer, проект виден по ро�
   expect(created.status).toBe(200);
   const projectId = created.body.project.id;
 
+  const personal = await owner.agent.post("/api/projects").set("X-CSRF-Token", owner.token)
+    .send({ name: "Personal Project" });
+  expect(personal.status).toBe(200);
+  const personalList = await owner.agent.get("/api/projects");
+  expect(personalList.body.projects.some((p) => p.id === personal.body.project.id)).toBe(true);
+
   const zip = new AdmZip();
   zip.addFile("index.html", Buffer.from("<h1>imported</h1>"));
   const imported = await editor.agent.post("/api/projects/import-zip").set("X-CSRF-Token", editor.token)

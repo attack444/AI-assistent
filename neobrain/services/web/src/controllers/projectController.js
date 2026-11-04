@@ -1034,7 +1034,7 @@ async function stagingPromote(req, res) {
     }
   }
   recordEvent(req, res, "staging_promoted", { projectId: project.id });
-  res.json({ ok: true, task_id: taskId, message: "Тестовая версия опубликована" });
+  res.json({ ok: true, task_id: taskId, message: "Тестовая версия применена к проекту" });
 }
 
 // Использование диска проектом и лимит тарифа.

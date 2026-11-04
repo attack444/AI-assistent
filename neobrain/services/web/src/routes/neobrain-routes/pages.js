@@ -73,8 +73,8 @@ pages.use(ah(async (req, res, next) => {
     return next();
   }
   const [projectCount, agentCount] = await Promise.all([
-    prisma.project.count({ where: { ownerId: req.user.id } }).catch(() => 0),
-    prisma.agentTask.count({ where: { userId: req.user.id } }).catch(() => 0),
+    prisma.project.count({ where: await workspaceAccess.projectWhere(req.user.id) }).catch(() => 0),
+    prisma.agentTask.count({ where: { OR: [{ userId: req.user.id }, { billingUserId: req.user.id }] } }).catch(() => 0),
   ]);
   res.locals.projectCount = projectCount;
   res.locals.agentCount = agentCount;
@@ -530,7 +530,7 @@ pages.get("/cabinet", requireAuth, (req, res) => {
 });
 // Онбординг больше не отдельный хостинг-мастер: создание проекта живёт в IDE
 // (кнопка «+»), сюда ведут старые ссылки — редиректим в IDE с открытой модалкой.
-pages.get("/onboarding", requireAuth, (req, res) => res.redirect(302, "/neobrain/chat?new=1"));
+pages.get("/onboarding", requireAuth, (req, res) => res.redirect(302, "/neobrain/ide?new=1"));
 
 // Голый /dashboard → редирект на /s/<последний-проект>/dashboard.
 // «Обзор» (глобальный dashboard) — скрин 4. Все проекты и KPI на одном экране.
@@ -567,7 +567,7 @@ pages.get("/dashboard", requireAuth, ah(async (req, res) => {
       include: { project: { select: { name: true, slug: true } } },
     }).catch(function() { return []; }),
     prisma.agentTask.findMany({
-      where: { userId: req.user.id },
+      where: { OR: [{ userId: req.user.id }, { billingUserId: req.user.id }] },
       orderBy: { createdAt: "desc" },
       take: 3,
     }).catch(function() { return []; }),

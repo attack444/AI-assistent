@@ -170,7 +170,7 @@
   <h2 style="margin-top:0;font-size:1.05rem">Спросить агента</h2>
   <p class="hint">Агент увидит результаты аудита и поможет составить план правок.</p>
   <div style="display:flex;gap:8px;flex-wrap:wrap">
-    <a class="btn" href="/neobrain/chat?<%= site.projectId ? 'project=' + site.projectId + '&' : '' %>prompt=<%= encodeURIComponent('Проверь SEO сайта ' + site.url + '. Результаты аудита: ' + (audit ? 'оценка ' + audit.score + '/100, ошибок ' + (audit.counts ? audit.counts.error : 0) : 'аудита ещё нет') + '. Составь план правок по приоритетам.') %>">Открыть чат с агентом →</a>
+    <a class="btn" href="/neobrain/ide?<%= site.projectId ? 'project=' + site.projectId + '&' : '' %>prompt=<%= encodeURIComponent('Проверь SEO сайта ' + site.url + '. Результаты аудита: ' + (audit ? 'оценка ' + audit.score + '/100, ошибок ' + (audit.counts ? audit.counts.error : 0) : 'аудита ещё нет') + '. Составь план правок по приоритетам.') %>">Открыть чат с агентом →</a>
     <a class="btn-ghost" href="/neobrain/seo/content?site=<%= site.id %>">Сгенерировать контент →</a>
   </div>
 </section>
@@ -273,18 +273,18 @@
       out.appendChild(p);
       var row = document.createElement("div"); row.style.cssText = "margin-top:10px;display:flex;gap:8px;flex-wrap:wrap";
       var safeUrl = String(o.url || "").startsWith("/") || /^https?:\/\//i.test(String(o.url || "")) ? String(o.url) : "#";
-      row.innerHTML = "<a class='btn-ghost' href='" + escapeHtml(safeUrl) + "' target='_blank' rel='noopener'>Открыть тестовую копию ↗</a><button type='button' class='btn' id='optPublish'>Опубликовать</button>";
+      row.innerHTML = "<a class='btn-ghost' href='" + escapeHtml(safeUrl) + "' target='_blank' rel='noopener'>Открыть тестовую копию ↗</a><button type='button' class='btn' id='optPublish'>Применить к проекту</button>";
       out.appendChild(row);
       var pub = document.getElementById("optPublish");
       pub.addEventListener("click", async function(){
-        pub.disabled = true; pub.textContent = "Публикую…";
+        pub.disabled = true; pub.textContent = "Применяю…";
         try {
           var pr = await nbFetch("/api/projects/" + encodeURIComponent(projectId) + "/staging/promote", { method: "POST", body: "{}" });
           var pd = await pr.json();
-          if (!pr.ok) throw new Error(pd.error || "Ошибка публикации");
-          nbFlash("Опубликовано", "success");
+          if (!pr.ok) throw new Error(pd.error || "Ошибка применения");
+          nbFlash("Изменения применены к проекту", "success");
           setTimeout(function(){ location.reload(); }, 700);
-        } catch(e) { alert(e.message || "Ошибка"); pub.disabled = false; pub.textContent = "Опубликовать"; }
+        } catch(e) { alert(e.message || "Ошибка"); pub.disabled = false; pub.textContent = "Применить к проекту"; }
       });
     } catch(e) { out.textContent = "✗ " + (e.message || "Ошибка"); }
     finally { btn.disabled = false; btn.textContent = old; }

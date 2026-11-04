@@ -196,7 +196,8 @@
       if (importMsg) importMsg.textContent = "Создаю…";
       if (window.NProgress) window.NProgress.start();
       try {
-        const res = await nbFetch("/api/projects", { method: "POST", body: JSON.stringify({ name, repoUrl, type: "static" }) });
+        const workspaceId = document.getElementById("importWorkspace")?.value || "";
+        const res = await nbFetch("/api/projects", { method: "POST", body: JSON.stringify({ name, repoUrl, type: "static", workspaceId }) });
         const d = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(d.error || "Не удалось импортировать");
         window.location.href = "/neobrain/ide?project=" + encodeURIComponent(d.project.id);
@@ -279,6 +280,8 @@
         const fd = new FormData();
         fd.append("file", file);
         fd.append("name", file.name.replace(/\.zip$/i, ""));
+        const ws = document.getElementById("zipWorkspace")?.value || "";
+        if (ws) fd.append("workspaceId", ws);
         const res = await fetch("/api/projects/import-zip", {
           method: "POST",
           headers: { "X-CSRF-Token": getCookie("csrf") || "" },

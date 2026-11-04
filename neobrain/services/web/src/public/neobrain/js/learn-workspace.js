@@ -305,7 +305,7 @@
     mentorQuick?.removeAttribute("hidden");
     if (mentorWelcome) {
       mentorWelcome.textContent = lesson.isProduction
-        ? "Шаг к приложению в сторах: Capacitor (веб→натив), Expo/RN или деплой NeoBrain. Спросите про cap sync, eas build или portfolio — объясню по шагам."
+        ? "Шаг к приложению в сторах: Capacitor (веб→натив), Expo/RN или экспорт проекта ZIP/Git. Спросите про cap sync, eas build или portfolio — объясню по шагам."
         : "Это шаг реального проекта — вы уже знаете базу, здесь применяем её. Спросите «с чего начать» или «почему так» — объясню простыми словами, без готового решения.";
     }
     document.querySelectorAll(".learn-quick-btn").forEach((btn) => {

@@ -39,7 +39,7 @@
   <pre style="max-height:300px;overflow:auto;background:#0f1423;color:#cbd5e1;padding:10px;border-radius:8px;font-size:.72rem;white-space:pre-wrap"><%= result.optimization.diff || '' %></pre>
   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
     <a class="btn-ghost" href="<%= result.optimization.url %>" target="_blank" rel="noopener">Открыть тестовую копию ↗</a>
-    <% if (order.site && order.site.projectId) { %><button type="button" class="btn" id="orderPublish">Опубликовать</button><% } %>
+    <% if (order.site && order.site.projectId) { %><button type="button" class="btn" id="orderApply">Применить к проекту</button><% } %>
   </div>
 </section>
 <% } %>
@@ -68,15 +68,15 @@
     } catch(e) {}
   }
   if ("<%= order.status %>" === "queued") { setTimeout(poll, 4000); setInterval(poll, 15000); }
-  var pub = document.getElementById("orderPublish");
+  var pub = document.getElementById("orderApply");
   if (pub) pub.addEventListener("click", async function(){
-    pub.disabled = true; pub.textContent = "Публикую…";
+    pub.disabled = true; pub.textContent = "Применяю…";
     try {
       var r = await nbFetch("/api/projects/<%= order.site ? order.site.projectId : '' %>/staging/promote", { method: "POST", body: "{}" });
       var d = await r.json();
       if (!r.ok) throw new Error(d.error || "Ошибка");
-      nbFlash("Опубликовано", "success");
-    } catch(e) { alert(e.message || "Ошибка"); pub.disabled = false; pub.textContent = "Опубликовать"; }
+      nbFlash("Изменения применены к проекту", "success");
+    } catch(e) { alert(e.message || "Ошибка"); pub.disabled = false; pub.textContent = "Применить к проекту"; }
   });
 })();
 </script>
