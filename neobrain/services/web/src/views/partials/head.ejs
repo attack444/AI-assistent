@@ -198,7 +198,7 @@
   <link rel="stylesheet" href="/static/neobrain/css/app-shell.css?v=15">
   <link rel="stylesheet" href="/static/neobrain/css/app-v2.css?v=12">
   <% } %>
-  <script src="/static/<%= _site %>/js/ui.js?v=5"></script>
+  <% if (_site === 'neobrain') { %><script src="/static/neobrain/js/ui.js?v=5"></script><% } %>
   <%
     var _uiPath = (typeof currentPath !== 'undefined' && currentPath) ? String(currentPath) : '';
     var _isChartPage = _site === 'neobrain' && (_uiPath === '/neobrain/dashboard' || _uiPath === '/neobrain/balance');
