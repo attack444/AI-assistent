@@ -82,7 +82,7 @@
         </div>
         <div class="nb-profile-row">
           <div><div class="nb-profile-row-title">Двухфакторная аутентификация</div><div class="nb-profile-row-sub">Добавьте дополнительную защиту при входе</div></div>
-          <button type="button" class="nb-btn nb-btn--ghost nb-btn--sm" id="pf2faBtn">Настроить</button>
+          <button type="button" class="nb-btn nb-btn--ghost nb-btn--sm" id="pf2faBtn"><%= (typeof twoFactorEnabled !== 'undefined' && twoFactorEnabled) ? 'Отключить' : 'Настроить' %></button>
         </div>
         <div class="nb-profile-row">
           <div><div class="nb-profile-row-title">Активные сессии</div><div class="nb-profile-row-sub">Устройства, где сейчас открыт аккаунт</div></div>
@@ -215,16 +215,43 @@
   </div>
 </div>
 
-<!-- 2FA / frontend-заготовка -->
+<!-- 2FA: настройка и отключение -->
 <div class="modal-overlay" id="pf2faModal" role="dialog" aria-modal="true" aria-labelledby="pf2faTitle" hidden>
   <div class="modal-card" style="max-width:460px">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
       <h3 id="pf2faTitle" style="margin:0">Двухфакторная аутентификация</h3>
       <button type="button" id="pf2faClose" class="modal-close-btn" aria-label="Закрыть">✕</button>
     </div>
-    <p class="nb-hint">Двухфакторная аутентификация появится в расширенных настройках безопасности. Сейчас доступны смена пароля и выход со всех устройств.</p>
+
+    <div id="pf2faSetup" <%= (typeof twoFactorEnabled !== 'undefined' && twoFactorEnabled) ? 'hidden' : '' %>>
+      <p class="nb-hint">Введите пароль, затем добавьте секрет в Google Authenticator, 1Password, Authy или другое TOTP-приложение.</p>
+      <input type="password" id="pf2faPassword" class="nb-input" placeholder="Текущий пароль" autocomplete="current-password" style="margin-bottom:9px">
+      <button type="button" class="nb-btn" id="pf2faStart">Получить секрет</button>
+      <div id="pf2faSecretBox" hidden style="margin-top:12px">
+        <p class="nb-hint" style="margin-bottom:4px">Секрет (введите вручную, если нет QR):</p>
+        <code id="pf2faSecret" style="display:block;word-break:break-all;margin-bottom:8px"></code>
+        <a id="pf2faUri" class="nb-action-link" href="#" target="_blank" rel="noopener">Открыть в приложении →</a>
+        <input type="text" id="pf2faCode" class="nb-input" placeholder="6-значный код" inputmode="numeric" autocomplete="one-time-code" style="margin:10px 0 8px">
+        <button type="button" class="nb-btn" id="pf2faEnable">Включить 2FA</button>
+      </div>
+    </div>
+
+    <div id="pf2faDisable" <%= (typeof twoFactorEnabled !== 'undefined' && twoFactorEnabled) ? '' : 'hidden' %>>
+      <p class="nb-hint">Подтвердите паролем и текущим кодом (или резервным кодом).</p>
+      <input type="password" id="pf2faDisablePwd" class="nb-input" placeholder="Текущий пароль" autocomplete="current-password" style="margin-bottom:9px">
+      <input type="text" id="pf2faDisableCode" class="nb-input" placeholder="6-значный или резервный код" autocomplete="one-time-code" style="margin-bottom:9px">
+      <button type="button" class="nb-btn nb-btn--ghost" id="pf2faDisableBtn">Отключить 2FA</button>
+    </div>
+
+    <div id="pf2faRecovery" hidden style="margin-top:14px">
+      <p class="nb-hint"><b>Сохраните резервные коды.</b> Они показываются один раз и заменяют код приложения, если телефон потерян.</p>
+      <pre id="pf2faRecoveryList" style="white-space:pre-wrap;font-size:12px;line-height:1.6"></pre>
+      <button type="button" class="nb-btn nb-btn--ghost" id="pf2faRecoveryDone">Я сохранил коды</button>
+    </div>
+
+    <p class="nb-profile-msg" id="pf2faMsg"></p>
   </div>
 </div>
 
-<script src="/static/neobrain/js/profile.js?v=3"></script>
+<script src="/static/neobrain/js/profile.js?v=4"></script>
 <%- include('../partials/foot') %>

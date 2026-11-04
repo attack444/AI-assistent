@@ -82,6 +82,14 @@ async function token(req, res) {
       await sendAdminAlert(`🎉 Новый вход через VK: ${displayName} (id ${vkId})`);
     }
 
+    if (user.twoFactorEnabled) {
+      return res.status(403).json({
+        ok: false,
+        twoFactorRequired: true,
+        error: "Для аккаунта включена 2FA. Войдите по email и паролю, затем введите код.",
+      });
+    }
+
     await auth.createSession(user, req, res);
     // Кука nb_ref одноразовая — очищаем после учёта реф-связи.
     res.clearCookie("nb_ref", { httpOnly: true, sameSite: "lax", secure: req.secure });

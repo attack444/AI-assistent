@@ -648,6 +648,9 @@ pages.get("/profile", requireAuth, ah(async (req, res) => {
     subscription,
     agentTaskCount,
     sessionCount,
+    twoFactorEnabled: !!req.user.twoFactorEnabled,
+    recoveryCodesLeft: (req.user.twoFactorRecoveryCodes || []).length,
+    hasPassword: !!req.user.passwordHash,
   });
 }));
 

@@ -8,10 +8,35 @@ const router = express.Router();
 // --- Email/пароль ---
 router.post("/auth/register", rateLimit({ windowSec: 60, max: 10 }), validate(authC.registerSchema), ah(authC.register));
 router.post("/auth/login", rateLimit({ windowSec: 60, max: 10 }), validate(authC.loginSchema), ah(authC.login));
+router.post("/auth/login/2fa", rateLimit({ windowSec: 60, max: 10 }), validate(authC.login2faSchema), ah(authC.login2fa));
 router.post("/auth/logout", ah(authC.logout));
 router.get("/auth/me", ah(authC.me));
 router.put("/auth/profile", requireAuth, validate(authC.updateProfileSchema), ah(authC.updateProfile));
 router.post("/auth/logout-all", requireAuth, ah(authC.logoutAll));
+
+// 2FA: статус/настройка/включение/отключение. Все — только для вошедших.
+router.get("/auth/2fa/status", requireAuth, ah(authC.twoFactorStatus));
+router.post(
+  "/auth/2fa/setup",
+  requireAuth,
+  rateLimit({ windowSec: 3600, max: 10 }),
+  validate(authC.twoFactorSetupSchema),
+  ah(authC.twoFactorSetup)
+);
+router.post(
+  "/auth/2fa/enable",
+  requireAuth,
+  rateLimit({ windowSec: 3600, max: 10 }),
+  validate(authC.twoFactorCodeSchema),
+  ah(authC.twoFactorEnable)
+);
+router.post(
+  "/auth/2fa/disable",
+  requireAuth,
+  rateLimit({ windowSec: 3600, max: 10 }),
+  validate(authC.twoFactorDisableSchema),
+  ah(authC.twoFactorDisable)
+);
 
 // Восстановление пароля — жёсткий rate-limit против перебора чужих email
 // и спама письмами/алертами админу.

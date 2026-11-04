@@ -8,7 +8,9 @@ const config = require("../config");
 const bcrypt = require("bcryptjs");
 const { z } = require("zod");
 const prisma = require("../db");
+const redis = require("../redis");
 const auth = require("../middleware/auth");
+const twoFactor = require("../utils/twoFactor");
 const mailer = require("../mailer");
 const { sendAdminAlert } = require("../notify");
 const referral = require("../utils/referral");
@@ -128,7 +130,7 @@ async function login(req, res) {
   const user = await prisma.user.findFirst({
     where: { email: { equals: email, mode: "insensitive" } },
   });
-  if (!user || !(await bcrypt.compare(password, user.passwordHash))) {
+  if (!user || !user.passwordHash || !(await bcrypt.compare(password, user.passwordHash))) {
     audit.recordAsync(req, {
       kind: "security",
       action: "login_failed",
@@ -139,6 +141,22 @@ async function login(req, res) {
     });
     return res.status(401).json({ error: "неверный email или пароль" });
   }
+
+  // Пароль верный, но включена 2FA: сессию пока не создаём, выдаём
+  // одноразовый challenge на 5 минут. Код проверяется в /auth/login/2fa.
+  if (user.twoFactorEnabled) {
+    const challenge = crypto.randomBytes(24).toString("hex");
+    await redis.set(`2fa:login:${challenge}`, user.id, "EX", 300);
+    audit.recordAsync(req, {
+      kind: "security",
+      action: "login_2fa_challenge",
+      actorType: "user",
+      actorId: user.id,
+      details: { method: "email" },
+    });
+    return res.json({ ok: true, twoFactorRequired: true, challenge, expiresIn: 300 });
+  }
+
   await auth.createSession(user, req, res);
   recordEvent(req, res, "login", {});
   audit.recordAsync(req, {
@@ -189,6 +207,7 @@ function publicUser(u) {
     // Реф-программа: ссылка и счётчик приглашённых — для кабинета.
     referralUrl: u.referralUrl || null,
     referralCount: u.referralCount || 0,
+    twoFactorEnabled: !!u.twoFactorEnabled,
   };
 }
 
@@ -301,6 +320,190 @@ async function changePassword(req, res) {
   res.json({ ok: true });
 }
 
+// -----------------------------------------------------------------------------
+//  2FA TOTP: setup → enable (показать recovery-коды один раз) → login/disable.
+//  Секрет в БД зашифрован, recovery-коды — только хеши.
+// -----------------------------------------------------------------------------
+const TWO_FA_TTL_SEC = 300;
+const TWO_FA_MAX_TRIES = 5;
+
+async function login2fa(req, res) {
+  const challenge = String(req.body.challenge || "");
+  const code = String(req.body.code || "").trim();
+  const key = `2fa:login:${challenge}`;
+  const userId = await redis.get(key);
+  if (!userId) return res.status(400).json({ error: "код истёк, войдите заново" });
+
+  const tryKey = `2fa:try:${challenge}`;
+  const tries = Number((await redis.get(tryKey)) || 0);
+  if (tries >= TWO_FA_MAX_TRIES) {
+    await redis.del(key);
+    return res.status(429).json({ error: "слишком много попыток, войдите заново" });
+  }
+
+  const user = await prisma.user.findUnique({ where: { id: userId } });
+  if (!user || !user.twoFactorEnabled) {
+    await redis.del(key);
+    return res.status(400).json({ error: "2FA не включена" });
+  }
+
+  let ok = false;
+  let usedRecovery = false;
+  try {
+    ok = twoFactor.verifyTotp(twoFactor.decryptSecret(user.twoFactorSecret), code);
+  } catch (e) {
+    // Повреждённый секрет не должен блокировать вход по recovery-коду.
+  }
+  if (!ok) {
+    const idx = twoFactor.verifyRecoveryCode(code, user.twoFactorRecoveryCodes || []);
+    if (idx >= 0) {
+      const left = user.twoFactorRecoveryCodes.filter((_, i) => i !== idx);
+      await prisma.user.update({ where: { id: user.id }, data: { twoFactorRecoveryCodes: left } });
+      ok = true;
+      usedRecovery = true;
+    }
+  }
+
+  if (!ok) {
+    const n = await redis.incr(tryKey);
+    if (n === 1) await redis.expire(tryKey, TWO_FA_TTL_SEC);
+    audit.recordAsync(req, {
+      kind: "security",
+      action: "login_2fa_failed",
+      actorType: "user",
+      actorId: user.id,
+      result: "failure",
+    });
+    return res.status(400).json({ error: "неверный код" });
+  }
+
+  await Promise.all([redis.del(key), redis.del(tryKey)]);
+  await auth.createSession(user, req, res);
+  recordEvent(req, res, "login", { twoFactor: true });
+  audit.recordAsync(req, {
+    kind: "security",
+    action: "login_success",
+    actorType: "user",
+    actorId: user.id,
+    details: { method: usedRecovery ? "recovery_code" : "totp" },
+  });
+  res.json({ ok: true, user: publicUser(user) });
+}
+
+async function twoFactorStatus(req, res) {
+  const user = await prisma.user.findUnique({ where: { id: req.user.id } });
+  res.json({
+    ok: true,
+    enabled: !!user.twoFactorEnabled,
+    hasPassword: !!user.passwordHash,
+    recoveryCodesLeft: (user.twoFactorRecoveryCodes || []).length,
+  });
+}
+
+async function twoFactorSetup(req, res) {
+  const user = await prisma.user.findUnique({ where: { id: req.user.id } });
+  if (!user.passwordHash) {
+    return res.status(400).json({ error: "сначала задайте пароль аккаунта" });
+  }
+  if (!(await bcrypt.compare(String(req.body.password || ""), user.passwordHash))) {
+    return res.status(400).json({ error: "пароль указан неверно" });
+  }
+  if (user.twoFactorEnabled) {
+    return res.status(409).json({ error: "2FA уже включена" });
+  }
+
+  const secret = twoFactor.generateSecret();
+  await prisma.user.update({
+    where: { id: user.id },
+    data: { twoFactorSecret: twoFactor.encryptSecret(secret), twoFactorEnabled: false },
+  });
+  const account = user.email || user.displayName || user.id.slice(0, 8);
+  audit.recordAsync(req, {
+    kind: "security",
+    action: "2fa_setup_started",
+    actorType: "user",
+    actorId: user.id,
+  });
+  res.json({
+    ok: true,
+    secret,
+    issuer: twoFactor.ISSUER,
+    account,
+    otpauth: twoFactor.keyUri({ account, secret }),
+  });
+}
+
+async function twoFactorEnable(req, res) {
+  const user = await prisma.user.findUnique({ where: { id: req.user.id } });
+  if (user.twoFactorEnabled) return res.status(409).json({ error: "2FA уже включена" });
+  if (!user.twoFactorSecret) return res.status(400).json({ error: "сначала начните настройку 2FA" });
+
+  let ok = false;
+  try {
+    ok = twoFactor.verifyTotp(twoFactor.decryptSecret(user.twoFactorSecret), String(req.body.code || ""));
+  } catch (e) {
+    return res.status(400).json({ error: "не удалось проверить секрет, начните заново" });
+  }
+  if (!ok) return res.status(400).json({ error: "неверный код" });
+
+  const recoveryCodes = twoFactor.generateRecoveryCodes(8);
+  await prisma.user.update({
+    where: { id: user.id },
+    data: {
+      twoFactorEnabled: true,
+      twoFactorRecoveryCodes: recoveryCodes.map(twoFactor.hashRecoveryCode),
+    },
+  });
+  audit.recordAsync(req, {
+    kind: "security",
+    action: "2fa_enabled",
+    actorType: "user",
+    actorId: user.id,
+  });
+  res.json({ ok: true, recoveryCodes });
+}
+
+async function twoFactorDisable(req, res) {
+  const user = await prisma.user.findUnique({ where: { id: req.user.id } });
+  if (!user.twoFactorEnabled) return res.status(400).json({ error: "2FA не включена" });
+  if (!user.passwordHash || !(await bcrypt.compare(String(req.body.password || ""), user.passwordHash))) {
+    return res.status(400).json({ error: "пароль указан неверно" });
+  }
+
+  const code = String(req.body.code || "").trim();
+  let ok = false;
+  try {
+    ok = twoFactor.verifyTotp(twoFactor.decryptSecret(user.twoFactorSecret), code);
+  } catch (e) { /* recovery ниже */ }
+  if (!ok) ok = twoFactor.verifyRecoveryCode(code, user.twoFactorRecoveryCodes || []) >= 0;
+  if (!ok) return res.status(400).json({ error: "неверный код" });
+
+  await prisma.user.update({
+    where: { id: user.id },
+    data: { twoFactorEnabled: false, twoFactorSecret: null, twoFactorRecoveryCodes: [] },
+  });
+  await auth.revokeAllSessions(user.id);
+  await auth.createSession(user, req, res);
+  audit.recordAsync(req, {
+    kind: "security",
+    action: "2fa_disabled",
+    actorType: "user",
+    actorId: user.id,
+  });
+  res.json({ ok: true });
+}
+
+const login2faSchema = z.object({
+  challenge: z.string().min(32).max(128),
+  code: z.string().trim().min(6, "введите код").max(20),
+});
+const twoFactorSetupSchema = z.object({ password: z.string().min(1, "введите пароль") });
+const twoFactorCodeSchema = z.object({ code: z.string().trim().min(6, "введите код").max(20) });
+const twoFactorDisableSchema = z.object({
+  password: z.string().min(1, "введите пароль"),
+  code: z.string().trim().min(6, "введите код").max(20),
+});
+
 async function updateProfile(req, res) {
   const displayName = String(req.body.displayName || "").trim();
   const workspaceName = String(req.body.workspaceName || "Моё пространство").trim().slice(0, 80) || "Моё пространство";
@@ -345,5 +548,9 @@ module.exports = {
   forgotPassword, resetPassword, forgotPasswordSchema, resetPasswordSchema,
   changePassword, changePasswordSchema,
   updateProfile, updateProfileSchema,
+  login2fa, login2faSchema,
+  twoFactorStatus, twoFactorSetup, twoFactorSetupSchema,
+  twoFactorEnable, twoFactorCodeSchema,
+  twoFactorDisable, twoFactorDisableSchema,
   logoutAll,
 };
