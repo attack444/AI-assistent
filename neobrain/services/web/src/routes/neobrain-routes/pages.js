@@ -631,6 +631,21 @@ pages.get("/projects", requireAuth, ah(async (req, res) => {
     currentPath: "/neobrain/projects",
   });
 }));
+// Приглашение в workspace: подтверждение перед вступлением.
+pages.get("/workspace/join", requireAuth, (req, res) => {
+  res.render("neobrain/workspace-join", {
+    title: "Приглашение в команду",
+    user: req.user,
+    site: "neobrain",
+    _site: "neobrain",
+    _layout: "app",
+    activeSite: null,
+    sites: [],
+    currentPath: "/neobrain/workspace",
+    token: String(req.query.token || ""),
+  });
+});
+
 // Командные workspace: список, участники, роли (owner/admin/editor/viewer).
 pages.get("/workspace", requireAuth, ah(async (req, res) => {
   const workspaces = await workspaceAccess.listForUser(req.user.id);
