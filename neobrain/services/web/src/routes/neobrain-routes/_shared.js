@@ -19,6 +19,7 @@ const leadC = require("../../controllers/leadController");
 const reviewC = require("../../controllers/reviewController");
 const subC = require("../../controllers/subscriptionController");
 const supportC = require("../../controllers/supportController");
+const supportChatC = require("../../controllers/supportChatController");
 const reportC = require("../../controllers/reportController");
 const projFilesC = require("../../controllers/projectFilesController");
 const paymentC = require("../../controllers/paymentController");
@@ -58,7 +59,7 @@ function requireBalanceIfPaid(req, res, next) {
 module.exports = {
   express, prisma,
   authC, agentC, agentStatsC, errorC, seoC, projC, learnC, leadC, reviewC,
-  subC, supportC, reportC, projFilesC, paymentC, agentSettingsC, githubC,
+  subC, supportC, supportChatC, reportC, projFilesC, paymentC, agentSettingsC, githubC,
   siteGenC, showcaseC, leaderboardC, vkC, vkAppC, yandexC, apiKeyC, integC,
   webauthnC, workspaceC,
   llm, llmSettings, referral, blogPosts, getApprovedReviews, reviewSchema,

@@ -3,7 +3,7 @@
 //  FAQ, аналитика витрины (track).
 // =============================================================================
 const {
-  express, leadC, reviewC, reportC, subC, paymentC, supportC, showcaseC,
+  express, leadC, reviewC, reportC, subC, paymentC, supportC, supportChatC, showcaseC,
   requireAuth, validate, rateLimit, ah,
 } = require("./_shared");
 const { assertPublicUrl } = require("../../utils/ssrf");
@@ -64,6 +64,14 @@ router.post(
 
 // ИИ-техподдержка (гостю тоже, жёсткий rate-limit — тратит токены).
 router.post("/support/ask", rateLimit({ windowSec: 3600, max: 15 }), validate(supportC.askSchema), ah(supportC.ask));
+// AI-чат поддержки: история диалога + потоковый ответ по SSE.
+router.get("/support/chat/history", ah(supportChatC.history));
+router.post(
+  "/support/chat/stream",
+  rateLimit({ windowSec: 3600, max: 30 }),
+  validate(supportChatC.chatSchema),
+  ah(supportChatC.chatStream)
+);
 
 // FAQ (публично).
 router.get("/faq", ah(supportC.listFaqPublic));
