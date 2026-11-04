@@ -274,8 +274,15 @@ async function revertLast(dir) {
   return { reverted: head, head: await headSha(dir), subject };
 }
 
+async function createBundle(dir, outPath) {
+  await ensureGitRepo(dir);
+  await runGit(dir, ["bundle", "create", outPath, "--all"]);
+  return outPath;
+}
+
 module.exports = {
   ensureGitRepo,
+  createBundle,
   commitChanges,
   rollback,
   logVersions,
