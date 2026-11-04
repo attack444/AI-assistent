@@ -56,10 +56,12 @@
 
   function rowHtml(p) {
     const id = encodeURIComponent(p.id);
+    const canEdit = ["owner", "admin", "editor"].includes(p.role || "owner");
+    const canAdmin = ["owner", "admin"].includes(p.role || "owner");
     return `<div class="proj-row" data-id="${p.id}">
       <div class="proj-main">
         <div class="proj-name-wrap"><span class="proj-name">${escapeHtml(p.name)}</span><span class="nb-badge">${p.type === "dynamic" ? "dynamic" : "static"}</span></div>
-        <div class="proj-sub"><span class="proj-time">создан ${escapeHtml(fmtDate(p.createdAt))}</span></div>
+        <div class="proj-sub"><span class="proj-time">создан ${escapeHtml(fmtDate(p.createdAt))}</span>${p.role && p.role !== "owner" ? `<span class="nb-muted"> · ${p.role}</span>` : ""}</div>
       </div>
       <div class="proj-actions">
         <a class="nb-btn nb-btn--sm" href="/neobrain/ide?project=${id}">Открыть IDE →</a>
@@ -68,9 +70,10 @@
           <div class="proj-more-menu">
             <a class="btn-ghost" href="/p/${id}/" target="_blank" rel="noopener">Превью</a>
             <a class="btn-ghost" href="/api/projects/${id}/export">Скачать ZIP</a>
-            <button class="btn-ghost memory-btn" type="button" data-id="${p.id}" data-name="${escapeHtml(p.name)}">Память</button>
-            <button class="btn-ghost rollback-btn" type="button" data-id="${p.id}">Откатить</button>
-            <button class="btn-danger delete-btn" type="button" data-id="${p.id}" data-name="${escapeHtml(p.name)}">Удалить</button>
+            <a class="btn-ghost" href="/api/projects/${id}/export-git">Скачать Git bundle</a>
+            ${canEdit ? `<button class="btn-ghost memory-btn" type="button" data-id="${p.id}" data-name="${escapeHtml(p.name)}">Память</button>` : ""}
+            ${canEdit ? `<button class="btn-ghost rollback-btn" type="button" data-id="${p.id}">Откатить</button>` : ""}
+            ${canAdmin ? `<button class="btn-danger delete-btn" type="button" data-id="${p.id}" data-name="${escapeHtml(p.name)}">Удалить</button>` : ""}
           </div>
         </details>
       </div>
@@ -262,6 +265,37 @@
     }));
   }
 
+  function bindZipImport() {
+    const btn = document.getElementById("importZipBtn");
+    const input = document.getElementById("zipFile");
+    if (!btn || !input) return;
+    btn.addEventListener("click", () => input.click());
+    input.addEventListener("change", async () => {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      btn.disabled = true;
+      btn.textContent = "Загружаю…";
+      try {
+        const fd = new FormData();
+        fd.append("file", file);
+        fd.append("name", file.name.replace(/\.zip$/i, ""));
+        const res = await fetch("/api/projects/import-zip", {
+          method: "POST",
+          headers: { "X-CSRF-Token": getCookie("csrf") || "" },
+          body: fd,
+        });
+        const d = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(d.error || "Не удалось импортировать ZIP");
+        window.location.href = "/neobrain/ide?project=" + encodeURIComponent(d.project.id);
+      } catch (err) {
+        if (window.showToast) showToast(err.message, "error");
+        btn.disabled = false;
+        btn.textContent = "Импорт ZIP";
+        input.value = "";
+      }
+    });
+  }
+
   function init() {
     memoryClose?.addEventListener("click", () => { if (memoryModal) memoryModal.hidden = true; });
     memoryModal?.addEventListener("click", (e) => { if (e.target === memoryModal) memoryModal.hidden = true; });
@@ -269,6 +303,7 @@
     bindTabs();
     bindToolbar();
     bindImport();
+    bindZipImport();
     loadProjects();
   }
 

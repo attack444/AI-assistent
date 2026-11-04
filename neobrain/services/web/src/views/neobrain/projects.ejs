@@ -7,6 +7,8 @@
   </div>
   <div class="nb-page-actions">
     <a class="nb-btn nb-btn--ghost" href="#importProject">Импорт из Git</a>
+    <input type="file" id="zipFile" accept=".zip,application/zip" hidden>
+    <button type="button" class="nb-btn nb-btn--ghost" id="importZipBtn">Импорт ZIP</button>
     <button type="button" class="nb-btn" id="openCreateModal">+ Создать проект</button>
   </div>
 </div>
@@ -123,5 +125,5 @@
   </div>
 </div>
 
-<script src="/static/neobrain/js/projects.js?v=13"></script>
+<script src="/static/neobrain/js/projects.js?v=14"></script>
 <%- include('../partials/foot') %>

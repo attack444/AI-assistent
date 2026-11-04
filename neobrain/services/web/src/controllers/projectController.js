@@ -61,7 +61,12 @@ async function list(req, res) {
     where: await access.projectWhere(req.user.id),
     orderBy: { createdAt: "desc" },
   });
-  res.json({ projects });
+  // Роль нужна UI, чтобы не показывать editor/viewer кнопки удаления и домена.
+  const withRole = await Promise.all(projects.map(async (p) => {
+    const row = await access.roleForProject(p.id, req.user.id).catch(() => null);
+    return { ...p, role: row?.role || "viewer" };
+  }));
+  res.json({ projects: withRole });
 }
 
 async function create(req, res) {
@@ -259,6 +264,71 @@ function safeExtract(zip, destDir) {
     }
   }
   zip.extractAllTo(destDir, true);
+}
+
+async function importZip(req, res) {
+  uploadZip(req, res, async (err) => {
+    if (err) return res.status(400).json({ error: err.message || "Не удалось загрузить архив" });
+    if (!req.file) return res.status(400).json({ error: "Файл не найден в запросе (поле 'file')" });
+
+    const workspace = req.body.workspaceId
+      ? await prisma.workspace.findUnique({ where: { id: String(req.body.workspaceId) }, select: { id: true, ownerId: true } })
+      : await access.ensurePersonalWorkspace(req.user.id);
+    if (!workspace) return res.status(404).json({ error: "workspace не найден" });
+    const role = await access.roleForWorkspace(workspace.id, req.user.id);
+    if (!access.atLeast(role, "editor")) return res.status(403).json({ error: "нет прав создавать проекты" });
+
+    const cleanName = String(req.body.name || req.file.originalname.replace(/\.zip$/i, "") || "Импортированный проект")
+      .replace(/[<>&]/g, "").trim().slice(0, 120) || "Импортированный проект";
+    const project = await prisma.project.create({
+      data: { ownerId: workspace.ownerId, workspaceId: workspace.id, name: cleanName, type: "static" },
+    });
+    const dir = path.join(config.sitesRoot, project.id);
+    const stagingDir = path.join(config.sitesRoot, ".zip-staging", `${project.id}-${Date.now()}`);
+    try {
+      const zip = new AdmZip(req.file.buffer);
+      const unpacked = zip.getEntries().reduce((sum, e) => sum + Number((e.header && e.header.size) || 0), 0);
+      if (unpacked > 50 * 1024 * 1024) {
+        throw new Error("Архив распаковывается больше 50 МБ");
+      }
+      await fs.mkdir(stagingDir, { recursive: true });
+      safeExtract(zip, stagingDir);
+      await fs.rm(dir, { recursive: true, force: true }).catch(() => {});
+      await fs.mkdir(path.dirname(dir), { recursive: true });
+      await fs.rename(stagingDir, dir);
+      res.status(201).json({ ok: true, project });
+    } catch (e) {
+      await prisma.project.delete({ where: { id: project.id } }).catch(() => {});
+      await fs.rm(stagingDir, { recursive: true, force: true }).catch(() => {});
+      await fs.rm(dir, { recursive: true, force: true }).catch(() => {});
+      return res.status(400).json({ error: e.message || "не удалось импортировать архив" });
+    }
+  });
+}
+
+async function exportGit(req, res) {
+  const project = await prisma.project.findFirst({
+    where: { id: req.params.id, ownerId: req.projectOwnerId },
+    select: { id: true, name: true },
+  });
+  if (!project) return res.status(404).json({ error: "проект не найден" });
+  const dir = path.join(config.sitesRoot, project.id);
+  try { await fs.access(dir); } catch { return res.status(404).json({ error: "в проекте пока нет файлов" }); }
+
+  const safeName = String(project.name || "project").replace(/[^\wа-яА-ЯёЁ-]+/g, "_").slice(0, 40) || "project";
+  const outDir = path.join(config.sitesRoot, ".exports");
+  const outPath = path.join(outDir, `${project.id}-${Date.now()}.bundle`);
+  try {
+    await fs.mkdir(outDir, { recursive: true });
+    await gitUtils.createBundle(dir, outPath);
+  } catch (e) {
+    await fs.rm(outPath, { force: true }).catch(() => {});
+    return res.status(400).json({ error: e.message || "не удалось собрать Git bundle" });
+  }
+  res.setHeader("Cache-Control", "no-store");
+  res.download(outPath, `${safeName}.bundle`, () => {
+    fs.rm(outPath, { force: true }).catch(() => {});
+  });
 }
 
 async function deployZip(req, res) {
@@ -1136,8 +1206,9 @@ async function domainStatus(req, res) {
 
 module.exports = {
   exportZip,
+  exportGit,
   getMetrics,
   getVisits,
-  getDeploys, list, create, deploy, createSchema, deployZip, deployLocal, status, remove, rollback, listMemory, deleteMemory, getDomain, setDomain, domainStatus, reissueSsl, stagingStatus, stagingCreate, stagingPromote, usage, applySafeFixes,
+  getDeploys, list, create, deploy, createSchema, deployZip, deployLocal, importZip, uploadZip, status, remove, rollback, listMemory, deleteMemory, getDomain, setDomain, domainStatus, reissueSsl, stagingStatus, stagingCreate, stagingPromote, usage, applySafeFixes,
   backupCreate, backupList, backupRestore,
   publish, unpublish, versions, restoreVersion, diffProject, revertProject, visualCheck, visualImage };

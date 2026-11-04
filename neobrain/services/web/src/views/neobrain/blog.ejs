@@ -33,6 +33,7 @@
       <div class="nb-card-body">
         <div class="nb-blog-meta">
           <span class="nb-badge"><%= p.tag %></span>
+          <% if (p.historical) { %><span class="nb-badge">Архив</span><% } %>
           <span class="nb-muted"><%= p.date %> · <%= p.readingTime %> мин</span>
         </div>
         <h2><a href="/neobrain/blog/<%= p.slug %>"><%= p.title %></a></h2>

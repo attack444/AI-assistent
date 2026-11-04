@@ -1,4 +1,4 @@
-<%- include('../partials/head', { title: title, user: user, site: 'neobrain', description: (typeof description !== 'undefined' ? description : undefined), _site: 'neobrain', _layout: 'app', activeSite: null, sites: [], currentPath: '/neobrain/blog' }) %>
+<%- include('../partials/head', { title: title, user: user, site: 'neobrain', description: (typeof description !== 'undefined' ? description : undefined), noindex: (typeof noindex !== 'undefined' ? noindex : undefined), _site: 'neobrain', _layout: 'app', activeSite: null, sites: [], currentPath: '/neobrain/blog' }) %>
 <!-- Schema.org BlogPosting — статья индексируется как полноценный контент. -->
 <script type="application/ld+json"><%- JSON.stringify({
   "@context": "https://schema.org",
@@ -35,7 +35,9 @@
       <span class="nb-muted"><%= post.date %> · <%= post.readingTime %> мин чтения</span>
     </div>
     <h1><%= post.title %></h1>
-    <p class="nb-page-sub">Архив: статья написана до того, как хостинг и деплой убрали из NeoBrain. Актуальный путь — IDE, diff, версии и ZIP.</p>
+    <% if (post.historical) { %>
+      <p class="nb-page-sub">Архив: статья написана до того, как хостинг и деплой убрали из NeoBrain. Актуальный путь — IDE, diff, версии и ZIP.</p>
+    <% } %>
   </div>
 </div>
 

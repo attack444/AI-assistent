@@ -15,8 +15,11 @@ async function projectAccessParam(req, res, next, id) {
   if (write && !access.atLeast(project.role, "editor")) {
     return res.status(403).json({ error: "нет прав на изменение проекта" });
   }
-  // Удаление и смена домена — только owner/admin.
-  const adminOnly = req.method === "DELETE" || /\/domain(\/|$)/.test(req.path);
+  // Удаление проекта и смена домена — только owner/admin. Память и бэкапы
+  // внутри проекта editor может удалять/восстанавливать.
+  const cleanPath = req.path.replace(/\/+$/, "");
+  const projectDelete = req.method === "DELETE" && cleanPath.endsWith("/" + id);
+  const adminOnly = projectDelete || /\/domain(\/|$)/.test(req.path);
   if (adminOnly && !access.atLeast(project.role, "admin")) {
     return res.status(403).json({ error: "нужны права администратора workspace" });
   }

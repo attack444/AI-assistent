@@ -26,6 +26,7 @@ function goneDeploy(req, res) {
 }
 router.get("/projects", requireAuth, ah(projC.list));
 router.post("/projects", requireAuth, rateLimit({ windowSec: 3600, max: 20 }), validate(projC.createSchema), ah(projC.create));
+router.post("/projects/import-zip", requireAuth, rateLimit({ windowSec: 3600, max: 20 }), ah(projC.importZip));
 
 // --- Деплой ---
 router.post("/projects/:id/deploy", requireAuth, goneDeploy);
@@ -63,6 +64,7 @@ router.post(
 // Экспорт работы клиента: скачать проект ZIP-архивом (хостинг убираем,
 // поэтому это основной способ забрать результат).
 router.get("/projects/:id/export", requireAuth, ah(projC.exportZip));
+router.get("/projects/:id/export-git", requireAuth, ah(projC.exportGit));
 router.get("/projects/:id/analytics", requireAuth, ah(require("../../controllers/projectAnalyticsController").stats));
 router.get("/projects/:id/status", requireAuth, ah(projC.status));
 router.get("/projects/:id/metrics", requireAuth, ah(projC.getMetrics));

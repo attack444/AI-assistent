@@ -238,6 +238,7 @@ pages.get("/blog/:slug", (req, res) => {
     description: (post.description || plain).slice(0, 160),
     user: req.user,
     post,
+    noindex: !!post.historical,
   });
 });
 pages.get("/plans", ah(async (req, res) => {
@@ -946,27 +947,29 @@ pages.get("/faq", ah(supportC.faqPage));
 // продавца), общие для neobrain.site и 5mb2.ru (один и тот же продавец).
 const config = require("../../config");
 pages.get("/oferta", (req, res) => res.render("neobrain/legal-oferta", {
-  title: "Публичная оферта", user: req.user, legal: config.legal,
+  title: "Публичная оферта — NeoBrain", user: req.user, legal: config.legal,
   description: "Условия оказания услуг NeoBrain и 5MB2 GAMES.",
 }));
 pages.get("/privacy", (req, res) => res.render("neobrain/legal-privacy", {
-  title: "Политика конфиденциальности", user: req.user, legal: config.legal,
+  title: "Политика конфиденциальности — NeoBrain", user: req.user, legal: config.legal,
   description: "Как обрабатываются персональные данные на NeoBrain и 5MB2 GAMES.",
 }));
 pages.get("/refund", (req, res) => res.render("neobrain/legal-refund", {
-  title: "Условия возврата средств", user: req.user, legal: config.legal,
+  title: "Условия возврата средств — NeoBrain", user: req.user, legal: config.legal,
   description: "Условия и порядок возврата средств за услуги NeoBrain и 5MB2 GAMES.",
 }));
 pages.get("/requisites", (req, res) => res.render("neobrain/legal-requisites", {
-  title: "Реквизиты продавца", user: req.user, legal: config.legal, site: "neobrain",
+  title: "Реквизиты продавца — NeoBrain", user: req.user, legal: config.legal, site: "neobrain",
   description: "Реквизиты продавца (самозанятый) NeoBrain и 5MB2 GAMES: ИНН, адрес, банковские реквизиты для выплат.",
 }));
+// Старые ссылки на «Контакты» — на блок контактов страницы «О сервисе».
+pages.get("/contacts", (req, res) => res.redirect(301, "/neobrain/about#contacts"));
 // «О сервисе» — отдельная публичная страница. Раньше ссылка в футере «О сервисе»
 // вела на главную /neobrain (которая рендерит ту же home.ejs), что не отвечало
 // ожиданиям: отдельного описания сервиса не было. Теперь есть своя страница.
 pages.get("/about", (req, res) => res.render("neobrain/about", {
   title: "О сервисе NeoBrain — ИИ-агент, SEO, обучение",
-  description: "NeoBrain — экосистема 5MB2 Digital: деплой сайтов на ИИ, бесплатные SEO-инструменты, ИИ-агент для правок кода и обучение разработке. Один аккаунт — все продукты.",
+  description: "NeoBrain — платформа, где ИИ-агент работает с файлами проекта, плюс SEO-инструменты и обучение разработке. Один аккаунт — все продукты.",
   user: req.user,
 }));
 pages.get("/payment/success", paymentC.paymentSuccess);

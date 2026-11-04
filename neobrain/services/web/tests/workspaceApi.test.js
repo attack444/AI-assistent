@@ -8,6 +8,7 @@ process.env.REDIS_URL = process.env.TEST_REDIS_URL || "redis://127.0.0.1:6379/15
 process.env.LLM_GATEWAY_URL = "http://gateway.mock";
 
 const request = require("supertest");
+const AdmZip = require("adm-zip");
 const prisma = require("../src/db");
 const redis = require("../src/redis");
 const app = require("../src/app");
@@ -60,6 +61,20 @@ test("owner добавляет editor/viewer, проект виден по ро�
     .send({ name: "Shared Project", workspaceId: wsId });
   expect(created.status).toBe(200);
   const projectId = created.body.project.id;
+
+  const zip = new AdmZip();
+  zip.addFile("index.html", Buffer.from("<h1>imported</h1>"));
+  const imported = await editor.agent.post("/api/projects/import-zip").set("X-CSRF-Token", editor.token)
+    .field("workspaceId", wsId)
+    .attach("file", zip.toBuffer(), "import.zip");
+  expect(imported.status).toBe(201);
+  expect(imported.body.project.workspaceId).toBe(wsId);
+  const importedFile = await editor.agent.get(`/api/projects/${imported.body.project.id}/file?path=index.html`);
+  expect(importedFile.status).toBe(200);
+  expect(importedFile.body.content).toContain("imported");
+  const bundle = await editor.agent.get(`/api/projects/${imported.body.project.id}/export-git`);
+  expect(bundle.status).toBe(200);
+  expect(bundle.headers["content-type"]).toMatch(/octet-stream|bundle/);
 
   const listE = await editor.agent.get("/api/projects");
   expect(listE.status).toBe(200);
