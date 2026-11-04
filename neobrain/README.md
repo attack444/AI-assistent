@@ -10,15 +10,17 @@
 >   `src/middleware/authGame.js`). `.site` и `.ru` — разные registrable-домены.
 > - `project/sites/5mb2/` (WordPress) удалён из git 2026-08-15.
 >
-> Актуально: [docs/STACK.md](../docs/STACK.md) ·
+> Актуально: [docs/SITE_IDENTITY.md](../docs/SITE_IDENTITY.md) (канон продукта) ·
+> [docs/STACK.md](../docs/STACK.md) ·
 > [docs/RUNBOOK.md](../docs/RUNBOOK.md) ·
 > [docs/AUDIT_2026-10-30.md](../docs/AUDIT_2026-10-30.md).
 
 Один VPS, один стек (Node.js + Docker Swarm), одна БД (PostgreSQL) и Redis;
 две разные аудитории и **две независимые авторизации**:
 
-- **neobrain** — B2B SaaS: AI-агент (правки кода через diff), SEO-аудит, генерация мета-тегов,
-  прозрачный биллинг токенов в рублях.
+- **neobrain** — B2B SaaS: ИИ-агент для работы с файлами проекта (код, тексты,
+  данные, документы), IDE, SEO-аудит, обучение, прозрачный биллинг токенов.
+  Хостинг/деплой/публикация сайтов сняты с продукта (410).
 - **5mb2.ru** — студия игр: анонсы, релизы, патчи, блог, галерея анимаций, «приколюшки».
 
 > Код намеренно простой и с подробными комментариями «что это и зачем». Тяжёлых фронт-фреймворков
@@ -242,8 +244,8 @@ CORS: если API вызывается кросс-доменно — разре
 оркестрация — `project/deploy/docker-compose.prod.yml` + `project/deploy/docker-compose.neobrain.yml`
 (общая сеть `deploy_ai-net`), а НЕ `docker-compose.yml` из этой папки и НЕ `/opt/neobrain`.
 
-CI/CD (`.github/workflows/deploy.yml`) пока не настроен. Деплой — одной командой через скрипт
-на сервере:
+CD реализован: push в `main` → GitHub Actions (test → deploy) → `deploy.sh`.
+Ручной деплой — одной командой через скрипт на сервере:
 
 ```bash
 ssh -i <ключ> root@77.91.94.29 "bash /opt/ai-helper/project/deploy/deploy.sh"
