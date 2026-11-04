@@ -11,11 +11,11 @@ test.describe("Главная /neobrain", () => {
     expect(h1Text.length).toBeGreaterThan(10);
     console.log(`h1: "${h1Text.slice(0, 60)}"`);
 
-    // Главная CTA: «Попробовать бесплатно» → /neobrain/chat
-    const ctaChat = page.locator('a[href="/neobrain/chat"]').first();
+    // Главная CTA: «Попробовать бесплатно» → /neobrain/ide
+    const ctaChat = page.locator('a[href="/neobrain/ide"]').first();
     await expect(ctaChat).toBeVisible();
     const href = await ctaChat.getAttribute("href");
-    expect(href).toBe("/neobrain/chat");
+    expect(href).toBe("/neobrain/ide");
     console.log(`CTA hero: "${await ctaChat.textContent()}" → ${href}`);
 
     // Демо-блок (agent demo)
@@ -53,14 +53,14 @@ test.describe("Главная /neobrain", () => {
     console.log(`Всего h2: ${h2count}`);
   });
 
-  test("CTA «Попробовать бесплатно» → /neobrain/chat", async ({ page }) => {
+  test("CTA «Попробовать бесплатно» → /neobrain/ide", async ({ page }) => {
     await page.goto("/neobrain");
-    const btn = page.locator('.hero a[href="/neobrain/chat"]').first();
+    const btn = page.locator('.hero a[href="/neobrain/ide"]').first();
     await expect(btn).toBeVisible();
     await btn.click();
-    await page.waitForURL(/\/neobrain\/chat/, { timeout: 5000 });
-    expect(page.url()).toContain("/neobrain/chat");
-    console.log("✅ Клик на CTA → /neobrain/chat");
+    await page.waitForURL(/\/neobrain\/(ide|login)/, { timeout: 5000 });
+    expect(page.url()).toContain("/neobrain/");
+    console.log("✅ Клик на CTA → IDE/вход");
   });
 
   test("нет JS-ошибок на загрузке главной", async ({ page }) => {

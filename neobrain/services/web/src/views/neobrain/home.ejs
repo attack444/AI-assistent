@@ -1,7 +1,7 @@
 <%- include('../partials/head', { title: title, user: user, site: 'neobrain', description: (typeof description !== 'undefined' ? description : undefined) }) %>
 <section class="hero">
   <h1>Устали платить программисту за каждую правку? Сделайте это за минуту.</h1>
-  <p class="lead">Опишите задачу по-русски. Нейросеть внесет правки в код, соберет и выложит ваш сайт. Без подписок и скрытых платежей.</p>
+  <p class="lead">Опишите задачу по-русски. Нейросеть внесёт правки в файлы проекта и покажет diff. Без подписок и скрытых платежей.</p>
   <div class="cta">
     <a class="btn" href="/neobrain/ide" data-ym-goal="demo_click">Попробовать бесплатно (3 попытки)</a>
     <a class="btn-ghost" href="/neobrain/seo-tools">Проверить сайт</a>
@@ -11,9 +11,9 @@
   <div class="hero-demo" aria-hidden="true" style="animation: fadeInUp 1s ease-out 0.5s forwards; opacity: 0;">
     <div class="demo-bar"><span>🤖 NeoBrain · ИИ-агент</span><span class="demo-status">● онлайн</span></div>
     <div class="demo-body">
-      <div class="demo-msg ai">Привет! Опишите задачу — например: «исправить заголовок H1 на главной и выложить».</div>
+      <div class="demo-msg ai">Привет! Опишите задачу — например: «исправить заголовок H1 на главной и покажи diff».</div>
       <div class="demo-msg user">Сделай H1 короче и добавь кнопку «Заказать».</div>
-      <div class="demo-msg ai">Готово ✅ Правка внесена, сайт пересобран и выложен. Задача заняла 42 секунды.</div>
+      <div class="demo-msg ai">Готово ✅ Правка внесена, diff готов. Задача заняла 42 секунды.</div>
     </div>
   </div>
   <!-- CTA под демо убран: на первом экране одно главное действие (WAVE2/UX). -->
@@ -22,7 +22,7 @@
 <nav class="section-nav" aria-label="Разделы страницы">
   <a href="#scenarios">С чего начать</a>
   <a href="#cases">Примеры</a>
-  <a href="#examples">Живые сайты</a>
+  <a href="#examples">Примеры</a>
   <a href="#how-it-works">Как это работает</a>
   <a href="#terms">Условия</a>
   <a href="#reviews">Отзывы</a>
@@ -155,7 +155,7 @@
 <!-- Блок «Как это работает» — снимает фрикцию и страх «это сложно». -->
 <section class="how-block" id="how-it-works" data-reveal>
   <h2>Как работает ИИ-агент</h2>
-  <p class="lead">Три шага — от идеи до живой правки на сайте.</p>
+  <p class="lead">Три шага — от идеи до готовой правки в проекте.</p>
   <div class="how-grid">
     <div class="how-step">
       <span class="num">1</span>
