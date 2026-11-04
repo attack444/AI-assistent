@@ -50,7 +50,7 @@
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <button type="button" class="btn-ghost" id="contentDownload">Скачать HTML</button>
-        <a class="btn-ghost" id="contentChat" href="/neobrain/chat">Обсудить с агентом</a>
+        <a class="btn-ghost" id="contentChat" href="/neobrain/ide">Обсудить с агентом</a>
       </div>
     </div>
     <p class="hint" id="contentCost" style="margin:10px 0 0"></p>
@@ -112,7 +112,7 @@
       document.getElementById("contentResult").hidden = false;
       var opt = siteSelect.options[siteSelect.selectedIndex];
       var project = opt && opt.dataset ? opt.dataset.project : "";
-      document.getElementById("contentChat").href = "/neobrain/chat" + (project ? "?project=" + encodeURIComponent(project) : "");
+      document.getElementById("contentChat").href = "/neobrain/ide" + (project ? "?project=" + encodeURIComponent(project) : "");
       msg.textContent = "✅ Готово";
       document.getElementById("contentResult").scrollIntoView({ behavior: "smooth" });
     } catch(e) { msg.textContent = "✗ " + (e.message || "Ошибка"); }

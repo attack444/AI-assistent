@@ -84,7 +84,8 @@ async function projectWhere(userId) {
   const ids = memberships.map((m) => m.workspaceId);
   return {
     OR: [
-      { ownerId: userId, workspaceId: null },
+      // Личные проекты и проекты, где пользователь — owner workspace.
+      { ownerId: userId },
       ...(ids.length ? [{ workspaceId: { in: ids } }] : []),
     ],
   };

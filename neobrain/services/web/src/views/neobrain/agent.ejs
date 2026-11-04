@@ -4,7 +4,7 @@
   <p class="lead">Не ждёте разработчика: нейросеть NeoBrain понимает русский язык, вносит правку в код и показывает diff.
     Мелкие задачи — за минуты, цена видна до старта. Попробуйте бесплатно — 3 запроса в день без регистрации.</p>
   <div class="cta">
-    <a class="btn" href="/neobrain/chat" data-ym-goal="demo_click">Попробовать ИИ-агента — 0 ₽</a>
+    <a class="btn" href="/neobrain/ide" data-ym-goal="demo_click">Попробовать ИИ-агента — 0 ₽</a>
     <a class="btn-ghost" href="#examples">Примеры задач</a>
     <a class="btn-ghost" href="/neobrain/plans" data-ym-goal="pay_start">Оплата по факту</a>
   </div>
@@ -50,7 +50,7 @@
     <div class="how-step">
       <span class="num">🚀</span>
       <h3>Проверка и экспорт</h3>
-      <p>Смотрите <a href="/neobrain/chat">diff в IDE</a>: принимайте или отклоняйте правки, затем скачивайте проект ZIP.</p>
+      <p>Смотрите <a href="/neobrain/ide">diff в IDE</a>: принимайте или отклоняйте правки, затем скачивайте проект ZIP.</p>
     </div>
     <div class="how-step">
       <span class="num">🔍</span>
@@ -77,8 +77,8 @@
     </div>
     <div class="how-step">
       <span class="num">3</span>
-      <h3>Проверьте и выложите</h3>
-      <p>Смотрите результат в коде или на превью, деплоите на прод и продолжаете править дальше в том же диалоге.</p>
+      <h3>Проверьте и заберите</h3>
+      <p>Смотрите diff и preview в IDE, применяете правки и забираете проект ZIP или Git bundle.</p>
     </div>
   </div>
 </section>
@@ -100,8 +100,8 @@
     </div>
     <div class="how-step">
       <span class="num">👁️</span>
-      <h3>Превью перед публикацией</h3>
-      <p>Сначала смотрите результат на тестовом адресе, на прод выкладываете сами.</p>
+      <h3>Превью перед правкой</h3>
+      <p>Сначала смотрите результат в IDE и diff, применяете только то, что проверили.</p>
     </div>
   </div>
 </section>
@@ -119,7 +119,7 @@
 </p>
 <div class="cta cta-margin-bottom">
   <a class="btn" href="/neobrain/plans" data-ym-goal="pay_start">Посмотреть тарифы</a>
-  <a class="btn-ghost" href="/neobrain/chat" data-ym-goal="demo_click">Попробовать бесплатно</a>
+  <a class="btn-ghost" href="/neobrain/ide" data-ym-goal="demo_click">Попробовать бесплатно</a>
 </div>
 
 
@@ -137,7 +137,7 @@
       <tbody>
         <tr><td class="td-left">Правка текста и заголовков</td><td>дни, от 2 000 ₽</td><td>вручную</td><td><b>минуты, от 100 ₽</b></td></tr>
         <tr><td class="td-left">Правка в коде</td><td>да</td><td>нет, только блоки</td><td><b>да, с diff и откатом</b></td></tr>
-        <tr><td class="td-left">Выкладка на прод</td><td>отдельной задачей</td><td>только внутри платформы</td><td><b>одной кнопкой, свой домен</b></td></tr>
+        <tr><td class="td-left">Выгрузка проекта</td><td>отдельной задачей</td><td>экспорт</td><td><b>ZIP или Git bundle</b></td></tr>
         <tr><td class="td-left">Ожидание старта</td><td>дни</td><td>—</td><td><b>минуты</b></td></tr>
       </tbody>
     </table>
@@ -164,13 +164,13 @@
   </details>
   <details class="faq-item">
     <summary>Чем NeoBrain отличается от ChatGPT?</summary>
-    <p class="faq-answer">ChatGPT отвечает текстом, а NeoBrain — агент: он работает с вашим реальным кодом, вносит правки в файлы и деплоит сайт. Результат — не совет, а готовая правка.</p>
+    <p class="faq-answer">ChatGPT отвечает текстом, а NeoBrain — агент: он работает с вашим реальным кодом, вносит правки в файлы и показывает diff. Результат — не совет, а готовая правка.</p>
   </details>
 </section>
 
 <!-- Микроразметка: SoftwareApplication + FAQPage для расширенных сниппетов. -->
 <%- include('../partials/related', { links: [
-      { href: '/neobrain/chat', title: 'IDE с агентом', text: 'Задачи, diff и версии проекта.' },
+      { href: '/neobrain/ide', title: 'IDE с агентом', text: 'Задачи, diff и версии проекта.' },
       { href: '/neobrain/seo-tools', title: 'SEO-аудит бесплатно', text: 'Что проверить после правок.' },
       { href: '/neobrain/learn', title: 'Обучение с ИИ', text: 'Курсы по вебу и мобильной разработке.' }
 ] }) %>
@@ -183,7 +183,7 @@
     { "@type": "Question", name: "Сколько стоит ИИ-агент для сайта?", acceptedAnswer: { "@type": "Answer", text: "Стоимость = токены × 1.5, видна до запуска. Хостинга нет; код забираете ZIP." } },
     { "@type": "Question", name: "Нужно ли уметь программировать?", acceptedAnswer: { "@type": "Answer", text: "Нет. Вы описываете задачу по-русски, агент вносит правку в код и показывает diff." } },
     { "@type": "Question", name: "Как агент вносит правку в код?", acceptedAnswer: { "@type": "Answer", text: "Агент работает с файлами проекта, как разработчик: находит фрагмент, правит и показывает diff до применения." } },
-    { "@type": "Question", name: "Чем NeoBrain отличается от ChatGPT?", acceptedAnswer: { "@type": "Answer", text: "ChatGPT отвечает текстом, а NeoBrain вносит правки в ваш реальный код и деплоит сайт. Результат — готовая правка." } }
+    { "@type": "Question", name: "Чем NeoBrain отличается от ChatGPT?", acceptedAnswer: { "@type": "Answer", text: "ChatGPT отвечает текстом, а NeoBrain вносит правки в файлы реального проекта и показывает diff. Результат — изменённый код, который можно забрать ZIP или Git bundle." } }
   ]
 }) %></script>
 <script type="application/ld+json"><%- JSON.stringify({
@@ -192,7 +192,7 @@
   name: "NeoBrain — ИИ-агент для правок сайта",
   operatingSystem: "Web",
   applicationCategory: "WebApplication",
-  description: "ИИ-агент для правок сайта: опишите задачу по-русски, и нейросеть внесёт правку в код, покажет diff и поможет задеплоить.",
+  description: "ИИ-агент для правок сайта: опишите задачу по-русски, и нейросеть внесёт правку в код и покажет diff.",
   url: "https://neobrain.site/neobrain/agent",
   offers: { "@type": "Offer", price: "0", priceCurrency: "RUB" },
   aggregateRating: { "@type": "AggregateRating", ratingValue: "5", bestRating: "5", ratingCount: "3" }

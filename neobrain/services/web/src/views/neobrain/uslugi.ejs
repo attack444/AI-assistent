@@ -5,7 +5,7 @@
   <h1>SEO-услуги с ИИ — для любого сайта</h1>
   <p class="lead">
     Один баланс: аудит, семантика, тексты, on-page и мониторинг. ИИ делает рутину,
-    вы подтверждаете правки. Для сайтов на NeoBrain — сразу в тестовой копии с diff и публикацией.
+    вы подтверждаете правки. Для проектов NeoBrain — сразу в IDE с diff и версиями.
   </p>
   <div class="cta">
     <a class="btn" href="#calc">Рассчитать стоимость</a>
@@ -19,7 +19,7 @@
 <section class="trust-strip" data-reveal>
   <div class="trust-item"><span class="t-num">Любой сайт</span><span class="t-label">по URL — аудит и рекомендации; с доступом — правки</span></div>
   <div class="trust-item"><span class="t-num">1 баланс</span><span class="t-label">ИИ-агент и SEO — из одного кошелька</span></div>
-  <div class="trust-item"><span class="t-num">Diff</span><span class="t-label">правки в тестовой копии, публикация после подтверждения</span></div>
+  <div class="trust-item"><span class="t-num">Diff</span><span class="t-label">правки с diff, применяете после подтверждения</span></div>
   <div class="trust-item"><span class="t-num">Отчёт</span><span class="t-label">что проверено, что сделано и что выросло</span></div>
 </section>
 
@@ -51,7 +51,7 @@
     <div class="how-step"><span class="num">2</span><h3>Данные</h3><p>Подключаем GSC, GA4 и Вебмастер — видим запросы, клики, позиции и ошибки.</p></div>
     <div class="how-step"><span class="num">3</span><h3>План</h3><p>Собираем семантику и приоритеты: что даст рост быстрее всего.</p></div>
     <div class="how-step"><span class="num">4</span><h3>Правки</h3><p>Агент готовит изменения; для сайтов NeoBrain — тестовая копия и diff.</p></div>
-    <div class="how-step"><span class="num">5</span><h3>Отчёт</h3><p>Публикация после подтверждения, замер результата и следующий шаг.</p></div>
+    <div class="how-step"><span class="num">5</span><h3>Отчёт</h3><p>Применение после подтверждения, замер результата и следующий шаг.</p></div>
   </div>
 </section>
 
@@ -64,8 +64,8 @@
       <a class="btn-ghost" href="/neobrain/seo-tools">Проверить сайт →</a>
     </div>
     <div class="card featured">
-      <h3>Сайт на NeoBrain</h3>
-      <p>Полный цикл: ИИ правит файлы, вы видите diff, проверяете тестовую копию и публикуете одной кнопкой. Откат и бэкап — встроены.</p>
+      <h3>Проект на NeoBrain</h3>
+      <p>Полный цикл: ИИ правит файлы, вы видите diff, проверяете результат и забираете проект ZIP или Git bundle. Откат и бэкап — встроены.</p>
       <a class="btn" href="/neobrain/projects">Открыть мои сайты →</a>
     </div>
   </div>
@@ -120,7 +120,7 @@
   <div class="faq">
     <details class="faq-item"><summary>Сколько стоит SEO?</summary><p class="faq-answer">Стоимость зависит от объёма: услуга, количество страниц и сложность. Смета считается по фактической цене токенов и фиксируется до запуска. Оплата — с баланса NeoBrain.</p></details>
     <details class="faq-item"><summary>Вы работаете с моим сайтом, если он не на NeoBrain?</summary><p class="faq-answer">Да: технический аудит, семантика, контент и рекомендации — по URL. Для правок нужен доступ (GitHub/ZIP); иначе отдаём готовый план и патчи.</p></details>
-    <details class="faq-item"><summary>Кто отвечает за правки?</summary><p class="faq-answer">Для сайтов NeoBrain ИИ готовит изменения в тестовой копии, вы проверяете diff и публикуете. Для внешних сайтов — согласованные рекомендации и файлы.</p></details>
+    <details class="faq-item"><summary>Кто отвечает за правки?</summary><p class="faq-answer">Для проектов NeoBrain ИИ готовит изменения в файлах, вы проверяете diff и применяете. Для внешних сайтов — согласованные рекомендации и файлы.</p></details>
     <details class="faq-item"><summary>Где взять данные по запросам и позициям?</summary><p class="faq-answer">Подключаем Google Search Console, GA4 и Яндекс.Вебмастер по OAuth. Без них работаем с собственным краулером и публичными данными.</p></details>
   </div>
 </section>
@@ -130,7 +130,7 @@
   <p>Покажем, что мешает сайту расти. Дальше — смета и план без обязательств.</p>
   <div class="cta">
     <a class="btn" href="/neobrain/seo-tools">Проверить сайт бесплатно</a>
-    <a class="btn-ghost" href="/neobrain/chat">Открыть ИИ-агента</a>
+    <a class="btn-ghost" href="/neobrain/ide">Открыть ИИ-агента</a>
   </div>
 </section>
 
@@ -170,7 +170,7 @@
         go.href = "/neobrain/seo?url=" + encodeURIComponent(url);
         go.textContent = "Запустить аудит →";
       } else {
-        go.href = "/neobrain/chat?prompt=" + encodeURIComponent("SEO-услуга: " + service + ". Сайт: " + url + ". Страниц: " + pages + ". Нужен план работ и смета.");
+        go.href = "/neobrain/ide?prompt=" + encodeURIComponent("SEO-услуга: " + service + ". Сайт: " + url + ". Страниц: " + pages + ". Нужен план работ и смета.");
         go.textContent = "Обсудить с агентом →";
       }
       out.appendChild(document.createElement("br")); out.appendChild(go);
