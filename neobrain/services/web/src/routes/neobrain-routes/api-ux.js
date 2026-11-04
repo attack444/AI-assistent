@@ -4,20 +4,22 @@
 //  без обработчика и кнопка без действия. Здесь — рабочий бэкенд.
 // =============================================================================
 const { express, prisma, requireAuth, ah } = require("./_shared");
+const helpCenter = require("../../helpArticles");
 const router = express.Router();
 
 const STATIC_PAGES = [
   { title: "Обзор", url: "/neobrain/dashboard", keywords: "главная кабинет дашборд" },
-  { title: "ИИ-агент", url: "/neobrain/chat", keywords: "чат ide редактор агент правки" },
-  { title: "Мои сайты", url: "/neobrain/projects", keywords: "проекты сайты хостинг деплой" },
+  { title: "ИИ-агент", url: "/neobrain/ide", keywords: "чат ide редактор агент правки файлы" },
+  { title: "Новая задача", url: "/neobrain/agent", keywords: "агент задача роль модель" },
+  { title: "Проекты", url: "/neobrain/projects", keywords: "проекты рабочая папка файлы zip git" },
   { title: "SEO-аудит", url: "/neobrain/seo", keywords: "seo аудит проверка отчёт" },
+  { title: "SEO-инструменты", url: "/neobrain/seo-tools", keywords: "seo инструменты бесплатно" },
   { title: "Отчёты", url: "/neobrain/reports", keywords: "pdf отчёты аудит" },
   { title: "Обучение", url: "/neobrain/learn", keywords: "курсы уроки learn" },
-  { title: "Баланс и тариф", url: "/neobrain/balance", keywords: "оплата деньги баланс тариф" },
-  { title: "Тарифы", url: "/neobrain/plans", keywords: "цены подписка оплата" },
+  { title: "Баланс", url: "/neobrain/balance", keywords: "оплата деньги баланс" },
   { title: "Настройки", url: "/neobrain/profile", keywords: "профиль пароль аккаунт" },
   { title: "Интеграции", url: "/neobrain/integrations", keywords: "github api ключи" },
-  { title: "Помощь", url: "/neobrain/faq", keywords: "faq поддержка вопросы" },
+  { title: "Помощь", url: "/neobrain/help", keywords: "справка faq поддержка статьи" },
 ];
 
 const fmtDate = (d) => new Date(d).toLocaleDateString("ru-RU", { day: "2-digit", month: "short" });
@@ -54,11 +56,17 @@ router.get("/search", requireAuth, ah(async (req, res) => {
   STATIC_PAGES.filter((p) => (p.title + " " + p.keywords).toLowerCase().includes(lq)).slice(0, 5)
     .forEach((p) => results.push({ group: "Разделы", title: p.title, subtitle: "", url: p.url }));
 
+  // Статьи справки — чтобы поиск в топбаре находил инструкции, а не только экраны.
+  helpCenter.all()
+    .filter((a) => (a.title + " " + a.summary + " " + a.category).toLowerCase().includes(lq))
+    .slice(0, 4)
+    .forEach((a) => results.push({ group: "Помощь", title: a.title, subtitle: a.summary.slice(0, 80), url: `/help/${a.slug}` }));
+
   projects.forEach((p) => results.push({
     group: "Проекты",
     title: p.name,
     subtitle: p.type === "dynamic" ? "dynamic" : "static",
-    url: `/neobrain/chat?project=${encodeURIComponent(p.id)}`,
+    url: `/neobrain/ide?project=${encodeURIComponent(p.id)}`,
   }));
 
   reports.forEach((r) => results.push({
@@ -72,7 +80,7 @@ router.get("/search", requireAuth, ah(async (req, res) => {
     group: "История агента",
     title: t.instruction.replace(/\s+/g, " ").slice(0, 90),
     subtitle: fmtDate(t.createdAt),
-    url: `/neobrain/chat`,
+    url: `/neobrain/ide`,
   }));
 
   res.json({ ok: true, query: q, results: results.slice(0, 14) });

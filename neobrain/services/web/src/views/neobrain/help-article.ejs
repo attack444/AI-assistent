@@ -1,4 +1,4 @@
-<%- include('../partials/head', { title: title, user: user, site: 'neobrain', description: description, _site: 'neobrain', _layout: 'app', activeSite: null, sites: [], currentPath: '/help' }) %>
+<%- include('../partials/head', { title: title, user: user, site: 'neobrain', description: description, _site: 'neobrain', _layout: user ? 'app' : undefined, activeSite: null, sites: [], currentPath: '/help' }) %>
 <%- include('../partials/breadcrumbs', { breadcrumbs: [{ label: 'Главная', href: '/' }, { label: 'Помощь', href: '/help' }, { label: article.title }] }) %>
 
 <article class="help-article">
@@ -10,7 +10,7 @@
 
   <div style="margin-top:28px;padding-top:16px;border-top:1px solid var(--line);display:flex;gap:12px;flex-wrap:wrap">
     <a class="btn-ghost" href="/help">← Все статьи</a>
-    <a class="btn" href="mailto:<%= legal.email %>">Задать вопрос</a>
+    <a class="btn" href="mailto:<%= (typeof legal !== 'undefined' && legal && legal.email) ? legal.email : 'hello@neobrain.site' %>">Задать вопрос</a>
   </div>
 </article>
 

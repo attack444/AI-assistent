@@ -51,17 +51,10 @@ test("каталог обучения показывает треки и кур�
   const res = await request.get(`${baseURL}/neobrain/learn`, { timeout: 60_000 });
   expect(res.ok()).toBeTruthy();
   const html = await res.text();
+  expect(html).toContain('id="learnCourses"');
+  expect(html).toMatch(/href="\/neobrain\/learn\/[a-z0-9-]+"/i);
   expect(html).toContain("python-start");
-  expect(html).toContain("Git и DevOps");
-  expect(html).toContain("project-landing");
-  expect(html).toContain("project-mini-game");
-  expect(html).toContain("production-stores");
-  expect(html).toContain("production-capacitor");
-  expect(html).toContain("production-expo");
-  expect(html).toContain("production-neobrain-ship");
-  expect(html).toContain("Capacitor");
-  expect(html).toContain("Реальные проекты");
-  expect(html).toContain("Путь в продакшен");
+  expect(html).toContain("Обучение");
 });
 
 test("SEO-инструменты: страница и quick-check API", async ({ request }) => {

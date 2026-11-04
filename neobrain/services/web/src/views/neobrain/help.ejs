@@ -1,4 +1,4 @@
-<%- include('../partials/head', { title: 'Справка и поддержка — NeoBrain', user: user, site: 'neobrain', _site: 'neobrain', _layout: user ? 'app' : undefined, activeSite: null, sites: [], currentPath: '/neobrain/help' }) %>
+<%- include('../partials/head', { title: 'Помощь по NeoBrain: проекты, ИИ-агент, SEO и обучение', description: 'Справочный центр NeoBrain: рабочая папка, задачи ИИ-агенту, модели и стоимость, SEO-аудит, обучение, баланс и безопасность.', user: user, site: 'neobrain', _site: 'neobrain', _layout: user ? 'app' : undefined, activeSite: null, sites: [], currentPath: '/neobrain/help' }) %>
 
 <div class="nb-page-head">
   <div>
@@ -65,6 +65,25 @@
   </div>
 </section>
 
+<section class="nb-help-docs">
+  <div class="nb-card-head" style="border:0;padding-bottom:0">
+    <div><h2>Все статьи</h2><p class="nb-hint">Полный список — поиск фильтрует и разделы, и статьи</p></div>
+    <span class="nb-muted" id="helpArticlesCount"><%= (articles || []).length %> статей</span>
+  </div>
+  <div class="nb-help-grid" id="helpArticles">
+    <% var _catTitles = {}; (categories || []).forEach(function (c) { _catTitles[c.id] = c.title; }); %>
+    <% (articles || []).forEach(function (a) { %>
+      <article class="nb-help-card" data-help-article data-search="<%= (a.title + ' ' + a.summary + ' ' + (_catTitles[a.category] || a.category) + ' ' + String(a.body || '').replace(/<[^>]*>/g, ' ')).replace(/\s+/g, ' ').toLowerCase() %>">
+        <span class="nb-help-card-icon" aria-hidden="true">↗</span>
+        <h3><%= a.title %></h3>
+        <p><%= a.summary %></p>
+        <span class="nb-muted" style="font-size:10px"><%= _catTitles[a.category] || a.category %></span>
+        <a class="nb-action-link" href="/help/<%= a.slug %>">Читать →</a>
+      </article>
+    <% }) %>
+  </div>
+</section>
+
 <section class="nb-help-support" id="helpSupport">
   <div>
     <h2>Не нашли ответ?</h2>
@@ -76,5 +95,5 @@
   </div>
 </section>
 
-<script src="/static/neobrain/js/help-v2.js?v=1"></script>
+<script src="/static/neobrain/js/help-v2.js?v=2"></script>
 <%- include('../partials/foot') %>
