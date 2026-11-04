@@ -106,7 +106,7 @@
   <!-- Стили встроены: нет блокирующего запроса, первый экран рисуется сразу. -->
   <style><%- criticalCss[_site] %></style>
   <% } else { %>
-  <link rel="stylesheet" href="/static/<%= _site %>/css/style.css?v=109">
+  <link rel="stylesheet" href="/static/<%= _site %>/css/style.css?v=110">
   <% } %>
 
   <!-- VK Pixel / Top.Mail.Ru — ретаргетинг на оба сайта экосистемы. Рендерится
@@ -205,11 +205,11 @@
     var _isIdePage = _site === 'neobrain' && _uiPath === '/neobrain/ide';
   %>
   <% if (_site === 'neobrain') { %>
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11.14.5/dist/sweetalert2.min.css">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/nprogress@0.2.0/nprogress.css">
-    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.14.5/dist/sweetalert2.all.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/nprogress@0.2.0/nprogress.js"></script>
-    <script src="/static/neobrain/js/ui-libs.js?v=1" defer></script>
+    <link rel="stylesheet" href="/static/neobrain/vendor/sweetalert2.min.css">
+    <link rel="stylesheet" href="/static/neobrain/vendor/nprogress.css">
+    <script src="/static/neobrain/vendor/sweetalert2.all.min.js" defer></script>
+    <script src="/static/neobrain/vendor/nprogress.js" defer></script>
+    <script src="/static/neobrain/js/ui-libs.js?v=2" defer></script>
   <% } %>
   <% if (_isChartPage) { %>
     <script src="https://cdn.jsdelivr.net/npm/apexcharts@3.54.1/dist/apexcharts.min.js"></script>
