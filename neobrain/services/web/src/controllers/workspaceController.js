@@ -1,9 +1,8 @@
 // =============================================================================
-//  Workspace API: список, создание команды, участники и роли.
-//  Приглашения по email — только для уже зарегистрированных пользователей;
-//  ссылки-инвайты добавятся отдельным шагом.
+//  Workspace API: список, создание команды, участники, роли и ссылки-инвайты.
 // =============================================================================
 const { z } = require("zod");
+const crypto = require("crypto");
 const prisma = require("../db");
 const audit = require("../utils/audit");
 const access = require("../utils/workspaceAccess");
@@ -20,6 +19,15 @@ const addMemberSchema = z.object({
 const updateMemberSchema = z.object({
   role: z.enum(["admin", "editor", "viewer"]),
 });
+
+const inviteSchema = z.object({
+  email: z.string().trim().email().optional().or(z.literal("")),
+  role: z.enum(["admin", "editor", "viewer"]).default("editor"),
+});
+
+function inviteHash(token) {
+  return crypto.createHash("sha256").update(String(token)).digest("hex");
+}
 
 async function requireManage(workspaceId, userId) {
   const role = await access.roleForWorkspace(workspaceId, userId);
@@ -169,4 +177,76 @@ async function removeMember(req, res) {
   res.json({ ok: true });
 }
 
-module.exports = { createSchema, addMemberSchema, updateMemberSchema, list, create, get, addMember, updateMember, removeMember };
+async function createInvite(req, res) {
+  const role = await requireManage(req.params.id, req.user.id);
+  if (!role) return res.status(403).json({ error: "нет прав" });
+  if (role === "admin" && req.body.role === "admin") {
+    return res.status(403).json({ error: "только владелец может приглашать администраторов" });
+  }
+  const token = crypto.randomBytes(24).toString("hex");
+  const email = String(req.body.email || "").trim().toLowerCase() || null;
+  const invite = await prisma.workspaceInvite.create({
+    data: {
+      workspaceId: req.params.id,
+      email,
+      role: req.body.role,
+      tokenHash: inviteHash(token),
+      expiresAt: new Date(Date.now() + 7 * 86400000),
+      createdById: req.user.id,
+    },
+  });
+  audit.recordAsync(req, {
+    kind: "security",
+    action: "workspace_invite_created",
+    actorType: "user",
+    actorId: req.user.id,
+    details: { workspaceId: req.params.id, inviteId: invite.id, role: invite.role },
+  });
+  res.status(201).json({
+    ok: true,
+    inviteId: invite.id,
+    role: invite.role,
+    expiresAt: invite.expiresAt,
+    url: `/neobrain/workspace/join?token=${token}`,
+  });
+}
+
+async function acceptInvite(req, res) {
+  const token = String(req.body.token || "");
+  if (!token) return res.status(400).json({ error: "нет токена" });
+  const invite = await prisma.workspaceInvite.findUnique({
+    where: { tokenHash: inviteHash(token) },
+    include: { workspace: { select: { id: true, name: true, ownerId: true } } },
+  });
+  if (!invite || invite.usedAt || invite.expiresAt < new Date()) {
+    return res.status(400).json({ error: "приглашение истекло или уже использовано" });
+  }
+  if (invite.email && String(req.user.email || "").toLowerCase() !== invite.email) {
+    return res.status(403).json({ error: "приглашение выдано на другой email" });
+  }
+  if (invite.workspace.ownerId === req.user.id) {
+    await prisma.workspaceInvite.update({ where: { id: invite.id }, data: { usedAt: new Date() } });
+    return res.json({ ok: true, workspace: { id: invite.workspace.id, name: invite.workspace.name } });
+  }
+  await prisma.$transaction([
+    prisma.workspaceMember.upsert({
+      where: { workspaceId_userId: { workspaceId: invite.workspaceId, userId: req.user.id } },
+      create: { workspaceId: invite.workspaceId, userId: req.user.id, role: invite.role },
+      update: {},
+    }),
+    prisma.workspaceInvite.update({ where: { id: invite.id }, data: { usedAt: new Date() } }),
+  ]);
+  audit.recordAsync(req, {
+    kind: "security",
+    action: "workspace_invite_accepted",
+    actorType: "user",
+    actorId: req.user.id,
+    details: { workspaceId: invite.workspaceId, role: invite.role },
+  });
+  res.json({ ok: true, workspace: { id: invite.workspace.id, name: invite.workspace.name } });
+}
+
+module.exports = {
+  createSchema, addMemberSchema, updateMemberSchema, inviteSchema,
+  list, create, get, addMember, updateMember, removeMember, createInvite, acceptInvite,
+};

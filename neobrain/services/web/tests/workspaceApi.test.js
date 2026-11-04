@@ -42,6 +42,7 @@ test("owner добавляет editor/viewer, проект виден по ро�
   const owner = await register(`ws-owner-${stamp}@test.local`);
   const editor = await register(`ws-editor-${stamp}@test.local`);
   const viewer = await register(`ws-viewer-${stamp}@test.local`);
+  const invitee = await register(`ws-invitee-${stamp}@test.local`);
 
   const ws = await owner.agent.post("/api/workspaces").set("X-CSRF-Token", owner.token)
     .send({ name: "Команда" });
@@ -86,4 +87,17 @@ test("owner добавляет editor/viewer, проект виден по ро�
 
   const listV = await viewer.agent.get("/api/projects");
   expect(listV.body.projects.some((p) => p.id === projectId)).toBe(true);
+
+  const invite = await owner.agent.post(`/api/workspaces/${wsId}/invites`).set("X-CSRF-Token", owner.token)
+    .send({ role: "editor" });
+  expect(invite.status).toBe(201);
+  const token = new URL(invite.body.url, "https://neobrain.site").searchParams.get("token");
+  const accept = await invitee.agent.post("/api/workspaces/invites/accept").set("X-CSRF-Token", invitee.token)
+    .send({ token });
+  expect(accept.status).toBe(200);
+  const listI = await invitee.agent.get("/api/projects");
+  expect(listI.body.projects.some((p) => p.id === projectId)).toBe(true);
+  const acceptAgain = await invitee.agent.post("/api/workspaces/invites/accept").set("X-CSRF-Token", invitee.token)
+    .send({ token });
+  expect(acceptAgain.status).toBe(400);
 });

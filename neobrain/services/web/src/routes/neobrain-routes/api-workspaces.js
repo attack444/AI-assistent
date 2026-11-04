@@ -19,5 +19,13 @@ router.patch(
   ah(workspaceC.updateMember)
 );
 router.delete("/workspaces/:id/members/:userId", requireAuth, ah(workspaceC.removeMember));
+router.post(
+  "/workspaces/:id/invites",
+  requireAuth,
+  rateLimit({ windowSec: 3600, max: 20 }),
+  validate(workspaceC.inviteSchema),
+  ah(workspaceC.createInvite)
+);
+router.post("/workspaces/invites/accept", requireAuth, ah(workspaceC.acceptInvite));
 
 module.exports = router;

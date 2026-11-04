@@ -1,0 +1,44 @@
+<%- include('../partials/head', { title: 'Приглашение в команду — NeoBrain', user: user, site: 'neobrain', _site: 'neobrain', _layout: 'app', activeSite: null, sites: [], currentPath: '/neobrain/workspace' }) %>
+
+<div class="nb-page-head">
+  <div>
+    <h1>Приглашение в команду</h1>
+    <p class="nb-page-sub">Примите приглашение, чтобы получить доступ к общим проектам.</p>
+  </div>
+</div>
+
+<section class="nb-card" style="max-width:520px">
+  <div class="nb-card-body">
+    <p class="nb-hint">Ссылка одноразовая и действует 7 дней. Если приглашение выдано на другой email, вход не сработает.</p>
+    <button type="button" class="nb-btn" id="wsAccept">Принять приглашение</button>
+    <p class="nb-profile-msg" id="wsJoinMsg"></p>
+  </div>
+</section>
+
+<script>
+(function () {
+  var token = "<%= token %>";
+  var msg = document.getElementById("wsJoinMsg");
+  function show(text, ok) {
+    if (!msg) return;
+    msg.textContent = text || "";
+    msg.style.color = ok ? "var(--nb-success, #34d399)" : "var(--nb-danger, #f87171)";
+  }
+  document.getElementById("wsAccept")?.addEventListener("click", async function () {
+    if (!token) return show("В ссылке нет токена", false);
+    try {
+      var res = await nbFetch("/api/workspaces/invites/accept", {
+        method: "POST", body: JSON.stringify({ token: token }),
+      });
+      var data = await res.json().catch(function () { return {}; });
+      if (!res.ok) throw new Error(data.error || "Не удалось принять приглашение");
+      show("Готово! Открываем пространство…", true);
+      setTimeout(function () {
+        location.href = "/neobrain/workspace?workspace=" + encodeURIComponent(data.workspace.id);
+      }, 500);
+    } catch (e) { show(e.message, false); }
+  });
+})();
+</script>
+
+<%- include('../partials/foot') %>
