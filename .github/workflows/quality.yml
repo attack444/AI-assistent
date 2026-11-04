@@ -1,0 +1,32 @@
+# =============================================================================
+#  Quality gate: синтаксис/покрытие уже в ci.yml; здесь — публичный e2e smoke.
+#  Отдельный workflow, чтобы падение внешнего сайта не блокировало юнит-тесты.
+# =============================================================================
+name: quality
+
+on:
+  pull_request: {}
+  push:
+    branches-ignore:
+      - main
+  workflow_dispatch: {}
+
+jobs:
+  prod-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: e2e
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Установка e2e
+        run: npm ci --no-audit --no-fund
+      - name: Chromium для Playwright
+        run: npx playwright install --with-deps chromium
+      - name: Публичный smoke
+        run: npx playwright test tests/prod-smoke.spec.ts --workers=1

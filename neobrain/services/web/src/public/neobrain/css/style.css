@@ -4513,6 +4513,11 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea {
 .footer-bottom-links a { color:var(--muted); text-decoration:none; }
 .footer-bottom-links a:hover { color:var(--ink); }
 .footer-bottom-links span { color:var(--line); }
+@media (max-width:640px){
+  /* Мобильные тап-таргеты футера: текстовая ссылка не должна быть 16–20px. */
+  .footer-col a, .footer-bottom-links a { display:inline-flex; align-items:center; min-height:36px; padding:2px 0; }
+  .footer-bottom-links { gap:2px 14px; }
+}
 .empty-state { text-align:center; padding:32px 20px; border:1px dashed var(--line); border-radius:12px; background:var(--panel); }
 .empty-state .es-icon { font-size:2rem; margin-bottom:8px; }
 .empty-state h3 { margin:0 0 6px; font-size:1.05rem; color:var(--ink); }
