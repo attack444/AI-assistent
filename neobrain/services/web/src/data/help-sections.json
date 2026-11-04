@@ -1,42 +1,57 @@
 [
   {
     "title": "Начало работы",
-    "desc": "Первый проект и знакомство с сервисом.",
-    "category": "start"
-  },
-  {
-    "title": "Проекты и IDE",
-    "desc": "Создание проекта, файлы, diff, ZIP, Monaco Editor, Xterm.js и WebSocket-терминал.",
+    "desc": "Первый проект, файлы и экспорт результата.",
+    "category": "start",
     "links": [
-      { "title": "Создать проект", "href": "/neobrain/projects" },
-      { "title": "Открыть NeoBrain IDE", "href": "/neobrain/ide" },
-      { "title": "Monaco, Xterm и WebSocket", "href": "/help/ide-monaco-xterm" }
+      { "title": "Создать первый проект", "href": "/help/first-project" },
+      { "title": "Файлы и IDE", "href": "/help/ide-files" },
+      { "title": "ZIP и Git", "href": "/help/export-project" }
     ]
   },
   {
-    "title": "SEO-инструменты",
-    "desc": "Аудит сайта, отчёты и мета-теги.",
+    "title": "ИИ-агент и IDE",
+    "desc": "Задачи, модели, стоимость и проверка изменений.",
+    "category": "agent",
     "links": [
-      { "title": "Проверить сайт", "href": "/neobrain/seo" },
-      { "title": "Открыть ИИ-агента", "href": "/neobrain/agent" }
+      { "title": "Первая задача", "href": "/help/first-agent-task" },
+      { "title": "Выбор модели", "href": "/help/models" },
+      { "title": "Стоимость задачи", "href": "/help/task-cost" }
     ]
   },
   {
-    "title": "Баланс и оплата",
-    "desc": "Пополнение, списания и документы.",
-    "category": "money"
-  },
-  {
-    "title": "Безопасность",
-    "desc": "Доступ, данные и защита аккаунта.",
-    "category": "security"
+    "title": "SEO",
+    "desc": "Аудит, отчёты и бесплатные инструменты.",
+    "category": "seo",
+    "links": [
+      { "title": "SEO-аудит", "href": "/help/seo-audit" },
+      { "title": "Бесплатные инструменты", "href": "/help/seo-tools" }
+    ]
   },
   {
     "title": "Обучение",
-    "desc": "Курсы, практика и ИИ-наставник.",
+    "desc": "Курсы, уроки и практика с проверкой кода.",
+    "category": "learn",
     "links": [
-      { "title": "Каталог курсов", "href": "/neobrain/learn" },
-      { "title": "Начать с Python", "href": "/neobrain/learn/python-start" }
+      { "title": "Курсы и прогресс", "href": "/help/learn-courses" },
+      { "title": "Практика и наставник", "href": "/help/learn-practice" }
+    ]
+  },
+  {
+    "title": "Баланс и документы",
+    "desc": "Пополнение, списания и чеки.",
+    "category": "money",
+    "links": [
+      { "title": "Пополнить баланс", "href": "/help/topup" },
+      { "title": "Чеки и реквизиты", "href": "/help/receipts-nds" }
+    ]
+  },
+  {
+    "title": "Безопасность",
+    "desc": "Доступ к проектам, секреты и данные.",
+    "category": "security",
+    "links": [
+      { "title": "Безопасность и данные", "href": "/help/security" }
     ]
   }
 ]

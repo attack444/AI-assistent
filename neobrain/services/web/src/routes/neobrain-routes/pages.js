@@ -834,8 +834,8 @@ pages.get("/help", (req, res) => {
     prisma.user.update({ where: { id: req.user.id }, data: { helpVisitedAt: new Date() } }).catch(() => {});
   }
   res.render("neobrain/help", {
-    title: "Помощь по NeoBrain: проекты, IDE и SEO",
-    description: "Справочный центр NeoBrain: создание проекта, работа в IDE, diff, ZIP, оплата, чеки и НПД.",
+    title: "Помощь по NeoBrain: проекты, ИИ-агент, SEO и обучение",
+    description: "Справочный центр NeoBrain: рабочая папка, задачи ИИ-агенту, модели и стоимость, SEO-аудит, обучение, баланс и безопасность.",
     user: req.user,
     site: "neobrain",
     _site: "neobrain",
