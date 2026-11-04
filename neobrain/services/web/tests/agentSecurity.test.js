@@ -43,6 +43,14 @@ describe("agentTools security", () => {
     expect(fs.existsSync(path.join(outside, "pwn.txt"))).toBe(false);
   });
 
+  test("deploy_site и publish_site отключены в продукте без хостинга", async () => {
+    for (const name of ["deploy_site", "publish_site"]) {
+      const r = await runTool(name, {}, { projectDir: tmpDir("agent-no-deploy-"), projectId: "p", userId: "u" });
+      expect(r.ok).toBe(false);
+      expect(String(r.error || "")).toMatch(/не поддерживаются/i);
+    }
+  });
+
   test("search_files: query, начинающийся с дефиса, не трактуется как опция grep", async () => {
     // На Windows (локальная разработка) grep обычно нет — тест имеет смысл
     // только там, где он есть (CI/прод-контейнер Alpine).
