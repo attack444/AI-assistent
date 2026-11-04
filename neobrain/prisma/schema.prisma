@@ -89,6 +89,7 @@ model User {
   projects           Project[]
   tokenLogs          TokenLog[]
   sessions           Session[]
+  webauthnCredentials WebAuthnCredential[]
   subscription       Subscription?
   supportTickets     SupportTicket[]
   passwordResetTokens PasswordResetToken[]
@@ -492,6 +493,25 @@ model Session {
 
   @@index([userId])
   @@map("sessions")
+}
+
+// WebAuthn: аппаратные ключи (YubiKey) и platform-authenticator (Face ID,
+// Touch ID, Windows Hello). Приватные ключи и биометрия остаются на
+// устройстве; здесь только публичный ключ и счётчик.
+model WebAuthnCredential {
+  id           String   @id @default(uuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  credentialId String   @unique // base64url
+  publicKey    String   @db.Text // base64url
+  counter      Int      @default(0)
+  transports   String? // comma-separated: usb,nfc,ble,internal
+  deviceName   String?
+  createdAt    DateTime @default(now())
+  lastUsedAt   DateTime?
+
+  @@index([userId])
+  @@map("webauthn_credentials")
 }
 
 // -----------------------------------------------------------------------------

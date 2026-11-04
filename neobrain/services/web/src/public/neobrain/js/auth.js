@@ -9,6 +9,40 @@ function setMsg(el, text, kind) {
 }
 
 let pending2faChallenge = "";
+let pendingWebauthn = null;
+
+function b64ToBuf(v) {
+  const s = String(v || "").replace(/-/g, "+").replace(/_/g, "/");
+  const pad = s + "=".repeat((4 - (s.length % 4)) % 4);
+  const bin = atob(pad);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out.buffer;
+}
+function bufToB64(buf) {
+  const bytes = new Uint8Array(buf);
+  let s = "";
+  for (const b of bytes) s += String.fromCharCode(b);
+  return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+function credJSON(cred) {
+  if (typeof cred.toJSON === "function") return cred.toJSON();
+  const r = cred.response;
+  return {
+    id: cred.id,
+    rawId: bufToB64(cred.rawId),
+    type: cred.type,
+    clientExtensionResults: cred.getClientExtensionResults ? cred.getClientExtensionResults() : {},
+    response: {
+      clientDataJSON: bufToB64(r.clientDataJSON),
+      attestationObject: r.attestationObject ? bufToB64(r.attestationObject) : undefined,
+      authenticatorData: r.authenticatorData ? bufToB64(r.authenticatorData) : undefined,
+      signature: r.signature ? bufToB64(r.signature) : undefined,
+      userHandle: r.userHandle ? bufToB64(r.userHandle) : undefined,
+      transports: r.getTransports ? r.getTransports() : undefined,
+    },
+  };
+}
 
 // OAuth-вход для аккаунта с 2FA не создаёт сессию: возвращаем на форму
 // с пояснением, что нужен пароль + код.
@@ -66,12 +100,17 @@ document.getElementById("loginForm")?.addEventListener("submit", async (e) => {
     }
     if (data.twoFactorRequired) {
       pending2faChallenge = data.challenge || "";
+      pendingWebauthn = data.webauthn || null;
       if (twoFaBox) twoFaBox.hidden = false;
+      const waBtn = document.getElementById("loginWebauthnBtn");
+      if (waBtn) waBtn.hidden = !(pendingWebauthn && window.PublicKeyCredential && navigator.credentials);
       if (twoFaCode) {
         twoFaCode.value = "";
         twoFaCode.focus();
       }
-      setMsg(msg, "Введите код из приложения-аутентификатора.", null);
+      setMsg(msg, pendingWebauthn
+        ? "Введите код из приложения или подтвердите вход ключом / Face ID."
+        : "Введите код из приложения-аутентификатора.", null);
       return;
     }
     setMsg(msg, "Готово!", "ok");
@@ -80,6 +119,37 @@ document.getElementById("loginForm")?.addEventListener("submit", async (e) => {
     // Сетевая ошибка / сервер недоступен: раньше тут падало в консоль без
     // сообщения пользователю — форма просто «молчала».
     setMsg(msg, "Сервер недоступен. Проверьте соединение и попробуйте ещё раз.", "error");
+  }
+});
+
+document.getElementById("loginWebauthnBtn")?.addEventListener("click", async () => {
+  const msg = document.getElementById("loginMsg");
+  const btn = document.getElementById("loginWebauthnBtn");
+  if (!pendingWebauthn || !pending2faChallenge) {
+    setMsg(msg, "Сначала введите пароль.", "error");
+    return;
+  }
+  if (btn) btn.disabled = true;
+  try {
+    const options = { ...pendingWebauthn };
+    options.challenge = b64ToBuf(options.challenge);
+    (options.allowCredentials || []).forEach((c) => { c.id = b64ToBuf(c.id); });
+    const cred = await navigator.credentials.get({ publicKey: options });
+    const res = await nbFetch("/api/auth/login/webauthn", {
+      method: "POST",
+      body: JSON.stringify({ challenge: pending2faChallenge, response: credJSON(cred) }),
+    });
+    let data = {};
+    try { data = await res.json(); } catch (_) {}
+    if (!res.ok) throw new Error(data.error || "Ключ не подтверждён");
+    pending2faChallenge = "";
+    pendingWebauthn = null;
+    setMsg(msg, "Готово!", "ok");
+    loginRedirect();
+  } catch (e) {
+    setMsg(msg, e.message || "Не удалось подтвердить ключом. Используйте код.", "error");
+  } finally {
+    if (btn) btn.disabled = false;
   }
 });
 

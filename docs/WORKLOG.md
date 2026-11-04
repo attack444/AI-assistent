@@ -5,7 +5,7 @@
 
 ---
 
-## 2026-11-04 — Группа 5: 2FA (TOTP) и защита аккаунта
+## 2026-11-04 — Группа 5: 2FA (TOTP + WebAuthn) и защита аккаунта
 
 - Добавлена двухфакторная аутентификация: TOTP (RFC 6238) без внешних
   зависимостей, секрет в БД зашифрован AES-256-GCM, recovery-коды — только
@@ -19,11 +19,18 @@
 - Миграция `20261104130000_two_factor_auth`; `publicUser` отдаёт только
   `twoFactorEnabled`, секрет/коды наружу не попадают.
 - Командные workspace не делали — это отдельное продуктовое решение.
+- **WebAuthn**: аппаратные ключи (YubiKey) и Face ID/Touch ID/Windows Hello
+  как второй фактор — только после включения 2FA. `webauthn_credentials`,
+  регистрация/вход/список/удаление, UV required. OAuth по-прежнему не обходит 2FA.
+- **Решение по workspace:** многопользовательский, роли Owner/Admin/Editor/
+  Viewer, общий баланс владельца. Реализация — следующим этапом (меняет
+  доступ к проектам и биллинг, нельзя делать частично).
 - E2E `auth-forms` приведён к текущим редиректам (IDE/профиль), 4/4 на проде.
 
 **Проверено:** TOTP-вектор RFC, шифрование/повторы, полный integration flow
-(setup → enable → TOTP → recovery → disable), UI 2FA enable/login/disable на
-360px (0 overflow), полный Jest — **31 suites / 230 tests**, e2e auth — 4/4.
+(setup → enable → TOTP → recovery → disable), WebAuthn через виртуальный
+аутентификатор (регистрация ключа → вход ключом), UI 2FA enable/login/disable
+на 360px (0 overflow), полный Jest — **31 suites / 230 tests**, e2e auth — 4/4.
 
 ---
 

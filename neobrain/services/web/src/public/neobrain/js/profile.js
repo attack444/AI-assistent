@@ -160,11 +160,111 @@
     const msgEl = $("pf2faMsg");
     let secret = "";
 
+    function b64ToBuf(v) {
+      const s = String(v || "").replace(/-/g, "+").replace(/_/g, "/");
+      const pad = s + "=".repeat((4 - (s.length % 4)) % 4);
+      const bin = atob(pad);
+      const out = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+      return out.buffer;
+    }
+    function bufToB64(buf) {
+      const bytes = new Uint8Array(buf);
+      let s = "";
+      for (const b of bytes) s += String.fromCharCode(b);
+      return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+    }
+    function credJSON(cred) {
+      if (typeof cred.toJSON === "function") return cred.toJSON();
+      const r = cred.response;
+      return {
+        id: cred.id,
+        rawId: bufToB64(cred.rawId),
+        type: cred.type,
+        clientExtensionResults: cred.getClientExtensionResults ? cred.getClientExtensionResults() : {},
+        response: {
+          clientDataJSON: bufToB64(r.clientDataJSON),
+          attestationObject: r.attestationObject ? bufToB64(r.attestationObject) : undefined,
+          authenticatorData: r.authenticatorData ? bufToB64(r.authenticatorData) : undefined,
+          signature: r.signature ? bufToB64(r.signature) : undefined,
+          userHandle: r.userHandle ? bufToB64(r.userHandle) : undefined,
+          transports: r.getTransports ? r.getTransports() : undefined,
+        },
+      };
+    }
+
+    async function loadKeys() {
+      const box = $("pf2faKeys");
+      if (!box) return;
+      try {
+        const res = await nbFetch("/api/auth/webauthn/credentials");
+        const data = await res.json();
+        box.innerHTML = "";
+        const list = data.credentials || [];
+        if (!list.length) {
+          box.textContent = "Пока нет ключей — можно добавить Face ID/Touch ID или YubiKey.";
+          return;
+        }
+        list.forEach((c) => {
+          const row = document.createElement("div");
+          row.style.cssText = "display:flex;justify-content:space-between;gap:8px;align-items:center;margin:4px 0";
+          const name = document.createElement("span");
+          name.textContent = `${c.deviceName || "Ключ"} · ${new Date(c.createdAt).toLocaleDateString("ru-RU")}`;
+          const del = document.createElement("button");
+          del.type = "button";
+          del.className = "nb-btn nb-btn--ghost nb-btn--sm";
+          del.textContent = "Удалить";
+          del.addEventListener("click", async () => {
+            if (!confirm("Удалить этот ключ?")) return;
+            await nbFetch(`/api/auth/webauthn/credentials/${encodeURIComponent(c.id)}`, { method: "DELETE" });
+            loadKeys();
+          });
+          row.appendChild(name);
+          row.appendChild(del);
+          box.appendChild(row);
+        });
+      } catch (e) {
+        box.textContent = "Не удалось загрузить ключи";
+      }
+    }
+
+    async function addKey() {
+      const btn = $("pf2faAddKey");
+      if (!window.PublicKeyCredential || !navigator.credentials) {
+        return msg(msgEl, "Браузер не поддерживает ключи/биометрию", false);
+      }
+      if (btn) btn.disabled = true;
+      try {
+        const res = await nbFetch("/api/auth/webauthn/register/options", { method: "POST" });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || "Не удалось начать добавление ключа");
+        const options = data.options;
+        options.challenge = b64ToBuf(options.challenge);
+        if (options.user && options.user.id) options.user.id = b64ToBuf(options.user.id);
+        (options.excludeCredentials || []).forEach((c) => { c.id = b64ToBuf(c.id); });
+        const cred = await navigator.credentials.create({ publicKey: options });
+        const deviceName = prompt("Название ключа (например, YubiKey или Face ID)", "Ключ или биометрия") || "Ключ";
+        const verify = await nbFetch("/api/auth/webauthn/register/verify", {
+          method: "POST",
+          body: JSON.stringify({ response: credJSON(cred), deviceName }),
+        });
+        const out = await verify.json().catch(() => ({}));
+        if (!verify.ok) throw new Error(out.error || "Ключ не подтверждён");
+        msg(msgEl, "Ключ добавлен", true);
+        loadKeys();
+      } catch (e) {
+        msg(msgEl, e.message || "Не удалось добавить ключ", false);
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
     function open() {
       if (!modal) return;
       modal.hidden = false;
       if (recovery) recovery.hidden = true;
       if (msgEl) msgEl.textContent = "";
+      if (disable && !disable.hidden) loadKeys();
     }
     function close() {
       if (modal) modal.hidden = true;
@@ -172,6 +272,7 @@
 
     $("pf2faBtn")?.addEventListener("click", open);
     $("pf2faClose")?.addEventListener("click", close);
+    $("pf2faAddKey")?.addEventListener("click", addKey);
     modal?.addEventListener("click", (e) => { if (e.target === modal) close(); });
 
     $("pf2faStart")?.addEventListener("click", async () => {
@@ -205,6 +306,7 @@
         const data = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(data.error || "Не удалось включить 2FA");
         if (setup) setup.hidden = true;
+        if (disable) disable.hidden = false;
         if (recovery) recovery.hidden = false;
         if ($("pf2faRecoveryList")) $("pf2faRecoveryList").textContent = (data.recoveryCodes || []).join("\n");
         msg(msgEl, "2FA включена. Сохраните резервные коды.", true);

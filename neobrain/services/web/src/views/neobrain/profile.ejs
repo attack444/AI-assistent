@@ -241,6 +241,13 @@
       <input type="password" id="pf2faDisablePwd" class="nb-input" placeholder="Текущий пароль" autocomplete="current-password" style="margin-bottom:9px">
       <input type="text" id="pf2faDisableCode" class="nb-input" placeholder="6-значный или резервный код" autocomplete="one-time-code" style="margin-bottom:9px">
       <button type="button" class="nb-btn nb-btn--ghost" id="pf2faDisableBtn">Отключить 2FA</button>
+
+      <div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--line)">
+        <b style="font-size:12px">Ключи и биометрия</b>
+        <p class="nb-hint">YubiKey, Face ID, Touch ID или Windows Hello. Доступно только при включённой 2FA.</p>
+        <div id="pf2faKeys" class="nb-hint" style="margin-bottom:8px"></div>
+        <button type="button" class="nb-btn nb-btn--ghost nb-btn--sm" id="pf2faAddKey">Добавить ключ или Face ID</button>
+      </div>
     </div>
 
     <div id="pf2faRecovery" hidden style="margin-top:14px">
@@ -253,5 +260,5 @@
   </div>
 </div>
 
-<script src="/static/neobrain/js/profile.js?v=4"></script>
+<script src="/static/neobrain/js/profile.js?v=5"></script>
 <%- include('../partials/foot') %>
