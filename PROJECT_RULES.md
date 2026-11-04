@@ -28,7 +28,9 @@
 
 Один бэкенд, два самостоятельных сайта:
 
-- NeoBrain (neobrain.site) — B2B: деплой, SEO, ИИ-агент, обучение, подписки
+- NeoBrain (neobrain.site) — B2B: ИИ-агент для работы с файлами, IDE, SEO,
+  обучение, баланс. Хостинг/деплой/публикация сняты с продукта (410).
+  Канон — [docs/SITE_IDENTITY.md](docs/SITE_IDENTITY.md).
 - 5MB2 GAMES (5mb2.ru) — B2C: браузерные игры, лидерборды, донаты
 
 Стек: Node.js + Express + Prisma + PostgreSQL + Redis + EJS + Docker.
