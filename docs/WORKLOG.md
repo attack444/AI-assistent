@@ -11,7 +11,7 @@
   владельца workspace, а `userId` остаётся автором задачи (история/аудит).
 - Editor/Admin могут запускать агента в общем проекте; Viewer — нет.
 - Hold, debit, release, refund, watchdog/worker-сбои и free-attempt используют
-  billingUserId; владелец видит командные задачи в истории.
+  billingUserId; владелец видит, открывает и может отменить командные задачи.
 - Личные проекты работают как раньше (billingUserId = автор).
 - Миграция `20261104160000_agent_billing_owner`.
 

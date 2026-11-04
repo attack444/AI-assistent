@@ -832,8 +832,8 @@ async function cancelTask(req, res) {
   const taskId = req.params.id;
   const userId = req.user.id;
   const task = await prisma.agentTask.findFirst({
-    where: { id: taskId, userId },
-    select: { id: true, status: true, reservedRub: true, freeAttempt: true, costRub: true },
+    where: taskAccessWhere(userId, taskId),
+    select: { id: true, status: true, reservedRub: true, freeAttempt: true, costRub: true, billingUserId: true },
   });
   if (!task) return res.status(404).json({ error: "задача не найдена" });
   if (["completed", "failed", "cancelled"].includes(task.status)) {
@@ -870,10 +870,10 @@ async function cancelTask(req, res) {
 
   if (!updated.count) {
     // Гонка: worker успел забрать задачу между SELECT и UPDATE.
-    const fresh = await prisma.agentTask.findFirst({ where: { id: taskId, userId }, select: { status: true } });
+    const fresh = await prisma.agentTask.findFirst({ where: taskAccessWhere(userId, taskId), select: { status: true } });
     if (fresh?.status === "running") {
       await prisma.agentTask.updateMany({
-        where: { id: taskId, userId, status: "running" },
+        where: { ...taskAccessWhere(userId, taskId), status: "running" },
         data: { cancelRequested: true },
       });
       return res.status(202).json({ ok: true, taskId, status: "cancelling" });
@@ -904,6 +904,11 @@ async function cancelTask(req, res) {
 
 
 // Список своих задач агента (для личного кабинета). Только свои записи.
+// Автор задачи или владелец workspace (кто её оплачивает) видит/отменяет её.
+function taskAccessWhere(userId, id) {
+  return { id, OR: [{ userId }, { billingUserId: userId }] };
+}
+
 async function listTasks(req, res) {
   const limit = Math.min(Number(req.query.limit) || 20, 50);
   const tasks = await prisma.agentTask.findMany({
@@ -939,7 +944,7 @@ async function listTasks(req, res) {
 // подставляет её в чат; деньги спишутся только при реальной отправке).
 async function getTask(req, res) {
   const task = await prisma.agentTask.findFirst({
-    where: { id: req.params.id, userId: req.user.id },
+    where: taskAccessWhere(req.user.id, req.params.id),
     select: {
       id: true,
       instruction: true,
@@ -965,7 +970,7 @@ async function getTask(req, res) {
 // выполняется в том же процессе, а логи обновляются по ходу run.
 async function getTaskTerminal(req, res) {
   const task = await prisma.agentTask.findFirst({
-    where: { id: req.params.id, userId: req.user.id },
+    where: taskAccessWhere(req.user.id, req.params.id),
     select: {
       id: true,
       status: true,
@@ -1559,7 +1564,7 @@ async function deleteTask(req, res) {
   if (!req.user) return res.status(401).json({ error: "нужен вход" });
   const id = req.params.id;
   try {
-    const task = await prisma.agentTask.findFirst({ where: { id, userId: req.user.id } });
+    const task = await prisma.agentTask.findFirst({ where: taskAccessWhere(req.user.id, id) });
     if (!task) return res.status(404).json({ error: "задача не найдена" });
     await prisma.agentTask.delete({ where: { id } });
     res.json({ ok: true });

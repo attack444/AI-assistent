@@ -65,7 +65,7 @@ async function appendTaskEvent({ taskId, userId, type, payload = {} }) {
 
 async function listTaskEvents(taskId, userId, after = 0, limit = 500) {
   const task = await prisma.agentTask.findFirst({
-    where: { id: taskId, userId },
+    where: { id: taskId, OR: [{ userId }, { billingUserId: userId }] },
     select: { id: true },
   });
   if (!task) return null;
