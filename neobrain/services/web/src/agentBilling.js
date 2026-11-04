@@ -51,7 +51,7 @@ async function failTaskAndRelease({
   const task = await prisma.agentTask
     .findFirst({
       where: { id: taskId, userId },
-      select: { reservedRub: true, freeAttempt: true, costRub: true },
+      select: { reservedRub: true, freeAttempt: true, costRub: true, billingUserId: true },
     })
     .catch(() => null);
   if (!task) return false;
@@ -72,8 +72,9 @@ async function failTaskAndRelease({
 
   // llm.complete(hold) уже списал стоимость из reservedRub; возвращаем только
   // остаток этой задачи, иначе пострадает резерв параллельной.
+  const billingUserId = task.billingUserId || userId;
   const remaining = Math.max(0, Number(task.reservedRub || 0) - Number(task.costRub || 0));
-  await releaseReservation(userId, remaining, { taskId, meta: { status: "failed" } });
+  await releaseReservation(billingUserId, remaining, { taskId, meta: { status: "failed" } });
 
   // Системный сбой worker'а/watchdog'а после частичного дебета: клиент не
   // получил результат, поэтому возвращаем фактически списанное. Обычные
@@ -81,17 +82,17 @@ async function failTaskAndRelease({
   const spent = Number(task.costRub || 0);
   if (refundCost && spent > 0) {
     await prisma.user
-      .update({ where: { id: userId }, data: { balanceRub: { increment: spent } } })
+      .update({ where: { id: billingUserId }, data: { balanceRub: { increment: spent } } })
       .catch(() => {});
     await billingLedger.recordRefund({
-      userId, taskId, amountRub: spent, reason: message,
+      userId: billingUserId, taskId, amountRub: spent, reason: message,
       meta: { source: "system_failure" },
     });
     await prisma.agentTask.updateMany({ where: { id: taskId }, data: { costRub: 0 } }).catch(() => {});
   }
 
   if (refundIfUnbilled && task.freeAttempt && Number(task.costRub || 0) <= 0) {
-    await refundFreeAttempt(userId);
+    await refundFreeAttempt(billingUserId);
   }
   return true;
 }

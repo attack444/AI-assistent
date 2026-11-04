@@ -68,6 +68,15 @@ test("owner добавляет editor/viewer, проект виден по ро�
     .send({ path: "shared.txt", content: "hello" });
   expect(writeE.status).toBe(200);
 
+  const ownerId = (await prisma.project.findUnique({ where: { id: projectId }, select: { ownerId: true } })).ownerId;
+  const taskE = await editor.agent.post("/api/agent/tasks").set("X-CSRF-Token", editor.token)
+    .send({ instruction: "team task", project_context: projectId });
+  expect(taskE.status).toBe(201);
+  expect(taskE.body.task.billingUserId).toBe(ownerId);
+  const taskV = await viewer.agent.post("/api/agent/tasks").set("X-CSRF-Token", viewer.token)
+    .send({ instruction: "viewer task", project_context: projectId });
+  expect(taskV.status).toBe(403);
+
   const readV = await viewer.agent.get(`/api/projects/${projectId}/file?path=shared.txt`);
   expect(readV.status).toBe(200);
   expect(readV.body.content).toBe("hello");

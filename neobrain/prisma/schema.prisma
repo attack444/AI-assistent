@@ -825,6 +825,8 @@ model AgentTask {
   id        String   @id @default(uuid())
   userId    String
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // Кто платит за задачу: обычно userId, в командном проекте — owner workspace.
+  billingUserId String?
   projectId String?
   project   Project? @relation(fields: [projectId], references: [id], onDelete: SetNull)
 

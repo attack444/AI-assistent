@@ -279,6 +279,7 @@ async function runAgentLoop({
   messages,
   projectDir = null,
   userId = null,
+  billingUserId = null,
   projectId = null,
   taskId = null,
   forceModel = null,
@@ -298,6 +299,7 @@ async function runAgentLoop({
   shouldStop = null,
 }) {
   const tools = projectDir ? getAgentTools({ allowedTools }) : undefined;
+  const billUser = billingUserId || userId;
   const iterationLimit = Math.max(1, Number(maxIterations || maxAttempts) || DEFAULT_MAX_ITERATIONS);
   let currentMessages = [...messages];
   let fullText = "";
@@ -344,7 +346,7 @@ async function runAgentLoop({
       for await (const event of llm.completeStream({
         taskType: "agent",
         messages: currentMessages,
-        userId,
+        userId: billUser,
         projectId,
         taskId,
         forceModel,
@@ -383,7 +385,7 @@ async function runAgentLoop({
         const r = await llm.complete({
           taskType: "agent",
           messages: currentMessages,
-          userId,
+          userId: billUser,
           projectId,
           taskId,
           forceModel,

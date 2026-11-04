@@ -105,8 +105,8 @@ const createTaskSchema = z.object({
 // проекта, просто угадав/подсмотрев чужой projectId.
 async function resolveOwnedRepoDir(projectId, userId) {
   if (!projectId || !userId) return null;
-  const project = await prisma.project.findFirst({ where: { id: projectId, ownerId: userId } });
-  if (!project) return null;
+  const project = await workspaceAccess.roleForProject(projectId, userId);
+  if (!project || !workspaceAccess.atLeast(project.role, "viewer")) return null;
   const dir = path.join(config.sitesRoot, projectId);
   // Важно: локальные/ZIP-проекты могут быть без .git — агент всё равно
   // должен видеть файлы. Git инициализируется перед работой в run/runStream.
@@ -543,12 +543,24 @@ async function appendTaskTerminal(taskId, userId, lines) {
 async function createTask(req, res) {
   const { instruction, model, mode, project_context, agent_role, clientRequestId } = req.body;
   let projectId = project_context || null;
+  let billingUserId = req.user.id;
   if (projectId) {
-    const project = await prisma.project.findFirst({
-      where: { id: projectId, ownerId: req.user.id },
-      select: { id: true },
+    const project = await prisma.project.findUnique({
+      where: { id: projectId },
+      select: { id: true, workspaceId: true },
     });
-    if (!project) return res.status(404).json({ error: "проект не найден" });
+    const accessRow = project ? await workspaceAccess.roleForProject(projectId, req.user.id) : null;
+    if (!project || !accessRow) return res.status(404).json({ error: "проект не найден" });
+    if (!workspaceAccess.atLeast(accessRow.role, "editor")) {
+      return res.status(403).json({ error: "нет прав на запуск агента в этом проекте" });
+    }
+    if (project.workspaceId) {
+      const ws = await prisma.workspace.findUnique({
+        where: { id: project.workspaceId },
+        select: { ownerId: true },
+      });
+      if (ws) billingUserId = ws.ownerId;
+    }
   }
 
   // Идемпотентность: если клиент повторяет запрос с тем же ключом, отдаём уже
@@ -566,6 +578,7 @@ async function createTask(req, res) {
     const task = await prisma.agentTask.create({
       data: {
         userId: req.user.id,
+        billingUserId,
         projectId,
         taskType: "agent",
         instruction: String(instruction).slice(0, 4000),
@@ -604,24 +617,29 @@ async function createTask(req, res) {
 // =============================================================================
 async function createTaskFromRun(userId, body) {
   const projectId = body.projectId || null;
+  let billingUserId = userId;
   if (projectId) {
-    const project = await prisma.project.findFirst({
-      where: { id: projectId, ownerId: userId },
-      select: { id: true },
+    const project = await prisma.project.findUnique({
+      where: { id: projectId },
+      select: { id: true, workspaceId: true },
     });
     if (!project) {
-      const shared = await workspaceAccess.roleForProject(projectId, userId);
-      if (!shared) {
-        const err = new Error("проект не найден");
-        err.status = 404;
-        throw err;
-      }
-      // Билинг командного агента переедет на баланс owner следующим этапом.
-      // До этого запуск в общем проекте доступен только владельцу, чтобы
-      // не списывать деньги с участника.
-      const err = new Error("в командном проекте агента пока запускает владелец");
+      const err = new Error("проект не найден");
+      err.status = 404;
+      throw err;
+    }
+    const accessRow = await workspaceAccess.roleForProject(projectId, userId);
+    if (!accessRow || !workspaceAccess.atLeast(accessRow.role, "editor")) {
+      const err = new Error("нет прав на запуск агента в этом проекте");
       err.status = 403;
       throw err;
+    }
+    if (project.workspaceId) {
+      const ws = await prisma.workspace.findUnique({
+        where: { id: project.workspaceId },
+        select: { ownerId: true },
+      });
+      if (ws) billingUserId = ws.ownerId;
     }
   }
 
@@ -637,6 +655,7 @@ async function createTaskFromRun(userId, body) {
     const task = await prisma.agentTask.create({
       data: {
         userId,
+        billingUserId,
         projectId,
         taskType: "agent",
         instruction: String(body.instruction || "").slice(0, 4000),
@@ -734,9 +753,10 @@ async function startTask(req, res) {
 
   // Если у задачи остался старый резерв (например, после падения worker'а),
   // сначала снимаем именно его остаток, чтобы не зарезервировать дважды.
+  const billingUserId = task.billingUserId || userId;
   if (Number(task.reservedRub || 0) > 0) {
     const stale = Math.max(0, Number(task.reservedRub) - Number(task.costRub || 0));
-    await releaseReservation(userId, stale, { taskId });
+    await releaseReservation(billingUserId, stale, { taskId });
   }
   const estimated = await estimateHoldRub({
     instruction: task.instruction,
@@ -747,7 +767,7 @@ async function startTask(req, res) {
     projectId: task.projectId,
     userId,
   });
-  const funding = await prepareFunding(userId, estimated, taskId);
+  const funding = await prepareFunding(billingUserId, estimated, taskId);
   if (!funding.ok) return res.status(funding.status || 402).json({ error: funding.error });
   const holdRub = Number(funding.holdRub || 0);
   const freeAttempt = !!funding.freeAttempt;
@@ -780,8 +800,8 @@ async function startTask(req, res) {
   });
 
   if (!prepared) {
-    await releaseReservation(userId, holdRub, { taskId });
-    if (freeAttempt) await refundFreeAttempt(userId);
+    await releaseReservation(billingUserId, holdRub, { taskId });
+    if (freeAttempt) await refundFreeAttempt(billingUserId);
     return res.status(409).json({ error: "задача уже запущена" });
   }
 
@@ -861,8 +881,9 @@ async function cancelTask(req, res) {
     return res.status(409).json({ error: "задача уже изменила статус" });
   }
 
-  await releaseReservation(userId, Number(task.reservedRub || 0), { taskId });
-  if (task.freeAttempt && Number(task.costRub || 0) <= 0) await refundFreeAttempt(userId);
+  const cancelBillingUserId = task.billingUserId || userId;
+  await releaseReservation(cancelBillingUserId, Number(task.reservedRub || 0), { taskId });
+  if (task.freeAttempt && Number(task.costRub || 0) <= 0) await refundFreeAttempt(cancelBillingUserId);
 
   const { cancelOutboxForTask } = require("../agentOutbox");
   const jobIds = await cancelOutboxForTask(taskId).catch(() => []);
@@ -886,7 +907,7 @@ async function cancelTask(req, res) {
 async function listTasks(req, res) {
   const limit = Math.min(Number(req.query.limit) || 20, 50);
   const tasks = await prisma.agentTask.findMany({
-    where: { userId: req.user.id },
+    where: { OR: [{ userId: req.user.id }, { billingUserId: req.user.id }] },
     orderBy: { createdAt: "desc" },
     take: limit,
     select: {
