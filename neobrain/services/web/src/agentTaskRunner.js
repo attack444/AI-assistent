@@ -13,6 +13,7 @@ const cache = require("./middleware/cache");
 const { runAgentLoop } = require("./agentOrchestrator");
 const { AgentBudget } = require("./agentBudget");
 const { AgentTrace } = require("./agentTrace");
+const workspaceAccess = require("./utils/workspaceAccess");
 const { pickModel: pickModelByTask } = require("./agentModelRouter");
 const agentSettingsC = require("./controllers/agentSettingsController");
 const llmSettings = require("./llmSettings");
@@ -49,11 +50,8 @@ function eventText(ev) {
 
 async function projectDirFor(task) {
   if (!task.projectId) return null;
-  const project = await prisma.project.findFirst({
-    where: { id: task.projectId, ownerId: task.userId },
-    select: { id: true },
-  });
-  if (!project) return null;
+  const project = await workspaceAccess.roleForProject(task.projectId, task.userId);
+  if (!project || !workspaceAccess.atLeast(project.role, "editor")) return null;
   const dir = path.join(config.sitesRoot, project.id);
   const exists = await fs.access(dir).then(() => true).catch(() => false);
   return exists ? dir : null;
@@ -78,11 +76,12 @@ async function finishTask(task, status, result, model, costRub, { refundAttempt 
   // Возвращаем только остаток hold этой задачи, а не исходную сумму: иначе
   // освобождение одной задачи съедает резерв параллельной.
   const remaining = Math.max(0, Number(task.reservedRub || 0) - Number(costRub || 0));
-  await releaseReservation(task.userId, remaining, { taskId: task.id, meta: { status } });
+  const billingUserId = task.billingUserId || task.userId;
+  await releaseReservation(billingUserId, remaining, { taskId: task.id, meta: { status } });
   // Возвращаем бесплатную попытку только если модель не потратила ничего:
   // при costRub > 0 пользователь уже получил результат работы.
   if (refundAttempt && task.freeAttempt && Number(costRub || 0) <= 0) {
-    await refundFreeAttempt(task.userId);
+    await refundFreeAttempt(billingUserId);
   }
 }
 
@@ -107,6 +106,7 @@ async function executeAgentTask(taskId, userId) {
   if (task.status !== "queued") {
     return { skipped: true, status: task.status };
   }
+  const billingUserId = task.billingUserId || userId;
 
   const claimed = await prisma.agentTask.updateMany({
     // cancelRequested:false в условии закрывает гонку «пользователь отменил
@@ -242,6 +242,7 @@ async function executeAgentTask(taskId, userId) {
       messages,
       projectDir: agentProjectDir,
       userId,
+      billingUserId,
       projectId: task.projectId,
       taskId: task.id,
       forceModel,

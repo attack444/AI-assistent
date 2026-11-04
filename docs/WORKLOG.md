@@ -5,6 +5,24 @@
 
 ---
 
+## 2026-11-04 — Группа 5, этап 2: биллинг командного агента на owner
+
+- `AgentTask.billingUserId`: в командном проекте задачи списываются с баланса
+  владельца workspace, а `userId` остаётся автором задачи (история/аудит).
+- Editor/Admin могут запускать агента в общем проекте; Viewer — нет.
+- Hold, debit, release, refund, watchdog/worker-сбои и free-attempt используют
+  billingUserId; владелец видит командные задачи в истории.
+- Личные проекты работают как раньше (billingUserId = автор).
+- Миграция `20261104160000_agent_billing_owner`.
+
+**Проверено:** API owner+editor+viewer (editor создаёт задачу с
+`billingUserId=owner`, viewer 403), полный Jest — **33 suites / 233 tests**.
+
+**Осталось:** ссылки-приглашения, роли на остальные проектные операции
+(экспорт/удаление/настройки), UI-переключатель пространства в IDE.
+
+---
+
 ## 2026-11-04 — Группа 5, этап 1: workspace и роли
 
 - `Workspace` + `WorkspaceMember` (owner/admin/editor/viewer), `Project.workspaceId`;

@@ -69,7 +69,7 @@ async function roleForProject(projectId, userId) {
   });
   if (!project) return null;
   if (!project.workspaceId) {
-    return project.ownerId === userId ? "owner" : null;
+    return project.ownerId === userId ? { ...project, role: "owner" } : null;
   }
   const role = await roleForWorkspace(project.workspaceId, userId);
   return role ? { ...project, role } : null;
