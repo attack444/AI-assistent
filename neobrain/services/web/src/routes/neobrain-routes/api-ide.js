@@ -6,6 +6,8 @@
 // =============================================================================
 const { express, prisma, projFilesC, requireAuth, validate, ah } = require("./_shared");
 const router = express.Router();
+const { projectAccessParam } = require("../../middleware/projectAccess");
+router.param("id", projectAccessParam);
 
 router.get("/ide/projects/:id/tree", requireAuth, ah(projFilesC.listFiles));
 router.get("/ide/projects/:id/file", requireAuth, ah(projFilesC.readFile));
@@ -17,7 +19,7 @@ router.put("/ide/projects/:id/file", requireAuth, validate(projFilesC.writeSchem
 // ограничен SAMEORIGIN, чтобы iframe IDE не блокировался.
 router.get("/ide/projects/:id/preview", requireAuth, ah(async (req, res) => {
   const project = await prisma.project.findFirst({
-    where: { id: req.params.id, ownerId: req.user.id },
+    where: { id: req.params.id, ownerId: req.projectOwnerId },
     select: { id: true, slug: true, published: true, deployUrl: true, status: true },
   });
   if (!project) return res.status(404).json({ error: "проект не найден" });

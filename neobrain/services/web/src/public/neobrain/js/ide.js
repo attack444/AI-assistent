@@ -10,6 +10,7 @@
   const projectId = shell.dataset.projectId || "";
   const initialTaskId = shell.dataset.taskId || "";
   const projectSelect = $("ideProjectSelect");
+  const workspaceFilter = $("ideWorkspaceFilter");
   const treeEl = $("ideFileTree");
   const editorHost = $("ideEditor");
   const editorFallback = $("ideEditorFallback");
@@ -582,6 +583,12 @@
   function init() {
     projectSelect?.addEventListener("change", () => {
       if (projectSelect.value) window.location.href = `/neobrain/ide?project=${encodeURIComponent(projectSelect.value)}`;
+    });
+    workspaceFilter?.addEventListener("change", () => {
+      const ws = workspaceFilter.value;
+      if (!ws || !projectSelect) return;
+      const opt = Array.from(projectSelect.options).find((o) => o.dataset.workspace === ws);
+      if (opt) window.location.href = `/neobrain/ide?project=${encodeURIComponent(opt.value)}`;
     });
     saveBtn?.addEventListener("click", saveFile);
     $("ideNewFile")?.addEventListener("click", newFile);

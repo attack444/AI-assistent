@@ -175,7 +175,7 @@ async function create(req, res) {
 // MVP: только готовая статика (index.html), без npm install/build чужого кода.
 async function deploy(req, res) {
   const project = await prisma.project.findFirst({
-    where: { id: req.params.id, ownerId: req.user.id },
+    where: { id: req.params.id, ownerId: req.projectOwnerId },
   });
   if (!project) return res.status(404).json({ error: "проект не найден" });
   if (!project.repoUrl) {
@@ -197,7 +197,7 @@ async function deploy(req, res) {
 // затем создаётся поддомен <slug>.neobrain.site.
 async function publish(req, res) {
   const project = await prisma.project.findFirst({
-    where: { id: req.params.id, ownerId: req.user.id },
+    where: { id: req.params.id, ownerId: req.projectOwnerId },
   });
   if (!project) return res.status(404).json({ error: "проект не найден" });
   if (project.status !== "live") {
@@ -215,7 +215,7 @@ async function publish(req, res) {
 // Деплой и /p/<id>/ остаются — проект можно снова опубликовать.
 async function unpublish(req, res) {
   const project = await prisma.project.findFirst({
-    where: { id: req.params.id, ownerId: req.user.id },
+    where: { id: req.params.id, ownerId: req.projectOwnerId },
   });
   if (!project) return res.status(404).json({ error: "проект не найден" });
   if (!project.published) {
@@ -266,7 +266,7 @@ async function deployZip(req, res) {
     if (err) return res.status(400).json({ error: err.message || "Не удалось загрузить архив" });
     if (!req.file) return res.status(400).json({ error: "Файл не найден в запросе (поле 'file')" });
 
-    const project = await prisma.project.findFirst({ where: { id: req.params.id, ownerId: req.user.id } });
+    const project = await prisma.project.findFirst({ where: { id: req.params.id, ownerId: req.projectOwnerId } });
     if (!project) return res.status(404).json({ error: "проект не найден" });
 
     const stagingDir = path.join(config.sitesRoot, ".zip-staging", `${project.id}-${Date.now()}`);
@@ -317,7 +317,7 @@ async function deployZip(req, res) {
 // =============================================================================
 async function deployLocal(req, res) {
   const project = await prisma.project.findFirst({
-    where: { id: req.params.id, ownerId: req.user.id },
+    where: { id: req.params.id, ownerId: req.projectOwnerId },
   });
   if (!project) return res.status(404).json({ error: "проект не найден" });
 
@@ -339,7 +339,7 @@ async function deployLocal(req, res) {
 // =============================================================================
 async function remove(req, res) {
   const project = await prisma.project.findFirst({
-    where: { id: req.params.id, ownerId: req.user.id },
+    where: { id: req.params.id, ownerId: req.projectOwnerId },
   });
   if (!project) return res.status(404).json({ error: "проект не найден" });
 
@@ -364,7 +364,7 @@ async function remove(req, res) {
 // Откат проекта на 1 коммит назад (Git rollback) + автодеплой.
 async function rollback(req, res) {
   const project = await prisma.project.findFirst({
-    where: { id: req.params.id, ownerId: req.user.id },
+    where: { id: req.params.id, ownerId: req.projectOwnerId },
   });
   if (!project) return res.status(404).json({ error: "проект не найден" });
 
@@ -392,7 +392,7 @@ async function rollback(req, res) {
 
 // История версий проекта (Git) и восстановление выбранной версии.
 async function versions(req, res) {
-  const project = await prisma.project.findFirst({ where: { id: req.params.id, ownerId: req.user.id }, select: { id: true } });
+  const project = await prisma.project.findFirst({ where: { id: req.params.id, ownerId: req.projectOwnerId }, select: { id: true } });
   if (!project) return res.status(404).json({ error: "проект не найден" });
   const dir = path.join(config.sitesRoot, project.id);
   await gitUtils.ensureGitRepo(dir).catch(() => {});
@@ -406,7 +406,7 @@ async function versions(req, res) {
 // =============================================================================
 async function diffProject(req, res) {
   const project = await prisma.project.findFirst({
-    where: { id: req.params.id, ownerId: req.user.id },
+    where: { id: req.params.id, ownerId: req.projectOwnerId },
     select: { id: true },
   });
   if (!project) return res.status(404).json({ error: "проект не найден" });
@@ -426,7 +426,7 @@ async function diffProject(req, res) {
 
 async function revertProject(req, res) {
   const project = await prisma.project.findFirst({
-    where: { id: req.params.id, ownerId: req.user.id },
+    where: { id: req.params.id, ownerId: req.projectOwnerId },
   });
   if (!project) return res.status(404).json({ error: "проект не найден" });
 
@@ -459,7 +459,7 @@ async function revertProject(req, res) {
 // =============================================================================
 async function exportZip(req, res) {
   const project = await prisma.project.findFirst({
-    where: { id: req.params.id, ownerId: req.user.id },
+    where: { id: req.params.id, ownerId: req.projectOwnerId },
     select: { id: true, name: true },
   });
   if (!project) return res.status(404).json({ error: "проект не найден" });
@@ -489,7 +489,7 @@ async function exportZip(req, res) {
   return res.send(buf);
 }
 
-async function restoreVersion(req, res) {  const project = await prisma.project.findFirst({ where: { id: req.params.id, ownerId: req.user.id } });
+async function restoreVersion(req, res) {  const project = await prisma.project.findFirst({ where: { id: req.params.id, ownerId: req.projectOwnerId } });
   if (!project) return res.status(404).json({ error: "проект не найден" });
   const dir = path.join(config.sitesRoot, project.id);
   try {
@@ -517,7 +517,7 @@ async function visualCheck(req, res) {
 }
 
 async function visualImage(req, res) {
-  const project = await prisma.project.findFirst({ where: { id: req.params.id, ownerId: req.user.id }, select: { id: true } });
+  const project = await prisma.project.findFirst({ where: { id: req.params.id, ownerId: req.projectOwnerId }, select: { id: true } });
   if (!project) return res.status(404).end();
   const visual = require("../visualCheck");
   const file = await visual.screenshotPath(project.id, req.params.kind);
@@ -531,7 +531,7 @@ async function visualImage(req, res) {
 // GET /api/projects/:id/domain — статус домена проекта.
 async function getDomain(req, res) {
   const project = await prisma.project.findFirst({
-    where: { id: req.params.id, ownerId: req.user.id },
+    where: { id: req.params.id, ownerId: req.projectOwnerId },
     select: { id: true, name: true, slug: true, domain: true, type: true, status: true },
   });
   if (!project) return res.status(404).json({ error: "проект не найден" });
@@ -577,7 +577,7 @@ async function getDomain(req, res) {
 // body: { type: "subdomain" } | { type: "custom", domain: "kofe.ru" }
 async function setDomain(req, res) {
   const project = await prisma.project.findFirst({
-    where: { id: req.params.id, ownerId: req.user.id },
+    where: { id: req.params.id, ownerId: req.projectOwnerId },
     select: { id: true },
   });
   if (!project) return res.status(404).json({ error: "проект не найден" });
@@ -604,7 +604,7 @@ async function setDomain(req, res) {
 async function getDeploys(req, res) {
   // Phase 8: история деплоев проекта (DeployLog, последние 20).
   const project = await prisma.project.findFirst({
-    where: { id: req.params.id, ownerId: req.user.id },
+    where: { id: req.params.id, ownerId: req.projectOwnerId },
     select: { id: true },
   });
   if (!project) return res.status(404).json({ error: "проект не найден" });
@@ -643,7 +643,7 @@ async function getDeploys(req, res) {
 async function getVisits(req, res) {
   // Phase 8: посещения сайта из Redis (пишет cron visits.py).
   const project = await prisma.project.findFirst({
-    where: { id: req.params.id, ownerId: req.user.id },
+    where: { id: req.params.id, ownerId: req.projectOwnerId },
     select: { id: true, type: true, status: true, slug: true },
   });
   if (!project) return res.status(404).json({ error: "проект не найден" });
@@ -673,7 +673,7 @@ async function getVisits(req, res) {
 async function getMetrics(req, res) {
   // Phase 6.4: метрики контейнера app-<id> из Redis (пишет cron metrics.py).
   const project = await prisma.project.findFirst({
-    where: { id: req.params.id, ownerId: req.user.id },
+    where: { id: req.params.id, ownerId: req.projectOwnerId },
     select: { id: true, type: true, status: true },
   });
   if (!project) return res.status(404).json({ error: "проект не найден" });
@@ -706,7 +706,7 @@ async function status(req, res) {
   // ВАЖНО: в модели Project нет поля updatedAt (см. prisma/schema.prisma) —
   // перечисляем только реально существующие поля, иначе Prisma валит запрос.
   const project = await prisma.project.findFirst({
-    where: { id: req.params.id, ownerId: req.user.id },
+    where: { id: req.params.id, ownerId: req.projectOwnerId },
     select: {
       id: true,
       name: true,
@@ -729,7 +729,7 @@ async function status(req, res) {
 // Список памяти проекта (что агент запомнил).
 async function listMemory(req, res) {
   const project = await prisma.project.findFirst({
-    where: { id: req.params.id, ownerId: req.user.id },
+    where: { id: req.params.id, ownerId: req.projectOwnerId },
     select: { id: true }
   });
   if (!project) return res.status(404).json({ error: "проект не найден" });
@@ -744,7 +744,7 @@ async function listMemory(req, res) {
 // Удаление факта из памяти.
 async function deleteMemory(req, res) {
   const project = await prisma.project.findFirst({
-    where: { id: req.params.id, ownerId: req.user.id },
+    where: { id: req.params.id, ownerId: req.projectOwnerId },
     select: { id: true }
   });
   if (!project) return res.status(404).json({ error: "проект не найден" });
@@ -765,7 +765,7 @@ const BACKUP_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 async function projectDirOf(req) {
   const project = await prisma.project.findFirst({
-    where: { id: req.params.id, ownerId: req.user.id },
+    where: { id: req.params.id, ownerId: req.projectOwnerId },
   });
   if (!project) return null;
   return { project, dir: path.join(config.sitesRoot, project.id) };
@@ -873,7 +873,7 @@ async function backupRestore(req, res) {
 // Перевыпуск SSL: ставит задачу cron'у (certbot renew --force-renewal).
 async function reissueSsl(req, res) {
   const project = await prisma.project.findFirst({
-    where: { id: req.params.id, ownerId: req.user.id },
+    where: { id: req.params.id, ownerId: req.projectOwnerId },
     select: { id: true },
   });
   if (!project) return res.status(404).json({ error: "проект не найден" });
@@ -893,7 +893,7 @@ function stageDirOf(projectId) {
 
 async function stagingStatus(req, res) {
   const project = await prisma.project.findFirst({
-    where: { id: req.params.id, ownerId: req.user.id },
+    where: { id: req.params.id, ownerId: req.projectOwnerId },
     select: { id: true, published: true },
   });
   if (!project) return res.status(404).json({ error: "проект не найден" });
@@ -909,7 +909,7 @@ async function stagingStatus(req, res) {
 
 async function stagingCreate(req, res) {
   const project = await prisma.project.findFirst({
-    where: { id: req.params.id, ownerId: req.user.id },
+    where: { id: req.params.id, ownerId: req.projectOwnerId },
     select: { id: true },
   });
   if (!project) return res.status(404).json({ error: "проект не найден" });
@@ -932,7 +932,7 @@ async function stagingCreate(req, res) {
 
 async function stagingPromote(req, res) {
   const project = await prisma.project.findFirst({
-    where: { id: req.params.id, ownerId: req.user.id },
+    where: { id: req.params.id, ownerId: req.projectOwnerId },
   });
   if (!project) return res.status(404).json({ error: "проект не найден" });
   const live = path.join(config.sitesRoot, project.id);
@@ -970,7 +970,7 @@ async function stagingPromote(req, res) {
 // Использование диска проектом и лимит тарифа.
 async function usage(req, res) {
   const project = await prisma.project.findFirst({
-    where: { id: req.params.id, ownerId: req.user.id },
+    where: { id: req.params.id, ownerId: req.projectOwnerId },
     select: { id: true, name: true, type: true, domain: true, slug: true },
   });
   if (!project) return res.status(404).json({ error: "проект не найден" });
@@ -1011,7 +1011,7 @@ async function usage(req, res) {
 // canonical, alt, robots.txt, sitemap.xml. Живой сайт не трогаем — только stage.
 async function applySafeFixes(req, res) {
   const project = await prisma.project.findFirst({
-    where: { id: req.params.id, ownerId: req.user.id },
+    where: { id: req.params.id, ownerId: req.projectOwnerId },
     select: { id: true, name: true, slug: true, domain: true },
   });
   if (!project) return res.status(404).json({ error: "проект не найден" });
@@ -1091,7 +1091,7 @@ async function applySafeFixes(req, res) {
 // Мягкая: всегда 200 + понятные поля, чтобы UI показал статус без падений.
 async function domainStatus(req, res) {
   const project = await prisma.project.findFirst({
-    where: { id: req.params.id, ownerId: req.user.id },
+    where: { id: req.params.id, ownerId: req.projectOwnerId },
     select: { id: true, domain: true, slug: true },
   });
   if (!project) return res.status(404).json({ ok: false, error: "проект не найден" });

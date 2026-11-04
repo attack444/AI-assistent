@@ -18,9 +18,6 @@
 **Проверено:** API owner+editor+viewer (editor создаёт задачу с
 `billingUserId=owner`, viewer 403), полный Jest — **33 suites / 233 tests**.
 
-**Осталось:** роли на остальные проектные операции (экспорт/удаление/настройки),
-UI-переключатель пространства в IDE.
-
 ---
 
 ## 2026-11-04 — Группа 5, этап 3: ссылки-приглашения
@@ -34,6 +31,18 @@ UI-переключатель пространства в IDE.
 
 **Проверено:** API owner создаёт ссылку, invitee принимает, проект виден,
 повторное принятие → 400.
+
+---
+
+## 2026-11-04 — Группа 5, этап 4: роли на проектные операции и IDE
+
+- `projectAccessParam` для `/api/projects/:id` и `/api/ide/projects/:id`:
+  viewer — чтение, editor — запись, owner/admin — удаление и домен.
+- Все owner-фильтры projectController и смежных контроллеров переведены на
+  `req.projectOwnerId`; экспорт/статус/версии/память/ошибки доступны по роли.
+- IDE: фильтр пространства (`ideWorkspaceFilter`) и workspace в списке проектов.
+- Проверено: editor export 200, editor delete 403, viewer read 200/write 403,
+  IDE-фильтр на 390px (0 overflow), полный Jest 33/233.
 
 ---
 

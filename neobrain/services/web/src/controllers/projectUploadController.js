@@ -26,7 +26,7 @@ exports.handleUpload = async (req, res) => {
 
     // Проверяем доступ к проекту
     const project = await prisma.project.findFirst({
-      where: { id: projectId, ownerId: req.user.id }
+      where: { id: projectId, ownerId: req.projectOwnerId }
     });
     if (!project) return res.status(403).json({ error: "Нет доступа к проекту" });
 
