@@ -20,10 +20,13 @@ owner. Теперь владелец видит все свои проекты; 
 - убраны обещания деплоя/публикации/домена из главной, агента, тарифов,
   примеров, SEO-страниц и писем; юридические страницы оставлены с дисклеймером;
 - удалён мёртвый celebration «первый сайт опубликован»;
-- битая ссылка `/neobrain/learn/js-start` заменена на каталог курсов.
+- битая ссылка `/neobrain/learn/js-start` заменена на каталог курсов;
+- инструменты агента `deploy_site`/`publish_site` отключены (возвращают
+  понятную ошибку), `undo_last_change` больше не ставит deploy-job;
+- `site_care`/`project_status` работают по роли editor+ в командном проекте.
 
 **Проверено:** authenticated-аудит 10 страниц — 200, 0 console/page errors,
-0 overflow; create project → IDE; workspace create; ZIP import; 34/236 Jest.
+0 overflow; create project → IDE; workspace create; ZIP import; 34/237 Jest.
 
 ---
 
