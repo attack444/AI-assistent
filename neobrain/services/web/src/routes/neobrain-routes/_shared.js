@@ -8,6 +8,7 @@ const prisma = require("../../db");
 // Controllers
 const authC = require("../../controllers/authController");
 const webauthnC = require("../../controllers/webauthnController");
+const workspaceC = require("../../controllers/workspaceController");
 const agentC = require("../../controllers/agentController");
 const agentStatsC = require("../../controllers/agentStatsController");
 const errorC = require("../../controllers/errorController");
@@ -59,7 +60,7 @@ module.exports = {
   authC, agentC, agentStatsC, errorC, seoC, projC, learnC, leadC, reviewC,
   subC, supportC, reportC, projFilesC, paymentC, agentSettingsC, githubC,
   siteGenC, showcaseC, leaderboardC, vkC, vkAppC, yandexC, apiKeyC, integC,
-  webauthnC,
+  webauthnC, workspaceC,
   llm, llmSettings, referral, blogPosts, getApprovedReviews, reviewSchema,
   requireAuth, validate, csrfCheck, rateLimit, enforceQuota, requireBalance,
   chatTierGate, enforceTokenQuota, ah, requireBalanceIfPaid,

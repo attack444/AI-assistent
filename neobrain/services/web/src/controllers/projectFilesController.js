@@ -16,6 +16,7 @@ const prisma = require("../db");
 const config = require("../config");
 const { safeJoin, safeJoinReal } = require("../utils/safePath");
 const { dirSize } = require("../utils/dirSize");
+const access = require("../utils/workspaceAccess");
 
 const MAX_FILE_BYTES = 2 * 1024 * 1024;
 const MAX_PROJECT_BYTES = 50 * 1024 * 1024;
@@ -51,12 +52,10 @@ function projectDir(projectId) {
 // Гарантирует, что итоговый путь остаётся внутри root (защита от path traversal
 // и выхода через symlink). Оригинальная safeJoin — в ../utils/safePath.
 
-async function loadOwnedProject(req, res) {
-  const project = await prisma.project.findFirst({
-    where: { id: req.params.id, ownerId: req.user.id },
-  });
-  if (!project) {
-    res.status(404).json({ error: "проект не найден" });
+async function loadOwnedProject(req, res, minRole = "viewer") {
+  const project = await access.roleForProject(req.params.id, req.user.id);
+  if (!project || !access.atLeast(project.role, minRole)) {
+    res.status(project ? 403 : 404).json({ error: project ? "нет прав" : "проект не найден" });
     return null;
   }
   return project;
@@ -119,7 +118,7 @@ async function readFile(req, res) {
 
 // PUT /api/projects/:id/file — сохранить файл (создаёт, если не существовал).
 async function writeFile(req, res) {
-  const project = await loadOwnedProject(req, res);
+  const project = await loadOwnedProject(req, res, "editor");
   if (!project) return;
   const parsed = writeSchema.safeParse(req.body);
   if (!parsed.success) {

@@ -29,6 +29,7 @@ const gitUtils = require("../utils/git");
 const { AgentBudget } = require("../agentBudget");
 const { AgentTrace } = require("../agentTrace");
 const { pickModel: pickModelByTask } = require("../agentModelRouter");
+const workspaceAccess = require("../utils/workspaceAccess");
 const { runAgentLoop } = require("../agentOrchestrator");
 const { snapshotProject, evaluateFileChanges } = require("../agentChanges");
 const { forceModelForTier } = require("../middleware/chatQuota");
@@ -609,8 +610,17 @@ async function createTaskFromRun(userId, body) {
       select: { id: true },
     });
     if (!project) {
-      const err = new Error("проект не найден");
-      err.status = 404;
+      const shared = await workspaceAccess.roleForProject(projectId, userId);
+      if (!shared) {
+        const err = new Error("проект не найден");
+        err.status = 404;
+        throw err;
+      }
+      // Билинг командного агента переедет на баланс owner следующим этапом.
+      // До этого запуск в общем проекте доступен только владельцу, чтобы
+      // не списывать деньги с участника.
+      const err = new Error("в командном проекте агента пока запускает владелец");
+      err.status = 403;
       throw err;
     }
   }

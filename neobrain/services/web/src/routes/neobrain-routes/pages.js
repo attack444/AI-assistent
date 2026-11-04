@@ -4,6 +4,7 @@
 // =============================================================================
 const express = require("express");
 const prisma = require("../../db");
+const workspaceAccess = require("../../utils/workspaceAccess");
 const helpCenter = require("../../helpArticles");
 const pages = express.Router();
 
@@ -187,7 +188,7 @@ pages.get("/agent", ah(async (req, res) => {
     });
   }
   const [projects, settings, modelsStatus] = await Promise.all([
-    prisma.project.findMany({ where: { ownerId: req.user.id }, orderBy: { createdAt: "desc" }, select: { id: true, name: true } }),
+    prisma.project.findMany({ where: await workspaceAccess.projectWhere(req.user.id), orderBy: { createdAt: "desc" }, select: { id: true, name: true } }),
     agentSettingsC.getUserSettings(req.user.id).catch(() => null),
     // Реальный статус моделей: gateway проверяет ключи, health, баланс
     // DeepInfra и отдаёт каталог DeepInfra (tools-модели) с описанием/ценой.
@@ -535,7 +536,7 @@ pages.get("/onboarding", requireAuth, (req, res) => res.redirect(302, "/neobrain
 // /s/<slug>/dashboard — это «Хостинг» для конкретного сайта (скрин 1), другой роут.
 pages.get("/dashboard", requireAuth, ah(async (req, res) => {
   const projects = await prisma.project.findMany({
-    where: { ownerId: req.user.id },
+    where: await workspaceAccess.projectWhere(req.user.id),
     orderBy: { createdAt: "desc" },
     take: 10,
   });
@@ -609,11 +610,14 @@ pages.get("/dashboard", requireAuth, ah(async (req, res) => {
 }));
 
 pages.get("/projects", requireAuth, ah(async (req, res) => {
-  const projects = await prisma.project.findMany({
-    where: { ownerId: req.user.id },
-    orderBy: { createdAt: "desc" },
-    select: { id: true, name: true, slug: true, published: true },
-  });
+  const [projects, workspaces] = await Promise.all([
+    prisma.project.findMany({
+      where: await workspaceAccess.projectWhere(req.user.id),
+      orderBy: { createdAt: "desc" },
+      select: { id: true, name: true, slug: true, published: true },
+    }),
+    workspaceAccess.listForUser(req.user.id),
+  ]);
   res.render("neobrain/projects", {
     title: "Проекты",
     user: req.user,
@@ -622,10 +626,55 @@ pages.get("/projects", requireAuth, ah(async (req, res) => {
     _layout: "app",
     activeSite: null,
     sites: projects,
+    workspaces,
     projectTemplates: projectTemplates.list(),
     currentPath: "/neobrain/projects",
   });
 }));
+// Командные workspace: список, участники, роли (owner/admin/editor/viewer).
+pages.get("/workspace", requireAuth, ah(async (req, res) => {
+  const workspaces = await workspaceAccess.listForUser(req.user.id);
+  const currentId = String(req.query.workspace || workspaces[0]?.id || "");
+  let current = workspaces.find((w) => w.id === currentId) || workspaces[0] || null;
+  let members = [];
+  if (current) {
+    const row = await prisma.workspace.findUnique({
+      where: { id: current.id },
+      include: {
+        members: {
+          include: { user: { select: { id: true, email: true, displayName: true } } },
+          orderBy: { createdAt: "asc" },
+        },
+        _count: { select: { projects: true } },
+      },
+    });
+    members = row ? row.members.map((m) => ({
+      userId: m.userId,
+      role: m.role,
+      email: m.user.email,
+      displayName: m.user.displayName,
+    })) : [];
+    current = {
+      ...current,
+      role: await workspaceAccess.roleForWorkspace(current.id, req.user.id),
+      projectCount: row?._count?.projects || 0,
+    };
+  }
+  res.render("neobrain/workspace", {
+    title: "Командное пространство",
+    user: req.user,
+    site: "neobrain",
+    _site: "neobrain",
+    _layout: "app",
+    activeSite: null,
+    sites: [],
+    currentPath: "/neobrain/workspace",
+    workspaces,
+    current,
+    members,
+  });
+}));
+
 // Профиль (2026-10-25): LLM-модель, реф-программа, безопасность, экспорт данных.
 pages.get("/profile", requireAuth, ah(async (req, res) => {
   const [settings, subscription, agentTaskCount, sessionCount, webauthnCount] = await Promise.all([
@@ -761,7 +810,7 @@ pages.get("/agents", requireAuth, ah(async (req, res) => {
 pages.get("/ide", requireAuth, ah(async (req, res) => {
   const [projects, task] = await Promise.all([
     prisma.project.findMany({
-      where: { ownerId: req.user.id },
+      where: await workspaceAccess.projectWhere(req.user.id),
       orderBy: { createdAt: "desc" },
       select: { id: true, name: true, slug: true, published: true, deployUrl: true, status: true },
     }),

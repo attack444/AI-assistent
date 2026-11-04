@@ -152,6 +152,8 @@
       if (window.NProgress) window.NProgress.start();
       try {
         const body = { name, type: pendingTemplate ? pendingTemplate.type : "static" };
+        const wsEl = document.getElementById("projectWorkspace");
+        if (wsEl && wsEl.value) body.workspaceId = wsEl.value;
         if (pendingTemplate && pendingTemplate.key) body.template = pendingTemplate.key;
         const res = await nbFetch("/api/projects", { method: "POST", body: JSON.stringify(body) });
         const d = await res.json().catch(() => ({}));
