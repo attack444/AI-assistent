@@ -24,9 +24,9 @@ test.describe("auth-forms", () => {
   test("форма восстановления пароля отвечает и не падает", async ({ page }) => {
     await page.goto("/neobrain/forgot-password");
     await expect(page.locator("#forgotForm")).toBeVisible();
-    // На странице есть и «Вход» в шапке, и «← Вернуться ко входу» (2 ссылки) —
+    // На странице есть и «Вход» в шапке, и «← Ко входу» (2 ссылки) —
     // берём именно ссылку «назад», чтобы не ловить strict mode violation.
-    await expect(page.getByRole("link", { name: /Вернуться ко входу/ })).toBeVisible();
+    await expect(page.locator(".auth-back")).toContainText("Ко входу");
 
     // Валидный по формату email (несуществующий) — сервер обязан ответить
     // (успехом-«если такой email зарегистрирован» или ошибкой), но не оставить
@@ -64,18 +64,19 @@ test.describe("auth-forms", () => {
       await page.check('#registerForm input[name="consent"]');
     }
     await page.locator('#registerForm button[type="submit"]').click();
-    await page.waitForURL(/\/neobrain\/(onboarding|dashboard|cabinet)/, { timeout: 15_000 });
+    await page.waitForURL(/\/neobrain\/(onboarding|dashboard|cabinet|ide)/, { timeout: 15_000 });
 
-    // Выход
-    await page.locator("#logoutBtn").click();
-    await page.waitForURL("https://neobrain.site/", { timeout: 15_000 });
+    // Выход — из профиля (в app-shell кнопка выхода в меню профиля).
+    await page.goto("/neobrain/profile");
+    await page.locator("#pfLogout").click();
+    await page.waitForURL(/\/neobrain\/login/, { timeout: 15_000 });
 
     // Вход через форму логина
     await page.goto("/neobrain/login");
     await page.locator('#loginForm input[name="email"]').fill(email);
     await page.locator('#loginForm input[name="password"]').fill(password);
     await page.locator('#loginForm button[type="submit"]').click();
-    await page.waitForURL(/\/neobrain\/(onboarding|dashboard|cabinet)/, { timeout: 15_000 });
-    await expect(page.locator("#logoutBtn")).toBeVisible();
+    await page.waitForURL(/\/neobrain\/(onboarding|dashboard|cabinet|ide)/, { timeout: 15_000 });
+    await expect(page).toHaveURL(/\/neobrain\/(onboarding|dashboard|cabinet|ide)/);
   });
 });

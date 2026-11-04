@@ -2,13 +2,33 @@
 //  API: аутентификация (email + VK ID + Yandex ID).
 //  GitHub OAuth — отдельный модуль (api-github.js).
 // =============================================================================
-const { express, authC, vkC, vkAppC, yandexC, validate, rateLimit, requireAuth, ah } = require("./_shared");
+const { express, authC, webauthnC, vkC, vkAppC, yandexC, validate, rateLimit, requireAuth, ah } = require("./_shared");
 const router = express.Router();
 
 // --- Email/пароль ---
 router.post("/auth/register", rateLimit({ windowSec: 60, max: 10 }), validate(authC.registerSchema), ah(authC.register));
 router.post("/auth/login", rateLimit({ windowSec: 60, max: 10 }), validate(authC.loginSchema), ah(authC.login));
 router.post("/auth/login/2fa", rateLimit({ windowSec: 60, max: 10 }), validate(authC.login2faSchema), ah(authC.login2fa));
+router.post("/auth/login/webauthn", rateLimit({ windowSec: 60, max: 10 }), ah(webauthnC.loginVerify));
+router.get("/auth/webauthn/credentials", requireAuth, ah(webauthnC.listCredentials));
+router.post(
+  "/auth/webauthn/register/options",
+  requireAuth,
+  rateLimit({ windowSec: 3600, max: 10 }),
+  ah(webauthnC.registerOptions)
+);
+router.post(
+  "/auth/webauthn/register/verify",
+  requireAuth,
+  rateLimit({ windowSec: 3600, max: 10 }),
+  ah(webauthnC.registerVerify)
+);
+router.delete(
+  "/auth/webauthn/credentials/:id",
+  requireAuth,
+  rateLimit({ windowSec: 3600, max: 20 }),
+  ah(webauthnC.deleteCredential)
+);
 router.post("/auth/logout", ah(authC.logout));
 router.get("/auth/me", ah(authC.me));
 router.put("/auth/profile", requireAuth, validate(authC.updateProfileSchema), ah(authC.updateProfile));

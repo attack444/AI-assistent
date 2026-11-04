@@ -59,7 +59,9 @@ test("2FA полный цикл: setup → enable → login по TOTP/recovery �
   });
   expect(reg.status).toBe(200);
 
-  
+  const regWithout2fa = await agent.post("/api/auth/webauthn/register/options").set("X-CSRF-Token", csrfToken).send({});
+  expect(regWithout2fa.status).toBe(409);
+
   const badSetup = await agent.post("/api/auth/2fa/setup").set("X-CSRF-Token", csrfToken).send({ password: "wrong" });
   expect(badSetup.status).toBe(400);
 
@@ -67,6 +69,10 @@ test("2FA полный цикл: setup → enable → login по TOTP/recovery �
   expect(setup.status).toBe(200);
   expect(setup.body.secret).toBeTruthy();
   expect(setup.body.otpauth).toContain("otpauth://totp/");
+
+  // Ключи можно добавлять только после реального enable (не просто setup).
+  const waBeforeEnable = await agent.post("/api/auth/webauthn/register/options").set("X-CSRF-Token", csrfToken).send({});
+  expect(waBeforeEnable.status).toBe(409);
 
   const code = twoFactor.generateTotp(setup.body.secret);
   const badEnable = await agent.post("/api/auth/2fa/enable").set("X-CSRF-Token", csrfToken).send({ code: "000000" });
@@ -77,12 +83,20 @@ test("2FA полный цикл: setup → enable → login по TOTP/recovery �
   expect(enable.body.recoveryCodes).toHaveLength(8);
   const recovery = enable.body.recoveryCodes[0];
 
+  const waOpts = await agent.post("/api/auth/webauthn/register/options").set("X-CSRF-Token", csrfToken).send({});
+  expect(waOpts.status).toBe(200);
+  expect(waOpts.body.options?.challenge).toBeTruthy();
+  const waList = await agent.get("/api/auth/webauthn/credentials");
+  expect(waList.status).toBe(200);
+  expect(waList.body.credentials).toEqual([]);
+
   await agent.post("/api/auth/logout").set("X-CSRF-Token", csrfToken);
   
   const first = await login();
   expect(first.status).toBe(200);
   expect(first.body.twoFactorRequired).toBe(true);
   expect(first.body.challenge).toMatch(/^[a-f0-9]{32,}$/);
+  expect(first.body.webauthn).toBeNull();
 
   const bad2fa = await agent.post("/api/auth/login/2fa").set("X-CSRF-Token", csrfToken)
     .send({ challenge: first.body.challenge, code: "000000" });

@@ -11,6 +11,7 @@ const prisma = require("../db");
 const redis = require("../redis");
 const auth = require("../middleware/auth");
 const twoFactor = require("../utils/twoFactor");
+const webauthn = require("./webauthnController");
 const mailer = require("../mailer");
 const { sendAdminAlert } = require("../notify");
 const referral = require("../utils/referral");
@@ -147,6 +148,12 @@ async function login(req, res) {
   if (user.twoFactorEnabled) {
     const challenge = crypto.randomBytes(24).toString("hex");
     await redis.set(`2fa:login:${challenge}`, user.id, "EX", 300);
+    let wa = null;
+    try {
+      wa = await webauthn.loginOptionsForUser(user, req, challenge);
+    } catch (e) {
+      console.error("[auth] webauthn options:", e.message);
+    }
     audit.recordAsync(req, {
       kind: "security",
       action: "login_2fa_challenge",
@@ -154,7 +161,7 @@ async function login(req, res) {
       actorId: user.id,
       details: { method: "email" },
     });
-    return res.json({ ok: true, twoFactorRequired: true, challenge, expiresIn: 300 });
+    return res.json({ ok: true, twoFactorRequired: true, challenge, expiresIn: 300, webauthn: wa });
   }
 
   await auth.createSession(user, req, res);
@@ -377,7 +384,11 @@ async function login2fa(req, res) {
     return res.status(400).json({ error: "неверный код" });
   }
 
-  await Promise.all([redis.del(key), redis.del(tryKey)]);
+  await Promise.all([
+    redis.del(key),
+    redis.del(tryKey),
+    redis.del(`webauthn:login:${challenge}`),
+  ]);
   await auth.createSession(user, req, res);
   recordEvent(req, res, "login", { twoFactor: true });
   audit.recordAsync(req, {
@@ -397,6 +408,7 @@ async function twoFactorStatus(req, res) {
     enabled: !!user.twoFactorEnabled,
     hasPassword: !!user.passwordHash,
     recoveryCodesLeft: (user.twoFactorRecoveryCodes || []).length,
+    webauthnCount: await prisma.webAuthnCredential.count({ where: { userId: user.id } }),
   });
 }
 
@@ -482,6 +494,8 @@ async function twoFactorDisable(req, res) {
     where: { id: user.id },
     data: { twoFactorEnabled: false, twoFactorSecret: null, twoFactorRecoveryCodes: [] },
   });
+  // Ключи/биометрия — часть 2FA; при отключении они больше не должны жить.
+  await prisma.webAuthnCredential.deleteMany({ where: { userId: user.id } });
   await auth.revokeAllSessions(user.id);
   await auth.createSession(user, req, res);
   audit.recordAsync(req, {
