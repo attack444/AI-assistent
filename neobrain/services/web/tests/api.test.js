@@ -408,7 +408,8 @@ describe("AI-агент (gateway замокан)", () => {
         .send({ instruction: "Измени заголовок", projectId: project.id });
       expect(withoutCtx.status).toBe(200);
       expect(withCtx.status).toBe(200);
-      expect(withCtx.body.contextChars).toBeGreaterThan(15000);
+      expect(withCtx.body.contextChars).toBeGreaterThan(3000);
+      expect(withCtx.body.contextChars).toBeLessThanOrEqual(12000);
       expect(withCtx.body.promptTokens).toBeGreaterThan(withoutCtx.body.promptTokens);
       expect(withCtx.body.maxCostRub).toBeGreaterThan(withCtx.body.costRub);
     } finally {

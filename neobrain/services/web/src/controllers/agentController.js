@@ -23,7 +23,7 @@ const config = require("../config");
 const prisma = require("../db");
 const { collectDiff, diffToPrompt } = require("../utils/diff");
 const { runTool } = require("../agentTools");
-const { buildProjectContext } = require("../agentProjectContext");
+const { buildRepoMap } = require("../agentRepoMap");
 const mcp = require("../mcpClient");
 const gitUtils = require("../utils/git");
 const { AgentBudget } = require("../agentBudget");
@@ -127,7 +127,7 @@ async function projectContextChars(projectId, userId) {
   const dir = await resolveOwnedRepoDir(projectId, userId);
   let chars = 0;
   if (dir) {
-    const ctx = await buildProjectContext(dir).catch(() => "");
+    const ctx = await buildRepoMap(dir, "").catch(() => "");
     chars = ctx ? ctx.length : 0;
   }
   contextSizeCache.set(key, { at: Date.now(), chars });
@@ -239,7 +239,9 @@ function systemPromptFor(tone, hasCodeContext, mcpTools = []) {
 // (с diff/вложениями). Возвращает массив сообщений для gateway.
 async function buildMessages({ instruction, diffText, attachments, userId, projectId, history, settings, agentRole }) {
   const ownedRepoDir = await resolveOwnedRepoDir(projectId, userId);
-  const projectContext = ownedRepoDir ? await buildProjectContext(ownedRepoDir).catch(() => "") : "";
+  // Repo map вместо 70 КБ «снимка»: дерево + символы + 2 самых релевантных
+  // файла. Остальное модель дочитывает через read_file/search_files.
+  const projectContext = ownedRepoDir ? await buildRepoMap(ownedRepoDir, instruction).catch(() => "") : "";
   let userContent;
   if (ownedRepoDir) {
     let diff = { base: "HEAD", files: [], fileCount: 0 };
@@ -270,7 +272,7 @@ async function buildMessages({ instruction, diffText, attachments, userId, proje
   const rolePack = getRolePack(agentRole);
   const system = (internal.systemPromptOverride || systemPromptFor(tone, hasCodeContext, mcpTools)) +
     rolePromptSuffix(rolePack) +
-    (projectContext ? "\n\nСНИМОК ПРОЕКТА (актуальные файлы):\n" + projectContext : "") +
+    (projectContext ? "\n\nREPO MAP (дерево + релевантные файлы):\n" + projectContext : "") +
     projectMemoryPrompt;
 
   const messages = [{ role: "system", content: system }];
