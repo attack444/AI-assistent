@@ -16,7 +16,7 @@
   sitemap; в статье про сайт-визитку шаг «выложите сайт» заменён на ZIP/Git;
 - robots.txt закрывает `/neobrain/workspace`, `/neobrain/ide`, баланс и профиль.
 
-**Проверено:** sitemap 133 URL без битых; 404 noindex; архивные статьи noindex;
+**Проверено:** sitemap 134 URL без битых; 404 noindex; архивные статьи noindex;
 бренд-тайтлы; мобильные 390px.
 
 ---
