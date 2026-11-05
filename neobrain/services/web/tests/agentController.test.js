@@ -1,5 +1,5 @@
 jest.mock("../src/db", () => ({
-  agentTask: { findFirst: jest.fn(), delete: jest.fn() },
+  agentTask: { findFirst: jest.fn(), findMany: jest.fn(), delete: jest.fn() },
   agentChatSession: { create: jest.fn() },
   projectMemory: { create: jest.fn() },
   user: { findUnique: jest.fn() },
@@ -12,6 +12,7 @@ jest.mock("../src/utils/workspaceAccess", () => ({
   atLeast: jest.fn(() => true),
 }));
 jest.mock("../src/controllers/agentSettingsController", () => ({ getUserSettings: jest.fn() }));
+jest.mock("../src/agentEventStore", () => ({ listTaskEvents: jest.fn() }));
 jest.mock("../src/llmSettings", () => ({ get: jest.fn(() => ({})) }));
 
 const prisma = require("../src/db");
@@ -28,11 +29,13 @@ function res() {
     setHeader(k, v) { this.headers[k] = v; },
   };
 }
-const req = (body = {}, params = {}) => ({ body, params, user: { id: "u1" } });
+const req = (body = {}, params = {}, query = {}) => ({ body, params, query, user: { id: "u1" } });
 
 beforeEach(() => {
   jest.clearAllMocks();
   prisma.agentTask.findFirst.mockResolvedValue({ id: "t1", userId: "u1" });
+  prisma.agentTask.findMany.mockResolvedValue([]);
+  require("../src/agentEventStore").listTaskEvents.mockResolvedValue([]);
   prisma.agentTask.delete.mockResolvedValue({});
   prisma.user.findUnique.mockResolvedValue({ id: "u1" });
   prisma.agentChatSession.create.mockResolvedValue({ id: "s1" });
@@ -85,4 +88,36 @@ test("compress stores a parsed summary and facts", async () => {
   await c.compress(req({ history: [{ role: "user", content: "x" }], projectId: "11111111-1111-4111-8111-111111111111" }), r);
   expect(r.body).toMatchObject({ ok: true, sessionId: "s1", summary: "Кратко", facts: ["Факт"] });
   expect(prisma.projectMemory.create).toHaveBeenCalled();
+});
+
+test("listTasks/getTask/terminal/events expose only the user's tasks", async () => {
+  prisma.agentTask.findMany.mockResolvedValue([{ id: "t1", costRub: "1.5", project: { name: "Demo" } }]);
+  let r = res();
+  await c.listTasks({ user: { id: "u1" }, query: {} }, r);
+  expect(r.body.tasks[0].project).toBe("Demo");
+  expect(r.body.tasks[0].costRub).toBe(1.5);
+
+  r = res();
+  await c.getTask(req({}, { id: "t1" }), r);
+  expect(r.body.task.id).toBe("t1");
+
+  r = res();
+  await c.getTaskTerminal(req({}, { id: "t1" }), r);
+  expect(r.body.task.logs).toEqual([]);
+
+  r = res();
+  await c.getTaskEvents(req({ query: {} }, { id: "t1" }), r);
+  expect(r.body.events).toEqual([]);
+});
+
+test("getTask and getTaskEvents return 404 for missing tasks", async () => {
+  prisma.agentTask.findFirst.mockResolvedValueOnce(null);
+  let r = res();
+  await c.getTask(req({}, { id: "nope" }), r);
+  expect(r.statusCode).toBe(404);
+
+  require("../src/agentEventStore").listTaskEvents.mockResolvedValueOnce(null);
+  r = res();
+  await c.getTaskEvents(req({ query: {} }, { id: "nope" }), r);
+  expect(r.statusCode).toBe(404);
 });
