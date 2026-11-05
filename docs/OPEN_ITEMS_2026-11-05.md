@@ -50,11 +50,10 @@ volume с allowlist. Требует осторожного теста сборо
 
 ### 3. Зависимости
 
-`npm audit --omit=dev`: **8 high**, в основном транзитивные/мажорные:
-Prisma/`@prisma/config`, `body-parser`, `undici`, `brace-expansion`,
-`deepmerge-ts`, `js-yaml`, `zod`. Часть закрывается patch-версиями, часть —
-только мажорными апгрейдами. Нужен отдельный dependency-релиз с полным Jest
-и smoke.
+`npm audit --omit=dev`: **0 high**, 0 critical, 11 moderate, 4 low (было 8 high).
+Закрыто через `body-parser@2.4.0`, `undici@7.30.1`, `zod@4.6.7`,
+`deepmerge-ts@8.0.0`, а также overrides для `brace-expansion`/`js-yaml`.
+Остались dev/moderate; нужен отдельный dependency-релиз для полного 0.
 
 ### 4. Покрытие
 
@@ -139,11 +138,16 @@ CI на `55b58e4` — success. `.env.vk` остаётся ignored и в репо
 
 Проверено: 699 тестов игры, 242 теста NeoBrain; Prisma schema valid.
 
+**Rollout VK:** свой URL `/static/vk/ocean-2048/` обновлён. Если VK-приложение
+использует VK hosting (`*.pages.vk-apps.ru`), там ещё старая сборка — её надо
+обновить `npx @vkontakte/vk-miniapps-deploy` или переключить URL на свой сервер.
+До этого новые покупки в старом VK-клиенте не будут начисляться (legacy
+Storage отключён). Временный флаг `VK_LEGACY_STORAGE=1` возвращает старый путь,
+но открывает уязвимость — только на время обновления.
+
 ## Следующий порядок
 
-1. Dependency-релиз NeoBrain (8 high) и game dev-dependencies.
-2. Тесты на auth/payments/ZIP — поднимать покрытие к 70%.
-3. Прогнать ежедневный скан после релиза VK ledger.
-2. Dependency-релиз NeoBrain (8 high).
-3. Тесты на auth/payments/ZIP — поднимать покрытие к 70%.
-4. Game dev-dependencies: 13 high в полном audit (production — 0).
+1. Тесты на auth/payments/ZIP — поднимать покрытие к 70%.
+2. Прогнать ежедневный скан после релиза VK ledger.
+3. Game dev-dependencies: 13 high в полном audit (production — 0).
+4. NeoBrain dev/moderate audit — отдельный релиз.
