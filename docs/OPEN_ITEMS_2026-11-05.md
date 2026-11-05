@@ -57,8 +57,8 @@ volume с allowlist. Требует осторожного теста сборо
 
 ### 4. Покрытие
 
-Контроллеры — **39,26%** при цели 70%. Приоритет: auth, payments, ZIP,
-workspace access, agent. CI-порог 35% пока не поднимать до появления тестов.
+Контроллеры — **42,49%** строк при цели 70% (было 38,98%). CI-порог поднят:
+40% lines / 37% statements / 25% functions / 23% branches.
 
 ## Осталось — medium/low
 
@@ -136,7 +136,7 @@ CI на `55b58e4` — success. `.env.vk` остаётся ignored и в репо
   `VK_LEGACY_STORAGE_MIGRATE=1` только осознанно (клиентский Storage
   нельзя считать доказательством оплаты).
 
-Проверено: 699 тестов игры, 242 теста NeoBrain; Prisma schema valid.
+Проверено: 699 тестов игры, **260** тестов NeoBrain; Prisma schema valid.
 
 **Rollout VK:** свой URL `/static/vk/ocean-2048/` обновлён. Если VK-приложение
 использует VK hosting (`*.pages.vk-apps.ru`), там ещё старая сборка — её надо

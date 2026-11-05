@@ -7,16 +7,16 @@ module.exports = {
   maxWorkers: 1,
 
   // Гейт качества: считаем покрытие контроллеров, а не вендорных статиков.
-  // Порог ниже текущего baseline (39% строк), чтобы гейт не был хрупким;
-  // повышаем его по мере добавления тестов.
+  // Baseline после VK/SEO/analytics-тестов: ~42% строк.
+  // Держим порог чуть ниже, чтобы он ловил регресс, но не был хрупким.
   collectCoverageFrom: ["src/controllers/**/*.js"],
   coverageReporters: ["text-summary"],
   coverageThreshold: {
     global: {
-      statements: 33,
-      branches: 20,
-      functions: 22,
-      lines: 35,
+      statements: 37,
+      branches: 23,
+      functions: 25,
+      lines: 40,
     },
   },
 };
