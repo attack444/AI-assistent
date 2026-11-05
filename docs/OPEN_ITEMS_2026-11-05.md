@@ -92,17 +92,26 @@ workspace access, agent. CI-порог 35% пока не поднимать до
 - добавлен ежедневный `deepseek-scan` (04:00 МСК), read-only, artifact;
 - Dependabot; README с инструкцией.
 
-Проверено: локально `npm test` **698/698**, `build:all` OK, lint без ошибок;
-CI на `456b010` — success. `.env.vk` остаётся ignored и в репозиторий не попал.
+Первый скан игры (run 42009612324, `456b010`) — **success**, 0 critical /
+4 high / 8 medium / 4 low. Закрыто в `969b8ab`:
 
-Перед первым сканом в **этом** репозитории нужно добавить отдельный
-`DEEPSEEK_API_KEY` в `Settings → Secrets and variables → Actions`. Ключ
-должен быть с лимитом и не совпадать с production-ключом NeoBrain.
+- H1: DOM XSS из импортированного сейва/`localStorage` — нормализация
+  `state`, `levelStars`, `bestScores`, `saves`, tile.value; `textContent`;
+- H3: native больше не отправляет аналитику (store-декларации «no data»);
+- H4: release workflow — `contents: read`, write только в release job,
+  checkout без сохранённых credentials;
+- M1/M2: service worker precache 7 модулей и scoped cache prefix;
+- M4/M6: share без `vk_*`/`sign`, dev-инструменты отключены в native.
+
+Проверено: **699/699** тестов, `build:all` OK, lint без ошибок;
+CI на `969b8ab` — success. `.env.vk` остаётся ignored и в репозиторий не попал.
+
+**Не закрыт H2**: VK-гранты в клиентском VK Storage и клиентская экономика.
+Это следующий отдельный релиз (серверный ledger + API + клиент).
 
 ## Следующий порядок
 
-1. Добавить secret в `ocean-2048`, вручную запустить `deepseek-scan`,
-   проверить отчёт.
-2. VK ledger — отдельный релиз.
-3. Dependency-релиз (8 high).
-4. Тесты на auth/payments/ZIP — поднимать покрытие к 70%.
+1. H2 VK ledger: серверный `VkGrant`, API, перевод клиента с VK Storage.
+2. Dependency-релиз NeoBrain (8 high).
+3. Тесты на auth/payments/ZIP — поднимать покрытие к 70%.
+4. Game dev-dependencies: 13 high в полном audit (production — 0).
