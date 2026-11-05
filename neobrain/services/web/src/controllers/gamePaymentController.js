@@ -195,15 +195,25 @@ async function consumeGrants(req, res) {
   });
   if (rows.length === 0) return res.json({ ok: true, consumed: 0, pearls: 0 });
 
-  const pearls = rows.reduce((s, g) => s + g.pearls, 0);
-  const consumedIds = rows.map((g) => g.id);
-
-  await prisma.gameGrant.updateMany({
-    where: { id: { in: consumedIds }, gameUserId: req.gameUser.id },
-    data: { consumed: true, consumedAt: new Date() },
+  const pearlsById = new Map(rows.map((g) => [g.id, g.pearls]));
+  let consumed = 0;
+  let pearls = 0;
+  await prisma.$transaction(async (tx) => {
+    // Обновляем по одному с условием consumed:false. Параллельный запрос
+    // получит count=0 и не сможет начислить те же жемчужины второй раз.
+    for (const id of rows.map((g) => g.id)) {
+      const updated = await tx.gameGrant.updateMany({
+        where: { id, gameUserId: req.gameUser.id, consumed: false },
+        data: { consumed: true, consumedAt: new Date() },
+      });
+      if (updated.count) {
+        consumed += 1;
+        pearls += pearlsById.get(id) || 0;
+      }
+    }
   });
 
-  res.json({ ok: true, consumed: consumedIds.length, pearls });
+  res.json({ ok: true, consumed, pearls });
 }
 
 module.exports = {

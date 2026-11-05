@@ -9,6 +9,7 @@
 // =============================================================================
 const fs = require("fs/promises");
 const path = require("path");
+const { isSensitivePath } = require("./utils/safePath");
 
 const SKIP = new Set([".git", "node_modules", ".next", "dist", "build", ".cache", ".turbo", "coverage"]);
 const TEXT_EXT = new Set([
@@ -77,6 +78,8 @@ async function walk(dir, root, out) {
   for (const e of entries) {
     if (out.length >= MAX_FILES) return;
     if (SKIP.has(e.name)) continue;
+    const relForSecret = path.relative(root, path.join(dir, e.name)).replace(/\\/g, "/");
+    if (isSensitivePath(relForSecret)) continue;
     const full = path.join(dir, e.name);
     if (e.isDirectory()) {
       await walk(full, root, out);

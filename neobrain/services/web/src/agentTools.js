@@ -318,6 +318,10 @@ async function webSearch(projectDir, args) {
 async function rememberMemory(context, args) {
   if (!context.projectId) return { ok: false, error: "Нет активного проекта для сохранения памяти" };
   if (!args.content) return { ok: false, error: "Не указан content" };
+  const role = await access.roleForProject(context.projectId, context.userId).catch(() => null);
+  if (!role || !access.atLeast(role.role, "editor")) {
+    return { ok: false, error: "нет доступа к проекту" };
+  }
   
   try {
     const mem = await prisma.projectMemory.create({
