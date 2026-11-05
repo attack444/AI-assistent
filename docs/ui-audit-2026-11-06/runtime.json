@@ -1,0 +1,5344 @@
+[
+  {
+    "page": "home",
+    "viewport": "360",
+    "url": "https://neobrain.site/",
+    "finalUrl": "https://neobrain.site/",
+    "title": "ИИ-агент для кода — diff, версии и ZIP | NeoBrain",
+    "scrollWidth": 360,
+    "clientWidth": 360,
+    "overflow": [
+      {
+        "tag": "a",
+        "cls": "",
+        "id": "",
+        "left": -207,
+        "right": -82,
+        "text": "С чего начать"
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "id": "",
+        "left": -74,
+        "right": 22,
+        "text": "Примеры"
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "id": "",
+        "left": 289,
+        "right": 376,
+        "text": "Условия"
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "id": "",
+        "left": 384,
+        "right": 468,
+        "text": "Отзывы"
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "id": "",
+        "left": 476,
+        "right": 567,
+        "text": "Вопросы"
+      },
+      {
+        "tag": "input",
+        "cls": "hp-field",
+        "id": "",
+        "left": -9988,
+        "right": -9958,
+        "text": ""
+      }
+    ],
+    "tap": [
+      {
+        "tag": "a",
+        "cls": "brand brand-animated",
+        "text": "",
+        "w": 139,
+        "h": 34
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "3 бесплатные попытки",
+        "w": 145,
+        "h": 16
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Попробовать агента →",
+        "w": 167,
+        "h": 19
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "SEO-аудит",
+        "w": 78,
+        "h": 19
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Открыть Learn →",
+        "w": 125,
+        "h": 19
+      },
+      {
+        "tag": "input",
+        "cls": "hp-field",
+        "text": "",
+        "w": 30,
+        "h": 26
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "5mb2.ru",
+        "w": 55,
+        "h": 17
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "hello@neobrain.site",
+        "w": 128,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Оферта",
+        "w": 340,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Конфиденциальность",
+        "w": 340,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Возврат средств",
+        "w": 340,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Реквизиты",
+        "w": 340,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Поддержка",
+        "w": 73,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Статус",
+        "w": 44,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Условия",
+        "w": 52,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Конфиденциальность",
+        "w": 137,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Реквизиты",
+        "w": 68,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "политике конфиденциальности",
+        "w": 199,
+        "h": 16
+      }
+    ],
+    "cls": 0,
+    "tbtMs": 360,
+    "longTasks": 3,
+    "lcpMs": 3888,
+    "fcpMs": 3784,
+    "domContentLoadedMs": 3646,
+    "loadMs": 4792,
+    "resources": 24,
+    "css": [
+      "https://neobrain.site/static/neobrain/fonts/fonts.css?v=1",
+      "https://neobrain.site/static/neobrain/css/style.css?v=110",
+      "https://neobrain.site/static/neobrain/vendor/sweetalert2.min.css",
+      "https://neobrain.site/static/neobrain/vendor/nprogress.css"
+    ],
+    "inlineStyles": 28,
+    "images": 2,
+    "brokenImages": 0,
+    "bodyFont": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "bodyBg": "rgb(9, 9, 11)",
+    "navError": null,
+    "consoleErrors": [],
+    "pageErrors": [],
+    "badResponses": []
+  },
+  {
+    "page": "agent",
+    "viewport": "360",
+    "url": "https://neobrain.site/neobrain/agent",
+    "finalUrl": "https://neobrain.site/neobrain/agent",
+    "title": "ИИ-агент для правок сайта — правки кода за минуты | NeoBrain",
+    "scrollWidth": 360,
+    "clientWidth": 360,
+    "overflow": [
+      {
+        "tag": "table",
+        "cls": "plans-table",
+        "id": "",
+        "left": 19,
+        "right": 539,
+        "text": "ЗадачаФрилансерКонструкторNeoBrain\n      \n      \n "
+      },
+      {
+        "tag": "thead",
+        "cls": "",
+        "id": "",
+        "left": 19,
+        "right": 539,
+        "text": "ЗадачаФрилансерКонструкторNeoBrain"
+      },
+      {
+        "tag": "tr",
+        "cls": "",
+        "id": "",
+        "left": 19,
+        "right": 539,
+        "text": "ЗадачаФрилансерКонструкторNeoBrain"
+      },
+      {
+        "tag": "th",
+        "cls": "",
+        "id": "",
+        "left": 286,
+        "right": 423,
+        "text": "Конструктор"
+      },
+      {
+        "tag": "th",
+        "cls": "",
+        "id": "",
+        "left": 423,
+        "right": 539,
+        "text": "NeoBrain"
+      },
+      {
+        "tag": "tbody",
+        "cls": "",
+        "id": "",
+        "left": 19,
+        "right": 539,
+        "text": "Правка текста и заголовковдни, от 2 000 ₽вручнуюми"
+      },
+      {
+        "tag": "tr",
+        "cls": "",
+        "id": "",
+        "left": 19,
+        "right": 539,
+        "text": "Правка текста и заголовковдни, от 2 000 ₽вручнуюми"
+      },
+      {
+        "tag": "td",
+        "cls": "",
+        "id": "",
+        "left": 286,
+        "right": 423,
+        "text": "вручную"
+      },
+      {
+        "tag": "td",
+        "cls": "",
+        "id": "",
+        "left": 423,
+        "right": 539,
+        "text": "минуты, от 100 ₽"
+      },
+      {
+        "tag": "b",
+        "cls": "",
+        "id": "",
+        "left": 440,
+        "right": 522,
+        "text": "минуты, от 100 ₽"
+      },
+      {
+        "tag": "tr",
+        "cls": "",
+        "id": "",
+        "left": 19,
+        "right": 539,
+        "text": "Правка в кодеданет, только блокида, с diff и откат"
+      },
+      {
+        "tag": "td",
+        "cls": "",
+        "id": "",
+        "left": 286,
+        "right": 423,
+        "text": "нет, только блоки"
+      },
+      {
+        "tag": "td",
+        "cls": "",
+        "id": "",
+        "left": 423,
+        "right": 539,
+        "text": "да, с diff и откатом"
+      },
+      {
+        "tag": "b",
+        "cls": "",
+        "id": "",
+        "left": 444,
+        "right": 518,
+        "text": "да, с diff и откатом"
+      },
+      {
+        "tag": "tr",
+        "cls": "",
+        "id": "",
+        "left": 19,
+        "right": 539,
+        "text": "Выгрузка проектаотдельной задачейэкспортZIP или Gi"
+      }
+    ],
+    "tap": [
+      {
+        "tag": "a",
+        "cls": "brand brand-animated",
+        "text": "",
+        "w": 139,
+        "h": 34
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "5mb2.ru",
+        "w": 55,
+        "h": 17
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "diff в IDE",
+        "w": 62,
+        "h": 17
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "hello@neobrain.site",
+        "w": 128,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Оферта",
+        "w": 340,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Конфиденциальность",
+        "w": 340,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Возврат средств",
+        "w": 340,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Реквизиты",
+        "w": 340,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Поддержка",
+        "w": 73,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Статус",
+        "w": 44,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Условия",
+        "w": 52,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Конфиденциальность",
+        "w": 137,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Реквизиты",
+        "w": 68,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "политике конфиденциальности",
+        "w": 199,
+        "h": 16
+      }
+    ],
+    "cls": 0,
+    "tbtMs": 270,
+    "longTasks": 2,
+    "lcpMs": 612,
+    "fcpMs": 612,
+    "domContentLoadedMs": 441,
+    "loadMs": 504,
+    "resources": 20,
+    "css": [
+      "https://neobrain.site/static/neobrain/fonts/fonts.css?v=1",
+      "https://neobrain.site/static/neobrain/css/style.css?v=110",
+      "https://neobrain.site/static/neobrain/vendor/sweetalert2.min.css",
+      "https://neobrain.site/static/neobrain/vendor/nprogress.css"
+    ],
+    "inlineStyles": 24,
+    "images": 2,
+    "brokenImages": 0,
+    "bodyFont": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "bodyBg": "rgb(9, 9, 11)",
+    "navError": null,
+    "consoleErrors": [],
+    "pageErrors": [],
+    "badResponses": []
+  },
+  {
+    "page": "ide",
+    "viewport": "360",
+    "url": "https://neobrain.site/neobrain/ide",
+    "finalUrl": "https://neobrain.site/neobrain/login",
+    "title": "Вход в NeoBrain",
+    "scrollWidth": 360,
+    "clientWidth": 360,
+    "overflow": [],
+    "tap": [
+      {
+        "tag": "button",
+        "cls": "nb-tab auth-tab is-active",
+        "text": "Войти",
+        "w": 141,
+        "h": 34
+      },
+      {
+        "tag": "button",
+        "cls": "nb-tab auth-tab",
+        "text": "Создать аккаунт",
+        "w": 141,
+        "h": 34
+      },
+      {
+        "tag": "button",
+        "cls": "auth-eye",
+        "text": "Показать",
+        "w": 59,
+        "h": 24
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Забыли пароль?",
+        "w": 78,
+        "h": 14
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "оферту",
+        "w": 31,
+        "h": 12
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "политику конфиденциальности",
+        "w": 181,
+        "h": 26
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "политике конфиденциальности",
+        "w": 188,
+        "h": 17
+      }
+    ],
+    "cls": 0,
+    "tbtMs": 0,
+    "longTasks": 0,
+    "lcpMs": 372,
+    "fcpMs": 212,
+    "domContentLoadedMs": 209,
+    "loadMs": 357,
+    "resources": 9,
+    "css": [
+      "https://neobrain.site/static/neobrain/css/style.css?v=109",
+      "https://neobrain.site/static/neobrain/css/app-v2.css?v=12"
+    ],
+    "inlineStyles": 2,
+    "images": 1,
+    "brokenImages": 0,
+    "bodyFont": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, Arial, sans-serif",
+    "bodyBg": "rgb(17, 18, 21)",
+    "navError": null,
+    "consoleErrors": [],
+    "pageErrors": [],
+    "badResponses": []
+  },
+  {
+    "page": "login",
+    "viewport": "360",
+    "url": "https://neobrain.site/neobrain/login",
+    "finalUrl": "https://neobrain.site/neobrain/login",
+    "title": "Вход в NeoBrain",
+    "scrollWidth": 360,
+    "clientWidth": 360,
+    "overflow": [],
+    "tap": [
+      {
+        "tag": "button",
+        "cls": "nb-tab auth-tab is-active",
+        "text": "Войти",
+        "w": 141,
+        "h": 34
+      },
+      {
+        "tag": "button",
+        "cls": "nb-tab auth-tab",
+        "text": "Создать аккаунт",
+        "w": 141,
+        "h": 34
+      },
+      {
+        "tag": "button",
+        "cls": "auth-eye",
+        "text": "Показать",
+        "w": 59,
+        "h": 24
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Забыли пароль?",
+        "w": 78,
+        "h": 14
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "оферту",
+        "w": 31,
+        "h": 12
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "политику конфиденциальности",
+        "w": 181,
+        "h": 26
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "политике конфиденциальности",
+        "w": 188,
+        "h": 17
+      }
+    ],
+    "cls": 0,
+    "tbtMs": 0,
+    "longTasks": 0,
+    "lcpMs": 292,
+    "fcpMs": 136,
+    "domContentLoadedMs": 142,
+    "loadMs": 177,
+    "resources": 9,
+    "css": [
+      "https://neobrain.site/static/neobrain/css/style.css?v=109",
+      "https://neobrain.site/static/neobrain/css/app-v2.css?v=12"
+    ],
+    "inlineStyles": 2,
+    "images": 1,
+    "brokenImages": 0,
+    "bodyFont": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, Arial, sans-serif",
+    "bodyBg": "rgb(17, 18, 21)",
+    "navError": null,
+    "consoleErrors": [],
+    "pageErrors": [],
+    "badResponses": []
+  },
+  {
+    "page": "plans",
+    "viewport": "360",
+    "url": "https://neobrain.site/neobrain/plans",
+    "finalUrl": "https://neobrain.site/neobrain/plans",
+    "title": "Тарифы NeoBrain — оплата токенов по факту",
+    "scrollWidth": 360,
+    "clientWidth": 360,
+    "overflow": [
+      {
+        "tag": "div",
+        "cls": "pub_300x250 banner_240 b-rb textad p-target text-ads text-banner",
+        "id": "trg-b-banners-1",
+        "left": -9999,
+        "right": -9998,
+        "text": ""
+      }
+    ],
+    "tap": [
+      {
+        "tag": "a",
+        "cls": "brand brand-animated",
+        "text": "",
+        "w": 139,
+        "h": 34
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Главная",
+        "w": 52,
+        "h": 20
+      },
+      {
+        "tag": "input",
+        "cls": "",
+        "text": "",
+        "w": 302,
+        "h": 38
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "hello@neobrain.site",
+        "w": 128,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Оферта",
+        "w": 340,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Конфиденциальность",
+        "w": 340,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Возврат средств",
+        "w": 340,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Реквизиты",
+        "w": 340,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Поддержка",
+        "w": 73,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Статус",
+        "w": 44,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Условия",
+        "w": 52,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Конфиденциальность",
+        "w": 137,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Реквизиты",
+        "w": 68,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "политике конфиденциальности",
+        "w": 199,
+        "h": 16
+      }
+    ],
+    "cls": 0,
+    "tbtMs": 17,
+    "longTasks": 1,
+    "lcpMs": 552,
+    "fcpMs": 232,
+    "domContentLoadedMs": 292,
+    "loadMs": 337,
+    "resources": 21,
+    "css": [
+      "https://neobrain.site/static/neobrain/fonts/fonts.css?v=1",
+      "https://neobrain.site/static/neobrain/css/style.css?v=110",
+      "https://neobrain.site/static/neobrain/vendor/sweetalert2.min.css",
+      "https://neobrain.site/static/neobrain/vendor/nprogress.css"
+    ],
+    "inlineStyles": 4,
+    "images": 2,
+    "brokenImages": 0,
+    "bodyFont": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "bodyBg": "rgb(9, 9, 11)",
+    "navError": null,
+    "consoleErrors": [],
+    "pageErrors": [],
+    "badResponses": []
+  },
+  {
+    "page": "learn",
+    "viewport": "360",
+    "url": "https://neobrain.site/neobrain/learn",
+    "finalUrl": "https://neobrain.site/neobrain/learn",
+    "title": "Обучение программированию с ИИ — практика в браузере | NeoBrain",
+    "scrollWidth": 360,
+    "clientWidth": 360,
+    "overflow": [
+      {
+        "tag": "div",
+        "cls": "text_ads text-ad-links pub_300x250m text-banner tgb-banner advblock rb_body",
+        "id": "trg-b-banners-1",
+        "left": -9999,
+        "right": -9998,
+        "text": ""
+      }
+    ],
+    "tap": [
+      {
+        "tag": "a",
+        "cls": "brand brand-animated",
+        "text": "",
+        "w": 139,
+        "h": 34
+      },
+      {
+        "tag": "a",
+        "cls": "nb-btn nb-btn--ghost",
+        "text": "◎ Мой обучение · 0 XP",
+        "w": 180,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "cls": "nb-btn",
+        "text": "→ Начать с Python",
+        "w": 145,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "cls": "nb-btn nb-btn--ghost",
+        "text": "</> Все курсы",
+        "w": 113,
+        "h": 20
+      },
+      {
+        "tag": "button",
+        "cls": "nb-tab is-active ripple",
+        "text": "Все направления",
+        "w": 129,
+        "h": 22
+      },
+      {
+        "tag": "button",
+        "cls": "nb-tab ripple",
+        "text": "Реальные проекты",
+        "w": 139,
+        "h": 22
+      },
+      {
+        "tag": "button",
+        "cls": "nb-tab ripple",
+        "text": "Путь в продакшен",
+        "w": 136,
+        "h": 22
+      },
+      {
+        "tag": "button",
+        "cls": "nb-tab ripple",
+        "text": "Основы программирования",
+        "w": 199,
+        "h": 22
+      },
+      {
+        "tag": "button",
+        "cls": "nb-tab ripple",
+        "text": "Веб-разработка",
+        "w": 122,
+        "h": 22
+      },
+      {
+        "tag": "button",
+        "cls": "nb-tab ripple",
+        "text": "Бэкенд",
+        "w": 63,
+        "h": 22
+      },
+      {
+        "tag": "button",
+        "cls": "nb-tab ripple",
+        "text": "Паттерны и практики",
+        "w": 155,
+        "h": 22
+      },
+      {
+        "tag": "button",
+        "cls": "nb-tab ripple",
+        "text": "Архитектура",
+        "w": 99,
+        "h": 22
+      },
+      {
+        "tag": "button",
+        "cls": "nb-tab ripple",
+        "text": "Git и DevOps",
+        "w": 99,
+        "h": 22
+      },
+      {
+        "tag": "a",
+        "cls": "nb-action-link",
+        "text": "Открыть IDE →",
+        "w": 115,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "cls": "nb-action-link",
+        "text": "К курсам →",
+        "w": 92,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "hello@neobrain.site",
+        "w": 128,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Оферта",
+        "w": 340,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Конфиденциальность",
+        "w": 340,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Возврат средств",
+        "w": 340,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Реквизиты",
+        "w": 340,
+        "h": 36
+      }
+    ],
+    "cls": 0,
+    "tbtMs": 119,
+    "longTasks": 2,
+    "lcpMs": 452,
+    "fcpMs": 452,
+    "domContentLoadedMs": 320,
+    "loadMs": 391,
+    "resources": 21,
+    "css": [
+      "https://neobrain.site/static/neobrain/fonts/fonts.css?v=1",
+      "https://neobrain.site/static/neobrain/css/style.css?v=110",
+      "https://neobrain.site/static/neobrain/vendor/sweetalert2.min.css",
+      "https://neobrain.site/static/neobrain/vendor/nprogress.css"
+    ],
+    "inlineStyles": 44,
+    "images": 2,
+    "brokenImages": 0,
+    "bodyFont": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "bodyBg": "rgb(9, 9, 11)",
+    "navError": null,
+    "consoleErrors": [],
+    "pageErrors": [],
+    "badResponses": []
+  },
+  {
+    "page": "games-home",
+    "viewport": "360",
+    "url": "https://5mb2.ru/",
+    "finalUrl": "https://5mb2.ru/",
+    "title": "Бесплатные браузерные игры онлайн — 5MB2 GAMES",
+    "scrollWidth": 360,
+    "clientWidth": 360,
+    "overflow": [
+      {
+        "tag": "input",
+        "cls": "hp-field",
+        "id": "",
+        "left": -9999,
+        "right": -9973,
+        "text": ""
+      },
+      {
+        "tag": "div",
+        "cls": "neo-aurora is-on",
+        "id": "",
+        "left": -6,
+        "right": 355,
+        "text": ""
+      },
+      {
+        "tag": "div",
+        "cls": "textads pub_728x90 rb-floating banner_240 pub_300x250 text-banner b-rb",
+        "id": "trg-b-banners-1",
+        "left": -9999,
+        "right": -9998,
+        "text": ""
+      }
+    ],
+    "tap": [
+      {
+        "tag": "a",
+        "cls": "brand brand-animated",
+        "text": "🎮5mb2",
+        "w": 132,
+        "h": 32
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "NeoBrain",
+        "w": 55,
+        "h": 18
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "бесплатные SEO-инструменты",
+        "w": 190,
+        "h": 18
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "обучение программированию",
+        "w": 318,
+        "h": 39
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Океан 2048 — релиз",
+        "w": 251,
+        "h": 24
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Анонс Neon Racer",
+        "w": 216,
+        "h": 24
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Играть и попасть в топ →",
+        "w": 175,
+        "h": 23
+      },
+      {
+        "tag": "input",
+        "cls": "hp-field",
+        "text": "",
+        "w": 26,
+        "h": 22
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "VK",
+        "w": 43,
+        "h": 33
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "hello@5mb2.ru",
+        "w": 121,
+        "h": 33
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Каталог игр",
+        "w": 316,
+        "h": 22
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Релизы",
+        "w": 316,
+        "h": 22
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Обновления",
+        "w": 316,
+        "h": 22
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Блог",
+        "w": 316,
+        "h": 22
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "О студии",
+        "w": 316,
+        "h": 22
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Каталог игр",
+        "w": 316,
+        "h": 22
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Обучение программированию",
+        "w": 316,
+        "h": 22
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "NeoBrain — ИИ-агент и SEO",
+        "w": 316,
+        "h": 22
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "SEO-инструменты",
+        "w": 316,
+        "h": 22
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Блог NeoBrain",
+        "w": 316,
+        "h": 22
+      }
+    ],
+    "cls": 0.2578403478696612,
+    "tbtMs": 0,
+    "longTasks": 0,
+    "lcpMs": 440,
+    "fcpMs": 440,
+    "domContentLoadedMs": 486,
+    "loadMs": 608,
+    "resources": 25,
+    "css": [
+      "https://5mb2.ru/static/games/fonts/fonts.css?v=1",
+      "https://5mb2.ru/static/games/css/style.css?v=110"
+    ],
+    "inlineStyles": 66,
+    "images": 4,
+    "brokenImages": 0,
+    "bodyFont": "Manrope, system-ui, \"Segoe UI\", Roboto, sans-serif",
+    "bodyBg": "rgb(6, 8, 6)",
+    "navError": null,
+    "consoleErrors": [],
+    "pageErrors": [],
+    "badResponses": []
+  },
+  {
+    "page": "games-catalog",
+    "viewport": "360",
+    "url": "https://5mb2.ru/games/catalog",
+    "finalUrl": "https://5mb2.ru/games/catalog",
+    "title": "Каталог игр — 5MB2 GAMES",
+    "scrollWidth": 360,
+    "clientWidth": 360,
+    "overflow": [
+      {
+        "tag": "div",
+        "cls": "neo-aurora is-on",
+        "id": "",
+        "left": -6,
+        "right": 355,
+        "text": ""
+      },
+      {
+        "tag": "div",
+        "cls": "pub_300x250m text_ads b-rb advblock trg-b-banner-block text-ads rb_body",
+        "id": "trg-b-banners-1",
+        "left": -9999,
+        "right": -9998,
+        "text": ""
+      }
+    ],
+    "tap": [
+      {
+        "tag": "a",
+        "cls": "brand brand-animated",
+        "text": "🎮5mb2",
+        "w": 132,
+        "h": 32
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Главная",
+        "w": 50,
+        "h": 21
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "VK",
+        "w": 43,
+        "h": 33
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "hello@5mb2.ru",
+        "w": 121,
+        "h": 33
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Каталог игр",
+        "w": 316,
+        "h": 22
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Релизы",
+        "w": 316,
+        "h": 22
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Обновления",
+        "w": 316,
+        "h": 22
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Блог",
+        "w": 316,
+        "h": 22
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "О студии",
+        "w": 316,
+        "h": 22
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Каталог игр",
+        "w": 316,
+        "h": 22
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Обучение программированию",
+        "w": 316,
+        "h": 22
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "NeoBrain — ИИ-агент и SEO",
+        "w": 316,
+        "h": 22
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "SEO-инструменты",
+        "w": 316,
+        "h": 22
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Блог NeoBrain",
+        "w": 316,
+        "h": 22
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "5MB2 кредиты",
+        "w": 316,
+        "h": 22
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Оферта",
+        "w": 316,
+        "h": 22
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Пользовательское соглашение",
+        "w": 316,
+        "h": 22
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Конфиденциальность",
+        "w": 316,
+        "h": 22
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Реквизиты",
+        "w": 316,
+        "h": 22
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Поддержка",
+        "w": 70,
+        "h": 18
+      }
+    ],
+    "cls": 0,
+    "tbtMs": 84,
+    "longTasks": 1,
+    "lcpMs": 320,
+    "fcpMs": 320,
+    "domContentLoadedMs": 239,
+    "loadMs": 343,
+    "resources": 19,
+    "css": [
+      "https://5mb2.ru/static/games/fonts/fonts.css?v=1",
+      "https://5mb2.ru/static/games/css/style.css?v=110"
+    ],
+    "inlineStyles": 19,
+    "images": 4,
+    "brokenImages": 0,
+    "bodyFont": "Manrope, system-ui, \"Segoe UI\", Roboto, sans-serif",
+    "bodyBg": "rgb(6, 8, 6)",
+    "navError": null,
+    "consoleErrors": [],
+    "pageErrors": [],
+    "badResponses": []
+  },
+  {
+    "page": "home",
+    "viewport": "390",
+    "url": "https://neobrain.site/",
+    "finalUrl": "https://neobrain.site/",
+    "title": "ИИ-агент для кода — diff, версии и ZIP | NeoBrain",
+    "scrollWidth": 390,
+    "clientWidth": 390,
+    "overflow": [
+      {
+        "tag": "a",
+        "cls": "",
+        "id": "",
+        "left": -192,
+        "right": -67,
+        "text": "С чего начать"
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "id": "",
+        "left": -59,
+        "right": 37,
+        "text": "Примеры"
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "id": "",
+        "left": 304,
+        "right": 391,
+        "text": "Условия"
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "id": "",
+        "left": 399,
+        "right": 483,
+        "text": "Отзывы"
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "id": "",
+        "left": 491,
+        "right": 582,
+        "text": "Вопросы"
+      },
+      {
+        "tag": "input",
+        "cls": "hp-field",
+        "id": "",
+        "left": -9988,
+        "right": -9958,
+        "text": ""
+      },
+      {
+        "tag": "div",
+        "cls": "advertblock textAd p-target text_ad textAds b-rb trg-b-banner-block",
+        "id": "trg-b-banners-1",
+        "left": -9999,
+        "right": -9998,
+        "text": ""
+      }
+    ],
+    "tap": [
+      {
+        "tag": "a",
+        "cls": "brand brand-animated",
+        "text": "",
+        "w": 139,
+        "h": 34
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "3 бесплатные попытки",
+        "w": 145,
+        "h": 16
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "разделе «Примеры»",
+        "w": 152,
+        "h": 19
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Попробовать агента →",
+        "w": 167,
+        "h": 19
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "SEO-аудит",
+        "w": 78,
+        "h": 19
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "SEO под ключ",
+        "w": 104,
+        "h": 19
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Открыть Learn →",
+        "w": 125,
+        "h": 19
+      },
+      {
+        "tag": "input",
+        "cls": "hp-field",
+        "text": "",
+        "w": 30,
+        "h": 26
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "5mb2.ru",
+        "w": 55,
+        "h": 17
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "hello@neobrain.site",
+        "w": 128,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Оферта",
+        "w": 370,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Конфиденциальность",
+        "w": 370,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Возврат средств",
+        "w": 370,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Реквизиты",
+        "w": 370,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Поддержка",
+        "w": 73,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Статус",
+        "w": 44,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Условия",
+        "w": 52,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Конфиденциальность",
+        "w": 137,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Реквизиты",
+        "w": 68,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "политике конфиденциальности",
+        "w": 199,
+        "h": 16
+      }
+    ],
+    "cls": 0,
+    "tbtMs": 327,
+    "longTasks": 2,
+    "lcpMs": 756,
+    "fcpMs": 756,
+    "domContentLoadedMs": 583,
+    "loadMs": 764,
+    "resources": 24,
+    "css": [
+      "https://neobrain.site/static/neobrain/fonts/fonts.css?v=1",
+      "https://neobrain.site/static/neobrain/css/style.css?v=110",
+      "https://neobrain.site/static/neobrain/vendor/sweetalert2.min.css",
+      "https://neobrain.site/static/neobrain/vendor/nprogress.css"
+    ],
+    "inlineStyles": 29,
+    "images": 2,
+    "brokenImages": 0,
+    "bodyFont": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "bodyBg": "rgb(9, 9, 11)",
+    "navError": null,
+    "consoleErrors": [],
+    "pageErrors": [],
+    "badResponses": []
+  },
+  {
+    "page": "agent",
+    "viewport": "390",
+    "url": "https://neobrain.site/neobrain/agent",
+    "finalUrl": "https://neobrain.site/neobrain/agent",
+    "title": "ИИ-агент для правок сайта — правки кода за минуты | NeoBrain",
+    "scrollWidth": 390,
+    "clientWidth": 390,
+    "overflow": [
+      {
+        "tag": "table",
+        "cls": "plans-table",
+        "id": "",
+        "left": 19,
+        "right": 539,
+        "text": "ЗадачаФрилансерКонструкторNeoBrain\n      \n      \n "
+      },
+      {
+        "tag": "thead",
+        "cls": "",
+        "id": "",
+        "left": 19,
+        "right": 539,
+        "text": "ЗадачаФрилансерКонструкторNeoBrain"
+      },
+      {
+        "tag": "tr",
+        "cls": "",
+        "id": "",
+        "left": 19,
+        "right": 539,
+        "text": "ЗадачаФрилансерКонструкторNeoBrain"
+      },
+      {
+        "tag": "th",
+        "cls": "",
+        "id": "",
+        "left": 286,
+        "right": 423,
+        "text": "Конструктор"
+      },
+      {
+        "tag": "th",
+        "cls": "",
+        "id": "",
+        "left": 423,
+        "right": 539,
+        "text": "NeoBrain"
+      },
+      {
+        "tag": "tbody",
+        "cls": "",
+        "id": "",
+        "left": 19,
+        "right": 539,
+        "text": "Правка текста и заголовковдни, от 2 000 ₽вручнуюми"
+      },
+      {
+        "tag": "tr",
+        "cls": "",
+        "id": "",
+        "left": 19,
+        "right": 539,
+        "text": "Правка текста и заголовковдни, от 2 000 ₽вручнуюми"
+      },
+      {
+        "tag": "td",
+        "cls": "",
+        "id": "",
+        "left": 286,
+        "right": 423,
+        "text": "вручную"
+      },
+      {
+        "tag": "td",
+        "cls": "",
+        "id": "",
+        "left": 423,
+        "right": 539,
+        "text": "минуты, от 100 ₽"
+      },
+      {
+        "tag": "b",
+        "cls": "",
+        "id": "",
+        "left": 440,
+        "right": 522,
+        "text": "минуты, от 100 ₽"
+      },
+      {
+        "tag": "tr",
+        "cls": "",
+        "id": "",
+        "left": 19,
+        "right": 539,
+        "text": "Правка в кодеданет, только блокида, с diff и откат"
+      },
+      {
+        "tag": "td",
+        "cls": "",
+        "id": "",
+        "left": 286,
+        "right": 423,
+        "text": "нет, только блоки"
+      },
+      {
+        "tag": "td",
+        "cls": "",
+        "id": "",
+        "left": 423,
+        "right": 539,
+        "text": "да, с diff и откатом"
+      },
+      {
+        "tag": "b",
+        "cls": "",
+        "id": "",
+        "left": 444,
+        "right": 518,
+        "text": "да, с diff и откатом"
+      },
+      {
+        "tag": "tr",
+        "cls": "",
+        "id": "",
+        "left": 19,
+        "right": 539,
+        "text": "Выгрузка проектаотдельной задачейэкспортZIP или Gi"
+      }
+    ],
+    "tap": [
+      {
+        "tag": "a",
+        "cls": "brand brand-animated",
+        "text": "",
+        "w": 139,
+        "h": 34
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "5mb2.ru",
+        "w": 55,
+        "h": 17
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "diff в IDE",
+        "w": 62,
+        "h": 17
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "hello@neobrain.site",
+        "w": 128,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Оферта",
+        "w": 370,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Конфиденциальность",
+        "w": 370,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Возврат средств",
+        "w": 370,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Реквизиты",
+        "w": 370,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Поддержка",
+        "w": 73,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Статус",
+        "w": 44,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Условия",
+        "w": 52,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Конфиденциальность",
+        "w": 137,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Реквизиты",
+        "w": 68,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "политике конфиденциальности",
+        "w": 199,
+        "h": 16
+      }
+    ],
+    "cls": 0,
+    "tbtMs": 273,
+    "longTasks": 2,
+    "lcpMs": 636,
+    "fcpMs": 636,
+    "domContentLoadedMs": 447,
+    "loadMs": 557,
+    "resources": 20,
+    "css": [
+      "https://neobrain.site/static/neobrain/fonts/fonts.css?v=1",
+      "https://neobrain.site/static/neobrain/css/style.css?v=110",
+      "https://neobrain.site/static/neobrain/vendor/sweetalert2.min.css",
+      "https://neobrain.site/static/neobrain/vendor/nprogress.css"
+    ],
+    "inlineStyles": 24,
+    "images": 2,
+    "brokenImages": 0,
+    "bodyFont": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "bodyBg": "rgb(9, 9, 11)",
+    "navError": null,
+    "consoleErrors": [],
+    "pageErrors": [],
+    "badResponses": []
+  },
+  {
+    "page": "ide",
+    "viewport": "390",
+    "url": "https://neobrain.site/neobrain/ide",
+    "finalUrl": "https://neobrain.site/neobrain/login",
+    "title": "Вход в NeoBrain",
+    "scrollWidth": 390,
+    "clientWidth": 390,
+    "overflow": [],
+    "tap": [
+      {
+        "tag": "button",
+        "cls": "nb-tab auth-tab is-active",
+        "text": "Войти",
+        "w": 156,
+        "h": 34
+      },
+      {
+        "tag": "button",
+        "cls": "nb-tab auth-tab",
+        "text": "Создать аккаунт",
+        "w": 156,
+        "h": 34
+      },
+      {
+        "tag": "button",
+        "cls": "auth-eye",
+        "text": "Показать",
+        "w": 59,
+        "h": 24
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Забыли пароль?",
+        "w": 78,
+        "h": 14
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "оферту",
+        "w": 31,
+        "h": 12
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "политику конфиденциальности",
+        "w": 181,
+        "h": 26
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "политике конфиденциальности",
+        "w": 320,
+        "h": 35
+      }
+    ],
+    "cls": 0.002517480946761511,
+    "tbtMs": 0,
+    "longTasks": 0,
+    "lcpMs": 340,
+    "fcpMs": 184,
+    "domContentLoadedMs": 187,
+    "loadMs": 331,
+    "resources": 9,
+    "css": [
+      "https://neobrain.site/static/neobrain/css/style.css?v=109",
+      "https://neobrain.site/static/neobrain/css/app-v2.css?v=12"
+    ],
+    "inlineStyles": 2,
+    "images": 1,
+    "brokenImages": 0,
+    "bodyFont": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, Arial, sans-serif",
+    "bodyBg": "rgb(17, 18, 21)",
+    "navError": null,
+    "consoleErrors": [],
+    "pageErrors": [],
+    "badResponses": []
+  },
+  {
+    "page": "login",
+    "viewport": "390",
+    "url": "https://neobrain.site/neobrain/login",
+    "finalUrl": "https://neobrain.site/neobrain/login",
+    "title": "Вход в NeoBrain",
+    "scrollWidth": 390,
+    "clientWidth": 390,
+    "overflow": [],
+    "tap": [
+      {
+        "tag": "button",
+        "cls": "nb-tab auth-tab is-active",
+        "text": "Войти",
+        "w": 156,
+        "h": 34
+      },
+      {
+        "tag": "button",
+        "cls": "nb-tab auth-tab",
+        "text": "Создать аккаунт",
+        "w": 156,
+        "h": 34
+      },
+      {
+        "tag": "button",
+        "cls": "auth-eye",
+        "text": "Показать",
+        "w": 59,
+        "h": 24
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Забыли пароль?",
+        "w": 78,
+        "h": 14
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "оферту",
+        "w": 31,
+        "h": 12
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "политику конфиденциальности",
+        "w": 181,
+        "h": 26
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "политике конфиденциальности",
+        "w": 320,
+        "h": 35
+      }
+    ],
+    "cls": 0.002517480946761511,
+    "tbtMs": 0,
+    "longTasks": 0,
+    "lcpMs": 296,
+    "fcpMs": 132,
+    "domContentLoadedMs": 137,
+    "loadMs": 165,
+    "resources": 9,
+    "css": [
+      "https://neobrain.site/static/neobrain/css/style.css?v=109",
+      "https://neobrain.site/static/neobrain/css/app-v2.css?v=12"
+    ],
+    "inlineStyles": 2,
+    "images": 1,
+    "brokenImages": 0,
+    "bodyFont": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, Arial, sans-serif",
+    "bodyBg": "rgb(17, 18, 21)",
+    "navError": null,
+    "consoleErrors": [],
+    "pageErrors": [],
+    "badResponses": []
+  },
+  {
+    "page": "plans",
+    "viewport": "390",
+    "url": "https://neobrain.site/neobrain/plans",
+    "finalUrl": "https://neobrain.site/neobrain/plans",
+    "title": "Тарифы NeoBrain — оплата токенов по факту",
+    "scrollWidth": 390,
+    "clientWidth": 390,
+    "overflow": [
+      {
+        "tag": "div",
+        "cls": "text_ad text-banner text-ads pub_728x90 rb_body advblock textads",
+        "id": "trg-b-banners-1",
+        "left": -9999,
+        "right": -9998,
+        "text": ""
+      }
+    ],
+    "tap": [
+      {
+        "tag": "a",
+        "cls": "brand brand-animated",
+        "text": "",
+        "w": 139,
+        "h": 34
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Главная",
+        "w": 52,
+        "h": 20
+      },
+      {
+        "tag": "input",
+        "cls": "",
+        "text": "",
+        "w": 332,
+        "h": 38
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "hello@neobrain.site",
+        "w": 128,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Оферта",
+        "w": 370,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Конфиденциальность",
+        "w": 370,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Возврат средств",
+        "w": 370,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Реквизиты",
+        "w": 370,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Поддержка",
+        "w": 73,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Статус",
+        "w": 44,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Условия",
+        "w": 52,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Конфиденциальность",
+        "w": 137,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Реквизиты",
+        "w": 68,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "политике конфиденциальности",
+        "w": 199,
+        "h": 16
+      }
+    ],
+    "cls": 0,
+    "tbtMs": 18,
+    "longTasks": 1,
+    "lcpMs": 592,
+    "fcpMs": 224,
+    "domContentLoadedMs": 284,
+    "loadMs": 346,
+    "resources": 21,
+    "css": [
+      "https://neobrain.site/static/neobrain/fonts/fonts.css?v=1",
+      "https://neobrain.site/static/neobrain/css/style.css?v=110",
+      "https://neobrain.site/static/neobrain/vendor/sweetalert2.min.css",
+      "https://neobrain.site/static/neobrain/vendor/nprogress.css"
+    ],
+    "inlineStyles": 4,
+    "images": 2,
+    "brokenImages": 0,
+    "bodyFont": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "bodyBg": "rgb(9, 9, 11)",
+    "navError": null,
+    "consoleErrors": [],
+    "pageErrors": [],
+    "badResponses": []
+  },
+  {
+    "page": "learn",
+    "viewport": "390",
+    "url": "https://neobrain.site/neobrain/learn",
+    "finalUrl": "https://neobrain.site/neobrain/learn",
+    "title": "Обучение программированию с ИИ — практика в браузере | NeoBrain",
+    "scrollWidth": 390,
+    "clientWidth": 390,
+    "overflow": [
+      {
+        "tag": "div",
+        "cls": "advertblock p-target advertBlock rb-video-widget text-banner banner_240 rb-slot",
+        "id": "trg-b-banners-1",
+        "left": -9999,
+        "right": -9998,
+        "text": ""
+      }
+    ],
+    "tap": [
+      {
+        "tag": "a",
+        "cls": "brand brand-animated",
+        "text": "",
+        "w": 139,
+        "h": 34
+      },
+      {
+        "tag": "a",
+        "cls": "nb-btn nb-btn--ghost",
+        "text": "◎ Мой обучение · 0 XP",
+        "w": 180,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "cls": "nb-btn",
+        "text": "→ Начать с Python",
+        "w": 145,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "cls": "nb-btn nb-btn--ghost",
+        "text": "</> Все курсы",
+        "w": 113,
+        "h": 20
+      },
+      {
+        "tag": "button",
+        "cls": "nb-tab is-active ripple",
+        "text": "Все направления",
+        "w": 129,
+        "h": 22
+      },
+      {
+        "tag": "button",
+        "cls": "nb-tab ripple",
+        "text": "Реальные проекты",
+        "w": 139,
+        "h": 22
+      },
+      {
+        "tag": "button",
+        "cls": "nb-tab ripple",
+        "text": "Путь в продакшен",
+        "w": 136,
+        "h": 22
+      },
+      {
+        "tag": "button",
+        "cls": "nb-tab ripple",
+        "text": "Основы программирования",
+        "w": 199,
+        "h": 22
+      },
+      {
+        "tag": "button",
+        "cls": "nb-tab ripple",
+        "text": "Веб-разработка",
+        "w": 122,
+        "h": 22
+      },
+      {
+        "tag": "button",
+        "cls": "nb-tab ripple",
+        "text": "Бэкенд",
+        "w": 63,
+        "h": 22
+      },
+      {
+        "tag": "button",
+        "cls": "nb-tab ripple",
+        "text": "Паттерны и практики",
+        "w": 155,
+        "h": 22
+      },
+      {
+        "tag": "button",
+        "cls": "nb-tab ripple",
+        "text": "Архитектура",
+        "w": 99,
+        "h": 22
+      },
+      {
+        "tag": "button",
+        "cls": "nb-tab ripple",
+        "text": "Git и DevOps",
+        "w": 99,
+        "h": 22
+      },
+      {
+        "tag": "a",
+        "cls": "nb-action-link",
+        "text": "Открыть IDE →",
+        "w": 115,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "cls": "nb-action-link",
+        "text": "К курсам →",
+        "w": 92,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "hello@neobrain.site",
+        "w": 128,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Оферта",
+        "w": 370,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Конфиденциальность",
+        "w": 370,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Возврат средств",
+        "w": 370,
+        "h": 36
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Реквизиты",
+        "w": 370,
+        "h": 36
+      }
+    ],
+    "cls": 0,
+    "tbtMs": 90,
+    "longTasks": 1,
+    "lcpMs": 456,
+    "fcpMs": 320,
+    "domContentLoadedMs": 299,
+    "loadMs": 369,
+    "resources": 21,
+    "css": [
+      "https://neobrain.site/static/neobrain/fonts/fonts.css?v=1",
+      "https://neobrain.site/static/neobrain/css/style.css?v=110",
+      "https://neobrain.site/static/neobrain/vendor/sweetalert2.min.css",
+      "https://neobrain.site/static/neobrain/vendor/nprogress.css"
+    ],
+    "inlineStyles": 44,
+    "images": 2,
+    "brokenImages": 0,
+    "bodyFont": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "bodyBg": "rgb(9, 9, 11)",
+    "navError": null,
+    "consoleErrors": [],
+    "pageErrors": [],
+    "badResponses": []
+  },
+  {
+    "page": "games-home",
+    "viewport": "390",
+    "url": "https://5mb2.ru/",
+    "finalUrl": "https://5mb2.ru/",
+    "title": "Бесплатные браузерные игры онлайн — 5MB2 GAMES",
+    "scrollWidth": 390,
+    "clientWidth": 390,
+    "overflow": [
+      {
+        "tag": "input",
+        "cls": "hp-field",
+        "id": "",
+        "left": -9999,
+        "right": -9973,
+        "text": ""
+      },
+      {
+        "tag": "div",
+        "cls": "neo-aurora is-on",
+        "id": "",
+        "left": -6,
+        "right": 384,
+        "text": ""
+      },
+      {
+        "tag": "div",
+        "cls": "pub_728x90 pub_300x250m banner_240 textad text-banner text-ad-links b-rb",
+        "id": "trg-b-banners-1",
+        "left": -9999,
+        "right": -9998,
+        "text": ""
+      }
+    ],
+    "tap": [
+      {
+        "tag": "a",
+        "cls": "brand brand-animated",
+        "text": "🎮5mb2",
+        "w": 132,
+        "h": 32
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "NeoBrain",
+        "w": 55,
+        "h": 18
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "бесплатные SEO-инструменты",
+        "w": 190,
+        "h": 18
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "обучение программированию",
+        "w": 318,
+        "h": 39
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Океан 2048 — релиз",
+        "w": 251,
+        "h": 24
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Анонс Neon Racer",
+        "w": 216,
+        "h": 24
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Играть и попасть в топ →",
+        "w": 175,
+        "h": 23
+      },
+      {
+        "tag": "input",
+        "cls": "hp-field",
+        "text": "",
+        "w": 26,
+        "h": 22
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "VK",
+        "w": 43,
+        "h": 33
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "hello@5mb2.ru",
+        "w": 121,
+        "h": 33
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Каталог игр",
+        "w": 346,
+        "h": 22
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Релизы",
+        "w": 346,
+        "h": 22
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Обновления",
+        "w": 346,
+        "h": 22
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Блог",
+        "w": 346,
+        "h": 22
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "О студии",
+        "w": 346,
+        "h": 22
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Каталог игр",
+        "w": 346,
+        "h": 22
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Обучение программированию",
+        "w": 346,
+        "h": 22
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "NeoBrain — ИИ-агент и SEO",
+        "w": 346,
+        "h": 22
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "SEO-инструменты",
+        "w": 346,
+        "h": 22
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Блог NeoBrain",
+        "w": 346,
+        "h": 22
+      }
+    ],
+    "cls": 0.051661698299998414,
+    "tbtMs": 24,
+    "longTasks": 1,
+    "lcpMs": 384,
+    "fcpMs": 384,
+    "domContentLoadedMs": 385,
+    "loadMs": 546,
+    "resources": 25,
+    "css": [
+      "https://5mb2.ru/static/games/fonts/fonts.css?v=1",
+      "https://5mb2.ru/static/games/css/style.css?v=110"
+    ],
+    "inlineStyles": 66,
+    "images": 4,
+    "brokenImages": 0,
+    "bodyFont": "Manrope, system-ui, \"Segoe UI\", Roboto, sans-serif",
+    "bodyBg": "rgb(6, 8, 6)",
+    "navError": null,
+    "consoleErrors": [],
+    "pageErrors": [],
+    "badResponses": []
+  },
+  {
+    "page": "games-catalog",
+    "viewport": "390",
+    "url": "https://5mb2.ru/games/catalog",
+    "finalUrl": "https://5mb2.ru/games/catalog",
+    "title": "Каталог игр — 5MB2 GAMES",
+    "scrollWidth": 390,
+    "clientWidth": 390,
+    "overflow": [
+      {
+        "tag": "div",
+        "cls": "neo-aurora is-on",
+        "id": "",
+        "left": -6,
+        "right": 384,
+        "text": ""
+      },
+      {
+        "tag": "div",
+        "cls": "pub_300x250 advertBlock text-ads rb_body text_ads textad text-ad",
+        "id": "trg-b-banners-1",
+        "left": -9999,
+        "right": -9998,
+        "text": ""
+      }
+    ],
+    "tap": [
+      {
+        "tag": "a",
+        "cls": "brand brand-animated",
+        "text": "🎮5mb2",
+        "w": 132,
+        "h": 32
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Главная",
+        "w": 50,
+        "h": 21
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "VK",
+        "w": 43,
+        "h": 33
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "hello@5mb2.ru",
+        "w": 121,
+        "h": 33
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Каталог игр",
+        "w": 346,
+        "h": 22
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Релизы",
+        "w": 346,
+        "h": 22
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Обновления",
+        "w": 346,
+        "h": 22
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Блог",
+        "w": 346,
+        "h": 22
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "О студии",
+        "w": 346,
+        "h": 22
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Каталог игр",
+        "w": 346,
+        "h": 22
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Обучение программированию",
+        "w": 346,
+        "h": 22
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "NeoBrain — ИИ-агент и SEO",
+        "w": 346,
+        "h": 22
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "SEO-инструменты",
+        "w": 346,
+        "h": 22
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Блог NeoBrain",
+        "w": 346,
+        "h": 22
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "5MB2 кредиты",
+        "w": 346,
+        "h": 22
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Оферта",
+        "w": 346,
+        "h": 22
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Пользовательское соглашение",
+        "w": 346,
+        "h": 22
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Конфиденциальность",
+        "w": 346,
+        "h": 22
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Реквизиты",
+        "w": 346,
+        "h": 22
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Поддержка",
+        "w": 70,
+        "h": 18
+      }
+    ],
+    "cls": 0,
+    "tbtMs": 75,
+    "longTasks": 1,
+    "lcpMs": 320,
+    "fcpMs": 320,
+    "domContentLoadedMs": 262,
+    "loadMs": 328,
+    "resources": 19,
+    "css": [
+      "https://5mb2.ru/static/games/fonts/fonts.css?v=1",
+      "https://5mb2.ru/static/games/css/style.css?v=110"
+    ],
+    "inlineStyles": 19,
+    "images": 4,
+    "brokenImages": 0,
+    "bodyFont": "Manrope, system-ui, \"Segoe UI\", Roboto, sans-serif",
+    "bodyBg": "rgb(6, 8, 6)",
+    "navError": null,
+    "consoleErrors": [],
+    "pageErrors": [],
+    "badResponses": []
+  },
+  {
+    "page": "home",
+    "viewport": "768",
+    "url": "https://neobrain.site/",
+    "finalUrl": "https://neobrain.site/",
+    "title": "ИИ-агент для кода — diff, версии и ZIP | NeoBrain",
+    "scrollWidth": 768,
+    "clientWidth": 768,
+    "overflow": [
+      {
+        "tag": "a",
+        "cls": "",
+        "id": "",
+        "left": -3,
+        "right": 122,
+        "text": "С чего начать"
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "id": "",
+        "left": 680,
+        "right": 771,
+        "text": "Вопросы"
+      },
+      {
+        "tag": "input",
+        "cls": "hp-field",
+        "id": "",
+        "left": -9978,
+        "right": -9948,
+        "text": ""
+      },
+      {
+        "tag": "div",
+        "cls": "tgb-banner rb_body advertBlock p-target pub_300x250 advblock rb-slot",
+        "id": "trg-b-banners-1",
+        "left": -9999,
+        "right": -9998,
+        "text": ""
+      }
+    ],
+    "tap": [
+      {
+        "tag": "a",
+        "cls": "brand brand-animated",
+        "text": "",
+        "w": 139,
+        "h": 34
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "3 бесплатные попытки",
+        "w": 145,
+        "h": 16
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "разделе «Примеры»",
+        "w": 152,
+        "h": 19
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Попробовать агента →",
+        "w": 167,
+        "h": 19
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "SEO-аудит",
+        "w": 78,
+        "h": 19
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Открыть Learn →",
+        "w": 125,
+        "h": 19
+      },
+      {
+        "tag": "input",
+        "cls": "hp-field",
+        "text": "",
+        "w": 30,
+        "h": 26
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "5mb2.ru",
+        "w": 55,
+        "h": 17
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "hello@neobrain.site",
+        "w": 152,
+        "h": 32
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "ИИ-агент",
+        "w": 352,
+        "h": 21
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Проекты",
+        "w": 352,
+        "h": 21
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Тарифы",
+        "w": 352,
+        "h": 21
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Обучение",
+        "w": 352,
+        "h": 21
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "SEO с ИИ",
+        "w": 352,
+        "h": 21
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "SEO-инструменты",
+        "w": 352,
+        "h": 21
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Пакетный аудит",
+        "w": 352,
+        "h": 21
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Частые вопросы",
+        "w": 352,
+        "h": 21
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Справочный центр",
+        "w": 352,
+        "h": 21
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "О сервисе",
+        "w": 352,
+        "h": 21
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "5MB2 GAMES",
+        "w": 352,
+        "h": 21
+      }
+    ],
+    "cls": 0,
+    "tbtMs": 269,
+    "longTasks": 1,
+    "lcpMs": 1156,
+    "fcpMs": 896,
+    "domContentLoadedMs": 514,
+    "loadMs": 791,
+    "resources": 24,
+    "css": [
+      "https://neobrain.site/static/neobrain/fonts/fonts.css?v=1",
+      "https://neobrain.site/static/neobrain/css/style.css?v=110",
+      "https://neobrain.site/static/neobrain/vendor/sweetalert2.min.css",
+      "https://neobrain.site/static/neobrain/vendor/nprogress.css"
+    ],
+    "inlineStyles": 29,
+    "images": 2,
+    "brokenImages": 0,
+    "bodyFont": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "bodyBg": "rgb(9, 9, 11)",
+    "navError": null,
+    "consoleErrors": [],
+    "pageErrors": [],
+    "badResponses": []
+  },
+  {
+    "page": "agent",
+    "viewport": "768",
+    "url": "https://neobrain.site/neobrain/agent",
+    "finalUrl": "https://neobrain.site/neobrain/agent",
+    "title": "ИИ-агент для правок сайта — правки кода за минуты | NeoBrain",
+    "scrollWidth": 768,
+    "clientWidth": 768,
+    "overflow": [
+      {
+        "tag": "div",
+        "cls": "b-rb pub_300x250 pub_300x250m textAds textads advertblock trg-b-banner-block",
+        "id": "trg-b-banners-1",
+        "left": -9999,
+        "right": -9998,
+        "text": ""
+      }
+    ],
+    "tap": [
+      {
+        "tag": "a",
+        "cls": "brand brand-animated",
+        "text": "",
+        "w": 139,
+        "h": 34
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "5mb2.ru",
+        "w": 55,
+        "h": 17
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "diff в IDE",
+        "w": 62,
+        "h": 17
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "hello@neobrain.site",
+        "w": 152,
+        "h": 32
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "ИИ-агент",
+        "w": 352,
+        "h": 21
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Проекты",
+        "w": 352,
+        "h": 21
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Тарифы",
+        "w": 352,
+        "h": 21
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Обучение",
+        "w": 352,
+        "h": 21
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "SEO с ИИ",
+        "w": 352,
+        "h": 21
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "SEO-инструменты",
+        "w": 352,
+        "h": 21
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Пакетный аудит",
+        "w": 352,
+        "h": 21
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Частые вопросы",
+        "w": 352,
+        "h": 21
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Справочный центр",
+        "w": 352,
+        "h": 21
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "О сервисе",
+        "w": 352,
+        "h": 21
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "5MB2 GAMES",
+        "w": 352,
+        "h": 21
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Личный кабинет",
+        "w": 352,
+        "h": 21
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Начать бесплатно",
+        "w": 352,
+        "h": 21
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Оферта",
+        "w": 352,
+        "h": 21
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Конфиденциальность",
+        "w": 352,
+        "h": 21
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Возврат средств",
+        "w": 352,
+        "h": 21
+      }
+    ],
+    "cls": 0,
+    "tbtMs": 260,
+    "longTasks": 2,
+    "lcpMs": 824,
+    "fcpMs": 824,
+    "domContentLoadedMs": 432,
+    "loadMs": 594,
+    "resources": 20,
+    "css": [
+      "https://neobrain.site/static/neobrain/fonts/fonts.css?v=1",
+      "https://neobrain.site/static/neobrain/css/style.css?v=110",
+      "https://neobrain.site/static/neobrain/vendor/sweetalert2.min.css",
+      "https://neobrain.site/static/neobrain/vendor/nprogress.css"
+    ],
+    "inlineStyles": 24,
+    "images": 2,
+    "brokenImages": 0,
+    "bodyFont": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "bodyBg": "rgb(9, 9, 11)",
+    "navError": null,
+    "consoleErrors": [],
+    "pageErrors": [],
+    "badResponses": []
+  },
+  {
+    "page": "ide",
+    "viewport": "768",
+    "url": "https://neobrain.site/neobrain/ide",
+    "finalUrl": "https://neobrain.site/neobrain/login",
+    "title": "Вход в NeoBrain",
+    "scrollWidth": 768,
+    "clientWidth": 768,
+    "overflow": [],
+    "tap": [
+      {
+        "tag": "button",
+        "cls": "nb-tab auth-tab is-active",
+        "text": "Войти",
+        "w": 210,
+        "h": 34
+      },
+      {
+        "tag": "button",
+        "cls": "nb-tab auth-tab",
+        "text": "Создать аккаунт",
+        "w": 210,
+        "h": 34
+      },
+      {
+        "tag": "button",
+        "cls": "auth-eye",
+        "text": "Показать",
+        "w": 59,
+        "h": 24
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Забыли пароль?",
+        "w": 78,
+        "h": 14
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "оферту",
+        "w": 31,
+        "h": 12
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "политику конфиденциальности",
+        "w": 137,
+        "h": 12
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "политике конфиденциальности",
+        "w": 203,
+        "h": 19
+      }
+    ],
+    "cls": 0.04575110971927643,
+    "tbtMs": 23,
+    "longTasks": 1,
+    "lcpMs": 560,
+    "fcpMs": 244,
+    "domContentLoadedMs": 184,
+    "loadMs": 329,
+    "resources": 9,
+    "css": [
+      "https://neobrain.site/static/neobrain/css/style.css?v=109",
+      "https://neobrain.site/static/neobrain/css/app-v2.css?v=12"
+    ],
+    "inlineStyles": 2,
+    "images": 1,
+    "brokenImages": 0,
+    "bodyFont": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, Arial, sans-serif",
+    "bodyBg": "rgb(17, 18, 21)",
+    "navError": null,
+    "consoleErrors": [],
+    "pageErrors": [],
+    "badResponses": []
+  },
+  {
+    "page": "login",
+    "viewport": "768",
+    "url": "https://neobrain.site/neobrain/login",
+    "finalUrl": "https://neobrain.site/neobrain/login",
+    "title": "Вход в NeoBrain",
+    "scrollWidth": 768,
+    "clientWidth": 768,
+    "overflow": [],
+    "tap": [
+      {
+        "tag": "button",
+        "cls": "nb-tab auth-tab is-active",
+        "text": "Войти",
+        "w": 210,
+        "h": 34
+      },
+      {
+        "tag": "button",
+        "cls": "nb-tab auth-tab",
+        "text": "Создать аккаунт",
+        "w": 210,
+        "h": 34
+      },
+      {
+        "tag": "button",
+        "cls": "auth-eye",
+        "text": "Показать",
+        "w": 59,
+        "h": 24
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Забыли пароль?",
+        "w": 78,
+        "h": 14
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "оферту",
+        "w": 31,
+        "h": 12
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "политику конфиденциальности",
+        "w": 137,
+        "h": 12
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "политике конфиденциальности",
+        "w": 203,
+        "h": 19
+      }
+    ],
+    "cls": 0.032547712326049805,
+    "tbtMs": 0,
+    "longTasks": 0,
+    "lcpMs": 464,
+    "fcpMs": 152,
+    "domContentLoadedMs": 141,
+    "loadMs": 172,
+    "resources": 9,
+    "css": [
+      "https://neobrain.site/static/neobrain/css/style.css?v=109",
+      "https://neobrain.site/static/neobrain/css/app-v2.css?v=12"
+    ],
+    "inlineStyles": 2,
+    "images": 1,
+    "brokenImages": 0,
+    "bodyFont": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, Arial, sans-serif",
+    "bodyBg": "rgb(17, 18, 21)",
+    "navError": null,
+    "consoleErrors": [],
+    "pageErrors": [],
+    "badResponses": []
+  },
+  {
+    "page": "plans",
+    "viewport": "768",
+    "url": "https://neobrain.site/neobrain/plans",
+    "finalUrl": "https://neobrain.site/neobrain/plans",
+    "title": "Тарифы NeoBrain — оплата токенов по факту",
+    "scrollWidth": 768,
+    "clientWidth": 768,
+    "overflow": [
+      {
+        "tag": "div",
+        "cls": "text-ads textad rb-slot p-target text-ad banner_240 rb-video-widget",
+        "id": "trg-b-banners-1",
+        "left": -9999,
+        "right": -9998,
+        "text": ""
+      }
+    ],
+    "tap": [
+      {
+        "tag": "a",
+        "cls": "brand brand-animated",
+        "text": "",
+        "w": 139,
+        "h": 34
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Главная",
+        "w": 52,
+        "h": 20
+      },
+      {
+        "tag": "input",
+        "cls": "",
+        "text": "",
+        "w": 470,
+        "h": 38
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "hello@neobrain.site",
+        "w": 152,
+        "h": 32
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "ИИ-агент",
+        "w": 352,
+        "h": 21
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Проекты",
+        "w": 352,
+        "h": 21
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Тарифы",
+        "w": 352,
+        "h": 21
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Обучение",
+        "w": 352,
+        "h": 21
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "SEO с ИИ",
+        "w": 352,
+        "h": 21
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "SEO-инструменты",
+        "w": 352,
+        "h": 21
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Пакетный аудит",
+        "w": 352,
+        "h": 21
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Частые вопросы",
+        "w": 352,
+        "h": 21
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Справочный центр",
+        "w": 352,
+        "h": 21
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "О сервисе",
+        "w": 352,
+        "h": 21
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "5MB2 GAMES",
+        "w": 352,
+        "h": 21
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Личный кабинет",
+        "w": 352,
+        "h": 21
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Начать бесплатно",
+        "w": 352,
+        "h": 21
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Оферта",
+        "w": 352,
+        "h": 21
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Конфиденциальность",
+        "w": 352,
+        "h": 21
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Возврат средств",
+        "w": 352,
+        "h": 21
+      }
+    ],
+    "cls": 0,
+    "tbtMs": 18,
+    "longTasks": 1,
+    "lcpMs": 948,
+    "fcpMs": 236,
+    "domContentLoadedMs": 279,
+    "loadMs": 342,
+    "resources": 21,
+    "css": [
+      "https://neobrain.site/static/neobrain/fonts/fonts.css?v=1",
+      "https://neobrain.site/static/neobrain/css/style.css?v=110",
+      "https://neobrain.site/static/neobrain/vendor/sweetalert2.min.css",
+      "https://neobrain.site/static/neobrain/vendor/nprogress.css"
+    ],
+    "inlineStyles": 4,
+    "images": 2,
+    "brokenImages": 0,
+    "bodyFont": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "bodyBg": "rgb(9, 9, 11)",
+    "navError": null,
+    "consoleErrors": [],
+    "pageErrors": [],
+    "badResponses": []
+  },
+  {
+    "page": "learn",
+    "viewport": "768",
+    "url": "https://neobrain.site/neobrain/learn",
+    "finalUrl": "https://neobrain.site/neobrain/learn",
+    "title": "Обучение программированию с ИИ — практика в браузере | NeoBrain",
+    "scrollWidth": 768,
+    "clientWidth": 768,
+    "overflow": [
+      {
+        "tag": "div",
+        "cls": "advertblock text-ad-links textAds pub_728x90 b-rb textads pub_300x250",
+        "id": "trg-b-banners-1",
+        "left": -9999,
+        "right": -9998,
+        "text": ""
+      }
+    ],
+    "tap": [
+      {
+        "tag": "a",
+        "cls": "brand brand-animated",
+        "text": "",
+        "w": 139,
+        "h": 34
+      },
+      {
+        "tag": "a",
+        "cls": "nb-btn nb-btn--ghost",
+        "text": "◎ Мой обучение · 0 XP",
+        "w": 180,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "cls": "nb-btn",
+        "text": "→ Начать с Python",
+        "w": 145,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "cls": "nb-btn nb-btn--ghost",
+        "text": "</> Все курсы",
+        "w": 113,
+        "h": 20
+      },
+      {
+        "tag": "button",
+        "cls": "nb-tab is-active ripple",
+        "text": "Все направления",
+        "w": 129,
+        "h": 22
+      },
+      {
+        "tag": "button",
+        "cls": "nb-tab ripple",
+        "text": "Реальные проекты",
+        "w": 139,
+        "h": 22
+      },
+      {
+        "tag": "button",
+        "cls": "nb-tab ripple",
+        "text": "Путь в продакшен",
+        "w": 136,
+        "h": 22
+      },
+      {
+        "tag": "button",
+        "cls": "nb-tab ripple",
+        "text": "Основы программирования",
+        "w": 199,
+        "h": 22
+      },
+      {
+        "tag": "button",
+        "cls": "nb-tab ripple",
+        "text": "Веб-разработка",
+        "w": 122,
+        "h": 22
+      },
+      {
+        "tag": "button",
+        "cls": "nb-tab ripple",
+        "text": "Бэкенд",
+        "w": 63,
+        "h": 22
+      },
+      {
+        "tag": "button",
+        "cls": "nb-tab ripple",
+        "text": "Паттерны и практики",
+        "w": 155,
+        "h": 22
+      },
+      {
+        "tag": "button",
+        "cls": "nb-tab ripple",
+        "text": "Архитектура",
+        "w": 99,
+        "h": 22
+      },
+      {
+        "tag": "button",
+        "cls": "nb-tab ripple",
+        "text": "Git и DevOps",
+        "w": 99,
+        "h": 22
+      },
+      {
+        "tag": "a",
+        "cls": "nb-action-link",
+        "text": "Открыть IDE →",
+        "w": 115,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "cls": "nb-action-link",
+        "text": "К курсам →",
+        "w": 92,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "hello@neobrain.site",
+        "w": 152,
+        "h": 32
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "ИИ-агент",
+        "w": 352,
+        "h": 21
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Проекты",
+        "w": 352,
+        "h": 21
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Тарифы",
+        "w": 352,
+        "h": 21
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Обучение",
+        "w": 352,
+        "h": 21
+      }
+    ],
+    "cls": 0,
+    "tbtMs": 96,
+    "longTasks": 1,
+    "lcpMs": 636,
+    "fcpMs": 360,
+    "domContentLoadedMs": 288,
+    "loadMs": 394,
+    "resources": 21,
+    "css": [
+      "https://neobrain.site/static/neobrain/fonts/fonts.css?v=1",
+      "https://neobrain.site/static/neobrain/css/style.css?v=110",
+      "https://neobrain.site/static/neobrain/vendor/sweetalert2.min.css",
+      "https://neobrain.site/static/neobrain/vendor/nprogress.css"
+    ],
+    "inlineStyles": 44,
+    "images": 2,
+    "brokenImages": 0,
+    "bodyFont": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "bodyBg": "rgb(9, 9, 11)",
+    "navError": null,
+    "consoleErrors": [],
+    "pageErrors": [],
+    "badResponses": []
+  },
+  {
+    "page": "games-home",
+    "viewport": "768",
+    "url": "https://5mb2.ru/",
+    "finalUrl": "https://5mb2.ru/",
+    "title": "Бесплатные браузерные игры онлайн — 5MB2 GAMES",
+    "scrollWidth": 768,
+    "clientWidth": 768,
+    "overflow": [
+      {
+        "tag": "input",
+        "cls": "hp-field",
+        "id": "",
+        "left": -9999,
+        "right": -9973,
+        "text": ""
+      },
+      {
+        "tag": "div",
+        "cls": "neo-aurora is-on",
+        "id": "",
+        "left": -12,
+        "right": 757,
+        "text": ""
+      },
+      {
+        "tag": "div",
+        "cls": "p-target pub_300x250m pub_300x250 textAd banner_240 rb_body text-ads",
+        "id": "trg-b-banners-1",
+        "left": -9999,
+        "right": -9998,
+        "text": ""
+      }
+    ],
+    "tap": [
+      {
+        "tag": "a",
+        "cls": "brand brand-animated",
+        "text": "🎮5mb2",
+        "w": 132,
+        "h": 32
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "NeoBrain",
+        "w": 55,
+        "h": 18
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "бесплатные SEO-инструменты",
+        "w": 190,
+        "h": 18
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "обучение программированию",
+        "w": 623,
+        "h": 39
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Океан 2048 — релиз",
+        "w": 251,
+        "h": 24
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Анонс Neon Racer",
+        "w": 216,
+        "h": 24
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Играть и попасть в топ →",
+        "w": 175,
+        "h": 23
+      },
+      {
+        "tag": "input",
+        "cls": "hp-field",
+        "text": "",
+        "w": 26,
+        "h": 22
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "VK",
+        "w": 43,
+        "h": 33
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "hello@5mb2.ru",
+        "w": 121,
+        "h": 33
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Каталог игр",
+        "w": 352,
+        "h": 22
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Релизы",
+        "w": 352,
+        "h": 22
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Обновления",
+        "w": 352,
+        "h": 22
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Блог",
+        "w": 352,
+        "h": 22
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "О студии",
+        "w": 352,
+        "h": 22
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Каталог игр",
+        "w": 352,
+        "h": 22
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Обучение программированию",
+        "w": 352,
+        "h": 22
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "NeoBrain — ИИ-агент и SEO",
+        "w": 352,
+        "h": 22
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "SEO-инструменты",
+        "w": 352,
+        "h": 22
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Блог NeoBrain",
+        "w": 352,
+        "h": 22
+      }
+    ],
+    "cls": 0.009026784430848998,
+    "tbtMs": 17,
+    "longTasks": 2,
+    "lcpMs": 432,
+    "fcpMs": 432,
+    "domContentLoadedMs": 455,
+    "loadMs": 594,
+    "resources": 25,
+    "css": [
+      "https://5mb2.ru/static/games/fonts/fonts.css?v=1",
+      "https://5mb2.ru/static/games/css/style.css?v=110"
+    ],
+    "inlineStyles": 66,
+    "images": 4,
+    "brokenImages": 0,
+    "bodyFont": "Manrope, system-ui, \"Segoe UI\", Roboto, sans-serif",
+    "bodyBg": "rgb(6, 8, 6)",
+    "navError": null,
+    "consoleErrors": [],
+    "pageErrors": [],
+    "badResponses": []
+  },
+  {
+    "page": "games-catalog",
+    "viewport": "768",
+    "url": "https://5mb2.ru/games/catalog",
+    "finalUrl": "https://5mb2.ru/games/catalog",
+    "title": "Каталог игр — 5MB2 GAMES",
+    "scrollWidth": 768,
+    "clientWidth": 768,
+    "overflow": [
+      {
+        "tag": "div",
+        "cls": "neo-aurora is-on",
+        "id": "",
+        "left": -12,
+        "right": 757,
+        "text": ""
+      },
+      {
+        "tag": "div",
+        "cls": "trg-b-banner-block text-ads pub_300x250 text-banner textads pub_300x250m textad",
+        "id": "trg-b-banners-1",
+        "left": -9999,
+        "right": -9998,
+        "text": ""
+      }
+    ],
+    "tap": [
+      {
+        "tag": "a",
+        "cls": "brand brand-animated",
+        "text": "🎮5mb2",
+        "w": 132,
+        "h": 32
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Главная",
+        "w": 50,
+        "h": 21
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "VK",
+        "w": 43,
+        "h": 33
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "hello@5mb2.ru",
+        "w": 121,
+        "h": 33
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Каталог игр",
+        "w": 352,
+        "h": 22
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Релизы",
+        "w": 352,
+        "h": 22
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Обновления",
+        "w": 352,
+        "h": 22
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Блог",
+        "w": 352,
+        "h": 22
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "О студии",
+        "w": 352,
+        "h": 22
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Каталог игр",
+        "w": 352,
+        "h": 22
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Обучение программированию",
+        "w": 352,
+        "h": 22
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "NeoBrain — ИИ-агент и SEO",
+        "w": 352,
+        "h": 22
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "SEO-инструменты",
+        "w": 352,
+        "h": 22
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Блог NeoBrain",
+        "w": 352,
+        "h": 22
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "5MB2 кредиты",
+        "w": 352,
+        "h": 22
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Оферта",
+        "w": 352,
+        "h": 22
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Пользовательское соглашение",
+        "w": 352,
+        "h": 22
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Конфиденциальность",
+        "w": 352,
+        "h": 22
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Реквизиты",
+        "w": 352,
+        "h": 22
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Поддержка",
+        "w": 70,
+        "h": 18
+      }
+    ],
+    "cls": 0,
+    "tbtMs": 86,
+    "longTasks": 2,
+    "lcpMs": 360,
+    "fcpMs": 360,
+    "domContentLoadedMs": 230,
+    "loadMs": 348,
+    "resources": 19,
+    "css": [
+      "https://5mb2.ru/static/games/fonts/fonts.css?v=1",
+      "https://5mb2.ru/static/games/css/style.css?v=110"
+    ],
+    "inlineStyles": 19,
+    "images": 4,
+    "brokenImages": 0,
+    "bodyFont": "Manrope, system-ui, \"Segoe UI\", Roboto, sans-serif",
+    "bodyBg": "rgb(6, 8, 6)",
+    "navError": null,
+    "consoleErrors": [],
+    "pageErrors": [],
+    "badResponses": []
+  },
+  {
+    "page": "home",
+    "viewport": "1440",
+    "url": "https://neobrain.site/",
+    "finalUrl": "https://neobrain.site/",
+    "title": "ИИ-агент для кода — diff, версии и ZIP | NeoBrain",
+    "scrollWidth": 1440,
+    "clientWidth": 1440,
+    "overflow": [
+      {
+        "tag": "input",
+        "cls": "hp-field",
+        "id": "",
+        "left": -9778,
+        "right": -9748,
+        "text": ""
+      },
+      {
+        "tag": "div",
+        "cls": "rb_body text-ad trg-b-banner-block text_ads text-ad-links pub_300x250m b-rb",
+        "id": "trg-b-banners-1",
+        "left": -9999,
+        "right": -9998,
+        "text": ""
+      }
+    ],
+    "tap": [
+      {
+        "tag": "a",
+        "cls": "brand brand-animated",
+        "text": "",
+        "w": 139,
+        "h": 34
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "🏠 Главная",
+        "w": 90,
+        "h": 32
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "🤖 ИИ-агент",
+        "w": 100,
+        "h": 32
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "🗂️ Проекты",
+        "w": 95,
+        "h": 32
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "🖼️ Примеры",
+        "w": 101,
+        "h": 32
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "SEO с ИИ",
+        "w": 182,
+        "h": 38
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "SEO-инструменты",
+        "w": 182,
+        "h": 38
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Пакетный аудит",
+        "w": 182,
+        "h": 38
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "💎 Тарифы",
+        "w": 87,
+        "h": 32
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "🎓 Обучение",
+        "w": 104,
+        "h": 32
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "📰 Блог",
+        "w": 63,
+        "h": 32
+      },
+      {
+        "tag": "button",
+        "cls": "theme-dot ripple",
+        "text": "",
+        "w": 20,
+        "h": 20
+      },
+      {
+        "tag": "button",
+        "cls": "theme-dot ripple",
+        "text": "",
+        "w": 20,
+        "h": 20
+      },
+      {
+        "tag": "button",
+        "cls": "theme-dot ripple",
+        "text": "",
+        "w": 20,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "3 бесплатные попытки",
+        "w": 145,
+        "h": 16
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "С чего начать",
+        "w": 125,
+        "h": 37
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Примеры",
+        "w": 96,
+        "h": 37
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Примеры",
+        "w": 96,
+        "h": 37
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Как это работает",
+        "w": 148,
+        "h": 37
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Условия",
+        "w": 87,
+        "h": 37
+      }
+    ],
+    "cls": 0.00010627679183813443,
+    "tbtMs": 409,
+    "longTasks": 4,
+    "lcpMs": 1208,
+    "fcpMs": 1208,
+    "domContentLoadedMs": 702,
+    "loadMs": 898,
+    "resources": 24,
+    "css": [
+      "https://neobrain.site/static/neobrain/fonts/fonts.css?v=1",
+      "https://neobrain.site/static/neobrain/css/style.css?v=110",
+      "https://neobrain.site/static/neobrain/vendor/sweetalert2.min.css",
+      "https://neobrain.site/static/neobrain/vendor/nprogress.css"
+    ],
+    "inlineStyles": 29,
+    "images": 2,
+    "brokenImages": 0,
+    "bodyFont": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "bodyBg": "rgb(9, 9, 11)",
+    "navError": null,
+    "consoleErrors": [],
+    "pageErrors": [],
+    "badResponses": []
+  },
+  {
+    "page": "agent",
+    "viewport": "1440",
+    "url": "https://neobrain.site/neobrain/agent",
+    "finalUrl": "https://neobrain.site/neobrain/agent",
+    "title": "ИИ-агент для правок сайта — правки кода за минуты | NeoBrain",
+    "scrollWidth": 1440,
+    "clientWidth": 1440,
+    "overflow": [
+      {
+        "tag": "div",
+        "cls": "text-ads b-rb trg-b-banner-block banner_240 advertBlock pub_300x250 pub_300x250m",
+        "id": "trg-b-banners-1",
+        "left": -9999,
+        "right": -9998,
+        "text": ""
+      }
+    ],
+    "tap": [
+      {
+        "tag": "a",
+        "cls": "brand brand-animated",
+        "text": "",
+        "w": 139,
+        "h": 34
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "🏠 Главная",
+        "w": 90,
+        "h": 32
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "🤖 ИИ-агент",
+        "w": 100,
+        "h": 32
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "🗂️ Проекты",
+        "w": 95,
+        "h": 32
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "🖼️ Примеры",
+        "w": 101,
+        "h": 32
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "SEO с ИИ",
+        "w": 182,
+        "h": 38
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "SEO-инструменты",
+        "w": 182,
+        "h": 38
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Пакетный аудит",
+        "w": 182,
+        "h": 38
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "💎 Тарифы",
+        "w": 87,
+        "h": 32
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "🎓 Обучение",
+        "w": 104,
+        "h": 32
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "📰 Блог",
+        "w": 63,
+        "h": 32
+      },
+      {
+        "tag": "button",
+        "cls": "theme-dot ripple",
+        "text": "",
+        "w": 20,
+        "h": 20
+      },
+      {
+        "tag": "button",
+        "cls": "theme-dot ripple",
+        "text": "",
+        "w": 20,
+        "h": 20
+      },
+      {
+        "tag": "button",
+        "cls": "theme-dot ripple",
+        "text": "",
+        "w": 20,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "5mb2.ru",
+        "w": 55,
+        "h": 17
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "diff в IDE",
+        "w": 62,
+        "h": 17
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "hello@neobrain.site",
+        "w": 152,
+        "h": 32
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "ИИ-агент",
+        "w": 155,
+        "h": 21
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Проекты",
+        "w": 155,
+        "h": 21
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Тарифы",
+        "w": 155,
+        "h": 21
+      }
+    ],
+    "cls": 0,
+    "tbtMs": 493,
+    "longTasks": 2,
+    "lcpMs": 1232,
+    "fcpMs": 1232,
+    "domContentLoadedMs": 674,
+    "loadMs": 891,
+    "resources": 20,
+    "css": [
+      "https://neobrain.site/static/neobrain/fonts/fonts.css?v=1",
+      "https://neobrain.site/static/neobrain/css/style.css?v=110",
+      "https://neobrain.site/static/neobrain/vendor/sweetalert2.min.css",
+      "https://neobrain.site/static/neobrain/vendor/nprogress.css"
+    ],
+    "inlineStyles": 24,
+    "images": 2,
+    "brokenImages": 0,
+    "bodyFont": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "bodyBg": "rgb(9, 9, 11)",
+    "navError": null,
+    "consoleErrors": [],
+    "pageErrors": [],
+    "badResponses": []
+  },
+  {
+    "page": "ide",
+    "viewport": "1440",
+    "url": "https://neobrain.site/neobrain/ide",
+    "finalUrl": "https://neobrain.site/neobrain/login",
+    "title": "Вход в NeoBrain",
+    "scrollWidth": 1440,
+    "clientWidth": 1440,
+    "overflow": [],
+    "tap": [
+      {
+        "tag": "button",
+        "cls": "nb-tab auth-tab is-active",
+        "text": "Войти",
+        "w": 185,
+        "h": 34
+      },
+      {
+        "tag": "button",
+        "cls": "nb-tab auth-tab",
+        "text": "Создать аккаунт",
+        "w": 185,
+        "h": 34
+      },
+      {
+        "tag": "button",
+        "cls": "auth-eye",
+        "text": "Показать",
+        "w": 59,
+        "h": 24
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Забыли пароль?",
+        "w": 78,
+        "h": 14
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "оферту",
+        "w": 31,
+        "h": 12
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "политику конфиденциальности",
+        "w": 137,
+        "h": 12
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "политике конфиденциальности",
+        "w": 203,
+        "h": 19
+      },
+      {
+        "tag": "button",
+        "cls": "cc-btn cc-btn-primary",
+        "text": "Принять",
+        "w": 92,
+        "h": 37
+      },
+      {
+        "tag": "button",
+        "cls": "cc-btn cc-btn-ghost",
+        "text": "Отклонить",
+        "w": 109,
+        "h": 37
+      }
+    ],
+    "cls": 0.010946502057613168,
+    "tbtMs": 72,
+    "longTasks": 1,
+    "lcpMs": 744,
+    "fcpMs": 340,
+    "domContentLoadedMs": 247,
+    "loadMs": 409,
+    "resources": 9,
+    "css": [
+      "https://neobrain.site/static/neobrain/css/style.css?v=109",
+      "https://neobrain.site/static/neobrain/css/app-v2.css?v=12"
+    ],
+    "inlineStyles": 2,
+    "images": 1,
+    "brokenImages": 0,
+    "bodyFont": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, Arial, sans-serif",
+    "bodyBg": "rgb(17, 18, 21)",
+    "navError": null,
+    "consoleErrors": [],
+    "pageErrors": [],
+    "badResponses": []
+  },
+  {
+    "page": "login",
+    "viewport": "1440",
+    "url": "https://neobrain.site/neobrain/login",
+    "finalUrl": "https://neobrain.site/neobrain/login",
+    "title": "Вход в NeoBrain",
+    "scrollWidth": 1440,
+    "clientWidth": 1440,
+    "overflow": [],
+    "tap": [
+      {
+        "tag": "button",
+        "cls": "nb-tab auth-tab is-active",
+        "text": "Войти",
+        "w": 185,
+        "h": 34
+      },
+      {
+        "tag": "button",
+        "cls": "nb-tab auth-tab",
+        "text": "Создать аккаунт",
+        "w": 185,
+        "h": 34
+      },
+      {
+        "tag": "button",
+        "cls": "auth-eye",
+        "text": "Показать",
+        "w": 59,
+        "h": 24
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Забыли пароль?",
+        "w": 78,
+        "h": 14
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "оферту",
+        "w": 31,
+        "h": 12
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "политику конфиденциальности",
+        "w": 137,
+        "h": 12
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "политике конфиденциальности",
+        "w": 203,
+        "h": 19
+      },
+      {
+        "tag": "button",
+        "cls": "cc-btn cc-btn-primary",
+        "text": "Принять",
+        "w": 92,
+        "h": 37
+      },
+      {
+        "tag": "button",
+        "cls": "cc-btn cc-btn-ghost",
+        "text": "Отклонить",
+        "w": 109,
+        "h": 37
+      }
+    ],
+    "cls": 0.0060588563100137174,
+    "tbtMs": 82,
+    "longTasks": 1,
+    "lcpMs": 712,
+    "fcpMs": 316,
+    "domContentLoadedMs": 218,
+    "loadMs": 329,
+    "resources": 9,
+    "css": [
+      "https://neobrain.site/static/neobrain/css/style.css?v=109",
+      "https://neobrain.site/static/neobrain/css/app-v2.css?v=12"
+    ],
+    "inlineStyles": 2,
+    "images": 1,
+    "brokenImages": 0,
+    "bodyFont": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, Arial, sans-serif",
+    "bodyBg": "rgb(17, 18, 21)",
+    "navError": null,
+    "consoleErrors": [],
+    "pageErrors": [],
+    "badResponses": []
+  },
+  {
+    "page": "plans",
+    "viewport": "1440",
+    "url": "https://neobrain.site/neobrain/plans",
+    "finalUrl": "https://neobrain.site/neobrain/plans",
+    "title": "Тарифы NeoBrain — оплата токенов по факту",
+    "scrollWidth": 1440,
+    "clientWidth": 1440,
+    "overflow": [
+      {
+        "tag": "div",
+        "cls": "text_ads pub_300x250m text-banner text_ad b-rb trg-b-banner-block textAds",
+        "id": "trg-b-banners-1",
+        "left": -9999,
+        "right": -9998,
+        "text": ""
+      }
+    ],
+    "tap": [
+      {
+        "tag": "a",
+        "cls": "brand brand-animated",
+        "text": "",
+        "w": 139,
+        "h": 34
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "🏠 Главная",
+        "w": 90,
+        "h": 32
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "🤖 ИИ-агент",
+        "w": 100,
+        "h": 32
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "🗂️ Проекты",
+        "w": 95,
+        "h": 32
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "🖼️ Примеры",
+        "w": 101,
+        "h": 32
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "SEO с ИИ",
+        "w": 182,
+        "h": 38
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "SEO-инструменты",
+        "w": 182,
+        "h": 38
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Пакетный аудит",
+        "w": 182,
+        "h": 38
+      },
+      {
+        "tag": "a",
+        "cls": "active",
+        "text": "💎 Тарифы",
+        "w": 89,
+        "h": 32
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "🎓 Обучение",
+        "w": 104,
+        "h": 32
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "📰 Блог",
+        "w": 63,
+        "h": 32
+      },
+      {
+        "tag": "button",
+        "cls": "theme-dot ripple",
+        "text": "",
+        "w": 20,
+        "h": 20
+      },
+      {
+        "tag": "button",
+        "cls": "theme-dot ripple",
+        "text": "",
+        "w": 20,
+        "h": 20
+      },
+      {
+        "tag": "button",
+        "cls": "theme-dot ripple",
+        "text": "",
+        "w": 20,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Главная",
+        "w": 52,
+        "h": 20
+      },
+      {
+        "tag": "input",
+        "cls": "",
+        "text": "",
+        "w": 470,
+        "h": 38
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "hello@neobrain.site",
+        "w": 152,
+        "h": 32
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "ИИ-агент",
+        "w": 155,
+        "h": 21
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Проекты",
+        "w": 155,
+        "h": 21
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Тарифы",
+        "w": 155,
+        "h": 21
+      }
+    ],
+    "cls": 0,
+    "tbtMs": 147,
+    "longTasks": 1,
+    "lcpMs": 944,
+    "fcpMs": 944,
+    "domContentLoadedMs": 369,
+    "loadMs": 525,
+    "resources": 21,
+    "css": [
+      "https://neobrain.site/static/neobrain/fonts/fonts.css?v=1",
+      "https://neobrain.site/static/neobrain/css/style.css?v=110",
+      "https://neobrain.site/static/neobrain/vendor/sweetalert2.min.css",
+      "https://neobrain.site/static/neobrain/vendor/nprogress.css"
+    ],
+    "inlineStyles": 4,
+    "images": 2,
+    "brokenImages": 0,
+    "bodyFont": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "bodyBg": "rgb(9, 9, 11)",
+    "navError": null,
+    "consoleErrors": [],
+    "pageErrors": [],
+    "badResponses": []
+  },
+  {
+    "page": "learn",
+    "viewport": "1440",
+    "url": "https://neobrain.site/neobrain/learn",
+    "finalUrl": "https://neobrain.site/neobrain/learn",
+    "title": "Обучение программированию с ИИ — практика в браузере | NeoBrain",
+    "scrollWidth": 1440,
+    "clientWidth": 1440,
+    "overflow": [
+      {
+        "tag": "div",
+        "cls": "textAds pub_728x90 pub_300x250 textads textad text_ads p-target",
+        "id": "trg-b-banners-1",
+        "left": -9999,
+        "right": -9998,
+        "text": ""
+      }
+    ],
+    "tap": [
+      {
+        "tag": "a",
+        "cls": "brand brand-animated",
+        "text": "",
+        "w": 139,
+        "h": 34
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "🏠 Главная",
+        "w": 90,
+        "h": 32
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "🤖 ИИ-агент",
+        "w": 100,
+        "h": 32
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "🗂️ Проекты",
+        "w": 95,
+        "h": 32
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "🖼️ Примеры",
+        "w": 101,
+        "h": 32
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "SEO с ИИ",
+        "w": 182,
+        "h": 38
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "SEO-инструменты",
+        "w": 182,
+        "h": 38
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Пакетный аудит",
+        "w": 182,
+        "h": 38
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "💎 Тарифы",
+        "w": 87,
+        "h": 32
+      },
+      {
+        "tag": "a",
+        "cls": "active",
+        "text": "🎓 Обучение",
+        "w": 105,
+        "h": 32
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "📰 Блог",
+        "w": 63,
+        "h": 32
+      },
+      {
+        "tag": "button",
+        "cls": "theme-dot ripple",
+        "text": "",
+        "w": 20,
+        "h": 20
+      },
+      {
+        "tag": "button",
+        "cls": "theme-dot ripple",
+        "text": "",
+        "w": 20,
+        "h": 20
+      },
+      {
+        "tag": "button",
+        "cls": "theme-dot ripple",
+        "text": "",
+        "w": 20,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "cls": "nb-btn nb-btn--ghost",
+        "text": "◎ Мой обучение · 0 XP",
+        "w": 180,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "cls": "nb-btn",
+        "text": "→ Начать с Python",
+        "w": 145,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "cls": "nb-btn nb-btn--ghost",
+        "text": "</> Все курсы",
+        "w": 113,
+        "h": 20
+      },
+      {
+        "tag": "button",
+        "cls": "nb-tab is-active ripple",
+        "text": "Все направления",
+        "w": 129,
+        "h": 22
+      },
+      {
+        "tag": "button",
+        "cls": "nb-tab ripple",
+        "text": "Реальные проекты",
+        "w": 139,
+        "h": 22
+      },
+      {
+        "tag": "button",
+        "cls": "nb-tab ripple",
+        "text": "Путь в продакшен",
+        "w": 136,
+        "h": 22
+      }
+    ],
+    "cls": 0,
+    "tbtMs": 145,
+    "longTasks": 1,
+    "lcpMs": 860,
+    "fcpMs": 472,
+    "domContentLoadedMs": 350,
+    "loadMs": 498,
+    "resources": 21,
+    "css": [
+      "https://neobrain.site/static/neobrain/fonts/fonts.css?v=1",
+      "https://neobrain.site/static/neobrain/css/style.css?v=110",
+      "https://neobrain.site/static/neobrain/vendor/sweetalert2.min.css",
+      "https://neobrain.site/static/neobrain/vendor/nprogress.css"
+    ],
+    "inlineStyles": 44,
+    "images": 2,
+    "brokenImages": 0,
+    "bodyFont": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "bodyBg": "rgb(9, 9, 11)",
+    "navError": null,
+    "consoleErrors": [],
+    "pageErrors": [],
+    "badResponses": []
+  },
+  {
+    "page": "games-home",
+    "viewport": "1440",
+    "url": "https://5mb2.ru/",
+    "finalUrl": "https://5mb2.ru/",
+    "title": "Бесплатные браузерные игры онлайн — 5MB2 GAMES",
+    "scrollWidth": 1440,
+    "clientWidth": 1440,
+    "overflow": [
+      {
+        "tag": "input",
+        "cls": "hp-field",
+        "id": "",
+        "left": -9999,
+        "right": -9973,
+        "text": ""
+      },
+      {
+        "tag": "div",
+        "cls": "neo-aurora is-on",
+        "id": "",
+        "left": -22,
+        "right": 1419,
+        "text": ""
+      },
+      {
+        "tag": "div",
+        "cls": "b-rb advertBlock pub_728x90 trg-b-banner-block text-ad-links text_ad rb_body",
+        "id": "trg-b-banners-1",
+        "left": -9999,
+        "right": -9998,
+        "text": ""
+      }
+    ],
+    "tap": [
+      {
+        "tag": "a",
+        "cls": "brand brand-animated",
+        "text": "🎮5mb2",
+        "w": 132,
+        "h": 32
+      },
+      {
+        "tag": "a",
+        "cls": "active",
+        "text": "🏠 Главная",
+        "w": 86,
+        "h": 26
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "🎮 Игры",
+        "w": 64,
+        "h": 26
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "🚀 Релизы",
+        "w": 81,
+        "h": 26
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "📰 Блог",
+        "w": 61,
+        "h": 26
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "🏢 О студии",
+        "w": 93,
+        "h": 26
+      },
+      {
+        "tag": "a",
+        "cls": "notif-bell",
+        "text": "🔔0",
+        "w": 33,
+        "h": 26
+      },
+      {
+        "tag": "button",
+        "cls": "theme-dot",
+        "text": "",
+        "w": 20,
+        "h": 20
+      },
+      {
+        "tag": "button",
+        "cls": "theme-dot",
+        "text": "",
+        "w": 20,
+        "h": 20
+      },
+      {
+        "tag": "button",
+        "cls": "theme-dot",
+        "text": "",
+        "w": 20,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "NeoBrain",
+        "w": 55,
+        "h": 18
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "бесплатные SEO-инструменты",
+        "w": 190,
+        "h": 18
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "обучение программированию",
+        "w": 186,
+        "h": 18
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Океан 2048 — релиз",
+        "w": 251,
+        "h": 24
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Анонс Neon Racer",
+        "w": 216,
+        "h": 24
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Играть и попасть в топ →",
+        "w": 175,
+        "h": 23
+      },
+      {
+        "tag": "input",
+        "cls": "hp-field",
+        "text": "",
+        "w": 26,
+        "h": 22
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "VK",
+        "w": 43,
+        "h": 33
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "hello@5mb2.ru",
+        "w": 121,
+        "h": 33
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Каталог игр",
+        "w": 161,
+        "h": 22
+      }
+    ],
+    "cls": 0.02394558399210905,
+    "tbtMs": 7,
+    "longTasks": 1,
+    "lcpMs": 432,
+    "fcpMs": 432,
+    "domContentLoadedMs": 447,
+    "loadMs": 586,
+    "resources": 25,
+    "css": [
+      "https://5mb2.ru/static/games/fonts/fonts.css?v=1",
+      "https://5mb2.ru/static/games/css/style.css?v=110"
+    ],
+    "inlineStyles": 66,
+    "images": 4,
+    "brokenImages": 0,
+    "bodyFont": "Manrope, system-ui, \"Segoe UI\", Roboto, sans-serif",
+    "bodyBg": "rgb(6, 8, 6)",
+    "navError": null,
+    "consoleErrors": [],
+    "pageErrors": [],
+    "badResponses": []
+  },
+  {
+    "page": "games-catalog",
+    "viewport": "1440",
+    "url": "https://5mb2.ru/games/catalog",
+    "finalUrl": "https://5mb2.ru/games/catalog",
+    "title": "Каталог игр — 5MB2 GAMES",
+    "scrollWidth": 1440,
+    "clientWidth": 1440,
+    "overflow": [
+      {
+        "tag": "div",
+        "cls": "neo-aurora is-on",
+        "id": "",
+        "left": -22,
+        "right": 1419,
+        "text": ""
+      },
+      {
+        "tag": "div",
+        "cls": "textads advertblock text-ad advertBlock textAd pub_300x250 tgb-banner",
+        "id": "trg-b-banners-1",
+        "left": -9999,
+        "right": -9998,
+        "text": ""
+      }
+    ],
+    "tap": [
+      {
+        "tag": "a",
+        "cls": "brand brand-animated",
+        "text": "🎮5mb2",
+        "w": 132,
+        "h": 32
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "🏠 Главная",
+        "w": 86,
+        "h": 26
+      },
+      {
+        "tag": "a",
+        "cls": "active",
+        "text": "🎮 Игры",
+        "w": 64,
+        "h": 26
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "🚀 Релизы",
+        "w": 81,
+        "h": 26
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "📰 Блог",
+        "w": 61,
+        "h": 26
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "🏢 О студии",
+        "w": 93,
+        "h": 26
+      },
+      {
+        "tag": "a",
+        "cls": "notif-bell",
+        "text": "🔔0",
+        "w": 33,
+        "h": 26
+      },
+      {
+        "tag": "button",
+        "cls": "theme-dot",
+        "text": "",
+        "w": 20,
+        "h": 20
+      },
+      {
+        "tag": "button",
+        "cls": "theme-dot",
+        "text": "",
+        "w": 20,
+        "h": 20
+      },
+      {
+        "tag": "button",
+        "cls": "theme-dot",
+        "text": "",
+        "w": 20,
+        "h": 20
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Главная",
+        "w": 50,
+        "h": 21
+      },
+      {
+        "tag": "button",
+        "cls": "filter-chip active",
+        "text": "Все",
+        "w": 54,
+        "h": 34
+      },
+      {
+        "tag": "button",
+        "cls": "filter-chip",
+        "text": "Релиз",
+        "w": 69,
+        "h": 34
+      },
+      {
+        "tag": "button",
+        "cls": "filter-chip",
+        "text": "В разработке",
+        "w": 116,
+        "h": 34
+      },
+      {
+        "tag": "button",
+        "cls": "filter-chip",
+        "text": "Скоро",
+        "w": 71,
+        "h": 34
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "VK",
+        "w": 43,
+        "h": 33
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "hello@5mb2.ru",
+        "w": 121,
+        "h": 33
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Каталог игр",
+        "w": 161,
+        "h": 22
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Релизы",
+        "w": 161,
+        "h": 22
+      },
+      {
+        "tag": "a",
+        "cls": "",
+        "text": "Обновления",
+        "w": 161,
+        "h": 22
+      }
+    ],
+    "cls": 0,
+    "tbtMs": 162,
+    "longTasks": 2,
+    "lcpMs": 480,
+    "fcpMs": 480,
+    "domContentLoadedMs": 322,
+    "loadMs": 459,
+    "resources": 19,
+    "css": [
+      "https://5mb2.ru/static/games/fonts/fonts.css?v=1",
+      "https://5mb2.ru/static/games/css/style.css?v=110"
+    ],
+    "inlineStyles": 19,
+    "images": 4,
+    "brokenImages": 0,
+    "bodyFont": "Manrope, system-ui, \"Segoe UI\", Roboto, sans-serif",
+    "bodyBg": "rgb(6, 8, 6)",
+    "navError": null,
+    "consoleErrors": [],
+    "pageErrors": [],
+    "badResponses": []
+  }
+]

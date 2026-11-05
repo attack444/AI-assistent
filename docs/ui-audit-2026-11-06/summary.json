@@ -1,0 +1,106 @@
+[
+  {
+    "viewport": "360",
+    "pages": 8,
+    "overflowPages": [
+      "home",
+      "agent",
+      "plans",
+      "learn",
+      "games-home",
+      "games-catalog"
+    ],
+    "tapPages": [
+      "home",
+      "agent",
+      "ide",
+      "login",
+      "plans",
+      "learn",
+      "games-home",
+      "games-catalog"
+    ],
+    "consolePages": [],
+    "badResponses": 0,
+    "avgLcp": 866,
+    "avgTbt": 106
+  },
+  {
+    "viewport": "390",
+    "pages": 8,
+    "overflowPages": [
+      "home",
+      "agent",
+      "plans",
+      "learn",
+      "games-home",
+      "games-catalog"
+    ],
+    "tapPages": [
+      "home",
+      "agent",
+      "ide",
+      "login",
+      "plans",
+      "learn",
+      "games-home",
+      "games-catalog"
+    ],
+    "consolePages": [],
+    "badResponses": 0,
+    "avgLcp": 473,
+    "avgTbt": 101
+  },
+  {
+    "viewport": "768",
+    "pages": 8,
+    "overflowPages": [
+      "home",
+      "agent",
+      "plans",
+      "learn",
+      "games-home",
+      "games-catalog"
+    ],
+    "tapPages": [
+      "home",
+      "agent",
+      "ide",
+      "login",
+      "plans",
+      "learn",
+      "games-home",
+      "games-catalog"
+    ],
+    "consolePages": [],
+    "badResponses": 0,
+    "avgLcp": 673,
+    "avgTbt": 96
+  },
+  {
+    "viewport": "1440",
+    "pages": 8,
+    "overflowPages": [
+      "home",
+      "agent",
+      "plans",
+      "learn",
+      "games-home",
+      "games-catalog"
+    ],
+    "tapPages": [
+      "home",
+      "agent",
+      "ide",
+      "login",
+      "plans",
+      "learn",
+      "games-home",
+      "games-catalog"
+    ],
+    "consolePages": [],
+    "badResponses": 0,
+    "avgLcp": 827,
+    "avgTbt": 190
+  }
+]
