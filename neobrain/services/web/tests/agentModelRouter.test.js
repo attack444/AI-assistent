@@ -23,6 +23,20 @@ describe("agentModelRouter", () => {
     expect(r.model).toBe("deepseek-chat");
   });
 
+  test("free + forceModel Claude → deepseek (tier нельзя обойти)", () => {
+    const r = pickModel({
+      taskType: "agent",
+      userTier: "free",
+      forceModel: "claude-3-5-sonnet",
+      availableModels: [
+        { id: "deepseek-chat", available: true },
+        { id: "claude-3-5-sonnet", available: true },
+      ],
+    });
+    expect(r.model).toBe("deepseek-chat");
+    expect(r.reason).not.toBe("user_choice");
+  });
+
   test("forceModel доступна → берём её", () => {
     const r = pickModel({
       taskType: "agent",

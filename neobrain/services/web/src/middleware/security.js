@@ -58,7 +58,7 @@ function csrfIssue(req, res, next) {
   let token = req.cookies?.csrf;
   if (!token) {
     token = crypto.randomBytes(16).toString("hex");
-    res.cookie("csrf", token, { sameSite: "lax", path: "/" });
+    res.cookie("csrf", token, { sameSite: "lax", secure: req.secure, path: "/" });
   }
   res.locals.csrf = token; // доступно в шаблонах как <%= csrf %>
   req.csrfToken = token;

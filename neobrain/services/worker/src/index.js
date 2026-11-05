@@ -1182,7 +1182,7 @@ new Worker(
     const sourceDir = isLocal ? path.join(SITES_ROOT, projectId) : zipStagingDir || tmpDir;
     try {
       if (!isLocal && !zipStagingDir) {
-        await run("git", ["clone", "--depth", "1", "--single-branch", repoUrl, tmpDir]);
+        await run("git", ["-c", "core.symlinks=false", "clone", "--depth", "1", "--single-branch", repoUrl, tmpDir]);
       }
       await job.updateProgress(50);
 

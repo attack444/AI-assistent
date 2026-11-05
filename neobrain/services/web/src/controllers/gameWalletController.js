@@ -229,10 +229,11 @@ async function fulfillWalletPurchase(payment) {
 
   let walletAfter = null;
   await prisma.$transaction(async (tx) => {
-    await tx.gamePayment.update({
-      where: { id: payment.id },
+    const updated = await tx.gamePayment.updateMany({
+      where: { id: payment.id, status: "pending" },
       data: { status: "succeeded", confirmedAt: new Date() },
     });
+    if (!updated.count) return;
     const kind = meta.packId ? "purchase_pack" : "purchase_custom";
     const res = await creditCoins(tx, payment.gameUserId, coins, kind,
       { packId: meta.packId || null, customAmount: meta.customAmount || null, title: meta.title || null },

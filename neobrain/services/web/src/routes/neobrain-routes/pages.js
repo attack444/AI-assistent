@@ -167,7 +167,7 @@ pages.get("/", ah(async (req, res) => {
     description: "Опишите задачу по-русски: агент изменит файлы, покажет diff, а вы примете правки и скачаете ZIP. 100 ₽ на баланс после входа, без абонемента.",
     user: req.user,
     reviews,
-    reviewSchemaJson: reviewSchemaObj ? JSON.stringify(reviewSchemaObj) : null,
+    reviewSchemaJson: reviewSchemaObj ? JSON.stringify(reviewSchemaObj).replace(/</g, "\\u003c") : null,
   });
 }));
 // Лендинг «ИИ-агент для правок сайта» — публичный, для SEO-трафика из поиска.
@@ -463,7 +463,7 @@ pages.get("/uslugi", ah(async (req, res) => {
     reviews,
     services: SERVICES,
     market,
-    reviewSchemaJson: reviewSchemaObj ? JSON.stringify(reviewSchemaObj) : null,
+    reviewSchemaJson: reviewSchemaObj ? JSON.stringify(reviewSchemaObj).replace(/</g, "\\u003c") : null,
   });
 }));
 // Витрина примеров — живые сайты, созданные ИИ (демо «Кофейня Утро» на utro.neobrain.site).

@@ -44,18 +44,22 @@ const TIER_ALLOWED = {
  * @returns {{model: string, reason: string}}
  */
 function pickModel({ taskType = "default", userTier = "free", forceModel, availableModels } = {}) {
-  // 1. Явный выбор пользователя — приоритет, если модель доступна.
-  if (forceModel) {
-    if (!availableModels || !Array.isArray(availableModels)) {
-      return { model: forceModel, reason: "user_choice" };
-    }
-    const found = availableModels.find((m) => m.id === forceModel);
-    if (found && found.available) return { model: forceModel, reason: "user_choice" };
-    // явно выбрана, но недоступна — идём к fallback, но сообщаем.
-  }
-
-  // 2. Какие tier разрешены этому тарифу?
+  // 1. Какие tier разрешены этому тарифу?
   const allowedTiers = TIER_ALLOWED[userTier] || TIER_ALLOWED.free;
+
+  // 2. Явный выбор пользователя — только если его tier разрешён тарифом.
+  // Раньше forceModel обходил TIER_ALLOWED, и free-аккаунт получал Claude.
+  if (forceModel) {
+    const forcedTier = Object.keys(TIER_MODELS).find((tier) => TIER_MODELS[tier].includes(forceModel));
+    if (forcedTier && allowedTiers.includes(forcedTier)) {
+      if (!availableModels || !Array.isArray(availableModels)) {
+        return { model: forceModel, reason: "user_choice" };
+      }
+      const found = availableModels.find((m) => m.id === forceModel);
+      if (found && found.available) return { model: forceModel, reason: "user_choice" };
+    }
+    // Недоступна/не разрешена — идём к fallback, не раскрывая ошибку модели.
+  }
 
   // 3. Предпочтения для типа задачи.
   const prefs = TASK_PREFERENCES[taskType] || TASK_PREFERENCES.default;

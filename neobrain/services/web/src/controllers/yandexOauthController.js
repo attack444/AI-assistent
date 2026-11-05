@@ -162,6 +162,13 @@ async function tokenLogin(req, res) {
       return res.status(400).json({ error: "Яндекс не вернул идентификатор пользователя." });
     }
     const user = await findOrCreateByProfile(profile, req);
+    // OAuth не должен обходить 2FA. Легаси tokenLogin раньше ставил сессию
+    // сразу, даже если у аккаунта включён TOTP/WebAuthn.
+    if (user.twoFactorEnabled) {
+      return res.status(403).json({
+        error: "Для аккаунта включена 2FA — войдите по email и паролю с кодом. Вход через Яндекс для этого аккаунта недоступен.",
+      });
+    }
     await auth.createSession(user, req, res);
     // Кука nb_ref одноразовая — очищаем после учёта реф-связи.
     res.clearCookie("nb_ref", { httpOnly: true, sameSite: "lax", secure: req.secure });

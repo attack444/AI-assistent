@@ -293,11 +293,11 @@ async function getBalanceRub(userId) {
   return u ? Number(u.balanceRub || 0) : 0;
 }
 
-function budgetFor(balance) {
+function budgetFor(balance, free = false) {
   return new AgentBudget({
-    maxSteps: 10000,
+    maxSteps: free ? 20 : 10000,
     maxDurationMs: 24 * 60 * 60 * 1000,
-    maxCostRub: balance == null ? 1e9 : Math.max(0, balance),
+    maxCostRub: free ? 5 : (balance == null ? 1e9 : Math.max(0, balance)),
   });
 }
 
@@ -1056,7 +1056,7 @@ async function run(req, res) {
 
     // Бюджет и трейс задачи. Для платного запуска бюджет не больше резерва;
     // для бесплатной попытки расход не списывается с баланса.
-    const budget = budgetFor(freeAttempt ? 1e9 : holdRub);
+    const budget = budgetFor(holdRub, !!freeAttempt);
     const trace = new AgentTrace({ userId, projectId, instruction, model: forceModel || "default" });
     trace.event("start", { instruction: instruction?.slice(0, 100), model: forceModel, reason: modelPick.reason, mode: projectMode });
     await appendTaskTerminal(taskId, userId, [
@@ -1257,7 +1257,7 @@ async function runStream(req, res) {
   holdRub = Number(funding.holdRub || 0);
   freeAttempt = !!funding.freeAttempt;
   // Бюджет: платный запуск ограничен резервом, бесплатная попытка не списывает.
-  const budget = budgetFor(freeAttempt ? 1e9 : holdRub);
+  const budget = budgetFor(holdRub, !!freeAttempt);
   const trace = new AgentTrace({ userId, projectId, instruction, model: "pending" });
   try {
     const forceModelRaw = selectedTaskModel || await resolveModel(req);

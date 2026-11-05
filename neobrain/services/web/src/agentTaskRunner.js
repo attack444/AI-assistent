@@ -158,9 +158,9 @@ async function executeAgentTask(taskId, userId) {
     ? requestedModel
     : modelPick.model;
   const budget = new AgentBudget({
-    maxSteps: 10000,
+    maxSteps: task.freeAttempt ? 20 : 10000,
     maxDurationMs: 24 * 60 * 60 * 1000,
-    maxCostRub: task.freeAttempt ? 1e9 : Math.max(0.01, Number(task.reservedRub || 0)),
+    maxCostRub: task.freeAttempt ? 5 : Math.max(0.01, Number(task.reservedRub || 0)),
   });
   const trace = new AgentTrace({ userId, projectId: task.projectId, instruction: task.instruction, model: forceModel });
   const base = { taskId: task.id, userId };
