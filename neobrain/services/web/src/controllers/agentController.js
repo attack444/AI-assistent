@@ -255,6 +255,12 @@ async function buildMessages({ instruction, diffText, attachments, userId, proje
 
   // Загружаем долговременную память проекта
   let projectMemoryPrompt = "";
+  if (projectId && userId) {
+    const accessRole = await workspaceAccess.roleForProject(projectId, userId).catch(() => null);
+    if (!accessRole || !workspaceAccess.atLeast(accessRole.role, "viewer")) {
+      projectId = null;
+    }
+  }
   if (projectId) {
     try {
       const memories = await prisma.projectMemory.findMany({ where: { projectId }, orderBy: { createdAt: 'desc' }, take: 20 });
@@ -1483,6 +1489,12 @@ async function compress(req, res) {
     if (!userId) return res.status(401).json({ error: "нужен вход" });
     if (!history || !Array.isArray(history) || history.length === 0) {
       return res.status(400).json({ error: "пустая история" });
+    }
+    if (projectId) {
+      const role = await workspaceAccess.roleForProject(projectId, userId).catch(() => null);
+      if (!role || !workspaceAccess.atLeast(role.role, "editor")) {
+        return res.status(403).json({ error: "нет доступа к проекту" });
+      }
     }
 
     const messages = [

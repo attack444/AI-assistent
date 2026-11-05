@@ -14,7 +14,7 @@ const path = require("path");
 const { z } = require("zod");
 const prisma = require("../db");
 const config = require("../config");
-const { safeJoin, safeJoinReal } = require("../utils/safePath");
+const { safeJoin, safeJoinReal, isSensitivePath } = require("../utils/safePath");
 const { dirSize } = require("../utils/dirSize");
 const access = require("../utils/workspaceAccess");
 
@@ -68,6 +68,7 @@ async function walk(dir, root) {
     if (entry.name === ".git") continue; // история git — не часть редактируемых файлов
     const full = path.join(dir, entry.name);
     const rel = path.relative(root, full).split(path.sep).join("/");
+    if (isSensitivePath(rel)) continue; // .env/ключи не показываем в IDE
     if (entry.isDirectory()) {
       nodes.push({ id: rel, name: entry.name, type: "folder", children: await walk(full, root) });
     } else {

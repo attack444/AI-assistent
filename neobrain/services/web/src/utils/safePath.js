@@ -20,6 +20,21 @@ const path = require("path");
 
 // Лексическая проверка: target обязан быть root или лежать строго внутри.
 // Возвращает target (normalize) или бросает Error со status=400.
+// Секреты проекта не должны читаться/писаться через IDE, агента или
+// push в GitHub. Это не замена .gitignore, а fail-closed на уровне API.
+function isSensitivePath(relPath) {
+  const parts = String(relPath || "").split(/[\\/]+/).filter(Boolean);
+  const name = parts.length ? parts[parts.length - 1] : "";
+  return (
+    /^\.env($|\.)/i.test(name) ||
+    /^\.npmrc$/i.test(name) ||
+    /^\.git-credentials$/i.test(name) ||
+    /\.(pem|key|p12|pfx)$/i.test(name) ||
+    /^id_(rsa|ed25519|ecdsa)/i.test(name) ||
+    /^secrets?(\.|$)/i.test(name)
+  );
+}
+
 function safeJoin(root, relPath) {
   // .git — не пользовательский файл проекта. Запись/чтение .git/config через
   // редактор или агент — это RCE через hooks/fsmonitor, поэтому закрываем
@@ -27,6 +42,11 @@ function safeJoin(root, relPath) {
   const parts = String(relPath || ".").split(/[\\/]+/);
   if (parts.some((p) => p.toLowerCase() === ".git")) {
     const err = new Error("доступ к .git запрещён");
+    err.status = 400;
+    throw err;
+  }
+  if (isSensitivePath(relPath)) {
+    const err = new Error("доступ к файлу с секретами запрещён");
     err.status = 400;
     throw err;
   }
@@ -99,4 +119,4 @@ async function safeJoinReal(root, relPath) {
   return lexical;
 }
 
-module.exports = { safeJoin, safeJoinReal };
+module.exports = { safeJoin, safeJoinReal, isSensitivePath };

@@ -111,6 +111,13 @@ server {
     
     client_max_body_size 16M;
     
+    # Клиентский сайт не должен отдавать dotfiles/бэкапы и исполнять
+    # произвольный inline-JS в контексте *.neobrain.site.
+    location ~ /\\.(?!well-known) { deny all; }
+    location ~* \\.(env|git|map|bak|sql|log)$ { deny all; }
+    add_header Content-Security-Policy "sandbox allow-scripts allow-forms allow-popups allow-modals allow-downloads" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    
     location / {
         alias /opt/neobrain/deployed-sites/${projectId}/;
         index index.html;

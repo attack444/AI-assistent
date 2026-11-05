@@ -94,23 +94,14 @@ function runPythonInDocker(code) {
   }
 }
 
-// Локальный fallback: пустое окружение (секреты процесса не видны), лимиты
-// CPU/памяти/файлов/процессов через ulimit, жёсткий таймаут. Сеть здесь не
-// отрезать (unshare в Docker с дефолтным seccomp недоступен), поэтому
-// основной путь — Docker.
-function runPythonLocal(code) {
-  const limits = "ulimit -t 5 -v 262144 -f 1024 -u 16 -c 0";
-  return spawnSync("sh", ["-c", limits + "; exec python3 -I -S -"], {
-    input: code,
-    env: { PATH: "/usr/local/bin:/usr/bin:/bin", LANG: "C.UTF-8" },
-    encoding: "utf8",
-    timeout: 5000,
-    maxBuffer: 64 * 1024,
-  });
-}
-
+// В web-контейнере НЕТ Docker socket и нет сетевой изоляции. Локальный
+// запуск кода ученика здесь — это RCE в процессе web, поэтому fallback
+// удалён: без sandbox/worker проверка честно возвращает ошибку.
 function runPythonSandboxed(code) {
-  return hasDocker() ? runPythonInDocker(code) : runPythonLocal(code);
+  if (!hasDocker()) {
+    throw new Error("Python-проверка недоступна: нет изолированного Docker-песочницы");
+  }
+  return runPythonInDocker(code);
 }
 
 function normalizeFiles(files) {

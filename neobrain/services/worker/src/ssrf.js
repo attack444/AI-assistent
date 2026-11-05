@@ -18,11 +18,19 @@
 const dns = require("dns").promises;
 const net = require("net");
 
-// Приводит IPv4-mapped IPv6 (::ffff:a.b.c.d) к IPv4.
+// Приводит IPv4-mapped IPv6 к IPv4. Node нормализует
+// http://[::ffff:127.0.0.1]/ в ::ffff:7f00:1, поэтому одной dotted-формы мало.
 function toV4(ip) {
   if (net.isIP(ip) === 4) return ip;
-  const m = /^::ffff:(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})$/i.exec(ip);
-  return m ? m[1] : null;
+  const dotted = /^::ffff:(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})$/i.exec(ip);
+  if (dotted) return dotted[1];
+  const hex = /^::ffff:(?:0:)?([0-9a-f]{1,4}):([0-9a-f]{1,4})$/i.exec(ip);
+  if (hex) {
+    const hi = parseInt(hex[1], 16);
+    const lo = parseInt(hex[2], 16);
+    return `${hi >> 8}.${hi & 255}.${lo >> 8}.${lo & 255}`;
+  }
+  return null;
 }
 
 // true, если IP приватный/loopback/link-local/multicast/резервированный.
@@ -33,12 +41,12 @@ function isPrivateIp(ip) {
   const v4 = toV4(ip);
   if (!v4) {
     const s = ip.toLowerCase();
-    if (s === "::1") return true; // loopback v6
-    if (s.startsWith("fe8") || s.startsWith("fe9") || s.startsWith("fea") || s.startsWith("feb")) return true; // fe80::/10 link-local
-    if (s.startsWith("fc") || s.startsWith("fd")) return true; // fc00::/7 ULA
-    if (s.startsWith("ff")) return true; // multicast
+    if (s.startsWith("::ffff:")) return true;
+    // Глобальный unicast — только 2000::/3; всё остальное запрещаем.
+    if (!/^[23]/.test(s)) return true;
     if (s.startsWith("2001:db8")) return true; // документация
     if (s.startsWith("2001:10") || s.startsWith("2001:20")) return true; // ORCHID
+    if (s.startsWith("2002:")) return true; // 6to4
     return false;
   }
 

@@ -21,7 +21,12 @@
   H7 task-notify default token;
 - M7 cookie/auth не уходят в dynamic-контейнер.
 
-Проверено: 34 suites / 239 tests; 8080 снаружи закрыт; прод `89dd84d6`.
+Проверено: 35 suites / 242 tests; 8080 снаружи закрыт; прод `89dd84d6`.
+
+Повторный полный скан: 1 critical / 8 high. Дополнительно закрыто:
+Python fallback в web, публичный GitHub-пуш с секретами, доступ агента к
+`.env`, SSRF IPv4-mapped IPv6, XFF-подмена, IDOR памяти проекта, гонка
+consumeGrants, dotfiles на поддоменах. Не закрыт VK Storage ledger.
 
 ---
 

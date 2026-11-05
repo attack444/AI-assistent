@@ -299,8 +299,8 @@ async function checkLesson(req, res) {
   if (!pair) return res.status(404).json({ ok: false, error: "Урок не найден" });
 
   const checks = pair.lesson.checks || [];
-  // Python-код исполняется в worker (docker --network none); если очередь
-  // недоступна — runChecks сам откатится на локальный запуск.
+  // Python-код исполняется только в worker (docker --network none). Локального
+  // fallback в web больше нет: при недоступной очереди проверка честно падает.
   const result = await runChecks(checks, files, { pythonRunner: runLearnPython });
 
   let gamification = null;
