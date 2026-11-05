@@ -1,0 +1,88 @@
+jest.mock("../src/db", () => ({
+  agentTask: { findFirst: jest.fn(), delete: jest.fn() },
+  agentChatSession: { create: jest.fn() },
+  projectMemory: { create: jest.fn() },
+  user: { findUnique: jest.fn() },
+}));
+jest.mock("../src/llm", () => ({ complete: jest.fn() }));
+jest.mock("../src/queue", () => ({ addJob: jest.fn() }));
+jest.mock("../src/config", () => ({}));
+jest.mock("../src/utils/workspaceAccess", () => ({
+  roleForProject: jest.fn(async () => ({ role: "owner" })),
+  atLeast: jest.fn(() => true),
+}));
+jest.mock("../src/controllers/agentSettingsController", () => ({ getUserSettings: jest.fn() }));
+jest.mock("../src/llmSettings", () => ({ get: jest.fn(() => ({})) }));
+
+const prisma = require("../src/db");
+const llm = require("../src/llm");
+const c = require("../src/controllers/agentController");
+
+function res() {
+  return {
+    statusCode: 200,
+    headers: {},
+    body: null,
+    status(code) { this.statusCode = code; return this; },
+    json(body) { this.body = body; return this; },
+    setHeader(k, v) { this.headers[k] = v; },
+  };
+}
+const req = (body = {}, params = {}) => ({ body, params, user: { id: "u1" } });
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  prisma.agentTask.findFirst.mockResolvedValue({ id: "t1", userId: "u1" });
+  prisma.agentTask.delete.mockResolvedValue({});
+  prisma.user.findUnique.mockResolvedValue({ id: "u1" });
+  prisma.agentChatSession.create.mockResolvedValue({ id: "s1" });
+  prisma.projectMemory.create.mockResolvedValue({});
+});
+
+test("listTemplates returns the JSON file", () => {
+  const r = res();
+  c.listTemplates({}, r);
+  expect(r.body.ok).toBe(true);
+  expect(Object.keys(r.body).length).toBeGreaterThan(1);
+  expect(r.headers["Cache-Control"]).toContain("max-age");
+});
+
+test("deleteTask returns 401/404 and deletes own task", async () => {
+  let r = res();
+  await c.deleteTask({ params: { id: "t1" }, user: null }, r);
+  expect(r.statusCode).toBe(401);
+
+  prisma.agentTask.findFirst.mockResolvedValueOnce(null);
+  r = res();
+  await c.deleteTask(req({}, { id: "t1" }), r);
+  expect(r.statusCode).toBe(404);
+
+  r = res();
+  await c.deleteTask(req({}, { id: "t1" }), r);
+  expect(r.body).toEqual({ ok: true });
+  expect(prisma.agentTask.delete).toHaveBeenCalledWith({ where: { id: "t1" } });
+});
+
+test("compress validates login/history and permission", async () => {
+  let r = res();
+  await c.compress({ body: {}, user: null }, r);
+  expect(r.statusCode).toBe(401);
+
+  r = res();
+  await c.compress(req({ history: [] }), r);
+  expect(r.statusCode).toBe(400);
+
+  const access = require("../src/utils/workspaceAccess");
+  access.roleForProject.mockResolvedValueOnce(null);
+  r = res();
+  await c.compress(req({ history: [{ role: "user", content: "x" }], projectId: "11111111-1111-4111-8111-111111111111" }), r);
+  expect(r.statusCode).toBe(403);
+});
+
+test("compress stores a parsed summary and facts", async () => {
+  llm.complete.mockResolvedValue({ text: '{"summary":"Кратко","facts":["Факт"]}' });
+  const r = res();
+  await c.compress(req({ history: [{ role: "user", content: "x" }], projectId: "11111111-1111-4111-8111-111111111111" }), r);
+  expect(r.body).toMatchObject({ ok: true, sessionId: "s1", summary: "Кратко", facts: ["Факт"] });
+  expect(prisma.projectMemory.create).toHaveBeenCalled();
+});
