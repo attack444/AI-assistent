@@ -384,6 +384,15 @@ async function login2fa(req, res) {
     return res.status(400).json({ error: "неверный код" });
   }
 
+  if (!usedRecovery) {
+    // Один TOTP-код нельзя использовать повторно в окне ±30 секунд.
+    const codeKey = `2fa:totp-used:${user.id}:${crypto.createHash("sha256").update(String(code)).digest("hex")}`;
+    const fresh = await redis.set(codeKey, "1", "EX", 90, "NX");
+    if (fresh !== "OK") {
+      return res.status(400).json({ error: "код уже использован, дождитесь следующего" });
+    }
+  }
+
   await Promise.all([
     redis.del(key),
     redis.del(tryKey),
