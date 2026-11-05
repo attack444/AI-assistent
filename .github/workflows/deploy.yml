@@ -64,6 +64,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Проверка сайтовой сборки Ocean 2048
+        run: node scripts/check-site-game.js
+
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
