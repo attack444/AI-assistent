@@ -82,6 +82,7 @@ test("2FA полный цикл: setup → enable → login по TOTP/recovery �
   expect(enable.status).toBe(200);
   expect(enable.body.recoveryCodes).toHaveLength(8);
   const recovery = enable.body.recoveryCodes[0];
+  const recoveryForDisable = enable.body.recoveryCodes[1];
 
   const waOpts = await agent.post("/api/auth/webauthn/register/options").set("X-CSRF-Token", csrfToken).send({});
   expect(waOpts.status).toBe(200);
@@ -103,7 +104,7 @@ test("2FA полный цикл: setup → enable → login по TOTP/recovery �
   expect(bad2fa.status).toBe(400);
 
   const good2fa = await agent.post("/api/auth/login/2fa").set("X-CSRF-Token", csrfToken)
-    .send({ challenge: first.body.challenge, code: twoFactor.generateTotp(setup.body.secret) });
+    .send({ challenge: first.body.challenge, code: twoFactor.generateTotp(setup.body.secret, Date.now() + 30000) });
   expect(good2fa.status).toBe(200);
   expect(good2fa.body.user.email).toBe(email);
 
@@ -124,7 +125,7 @@ test("2FA полный цикл: setup → enable → login по TOTP/recovery �
 
   const disable = await agent.post("/api/auth/2fa/disable").set("X-CSRF-Token", csrfToken).send({
     password,
-    code: twoFactor.generateTotp(setup.body.secret),
+    code: recoveryForDisable,
   });
   expect(disable.status).toBe(200);
 

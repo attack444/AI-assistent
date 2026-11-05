@@ -332,6 +332,13 @@ async function changePassword(req, res) {
 //  Секрет в БД зашифрован, recovery-коды — только хеши.
 // -----------------------------------------------------------------------------
 const TWO_FA_TTL_SEC = 300;
+
+// Один TOTP-код нельзя использовать повторно в окне ±30 секунд.
+async function consumeTotpOnce(userId, code) {
+  const key = `2fa:totp-used:${userId}:${crypto.createHash("sha256").update(String(code)).digest("hex")}`;
+  const fresh = await redis.set(key, "1", "EX", 90, "NX");
+  return fresh === "OK";
+}
 const TWO_FA_MAX_TRIES = 5;
 
 async function login2fa(req, res) {
@@ -385,10 +392,7 @@ async function login2fa(req, res) {
   }
 
   if (!usedRecovery) {
-    // Один TOTP-код нельзя использовать повторно в окне ±30 секунд.
-    const codeKey = `2fa:totp-used:${user.id}:${crypto.createHash("sha256").update(String(code)).digest("hex")}`;
-    const fresh = await redis.set(codeKey, "1", "EX", 90, "NX");
-    if (fresh !== "OK") {
+    if (!(await consumeTotpOnce(user.id, code))) {
       return res.status(400).json({ error: "код уже использован, дождитесь следующего" });
     }
   }
@@ -466,6 +470,9 @@ async function twoFactorEnable(req, res) {
     return res.status(400).json({ error: "не удалось проверить секрет, начните заново" });
   }
   if (!ok) return res.status(400).json({ error: "неверный код" });
+  if (!(await consumeTotpOnce(user.id, req.body.code))) {
+    return res.status(400).json({ error: "код уже использован, дождитесь следующего" });
+  }
 
   const recoveryCodes = twoFactor.generateRecoveryCodes(8);
   await prisma.user.update({
@@ -493,11 +500,18 @@ async function twoFactorDisable(req, res) {
 
   const code = String(req.body.code || "").trim();
   let ok = false;
+  let usedRecovery = false;
   try {
     ok = twoFactor.verifyTotp(twoFactor.decryptSecret(user.twoFactorSecret), code);
   } catch (e) { /* recovery ниже */ }
-  if (!ok) ok = twoFactor.verifyRecoveryCode(code, user.twoFactorRecoveryCodes || []) >= 0;
+  if (!ok) {
+    ok = twoFactor.verifyRecoveryCode(code, user.twoFactorRecoveryCodes || []) >= 0;
+    usedRecovery = ok;
+  }
   if (!ok) return res.status(400).json({ error: "неверный код" });
+  if (!usedRecovery && !(await consumeTotpOnce(user.id, code))) {
+    return res.status(400).json({ error: "код уже использован, дождитесь следующего" });
+  }
 
   await prisma.user.update({
     where: { id: user.id },
