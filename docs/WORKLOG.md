@@ -5,6 +5,26 @@
 
 ---
 
+## 2026-11-05 — DSH-скан: critical/high и фиксы
+
+Первый ручной скан DSH сначала упал из-за пустого ключа, затем из-за CRLF
+в рабочем дереве (не из-за аудита). Отчёт получен artifact'ом:
+[DSH_SCAN_2026-11-05.md](DSH_SCAN_2026-11-05.md).
+
+Исправлено:
+- C1 symlink → чужие файлы через `/p/:id/`: realpath/lstat guard + clone
+  `core.symlinks=false`;
+- C2 free-tier мог запускать Claude с бюджетом 1e9/10000 шагов: tier-фильтр,
+  5 ₽/20 шагов;
+- H1 JSON-LD XSS, H2 GitHub OAuth state, H3 Yandex 2FA bypass, H4 двойное
+  начисление game payments, H5 test_site JS, H6 integrations без баланса,
+  H7 task-notify default token;
+- M7 cookie/auth не уходят в dynamic-контейнер.
+
+Проверено: 34 suites / 239 tests; 8080 снаружи закрыт; прод `89dd84d6`.
+
+---
+
 ## 2026-11-04 — Группа 8: качество и надёжность (P1)
 
 Зафиксирован новый этап после аудита; это не ранее существовавший пункт
