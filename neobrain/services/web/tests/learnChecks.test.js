@@ -39,42 +39,30 @@ describe("learnChecks", () => {
     expect(r.passed).toBe(true);
   });
 
-  test("python_stdout (если python3 доступен)", async () => {
-    const { spawnSync } = require("child_process");
-    const py = spawnSync("python3", ["--version"]);
-    if (py.status !== 0) return;
-
+  test("python_stdout через изолированный runner", async () => {
     const r = await runChecks(
       [{ type: "python_stdout", path: "main.py", value: "42" }],
-      [{ path: "main.py", content: "print(42)" }]
+      [{ path: "main.py", content: "print(42)" }],
+      { pythonRunner: async () => ({ status: 0, stdout: "42\n", stderr: "" }) }
     );
     expect(r.passed).toBe(true);
   });
 
-  test("python_stdout: секреты процесса не видны ученическому коду", async () => {
-    const { spawnSync } = require("child_process");
-    if (spawnSync("python3", ["--version"]).status !== 0) return;
-
-    process.env.NB_SECRET_PROBE = "leakme";
-    try {
-      const r = await runChecks(
-        [{ type: "python_stdout", path: "main.py", value: "clean" }],
-        [{ path: "main.py", content: 'import os\nprint("clean" if "NB_SECRET_PROBE" not in os.environ else "LEAK")' }]
-      );
-      expect(r.passed).toBe(true);
-    } finally {
-      delete process.env.NB_SECRET_PROBE;
-    }
-  });
-
-  test("python_stdout: бесконечный цикл прерывается по таймауту", async () => {
-    const { spawnSync } = require("child_process");
-    if (spawnSync("python3", ["--version"]).status !== 0) return;
-
+  test("python_stdout: при недоступном runner нет локального fallback", async () => {
     const r = await runChecks(
-      [{ type: "python_stdout", path: "main.py", value: "x" }],
-      [{ path: "main.py", content: "while True:\n    pass" }]
+      [{ type: "python_stdout", path: "main.py", value: "42" }],
+      [{ path: "main.py", content: "print(42)" }]
     );
     expect(r.passed).toBe(false);
-  }, 15000);
+    expect(r.results[0].message).toMatch(/песочниц|Python/i);
+  });
+
+  test("python_stdout: таймаут runner даёт ошибку", async () => {
+    const r = await runChecks(
+      [{ type: "python_stdout", path: "main.py", value: "x" }],
+      [{ path: "main.py", content: "while True:\n    pass" }],
+      { pythonRunner: async () => ({ error: { code: "ETIMEDOUT" }, status: null, stdout: "", stderr: "" }) }
+    );
+    expect(r.passed).toBe(false);
+  });
 });
