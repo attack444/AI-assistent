@@ -95,6 +95,8 @@ beforeEach(async () => {
   prisma.projectMemory.findMany.mockResolvedValue([{ id: "m1", content: "fact" }]);
   prisma.projectMemory.deleteMany.mockResolvedValue({ count: 1 });
   require("../src/redis").hgetall.mockResolvedValue({});
+  require("../src/hostingLimits").effectivePlan.mockResolvedValue({ name: "free", diskBytes: 1000, trafficBytes: 2000, sites: 1 });
+  require("../src/utils/dirSize").dirSize.mockResolvedValue(100);
   require("../src/queue").addJob.mockResolvedValue("task1");
   gitUtils.ensureGitRepo.mockResolvedValue();
   gitUtils.logVersions.mockResolvedValue([{ sha: "abc", message: "v1" }]);
@@ -250,4 +252,56 @@ test("status and project memory endpoints", async () => {
   await c.deleteMemory(req({}, { id: "p1", memId: "m1" }), r);
   expect(prisma.projectMemory.deleteMany).toHaveBeenCalledWith({ where: { id: "m1", projectId: "p1" } });
   expect(r.body).toEqual({ ok: true });
+});
+
+test("backup list/restore validates project and backup name", async () => {
+  prisma.project.findFirst.mockResolvedValueOnce(null);
+  let r = res();
+  await c.backupList(req({}, { id: "p1" }), r);
+  expect(r.statusCode).toBe(404);
+
+  prisma.project.findFirst.mockResolvedValueOnce({ id: "p1" });
+  await fs.mkdir(path.join(ROOT, ".backups", "p1"), { recursive: true });
+  await fs.writeFile(path.join(ROOT, ".backups", "p1", "backup-20260101-000000.tar.gz"), "x");
+  r = res();
+  await c.backupList(req({}, { id: "p1" }), r);
+  expect(r.body.backups).toHaveLength(1);
+
+  r = res();
+  await c.backupRestore(req({}, { id: "p1", name: "../evil" }), r);
+  expect(r.statusCode).toBe(400);
+});
+
+test("staging create/list/promote and usage", async () => {
+  prisma.project.findFirst.mockResolvedValue({ id: "p1", published: false, type: "static", domain: null, slug: "demo" });
+  await fs.mkdir(path.join(ROOT, "p1"), { recursive: true });
+  await fs.writeFile(path.join(ROOT, "p1", "index.html"), "live");
+
+  let r = res();
+  await c.stagingCreate(req({}, { id: "p1" }), r);
+  expect(r.body.ok).toBe(true);
+
+  r = res();
+  await c.stagingStatus(req({}, { id: "p1" }), r);
+  expect(r.body.exists).toBe(true);
+
+  r = res();
+  await c.stagingPromote(req({}, { id: "p1" }), r);
+  expect(r.body.ok).toBe(true);
+
+  r = res();
+  await c.usage(req({}, { id: "p1" }), r);
+  expect(r.body.bytes).toBe(100);
+  expect(r.body.plan).toBe("free");
+});
+
+test("staging returns 400 when live/stage is absent", async () => {
+  prisma.project.findFirst.mockResolvedValue({ id: "p1" });
+  let r = res();
+  await c.stagingCreate(req({}, { id: "p1" }), r);
+  expect(r.statusCode).toBe(400);
+
+  r = res();
+  await c.stagingPromote(req({}, { id: "p1" }), r);
+  expect(r.statusCode).toBe(400);
 });
