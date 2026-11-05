@@ -62,15 +62,14 @@ symlink-операции; для полного allowlist нужен отдел�
 
 ## Осталось — medium/low
 
-- CSRF double-submit без подписи (риск cookie tossing).
-- Session token хранится в БД открытым; нужен SHA-256 + миграция/инвалидация.
 - Нет подтверждения email; реферальный бонус 100 ₽ начисляется сразу.
-- Минимальная длина пароля 6; поднять до 10–12 + HIBP.
-- Sitemap/canonical частично собираются из Host; нужен allowlist.
-- `api/track-error`/showcase — лимиты уже добавлены, но нужен cap на источник.
+- `api/track-error`/showcase — лимиты добавлены, но нужен cap на источник.
 - `run_command` destructive-команды без подтверждения.
 - TOTP reuse закрыт для login; для setup/disable стоит проверить отдельно.
 - CRLF-шум в рабочем дереве; отдельная нормализация `.gitattributes`.
+
+Закрыто: session token хранится SHA-256; CSRF проверяет Origin; пароль
+минимум 10; sitemap/robots используют канонические URL, а не Host.
 
 ## Репозиторий игры Ocean 2048
 

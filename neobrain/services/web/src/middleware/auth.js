@@ -17,25 +17,30 @@ const config = require("../config");
 
 const COOKIE = "nb_sess";
 const rkey = (token) => `sess:${token}`;
+// В БД и Redis ключом служит SHA-256 от cookie-токена. Сырой токен знает
+// только браузер; дамп БД больше не даёт готовых живых сессий.
+const tokenHash = (token) => crypto.createHash("sha256").update(String(token)).digest("hex");
 
 // Создать сессию и поставить куки (вызывается после успешного логина).
 async function createSession(user, req, res) {
   const token = crypto.randomBytes(32).toString("hex");
+  const hash = tokenHash(token);
   const expiresAt = new Date(Date.now() + config.sessionTtlSec * 1000);
 
   // Данные сессии в Redis — быстрый доступ на каждом запросе.
   await redis.set(
-    rkey(token),
+    rkey(hash),
     JSON.stringify({ userId: user.id, role: user.role }),
     "EX",
     config.sessionTtlSec
   );
 
   // Якорь в БД — чтобы админ видел активные сессии и мог отозвать.
+  // В token лежит хэш, не сырой cookie-токен.
   await prisma.session.create({
     data: {
       userId: user.id,
-      token,
+      token: hash,
       userAgent: req.headers["user-agent"]?.slice(0, 250),
       ip: req.ip,
       expiresAt,
@@ -57,7 +62,11 @@ async function createSession(user, req, res) {
 async function destroySession(req, res) {
   const token = req.cookies?.[COOKIE];
   if (token) {
+    const hash = tokenHash(token);
+    await redis.del(rkey(hash));
+    // legacy-сессии, созданные до хэширования
     await redis.del(rkey(token));
+    await prisma.session.deleteMany({ where: { token: hash } });
     await prisma.session.deleteMany({ where: { token } });
   }
   res.clearCookie(COOKIE, { domain: config.cookieDomain, path: "/" });
@@ -80,7 +89,10 @@ async function loadUser(req, _res, next) {
   const token = req.cookies?.[COOKIE];
   if (!token) return next();
   try {
-    const raw = await redis.get(rkey(token));
+    const hash = tokenHash(token);
+    let raw = await redis.get(rkey(hash));
+    // legacy-сессия до миграции на хэши; постепенно истечёт
+    if (!raw) raw = await redis.get(rkey(token));
     if (!raw) return next(); // сессия истекла
     const { userId } = JSON.parse(raw);
     const user = await prisma.user.findUnique({ where: { id: userId } });

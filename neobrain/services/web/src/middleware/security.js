@@ -3,6 +3,7 @@
 //  Без внешних зависимостей — чтобы было понятно, что происходит.
 // =============================================================================
 const crypto = require("crypto");
+const config = require("../config");
 
 // Базовые защитные заголовки (аналог helmet, но явно и прозрачно).
 function securityHeaders(req, res, next) {
@@ -90,6 +91,23 @@ function csrfCheck(req, res, next) {
   const sent = req.headers["x-csrf-token"] || req.body?._csrf;
   if (!sent || sent !== req.cookies?.csrf) {
     return res.status(403).json({ error: "CSRF-токен неверный" });
+  }
+  // Дополнительный барьер против cookie tossing: браузер присылает Origin,
+  // и он должен совпадать с нашим хостом/известным доменом.
+  const origin = req.get("origin");
+  if (origin) {
+    try {
+      const host = new URL(origin).hostname.toLowerCase();
+      const allowed = new Set([
+        String(req.hostname || "").toLowerCase(),
+        "neobrain.site", "www.neobrain.site",
+        "5mb2.ru", "www.5mb2.ru",
+        ...(config.hostsGames || []).map((h) => String(h).toLowerCase()),
+      ]);
+      if (!allowed.has(host)) return res.status(403).json({ error: "CSRF-токен неверный" });
+    } catch {
+      return res.status(403).json({ error: "CSRF-токен неверный" });
+    }
   }
   next();
 }

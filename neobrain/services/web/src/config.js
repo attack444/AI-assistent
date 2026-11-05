@@ -15,6 +15,9 @@ module.exports = {
   // Публичный базовый URL для писем/реферальных ссылок. Не берём Host из
   // запроса: иначе Host-header poisoning подменяет ссылку сброса пароля.
   baseUrl: process.env.PUBLIC_URL || process.env.PUBLIC_BASE_URL || "https://neobrain.site",
+  // Канонический URL игровой студии (5mb2): Host из запроса для sitemap/robots
+  // не используем, иначе Host-header poisoning подменяет ссылки.
+  gamesBaseUrl: process.env.PUBLIC_GAMES_URL || "https://5mb2.ru",
   // L11-FIX.2: межсервисный bearer-токен к llm-gateway (тот же GATEWAY_AUTH_TOKEN).
   llmGatewayToken: readSecret("GATEWAY_AUTH_TOKEN") || "",
 
