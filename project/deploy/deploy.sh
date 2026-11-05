@@ -78,7 +78,18 @@ PY
 git_pull() {
   log "[1/5] git pull origin main"
   cd "$APP_DIR"
-  git pull origin main
+  git fetch origin main
+  # Сервер — deployment-checkout, а не рабочая копия. Разрешаем только
+  # CRLF-шум (он появляется от checkout), но не реальные локальные правки.
+  if ! git diff --ignore-cr-at-eol --quiet; then
+    log "  ❌ на сервере есть локальные изменения — деплой остановлен"
+    git status --short
+    exit 1
+  fi
+  # Сгенерированная сборка игры может оставить untracked-файлы; чистим только
+  # её каталог, чтобы не задеть остальные данные.
+  git clean -fd -- neobrain/services/web/src/public/games/ocean-2048 2>/dev/null || true
+  git reset --hard origin/main
 }
 
 # --- Сборка образов ---
