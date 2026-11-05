@@ -1,6 +1,7 @@
 jest.mock("../src/db", () => ({
   gameWallet: { findUnique: jest.fn(), create: jest.fn(), upsert: jest.fn(), updateMany: jest.fn() },
-  gameWalletTransaction: { create: jest.fn(), findMany: jest.fn() },
+  gameWalletTransaction: { create: jest.fn(), findMany: jest.fn(), aggregate: jest.fn() },
+  gameUser: { update: jest.fn() },
   gamePayment: { create: jest.fn() },
   gameGrant: { create: jest.fn() },
   $queryRaw: jest.fn(),
@@ -16,6 +17,7 @@ jest.mock("../src/robokassa", () => ({
 }));
 jest.mock("../src/utils/audit", () => ({ recordAsync: jest.fn() }));
 jest.mock("../src/utils/analytics", () => ({ recordEvent: jest.fn() }));
+jest.mock("../src/utils/game-referral", () => ({ generateUniqueCode: jest.fn(async () => "REFCODE") }));
 jest.mock("../src/notify", () => ({ sendAdminAlert: jest.fn() }));
 jest.mock("../src/controllers/achievementsController", () => ({
   checkExchangeAchievement: jest.fn(() => Promise.resolve()),
@@ -154,4 +156,17 @@ test("exchangeToPearls rejects invalid auth/amount and handles insufficient bala
   r = res();
   await wallet.exchangeToPearls(req({ id: "g1" }, { coins: 10 }), r);
   expect(r.statusCode).toBe(400);
+});
+
+
+test("getReferral returns 401, creates a missing code and sums bonuses", async () => {
+  let r = res();
+  await wallet.getReferral({ gameUser: null }, r);
+  expect(r.statusCode).toBe(401);
+
+  prisma.gameUser = { update: jest.fn(async () => ({ id: "g1", referralCode: "REFCODE", referralCount: 2 })) };
+  prisma.gameWalletTransaction.aggregate.mockResolvedValue({ _sum: { amountCoins: 100 } });
+  r = res();
+  await wallet.getReferral(req({ id: "g1", referralCount: 2 }), r);
+  expect(r.body).toMatchObject({ code: "REFCODE", count: 2, earnedCoins: 100 });
 });
