@@ -76,17 +76,24 @@ workspace access, agent. CI-порог 35% пока не поднимать до
 ## Репозиторий игры Ocean 2048
 
 Отдельный публичный репозиторий: `attack444/ocean-2048`.
+**Источник истины — локальная папка `D:\Рабочая\pirat`**, ветка
+`feat/vk-yandex-sdk`; remote `main` был старее на 10 коммитов + 88 локальных
+файлов.
 
 Что сделано:
+- локальные актуальные файлы закоммичены (`fa20fc0`) и опубликованы;
+- remote `main` переведён на локальное состояние `456b010` (fast-forward,
+  старый remote-main остался в истории как merge-parent);
 - обновлены Capacitor Android/iOS/core/cli до **7.6.10** — закрыт
   **critical** advisory о загрузке remote content через internal HTTP proxy;
 - `esbuild` 0.28.2;
-- добавлен CI: `npm test`, `npm run build:www`,
+- CI: `npm run lint`, `npm test`, `npm run build:all`,
   `npm audit --omit=dev --audit-level=high`;
 - добавлен ежедневный `deepseek-scan` (04:00 МСК), read-only, artifact;
 - Dependabot; README с инструкцией.
 
-Проверено: `npm test` 27/27, build OK, production audit 0.
+Проверено: локально `npm test` **698/698**, `build:all` OK, lint без ошибок;
+CI на `456b010` — success. `.env.vk` остаётся ignored и в репозиторий не попал.
 
 Перед первым сканом в **этом** репозитории нужно добавить отдельный
 `DEEPSEEK_API_KEY` в `Settings → Secrets and variables → Actions`. Ключ
