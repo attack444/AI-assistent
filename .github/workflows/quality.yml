@@ -28,5 +28,18 @@ jobs:
         run: npm ci --no-audit --no-fund
       - name: Chromium для Playwright
         run: npx playwright install --with-deps chromium
+      - name: Дождаться, пока прод не в обслуживании
+        run: |
+          for i in $(seq 1 60); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' https://neobrain.site/health || true)
+            if [ "$code" = "200" ]; then
+              echo "prod health: 200"
+              exit 0
+            fi
+            echo "prod health: $code, ждём…"
+            sleep 5
+          done
+          echo "::error::prod не ответил 200 за 5 минут"
+          exit 1
       - name: Публичный smoke
         run: npx playwright test tests/prod-smoke.spec.ts --workers=1

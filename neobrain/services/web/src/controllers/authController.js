@@ -246,7 +246,7 @@ async function forgotPassword(req, res) {
     data: { userId: user.id, tokenHash, expiresAt: new Date(Date.now() + RESET_TOKEN_TTL_MS) },
   });
 
-  const resetUrl = `${req.protocol}://${req.get("host")}/neobrain/reset-password?token=${rawToken}`;
+  const resetUrl = `${config.baseUrl}/neobrain/reset-password?token=${rawToken}`;
   // Красивое письмо через shell() из onboardingMail.js — единый стиль с welcome/nudge/upsell.
   const { shell } = require("../onboardingMail");
   const name = user.displayName || "";

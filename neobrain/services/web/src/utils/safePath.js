@@ -21,6 +21,15 @@ const path = require("path");
 // Лексическая проверка: target обязан быть root или лежать строго внутри.
 // Возвращает target (normalize) или бросает Error со status=400.
 function safeJoin(root, relPath) {
+  // .git — не пользовательский файл проекта. Запись/чтение .git/config через
+  // редактор или агент — это RCE через hooks/fsmonitor, поэтому закрываем
+  // на уровне общей проверки путей, а не только в UI.
+  const parts = String(relPath || ".").split(/[\\/]+/);
+  if (parts.some((p) => p.toLowerCase() === ".git")) {
+    const err = new Error("доступ к .git запрещён");
+    err.status = 400;
+    throw err;
+  }
   const target = path.normalize(path.join(root, relPath || "."));
   if (target !== root && !target.startsWith(root + path.sep)) {
     const err = new Error("недопустимый путь");

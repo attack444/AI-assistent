@@ -82,6 +82,14 @@ test("owner добавляет editor/viewer, проект виден по ро�
   expect(bundle.status).toBe(200);
   expect(bundle.headers["content-type"]).toMatch(/octet-stream|bundle/);
 
+  const badZip = new AdmZip();
+  badZip.addFile(".git/config", Buffer.from("[core]\n\tfsmonitor = calc.exe\n"));
+  const badImport = await editor.agent.post("/api/projects/import-zip").set("X-CSRF-Token", editor.token)
+    .field("workspaceId", wsId)
+    .attach("file", badZip.toBuffer(), "bad.zip");
+  expect(badImport.status).toBe(400);
+  expect(badImport.body.error).toMatch(/\.git/i);
+
   const listE = await editor.agent.get("/api/projects");
   expect(listE.status).toBe(200);
   expect(listE.body.projects.some((p) => p.id === projectId)).toBe(true);

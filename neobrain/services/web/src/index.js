@@ -44,6 +44,24 @@ const server = app.listen(config.port, "0.0.0.0", () => {
       let url;
       try { url = new URL(req.url, "http://localhost"); } catch { socket.destroy(); return; }
       if (url.pathname !== "/ws/agent/terminal") { socket.destroy(); return; }
+
+      // CSWSH: браузер присылает Origin на WebSocket-handshake. Пускаем только
+      // same-host origin; иначе сторонний сайт мог бы читать терминал с cookie.
+      const origin = req.headers.origin;
+      if (origin) {
+        try {
+          const originHost = new URL(origin).host.toLowerCase();
+          const requestHost = String(req.headers.host || "").toLowerCase();
+          if (!requestHost || originHost !== requestHost) {
+            socket.write("HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n");
+            socket.destroy();
+            return;
+          }
+        } catch {
+          socket.destroy();
+          return;
+        }
+      }
       wss.handleUpgrade(req, socket, head, (ws) => wss.emit("connection", ws, req, url));
     });
 
