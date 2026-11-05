@@ -390,4 +390,17 @@ async function generate(req, res) {
   });
 }
 
-module.exports = { generate, generateSchema };
+module.exports = {
+  generate,
+  generateSchema,
+  // Для unit-тестов чистых преобразований; наружу через API не отдаётся.
+  __test: {
+    validateAndCollectFiles,
+    extractJson,
+    buildMessages,
+    addPlaceholderImages,
+    ensureRuntime,
+    assertCompleteHtml,
+    injectErrorTracker,
+  },
+};
