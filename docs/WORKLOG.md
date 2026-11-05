@@ -32,10 +32,12 @@ consumeGrants, dotfiles на поддоменах. Не закрыт VK Storage 
 
 - Зафиксирован backlog: [OPEN_ITEMS_2026-11-05.md](OPEN_ITEMS_2026-11-05.md).
 - Отдельный репозиторий `attack444/ocean-2048`:
+  - источник истины — локальная `D:\Рабочая\pirat`; её 88 файлов
+    закоммичены и опубликованы, remote `main` = `456b010`;
   - Capacitor 7.6.10 закрывает **critical** advisory, esbuild 0.28.2;
-  - добавлены CI (`npm test`, build, production audit), ежедневный
+  - CI: lint, 698 тестов, `build:all`, production audit; ежедневный
     `deepseek-scan`, Dependabot;
-  - PR #10 влит; `npm test` 27/27, production audit 0.
+  - локально 698/698, CI на `456b010` — success.
 - Для скана игры нужен отдельный `DEEPSEEK_API_KEY` в её GitHub Secrets.
 
 ---
