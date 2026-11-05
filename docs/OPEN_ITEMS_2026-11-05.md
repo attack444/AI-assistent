@@ -103,15 +103,26 @@ workspace access, agent. CI-порог 35% пока не поднимать до
 - M1/M2: service worker precache 7 модулей и scoped cache prefix;
 - M4/M6: share без `vk_*`/`sign`, dev-инструменты отключены в native.
 
-Проверено: **699/699** тестов, `build:all` OK, lint без ошибок;
-CI на `969b8ab` — success. `.env.vk` остаётся ignored и в репозиторий не попал.
+Повторный скан (run 42012046221, `969b8ab`) — **success**, 0 critical /
+2 high / 5 medium / 8 low. H1 оказался неполным: `inventory` и
+`challenges` сохранялись в `sanitizeState()` без нормализации. Закрыто в
+`55b58e4`:
 
-**Не закрыт H2**: VK-гранты в клиентском VK Storage и клиентская экономика.
-Это следующий отдельный релиз (серверный ledger + API + клиент).
+- `sanitizeInventory()` + `sanitizeChallenges()`;
+- повторная санитизация после облачного merge;
+- регрессионный тест на строковый `tile.value`.
+
+Проверено: **699/699** тестов, `build:all` OK, lint без ошибок;
+CI на `55b58e4` — success. `.env.vk` остаётся ignored и в репозиторий не попал.
+
+**Не закрыт H2**: политика приватности не описывает веб-телеметрию/рекламу
+площадок, и **VK-гранты** всё ещё доверяют клиентскому Storage. Это
+следующий отдельный релиз (policy + серверный ledger + API).
 
 ## Следующий порядок
 
-1. H2 VK ledger: серверный `VkGrant`, API, перевод клиента с VK Storage.
+1. H2: политика приватности + VK ledger (серверный `VkGrant`, API,
+   перевод клиента с VK Storage).
 2. Dependency-релиз NeoBrain (8 high).
 3. Тесты на auth/payments/ZIP — поднимать покрытие к 70%.
 4. Game dev-dependencies: 13 high в полном audit (production — 0).

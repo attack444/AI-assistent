@@ -33,14 +33,15 @@ consumeGrants, dotfiles на поддоменах. Не закрыт VK Storage 
 - Зафиксирован backlog: [OPEN_ITEMS_2026-11-05.md](OPEN_ITEMS_2026-11-05.md).
 - Отдельный репозиторий `attack444/ocean-2048`:
   - источник истины — локальная `D:\Рабочая\pirat`; её 88 файлов
-    закоммичены и опубликованы, remote `main` = `456b010`;
+    закоммичены и опубликованы; текущий `main` = `55b58e4`;
   - Capacitor 7.6.10 закрывает **critical** advisory, esbuild 0.28.2;
   - CI: lint, 699 тестов, `build:all`, production audit; ежедневный
     `deepseek-scan`, Dependabot;
   - первый скан (42009612324) — success: 0 critical / 4 high / 8 medium;
   - закрыты H1 (save XSS), H3 (native telemetry), H4 (release permissions),
-    M1/M2 (SW cache), M4/M6 — `969b8ab`; CI success.
-- Остался H2: VK ledger (серверный ledger + API + клиент).
+    M1/M2 (SW cache), M4/M6 — `969b8ab`; повторный скан нашёл остаток H1
+    (`inventory`/`challenges`), закрыт в `55b58e4`; CI success.
+- Остался H2: политика приватности + VK ledger (серверный ledger + API + клиент).
 
 ---
 
