@@ -52,7 +52,9 @@ consumeGrants, dotfiles на поддоменах. Не закрыт VK Storage 
   `@xmldom/xmldom@0.9.12` и `brace-expansion@5.0.12`.
 - Покрытие контроллеров: **42,49%** строк, 260 тестов; CI-порог поднят
   до 40% lines / 37% statements / 25% functions / 23% branches.
-- Осталось: покрытие 70%, NeoBrain moderate/low audit, VK hosting test.
+- `run_command`: `.env`/ключи маскируются `/dev/null` в /work; shell больше
+  не читает секреты проекта.
+- Осталось: покрытие 70%, NeoBrain moderate/low audit, VK test purchase.
 
 ---
 
