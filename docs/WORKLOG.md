@@ -55,7 +55,8 @@ consumeGrants, dotfiles на поддоменах. Не закрыт VK Storage 
 - `run_command`: `.env`/ключи маскируются `/dev/null` в /work; shell больше
   не читает секреты проекта.
 - Auth hardening: session token в БД — SHA-256; CSRF проверяет Origin;
-  пароль минимум 10; sitemap/robots — канонические URL без Host.
+  пароль минимум 10; sitemap/robots — канонические URL без Host;
+  TOTP-код одноразовый для login/enable/disable.
 - Осталось: покрытие 70%, NeoBrain moderate/low audit, VK test purchase.
 
 ---
