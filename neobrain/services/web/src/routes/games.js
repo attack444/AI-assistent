@@ -15,6 +15,7 @@ const gamePaymentC = require("../controllers/gamePaymentController");
 const gameWalletC = require("../controllers/gameWalletController");
 const achievementsC = require("../controllers/achievementsController");
 const gamePlayC = require("../controllers/gamePlayController");
+const vkGrantsC = require("../controllers/vkGrantsController");
 const { loadGameUser, requireGameAuth } = require("../middleware/authGame");
 const { csrfCheck } = require("../middleware/security");
 const { validate } = require("../middleware/validate");
@@ -239,6 +240,11 @@ router.get(
 //  /games-api — API игрового контура 5mb2 (auth, рекорды, будущие платежи).
 //  csrfCheck глобально: как в neobrain.api, все POST под CSRF-токеном.
 // =============================================================================
+// VK grants: подпись launch params заменяет CSRF (запрос идёт из iframe VK).
+const vkApi = express.Router();
+vkApi.post("/vk/grants/list", rateLimit({ windowSec: 60, max: 60 }), vkGrantsC.requireVkUser, ah(vkGrantsC.list));
+vkApi.post("/vk/grants/claim", rateLimit({ windowSec: 60, max: 30 }), vkGrantsC.requireVkUser, ah(vkGrantsC.claim));
+
 const api = express.Router();
 api.use(loadGameUser);  // req.gameUser для /auth/me
 api.use(csrfCheck);     // защита от CSRF на всех POST/PUT/DELETE
@@ -432,4 +438,4 @@ router.get("/cabinet", requireGameAuth, ah(async (req, res) => {
   });
 }));
 
-module.exports = { pages: router, api };
+module.exports = { pages: router, api, vkApi };
