@@ -46,7 +46,9 @@ consumeGrants, dotfiles на поддоменах. Не закрыт VK Storage 
     разделяют native no-data и web/portals;
   - VK ledger: `VkGrant`, миграция, signed API `list/claim`, клиент
     переведён с VK Storage.
-- Осталось: dependency-релиз (8 high NeoBrain), game dev-deps, покрытие 70%.
+- NeoBrain `npm audit --omit=dev`: **0 high**; body-parser/undici/zod/
+  deepmerge-ts закрыты, overrides для brace-expansion/js-yaml.
+- Осталось: покрытие 70%, game dev-deps, NeoBrain moderate/low audit.
 
 ---
 
