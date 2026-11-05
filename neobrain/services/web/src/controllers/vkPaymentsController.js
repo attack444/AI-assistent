@@ -32,6 +32,7 @@
 // =============================================================================
 const crypto = require("crypto");
 const config = require("../config");
+const prisma = require("../db");
 
 // ── Товары магазина (должны совпадать с DONATE_PACKS игры) ──────────────────
 const ITEMS = {
@@ -194,23 +195,43 @@ async function handleOrderStatusChange(body) {
     console.error("[vkpay] chargeable: товар не найден", key);
     return { error: { error_code: 20, error_msg: "item not found", critical: true } };
   }
-
-  // Идемпотентность: если order_id уже обработан — не начисляем повторно.
-  const grants = await readGrants(userId);
-  if (grants === null) {
-    // Не смогли прочитать storage — отвечаем временной ошибкой, VK повторит позже.
-    return { error: { error_code: 1, error_msg: "storage unavailable", critical: false } };
-  }
-  if (grants.orders[orderId]) {
-    console.log("[vkpay] заказ уже обработан — пропускаем дубль", { orderId });
-    return okResponse;
+  if (!orderId || !userId) {
+    console.error("[vkpay] chargeable: нет order_id/user_id", { orderId, userId });
+    return { error: { error_code: 1, error_msg: "bad order payload", critical: false } };
   }
 
-  grants.orders[orderId] = item.pearls;
-  grants.pearls += item.pearls;
-  await writeGrants(userId, grants);
+  // Источник истины — серверный ledger, а не клиентский VK Storage.
+  // Уникальный orderId делает повторный вебхук безопасным.
+  try {
+    await prisma.vkGrant.create({
+      data: { vkUserId: userId, orderId, pearls: item.pearls },
+    });
+  } catch (e) {
+    if (e && e.code === "P2002") {
+      console.log("[vkpay] заказ уже в ledger — пропускаем дубль", { orderId });
+      return okResponse;
+    }
+    console.error("[vkpay] не удалось записать VkGrant:", e.message);
+    return { error: { error_code: 1, error_msg: "ledger unavailable", critical: false } };
+  }
 
-  console.log("[vkpay] начислено", { userId, orderId, pearls: item.pearls, total: grants.pearls });
+  // Legacy-канал отключён по умолчанию: иначе старый клиент мог бы забрать
+  // те же жемчужины из VK Storage после того, как новый клиент списал их из
+  // ledger. Включать только на время миграции очень старых сборок.
+  if (process.env.VK_LEGACY_STORAGE === "1") {
+    try {
+      const grants = await readGrants(userId);
+      if (grants) {
+        grants.orders[orderId] = item.pearls;
+        grants.pearls += item.pearls;
+        await writeGrants(userId, grants);
+      }
+    } catch (e) {
+      console.warn("[vkpay] legacy storage write failed:", e.message);
+    }
+  }
+
+  console.log("[vkpay] начислено в ledger", { userId, orderId, pearls: item.pearls });
   return okResponse;
 }
 
@@ -252,4 +273,4 @@ async function notify(req, res) {
   return res.status(200).json(result);
 }
 
-module.exports = { notify, ITEMS, GRANTS_KEY, verifySignature, md5 };
+module.exports = { notify, ITEMS, GRANTS_KEY, verifySignature, md5, readGrants, writeGrants };

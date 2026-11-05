@@ -1256,6 +1256,21 @@ model GameGrant {
   @@map("game_grants")
 }
 
+// Серверный ledger VK-донатов. VK Storage остаётся только legacy-каналом;
+// источник истины для новых клиентов — эта таблица.
+model VkGrant {
+  id         String    @id @default(uuid())
+  vkUserId   String
+  orderId    String    @unique
+  pearls     Int
+  consumed   Boolean   @default(false)
+  consumedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([vkUserId, consumed])
+  @@map("vk_grants")
+}
+
 
 // =============================================================================
 //  КОШЕЛЁК 5MB2 КРЕДИТОВ (₡).

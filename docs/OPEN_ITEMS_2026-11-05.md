@@ -115,14 +115,35 @@ workspace access, agent. CI-порог 35% пока не поднимать до
 Проверено: **699/699** тестов, `build:all` OK, lint без ошибок;
 CI на `55b58e4` — success. `.env.vk` остаётся ignored и в репозиторий не попал.
 
-**Не закрыт H2**: политика приватности не описывает веб-телеметрию/рекламу
-площадок, и **VK-гранты** всё ещё доверяют клиентскому Storage. Это
-следующий отдельный релиз (policy + серверный ledger + API).
+### Сайтовая сборка и privacy
+
+- добавлен `build:site` (37 модулей, `platform: site`);
+- `public/games/ocean-2048` синхронизирован, SW **v25**;
+- на сайте проверены `build.json`, `sw.js`, `main.js`, `art.js`,
+  `shark-scene.js` — все 200;
+- CI сайта проверяет `platform: site`, число модулей и SW-версию;
+- deploy.sh теперь допускает только CRLF-шум и чистит generated-каталог игры;
+- privacy-policy RU/EN обновлены под web/portals/native;
+- добавлен переключатель «Анонимная аналитика» (opt-out);
+- store-доки уточняют: native — no data, web/portals — отдельная политика.
+
+**VK ledger реализован:**
+
+- Prisma `VkGrant` (`orderId` unique) + миграция;
+- VK webhook пишет серверный грант, VK Storage legacy-канал выключен;
+- `POST /games-api/vk/grants/list|claim` проверяет подпись launch params;
+- клиент `platform-sdk` больше не читает/не очищает VK Storage;
+- старые накопленные Storage-гранты не мигрируются автоматически:
+  `VK_LEGACY_STORAGE_MIGRATE=1` только осознанно (клиентский Storage
+  нельзя считать доказательством оплаты).
+
+Проверено: 699 тестов игры, 242 теста NeoBrain; Prisma schema valid.
 
 ## Следующий порядок
 
-1. H2: политика приватности + VK ledger (серверный `VkGrant`, API,
-   перевод клиента с VK Storage).
+1. Dependency-релиз NeoBrain (8 high) и game dev-dependencies.
+2. Тесты на auth/payments/ZIP — поднимать покрытие к 70%.
+3. Прогнать ежедневный скан после релиза VK ledger.
 2. Dependency-релиз NeoBrain (8 high).
 3. Тесты на auth/payments/ZIP — поднимать покрытие к 70%.
 4. Game dev-dependencies: 13 high в полном audit (production — 0).
