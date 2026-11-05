@@ -48,7 +48,9 @@ consumeGrants, dotfiles на поддоменах. Не закрыт VK Storage 
     переведён с VK Storage.
 - NeoBrain `npm audit --omit=dev`: **0 high**; body-parser/undici/zod/
   deepmerge-ts закрыты, overrides для brace-expansion/js-yaml.
-- Осталось: покрытие 70%, game dev-deps, NeoBrain moderate/low audit.
+- Игра: полный `npm audit` — **0 high**, 6 moderate; overrides
+  `@xmldom/xmldom@0.9.12` и `brace-expansion@5.0.12`.
+- Осталось: покрытие 70%, NeoBrain moderate/low audit, VK hosting test.
 
 ---
 

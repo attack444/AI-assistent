@@ -149,5 +149,6 @@ Storage отключён). Временный флаг `VK_LEGACY_STORAGE=1` в�
 
 1. Тесты на auth/payments/ZIP — поднимать покрытие к 70%.
 2. Прогнать ежедневный скан после релиза VK ledger.
-3. Game dev-dependencies: 13 high в полном audit (production — 0).
-4. NeoBrain dev/moderate audit — отдельный релиз.
+3. Game dev-dependencies: **0 high**, 6 moderate (production — 0).
+4. NeoBrain moderate/low audit — отдельный релиз.
+5. VK hosting rollout и тестовая покупка.
