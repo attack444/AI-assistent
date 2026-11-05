@@ -1,7 +1,7 @@
 /* global self, caches, fetch, URL */
 // ======================== Service Worker — Океан 2048 ========================
 // Версию кэша меняй при каждом релизе (принудительно обновит файлы у пользователей)
-const CACHE = 'ocean-2048-v23';
+const CACHE = 'ocean-2048-v24';
 
 const ASSETS = [
     './',
@@ -38,6 +38,13 @@ const ASSETS = [
     './js/weekly.js',
     './js/chest.js',
     './js/autumn.js',
+    './js/art.js',
+    './js/collection.js',
+    './js/icons.js',
+    './js/profile.js',
+    './js/seasons.js',
+    './js/shark-scene.js',
+    './js/storm-event.js',
     './manifest.json',
     './icons/icon.svg',
     './icons/icon-192.png',
@@ -70,11 +77,15 @@ self.addEventListener('activate', (event) => {
     event.waitUntil(
         caches.keys()
             .then((keys) => Promise.all(
-                keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))
+                keys.filter((k) => k.startsWith('ocean-2048-') && k !== CACHE).map((k) => caches.delete(k))
             ))
             .then(() => self.clients.claim())
     );
 });
+
+function matchCache(request) {
+    return caches.open(CACHE).then((cache) => cache.match(request));
+}
 
 // ── Fetch: код (html/js/css) — сеть в приоритете, медиа — кэш в приоритете ──
 // Так обновления игры не «застревают» в кэше у пользователей, а в офлайне
@@ -90,7 +101,7 @@ self.addEventListener('fetch', (event) => {
     // должен быть актуальным; при офлайне — фолбэк на кэш)
     if (url.pathname.includes('privacy-policy')) {
         event.respondWith(
-            fetch(event.request).catch(() => caches.match(event.request))
+            fetch(event.request).catch(() => matchCache(event.request))
         );
         return;
     }
@@ -109,9 +120,9 @@ self.addEventListener('fetch', (event) => {
                     }
                     return response;
                 })
-                .catch(() => caches.match(event.request).then((cached) => {
+                .catch(() => matchCache(event.request).then((cached) => {
                     if (cached) return cached;
-                    if (isNavigation) return caches.match('./index.html');
+                    if (isNavigation) return matchCache('./index.html');
                 }))
         );
         return;
@@ -119,7 +130,7 @@ self.addEventListener('fetch', (event) => {
 
     // Медиа (иконки, аудио, картинки): cache-first — скорость и офлайн
     event.respondWith(
-        caches.match(event.request).then((cached) => {
+        matchCache(event.request).then((cached) => {
             if (cached) return cached;
 
             return fetch(event.request).then((response) => {
@@ -132,7 +143,7 @@ self.addEventListener('fetch', (event) => {
             }).catch(() => {
                 // Офлайн-фолбэк: возвращаем index.html для навигации
                 if (event.request.mode === 'navigate') {
-                    return caches.match('./index.html');
+                    return matchCache('./index.html');
                 }
             });
         })

@@ -87,6 +87,7 @@
                         <button id="collection-btn" class="btn menu-item" title="Коллекции" data-i18n-title="btn.collection"><span data-icon="collection"></span><span data-i18n="menu.collection">Коллекции</span></button>
                         <button id="profile-btn" class="btn menu-item" title="Профиль" data-i18n-title="btn.profile"><span data-icon="profile"></span><span data-i18n="menu.profile">Профиль</span></button>
                         <button id="settings-btn" class="btn menu-item" title="Настройки" data-i18n-title="btn.settings"><span data-icon="settings"></span><span data-i18n="menu.settings">Настройки</span></button>
+                        <button id="main-menu-btn" class="btn menu-item" title="Главное меню"><span data-icon="depths"></span><span data-i18n="menu.main">Главное меню</span></button>
                         <button id="fullscreen-btn" class="btn menu-item" title="Полный экран" data-i18n-title="btn.fullscreen"><span data-icon="fullscreen"></span><span data-i18n="menu.fullscreen">Полный экран</span></button>
                     </div>
                 </div>
@@ -261,6 +262,7 @@
     <div id="game-modal" class="modal-overlay" role="dialog" aria-modal="true">
         <div class="modal">
             <div class="modal-icon" id="modal-icon">🎉</div>
+            <div class="modal-stars" id="modal-stars" hidden></div>
             <h2 class="modal-title" id="modal-title" data-i18n="modal.win">Победа!</h2>
             <p  class="modal-message" id="modal-message" data-i18n="modal.goalReached">Ты достиг цели!</p>
             <div class="modal-score">
@@ -484,7 +486,7 @@
 
             <div class="setting-group credits">
                 <div class="setting-label"><span data-icon="violin"></span><span data-i18n="settings.soundtrack">Саундтрек</span></div>
-                <p class="setting-note"><span data-i18n="settings.credits">«Grand Dark Waltz» и «Ancient Mystery Waltz» — Kevin MacLeod (incompetech.com), лицензия</span> CC BY 4.0.</p>
+                <p class="setting-note"><span data-i18n="settings.credits">«Grand Dark Waltz» и «Ancient Mystery Waltz» — Kevin MacLeod (incompetech.com), лицензия</span> <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.</p>
             </div>
 
             <button class="btn btn-ghost" id="close-settings-btn"><span data-icon="close"></span><span data-i18n="btn.close">Закрыть</span></button>
@@ -559,7 +561,7 @@
                 <button class="btn btn-primary" id="open-chest-btn"><span data-icon="chest"></span><span data-i18n="chest.open">Открыть сундук</span></button>
             </div>
 
-            <div class="chest-section">
+            <div class="chest-section" hidden>
                 <div class="chest-head">
                     <span class="chest-title"><span data-icon="shuffle"></span><span data-i18n="chest.exchange">Обмен очков</span></span>
                 </div>
@@ -645,6 +647,41 @@
     </div>
 
     <!-- ── Модальное окно: онбординг (первый запуск) ─────────── -->
+    <!-- ── Карточка старта уровня: 1 секунда, не блокирует игру ── -->
+    <div id="level-intro" class="level-intro hidden" aria-hidden="true">
+        <div class="li-kicker" data-i18n="stat.level">Уровень</div>
+        <div class="li-num" id="li-num">1</div>
+        <div class="li-name" id="li-name">Ракушка</div>
+        <div class="li-goal" id="li-goal"></div>
+    </div>
+
+    <!-- ── Подсказки первого запуска: не модалка, а лёгкая плашка ── -->
+    <div id="coach" class="coach hidden" role="status" aria-live="polite">
+        <div class="coach-card">
+            <span id="coach-text"></span>
+            <button class="btn btn-ghost coach-skip" id="coach-skip" data-i18n="coach.ok">Понятно</button>
+        </div>
+    </div>
+
+    <!-- ── Главное меню: обязательный стартовый экран (VK 4.2.10) ── -->
+    <div id="main-menu" class="main-menu" role="dialog" aria-modal="true">
+        <div class="mm-bubbles" aria-hidden="true"></div>
+        <div class="mm-card">
+            <div class="mm-logo"><span class="mm-white" data-i18n="menu2.logo">ОКЕАН</span> <span class="mm-gold">2048</span></div>
+            <div class="mm-sub" id="mm-sub">50 глубин. Приливы, акулы и боссы.</div>
+            <button class="btn btn-primary mm-btn" id="mm-continue">Продолжить</button>
+            <div class="mm-row">
+                <button class="btn btn-secondary" id="mm-depths">Глубины</button>
+                <button class="btn btn-secondary" id="mm-daily">Погружение дня</button>
+            </div>
+            <div class="mm-row">
+                <button class="btn btn-ghost" id="mm-how">Как играть</button>
+                <button class="btn btn-ghost" id="mm-settings">Настройки</button>
+            </div>
+            <div class="mm-stats" id="mm-stats"></div>
+        </div>
+    </div>
+
     <div id="tutorial-modal" class="modal-overlay" role="dialog" aria-modal="true">
         <div class="modal tutorial-modal">
             <button class="tutorial-skip" id="tutorial-skip" aria-label="Пропустить обучение" data-i18n-aria="tutorial.skip" data-i18n="tutorial.skipBtn">Пропустить ✕</button>
