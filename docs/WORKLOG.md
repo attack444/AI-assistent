@@ -28,6 +28,16 @@ Python fallback в web, публичный GitHub-пуш с секретами, 
 `.env`, SSRF IPv4-mapped IPv6, XFF-подмена, IDOR памяти проекта, гонка
 consumeGrants, dotfiles на поддоменах. Не закрыт VK Storage ledger.
 
+### 2026-11-05 — открытые работы и репозиторий Ocean 2048
+
+- Зафиксирован backlog: [OPEN_ITEMS_2026-11-05.md](OPEN_ITEMS_2026-11-05.md).
+- Отдельный репозиторий `attack444/ocean-2048`:
+  - Capacitor 7.6.10 закрывает **critical** advisory, esbuild 0.28.2;
+  - добавлены CI (`npm test`, build, production audit), ежедневный
+    `deepseek-scan`, Dependabot;
+  - PR #10 влит; `npm test` 27/27, production audit 0.
+- Для скана игры нужен отдельный `DEEPSEEK_API_KEY` в её GitHub Secrets.
+
 ---
 
 ## 2026-11-04 — Группа 8: качество и надёжность (P1)
