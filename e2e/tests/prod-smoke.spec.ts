@@ -2,6 +2,7 @@ import { test, expect } from "@playwright/test";
 
 // Публичный smoke без логина: быстрый и безопасный для CI.
 // Проверяем доступность, заголовки, отсутствие JS-ошибок и мобильный overflow.
+test.describe.configure({ retries: 2 });
 const PAGES = [
   "/",
   "/neobrain/agent",

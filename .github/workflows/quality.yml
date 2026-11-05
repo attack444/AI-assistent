@@ -5,10 +5,10 @@
 name: quality
 
 on:
-  pull_request: {}
-  push:
-    branches-ignore:
-      - main
+  # Prod-smoke не должен конкурировать с деплоем: запускаем после ночного
+  # окна и вручную, а не на каждый push (иначе 503 во время rolling update).
+  schedule:
+    - cron: "0 4 * * *"
   workflow_dispatch: {}
 
 jobs:
