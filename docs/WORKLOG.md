@@ -50,8 +50,8 @@ consumeGrants, dotfiles на поддоменах. Не закрыт VK Storage 
   deepmerge-ts закрыты, overrides для brace-expansion/js-yaml.
 - Игра: полный `npm audit` — **0 high**, 6 moderate; overrides
   `@xmldom/xmldom@0.9.12` и `brace-expansion@5.0.12`.
-- Покрытие контроллеров: **42,49%** строк, 260 тестов; CI-порог поднят
-  до 40% lines / 37% statements / 25% functions / 23% branches.
+- Покрытие контроллеров: **52,86%** строк, 315 тестов; CI-порог поднят
+  до 50% lines / 45% statements / 35% functions / 30% branches.
 - `run_command`: `.env`/ключи маскируются `/dev/null` в /work; shell больше
   не читает секреты проекта.
 - Auth hardening: session token в БД — SHA-256; CSRF проверяет Origin;
