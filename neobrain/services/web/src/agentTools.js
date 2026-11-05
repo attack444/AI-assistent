@@ -4,7 +4,7 @@
 // =============================================================================
 const fs = require("fs/promises");
 const path = require("path");
-const { safeJoinReal } = require("./utils/safePath");
+const { safeJoinReal, isSensitivePath } = require("./utils/safePath");
 const { validateCode } = require("./code_validator");
 const { verifyProject } = require("./agentVerification");
 const { JSDOM } = require("jsdom");
@@ -376,6 +376,36 @@ const RUN_CMD_WHITELIST = new Set([
   "mkdir", "touch", "rm", "cp", "mv", "echo", "pwd", "date", "which",
 ]);
 
+async function redactSecretOutput(result, projectDir) {
+  if (!result || (!result.stdout && !result.stderr)) return result;
+  const values = new Set();
+  const stack = [projectDir];
+  while (stack.length) {
+    const dir = stack.pop();
+    const entries = await fs.readdir(dir, { withFileTypes: true }).catch(() => []);
+    for (const e of entries) {
+      if (e.name === ".git" || e.name === "node_modules") continue;
+      const full = path.join(dir, e.name);
+      const rel = path.relative(projectDir, full).replace(/\\/g, "/");
+      if (e.isDirectory()) { stack.push(full); continue; }
+      if (!e.isFile() || !isSensitivePath(rel)) continue;
+      const raw = await fs.readFile(full, "utf8").catch(() => "");
+      for (const line of raw.split(/\r?\n/)) {
+        const m = /^[A-Za-z_][A-Za-z0-9_]*\s*=\s*(.+)$/.exec(line.trim());
+        const v = (m ? m[1] : line).trim().replace(/^["']|["']$/g, "");
+        if (v.length >= 6 && !/^#/.test(v)) values.add(v);
+      }
+    }
+  }
+  let stdout = result.stdout || "";
+  let stderr = result.stderr || "";
+  for (const v of values) {
+    stdout = stdout.split(v).join("[REDACTED]");
+    stderr = stderr.split(v).join("[REDACTED]");
+  }
+  return { ...result, stdout, stderr };
+}
+
 async function runCommand(projectDir, args, context) {
   try {
     let cmd = String(args.command || "").trim();
@@ -420,7 +450,8 @@ async function runCommand(projectDir, args, context) {
       { projectId, command: cmd, args: cmdArgs, cwd: cwdRel, timeoutMs: 20000 },
       25000
     );
-    return { ...result, command: [cmd, ...cmdArgs].join(" "), cwd: cwdRel };
+    const safeResult = await redactSecretOutput(result, projectDir);
+    return { ...safeResult, command: [cmd, ...cmdArgs].join(" "), cwd: cwdRel };
   } catch (err) {
     return {
       ok: false,

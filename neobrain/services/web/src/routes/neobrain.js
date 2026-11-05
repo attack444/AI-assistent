@@ -9,7 +9,7 @@
 // =============================================================================
 const express = require("express");
 const pages = require("./neobrain-routes/pages");
-const { csrfCheck, ah, errorC } = require("./neobrain-routes/_shared");
+const { csrfCheck, ah, errorC, rateLimit } = require("./neobrain-routes/_shared");
 
 // =============================================================================
 //  REST API. Всё изменяющее — под CSRF-проверкой и rate-limit.
@@ -48,6 +48,6 @@ api.use(require("./neobrain-routes/api-ux"));
 
 
 
-api.post("/track-error/:projectId", ah(errorC.reportError));
+api.post("/track-error/:projectId", rateLimit({ windowSec: 60, max: 60 }), ah(errorC.reportError));
 
 module.exports = { pages, api };

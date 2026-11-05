@@ -40,6 +40,7 @@ const cookieParser = require("cookie-parser");
 
 const config = require("./config");
 const { loadUser } = require("./middleware/auth");
+const { rateLimit } = require("./middleware/quota");
 const { trackPageView } = require("./middleware/analytics");
 const { securityHeaders, csrfIssue } = require("./middleware/security");
 
@@ -319,7 +320,7 @@ app.post("/api/payments/vk/notify", ah(require("./controllers/vkPaymentsControll
 app.post("/api/webhook/task-done", ah(require("./controllers/taskNotifyController").taskDone));
 
 // Клиентская событийная аналитика: приём событий со страниц (beacon).
-app.post("/api/analytics/event", ah(require("./controllers/analyticsController").record));
+app.post("/api/analytics/event", rateLimit({ windowSec: 60, max: 120 }), ah(require("./controllers/analyticsController").record));
 // CORS для beacon'а клиентских сайтов (2026-10-25). Браузер шлёт preflight
 // (Content-Type: application/json), а запрос идёт с чужого origin
 // (https://<slug>.neobrain.site → https://neobrain.site). Без этого
@@ -338,7 +339,7 @@ app.use("/api/analytics/track", (req, res, next) => {
   res.set("Access-Control-Allow-Origin", "*");
   next();
 });
-app.post("/api/analytics/track", ah(require("./controllers/projectAnalyticsController").track));
+app.post("/api/analytics/track", rateLimit({ windowSec: 60, max: 120 }), ah(require("./controllers/projectAnalyticsController").track));
 
 // --- Общий REST API и админка (одинаковы для обоих доменов) ------------------
 // adminRoutes должен идти ПЕРЕД neobrain.api, потому что в нём есть
