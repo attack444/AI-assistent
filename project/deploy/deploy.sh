@@ -319,6 +319,12 @@ prepare_infra() {
   if [ -f "$DEPLOY_DIR/ensure-neobrain-ws.sh" ]; then
     bash "$DEPLOY_DIR/ensure-neobrain-ws.sh" || true
   fi
+  # Live-конфиг nginx исторически правится не из репозитория. Перезаписываем
+  # только доверенный X-Forwarded-For, чтобы клиент не подделывал IP.
+  for f in /etc/nginx/sites-enabled/neobrain-site.conf /etc/nginx/sites-available/neobrain-site.conf; do
+    [ -f "$f" ] || continue
+    sed -i 's/\$proxy_add_x_forwarded_for/\$remote_addr/g' "$f"
+  done
   if command -v nginx >/dev/null 2>&1; then
       nginx -t 2>&1 | tail -1
       systemctl reload nginx 2>/dev/null || nginx -s reload 2>/dev/null || true
