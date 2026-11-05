@@ -9,8 +9,13 @@
 //  для SEO, не плюс.
 // =============================================================================
 const prisma = require("../db");
+const config = require("../config");
 const helpCenter = require("../helpArticles");
 const { slugify } = require("../utils/slugify");
+
+function canonicalBase(req) {
+  return req.isGamesHost ? config.gamesBaseUrl : config.baseUrl;
+}
 
 function escapeXml(value) {
   return String(value ?? "").replace(/[&<>'"]/g, (ch) => ({
@@ -130,7 +135,7 @@ async function gamesUrls(base) {
 }
 
 async function sitemap(req, res) {
-  const base = `${req.protocol}://${req.get("host")}`;
+  const base = canonicalBase(req);
   try {
     const entries = req.isGamesHost ? await gamesUrls(base) : await neobrainUrls(base);
     const xml =
@@ -151,7 +156,7 @@ async function sitemap(req, res) {
 // рабочим, чтобы ссылка из документации/панели не отдавала 404.
 // Файл один, поэтому индекс ссылается ровно на одну карту sitemap.xml.
 function sitemapIndex(_req, res) {
-  const base = `${_req.protocol}://${_req.get("host")}`;
+  const base = canonicalBase(_req);
   const xml =
     `<?xml version="1.0" encoding="UTF-8"?>\n` +
     `<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
@@ -163,7 +168,7 @@ function sitemapIndex(_req, res) {
 }
 
 function robots(req, res) {
-  const base = `${req.protocol}://${req.get("host")}`;
+  const base = canonicalBase(req);
   // Общий блок для Яндекса на обоих сайтах: Clean-param заставляет
   // краулер не плодить дубли одной страницы с utm-метками (ссылки с
   // VK/Telegram/рассылок несут utm_source/utm_campaign) и nb_ref (реф.

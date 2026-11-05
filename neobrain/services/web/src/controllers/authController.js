@@ -23,7 +23,7 @@ const audit = require("../utils/audit");
 // ref — необязательный реф-код пригласившего (см. utils/referral.js).
 const registerSchema = z.object({
   email: z.string().email(),
-  password: z.string().min(6, "пароль минимум 6 символов"),
+  password: z.string().min(10, "пароль минимум 10 символов"),
   displayName: z.string().min(1).max(80).optional(),
   ref: z.string().max(32).optional(),
   // 152-ФЗ: активное согласие. HTML-чекбокс приходит как "on" или true.
@@ -41,11 +41,11 @@ const forgotPasswordSchema = z.object({
 });
 const resetPasswordSchema = z.object({
   token: z.string().min(10),
-  password: z.string().min(6, "пароль минимум 6 символов"),
+  password: z.string().min(10, "пароль минимум 10 символов"),
 });
 const changePasswordSchema = z.object({
   currentPassword: z.string().min(1),
-  newPassword: z.string().min(6, "пароль минимум 6 символов"),
+  newPassword: z.string().min(10, "пароль минимум 10 символов"),
 });
 
 async function register(req, res) {

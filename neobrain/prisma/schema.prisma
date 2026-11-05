@@ -498,7 +498,7 @@ model Session {
   id        String   @id @default(uuid())
   userId    String
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  token     String   @unique
+  token     String   @unique // SHA-256 от cookie-токена; сырой токен только в браузере
   userAgent String?
   ip        String?
   expiresAt DateTime

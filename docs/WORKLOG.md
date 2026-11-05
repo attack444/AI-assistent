@@ -54,6 +54,8 @@ consumeGrants, dotfiles на поддоменах. Не закрыт VK Storage 
   до 40% lines / 37% statements / 25% functions / 23% branches.
 - `run_command`: `.env`/ключи маскируются `/dev/null` в /work; shell больше
   не читает секреты проекта.
+- Auth hardening: session token в БД — SHA-256; CSRF проверяет Origin;
+  пароль минимум 10; sitemap/robots — канонические URL без Host.
 - Осталось: покрытие 70%, NeoBrain moderate/low audit, VK test purchase.
 
 ---

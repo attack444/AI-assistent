@@ -17,7 +17,7 @@ const gameWallet = require("./gameWalletController");
 // Схемы валидации. DisplayName — как показывать в таблице рекордов.
 const registerSchema = z.object({
   email: z.string().email(),
-  password: z.string().min(6, "пароль минимум 6 символов"),
+  password: z.string().min(10, "пароль минимум 10 символов"),
   displayName: z.string().trim().min(1).max(40).optional(),
   // 152-ФЗ: активное согласие. HTML-чекбокс приходит как "on" или true.
   consent: z.preprocess(
