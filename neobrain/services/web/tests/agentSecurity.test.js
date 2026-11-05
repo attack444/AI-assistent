@@ -13,7 +13,7 @@ describe("agentTools security", () => {
   test("read_file не читает файл через symlink за пределы проекта", async () => {
     const project = tmpDir("agent-sec-proj-");
     const outside = tmpDir("agent-sec-out-");
-    fs.writeFileSync(path.join(outside, "secret.txt"), "TOP SECRET");
+    fs.writeFileSync(path.join(outside, "leak.txt"), "TOP SECRET");
     let linkOk = true;
     try {
       fs.symlinkSync(outside, path.join(project, "link"), "dir");
@@ -22,7 +22,7 @@ describe("agentTools security", () => {
     }
     if (!linkOk) return;
 
-    const r = await runTool("read_file", { path: "link/secret.txt" }, project);
+    const r = await runTool("read_file", { path: "link/leak.txt" }, project);
     expect(r.ok).toBe(false);
     expect(String(r.error || "")).toMatch(/symlink|предел/i);
   });
