@@ -30,6 +30,35 @@ const MAX_OUTPUT = 10_000;
 const DEFAULT_TIMEOUT_MS = 20_000;
 const MAX_TIMEOUT_MS = 25_000;
 
+// Секреты проекта не должны быть доступны даже через shell в песочнице.
+// Монтируем /dev/null поверх каждого такого файла: путь остаётся, чтение пустое.
+const SECRET_PATH = /(^|[\\/])(\.env($|\.)|\.npmrc|\.git-credentials|id_(rsa|ed25519|ecdsa)|secrets?($|\.)|[^\\/]+\.(pem|key|p12|pfx))$/i;
+
+async function collectSecretMounts(projectDir) {
+  const mounts = [];
+  const walk = async (dir, relBase) => {
+    if (mounts.length >= 300) return;
+    let entries;
+    try {
+      entries = await fs.readdir(dir, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const e of entries) {
+      if (e.name === ".git" || e.name === "node_modules") continue;
+      const rel = relBase ? `${relBase}/${e.name}` : e.name;
+      const full = path.join(dir, e.name);
+      if (e.isDirectory()) {
+        await walk(full, rel);
+      } else if (e.isFile() && SECRET_PATH.test(rel)) {
+        mounts.push(rel);
+      }
+    }
+  };
+  await walk(projectDir, "");
+  return mounts;
+}
+
 // Тот же whitelist, что и в web (defense in depth — worker не доверяет payload).
 const ALLOWED_COMMANDS = new Set([
   "npm", "npx", "node", "yarn", "pnpm",
@@ -107,6 +136,7 @@ async function runCommandInSandbox(rawData) {
   const { image, entry } = imageForCommand(command);
   const name = `nb-run-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
   const workdir = cwd === "." ? "/work" : `/work/${cwd.replace(/^\.?\//, "")}`;
+  const secretMounts = await collectSecretMounts(projectDir);
 
   const dockerArgs = [
     // -d, а НЕ foreground: при таймауте нужно уметь прибить контейнер.
@@ -126,6 +156,7 @@ async function runCommandInSandbox(rawData) {
     "-e", "HOME=/tmp",
     "-e", "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
     "-v", `${hostProjectDir}:/work`,
+    ...secretMounts.flatMap((rel) => ["-v", `/dev/null:/work/${rel}:ro`]),
     "-w", workdir,
     "--entrypoint", entry,
     image,
