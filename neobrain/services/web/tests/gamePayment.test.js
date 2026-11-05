@@ -87,3 +87,20 @@ test("listGrants requires login and sums unconsumed grants", async () => {
   expect(r.body.total).toBe(1000);
   expect(r.body.grants).toHaveLength(1);
 });
+
+
+test("consumeGrants validates ownership and consumes atomically", async () => {
+  let r = res();
+  await c.consumeGrants({ gameUser: null, body: {} }, r);
+  expect(r.statusCode).toBe(401);
+
+  r = res();
+  await c.consumeGrants({ gameUser: { id: "g1" }, body: { ids: [] } }, r);
+  expect(r.body.consumed).toBe(0);
+
+  prisma.gameGrant.findMany.mockResolvedValueOnce([{ id: "gr1", pearls: 500 }]);
+  prisma.$transaction.mockImplementation(async (fn) => fn({ gameGrant: { updateMany: jest.fn(async () => ({ count: 1 })) } }));
+  r = res();
+  await c.consumeGrants({ gameUser: { id: "g1" }, body: { ids: ["gr1"] } }, r);
+  expect(r.body).toMatchObject({ consumed: 1, pearls: 500 });
+});

@@ -27,6 +27,7 @@ jest.mock("../src/utils/git", () => ({
   lastAgentChange: jest.fn(),
   revertLast: jest.fn(),
   resetTo: jest.fn(),
+  rollback: jest.fn(),
 }));
 jest.mock("../src/projectTemplates", () => ({ get: jest.fn(), apply: jest.fn() }));
 jest.mock("../src/domainService", () => ({
@@ -104,6 +105,7 @@ beforeEach(async () => {
   gitUtils.diffFrom.mockResolvedValue({ diff: "+y" });
   gitUtils.revertLast.mockResolvedValue({ reverted: true });
   gitUtils.resetTo.mockResolvedValue();
+  gitUtils.rollback.mockResolvedValue({ ok: true });
   domainService.getJobStatus.mockResolvedValue({ status: "active" });
   domainService.provisionSubdomain.mockResolvedValue({ ok: true, slug: "demo", host: "demo.neobrain.site", status: "active" });
   domainService.provisionCustomDomain.mockResolvedValue({ ok: true, slug: "custom", host: "kofe.ru", status: "active" });
@@ -304,4 +306,79 @@ test("staging returns 400 when live/stage is absent", async () => {
   r = res();
   await c.stagingPromote(req({}, { id: "p1" }), r);
   expect(r.statusCode).toBe(400);
+});
+
+test("applySafeFixes patches stage HTML and creates robots/sitemap", async () => {
+  prisma.project.findFirst.mockResolvedValue({ id: "p1", name: "Demo", slug: "demo", domain: null });
+  await fs.mkdir(path.join(ROOT, "p1"), { recursive: true });
+  await fs.writeFile(path.join(ROOT, "p1", "index.html"), "<html><head></head><body><img src=\"x.png\"></body></html>");
+  const r = res();
+  await c.applySafeFixes(req({}, { id: "p1" }), r);
+  expect(r.body.ok).toBe(true);
+  expect(r.body.changes).toEqual(expect.arrayContaining(["robots.txt", "sitemap.xml"]));
+  const stageHtml = await fs.readFile(path.join(ROOT, "p1-stage", "index.html"), "utf8");
+  expect(stageHtml).toContain('lang="ru"');
+  expect(stageHtml).toContain('alt=""');
+});
+
+test("applySafeFixes returns 400 without index.html", async () => {
+  prisma.project.findFirst.mockResolvedValue({ id: "p1", name: "Demo", slug: "demo" });
+  await fs.mkdir(path.join(ROOT, "p1"), { recursive: true });
+  const r = res();
+  await c.applySafeFixes(req({}, { id: "p1" }), r);
+  expect(r.statusCode).toBe(400);
+});
+
+test("domainStatus handles missing host and DNS/HTTPS results", async () => {
+  prisma.project.findFirst.mockResolvedValueOnce({ id: "p1", domain: null, slug: null });
+  let r = res();
+  await c.domainStatus(req({}, { id: "p1" }), r);
+  expect(r.body.host).toBeNull();
+
+  prisma.project.findFirst.mockResolvedValueOnce({ id: "p1", domain: "kofe.ru", slug: "demo" });
+  const dns = require("dns").promises;
+  const spy = jest.spyOn(dns, "resolve4").mockResolvedValue(["1.2.3.4"]);
+  require("../src/utils/ssrf").fetchPublic.mockResolvedValueOnce({ status: 200, body: { cancel: jest.fn() } });
+  r = res();
+  await c.domainStatus(req({}, { id: "p1" }), r);
+  expect(r.body.dnsOk).toBe(true);
+  expect(r.body.httpsOk).toBe(true);
+  spy.mockRestore();
+});
+
+
+test("deployLocal, remove and rollback handle projects", async () => {
+  prisma.project.findFirst.mockResolvedValueOnce({ id: "p1", status: "draft", type: "static" });
+  let r = res();
+  await c.deployLocal(req({}, { id: "p1" }), r);
+  expect(r.statusCode).toBe(202);
+  expect(require("../src/queue").addJob).toHaveBeenCalled();
+
+  prisma.project.findFirst.mockResolvedValueOnce({ id: "p1" });
+  r = res();
+  await c.remove(req({}, { id: "p1" }), r);
+  expect(prisma.project.delete).toHaveBeenCalledWith({ where: { id: "p1" } });
+  expect(r.body.removed).toBe(true);
+
+  prisma.project.findFirst.mockResolvedValueOnce({ id: "p1", status: "live", type: "static" });
+  gitUtils.rollback.mockResolvedValueOnce({ ok: true });
+  r = res();
+  await c.rollback(req({}, { id: "p1" }), r);
+  expect(r.body.ok).toBe(true);
+
+  gitUtils.rollback.mockResolvedValueOnce({ ok: false, error: "no history" });
+  r = res();
+  await c.rollback(req({}, { id: "p1" }), r);
+  expect(r.statusCode).toBe(400);
+});
+
+test("deployLocal and remove return 404 for a missing project", async () => {
+  prisma.project.findFirst.mockResolvedValue(null);
+  let r = res();
+  await c.deployLocal(req({}, { id: "nope" }), r);
+  expect(r.statusCode).toBe(404);
+
+  r = res();
+  await c.remove(req({}, { id: "nope" }), r);
+  expect(r.statusCode).toBe(404);
 });

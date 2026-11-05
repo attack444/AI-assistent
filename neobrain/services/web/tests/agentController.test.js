@@ -4,7 +4,7 @@ jest.mock("../src/db", () => ({
   projectMemory: { create: jest.fn() },
   user: { findUnique: jest.fn() },
 }));
-jest.mock("../src/llm", () => ({ complete: jest.fn() }));
+jest.mock("../src/llm", () => ({ complete: jest.fn(), quote: jest.fn() }));
 jest.mock("../src/queue", () => ({ addJob: jest.fn() }));
 jest.mock("../src/config", () => ({}));
 jest.mock("../src/utils/workspaceAccess", () => ({
@@ -35,6 +35,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   prisma.agentTask.findFirst.mockResolvedValue({ id: "t1", userId: "u1" });
   prisma.agentTask.findMany.mockResolvedValue([]);
+  llm.quote.mockResolvedValue({ costRub: 5, maxCostRub: 7 });
   require("../src/agentEventStore").listTaskEvents.mockResolvedValue([]);
   prisma.agentTask.delete.mockResolvedValue({});
   prisma.user.findUnique.mockResolvedValue({ id: "u1" });
@@ -120,4 +121,15 @@ test("getTask and getTaskEvents return 404 for missing tasks", async () => {
   r = res();
   await c.getTaskEvents(req({ query: {} }, { id: "nope" }), r);
   expect(r.statusCode).toBe(404);
+});
+
+
+test("quote returns the pricing estimate for build/plan modes", async () => {
+  let r = res();
+  await c.quote({ body: { instruction: "x", mode: "plan" }, user: { id: "u1" } }, r);
+  expect(r.body).toMatchObject({ costRub: 5, maxCostRub: 7, mode: "plan", estimated: true });
+
+  r = res();
+  await c.quote({ body: { instruction: "x" }, user: { id: "u1" } }, r);
+  expect(r.body.mode).toBe("build");
 });
