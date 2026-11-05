@@ -43,6 +43,14 @@ describe("agentTools security", () => {
     expect(fs.existsSync(path.join(outside, "pwn.txt"))).toBe(false);
   });
 
+  test("write_file не трогает .git (RCE через .git/config)", async () => {
+    const project = tmpDir("agent-sec-git-");
+    const r = await runTool("write_file", { path: ".git/config", content: "[core]\n\tfsmonitor = calc.exe\n" }, project);
+    expect(r.ok).toBe(false);
+    expect(String(r.error || "")).toMatch(/\.git/i);
+    expect(fs.existsSync(path.join(project, ".git", "config"))).toBe(false);
+  });
+
   test("deploy_site и publish_site отключены в продукте без хостинга", async () => {
     for (const name of ["deploy_site", "publish_site"]) {
       const r = await runTool(name, {}, { projectDir: tmpDir("agent-no-deploy-"), projectId: "p", userId: "u" });

@@ -12,6 +12,9 @@ module.exports = {
   databaseUrl: process.env.DATABASE_URL,
   redisUrl: process.env.REDIS_URL || "redis://127.0.0.1:6379",
   llmGatewayUrl: process.env.LLM_GATEWAY_URL || "http://127.0.0.1:8090",
+  // Публичный базовый URL для писем/реферальных ссылок. Не берём Host из
+  // запроса: иначе Host-header poisoning подменяет ссылку сброса пароля.
+  baseUrl: process.env.PUBLIC_URL || process.env.PUBLIC_BASE_URL || "https://neobrain.site",
   // L11-FIX.2: межсервисный bearer-токен к llm-gateway (тот же GATEWAY_AUTH_TOKEN).
   llmGatewayToken: readSecret("GATEWAY_AUTH_TOKEN") || "",
 

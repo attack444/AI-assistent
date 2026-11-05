@@ -257,12 +257,24 @@ const uploadZip = multer({
 // но лишняя проверка на публичном аплоаде клиентских файлов не помешает.
 function safeExtract(zip, destDir) {
   const resolvedDest = path.resolve(destDir);
-  for (const entry of zip.getEntries()) {
+  const entries = zip.getEntries();
+  if (entries.length > 5000) throw new Error("слишком много файлов в архиве");
+  let declaredBytes = 0;
+  for (const entry of entries) {
+    // .git внутри клиентского проекта — это не файлы проекта, а источник RCE
+    // через hooks/fsmonitor. Редактор и агент тоже не должны его трогать.
+    if (/(^|[\\/])\.git([\\/]|$)/i.test(entry.entryName)) {
+      throw new Error("папка .git в архиве запрещена");
+    }
+    const mode = (Number(entry.attr) >>> 16) & 0xF000;
+    if (mode === 0xA000) throw new Error("симлинки в архиве запрещены");
+    declaredBytes += Number(entry.header?.size) || 0;
     const resolvedEntry = path.resolve(destDir, entry.entryName);
     if (!resolvedEntry.startsWith(resolvedDest + path.sep) && resolvedEntry !== resolvedDest) {
       throw new Error(`Небезопасный путь в архиве: ${entry.entryName}`);
     }
   }
+  if (declaredBytes > 50 * 1024 * 1024) throw new Error("архив распаковывается больше 50 МБ");
   zip.extractAllTo(destDir, true);
 }
 
@@ -293,6 +305,10 @@ async function importZip(req, res) {
       }
       await fs.mkdir(stagingDir, { recursive: true });
       safeExtract(zip, stagingDir);
+      const extractedBytes = await dirSize(stagingDir);
+      if (extractedBytes > 50 * 1024 * 1024) {
+        throw new Error("Архив распаковывается больше 50 МБ");
+      }
       await fs.rm(dir, { recursive: true, force: true }).catch(() => {});
       await fs.mkdir(path.dirname(dir), { recursive: true });
       await fs.rename(stagingDir, dir);

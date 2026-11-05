@@ -304,8 +304,9 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
-  // 3. Обновленный showToast с прогресс-баром
-  const originalShowToast = window.showToast;
+  // 3. Обновлённый showToast с прогресс-баром.
+  // Текст сообщения вставляем через textContent: ошибки API могут содержать
+  // пользовательские имена файлов и не должны становиться HTML.
   window.showToast = function(message, type = 'success') {
     const container = document.getElementById('toast-container');
     if (!container) return;
@@ -314,14 +315,14 @@ document.addEventListener("DOMContentLoaded", () => {
     toast.className = `toast ${type}`;
     
     const icon = type === 'success' ? '✅' : (type === 'error' ? '❌' : 'ℹ️');
-    
     toast.innerHTML = `
       <div style="display:flex; align-items:center; gap:12px; position:relative; z-index:2; width:100%">
         <span style="font-size:1.2rem">${icon}</span> 
-        <span>${message}</span>
+        <span class="toast-text"></span>
       </div>
       <div class="toast-progress"></div>
     `;
+    toast.querySelector(".toast-text").textContent = message;
 
     container.appendChild(toast);
 

@@ -30,7 +30,7 @@ concurrency:
 jobs:
   scan:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
 
     steps:
       - name: Checkout Code
@@ -44,8 +44,9 @@ jobs:
           node-version: "24"
 
       - name: Install DeepSeek Harness CLI
-        # Пин версии: обновление CLI не должно менять поведение сканера молча.
-        run: npm install -g @deepseek-ai/dsh@0.2.1-rc.5
+        # Пин версии + разрешаем только postinstall-скрипты, без которых
+        # headless-профиль не может запускать подпроцессы.
+        run: npm install -g --allow-scripts=@deepseek-ai/dsh-subprocess-local,koffi,node-pty,@google/genai,protobufjs @deepseek-ai/dsh@0.2.1-rc.5
 
       - name: Run AI Agent Scan
         env:
@@ -56,7 +57,7 @@ jobs:
             echo "::error::DEEPSEEK_API_KEY не задан в GitHub Secrets"
             exit 1
           fi
-          dsh --profile headless "Ты — независимый аудитор репозитория NeoBrain. Проведи аудит безопасности и качества кода текущего репозитория. Найди потенциальные баги, критические уязвимости, регрессии в тестах и несогласованность фронтенда с бэкендом. НЕ МЕНЯЙ файлы, не делай commit/push, не устанавливай пакеты и не выполняй команды, изменяющие репозиторий. Верни отчёт на русском в Markdown: краткий итог, затем findings с severity (critical/high/medium/low), путём файла и конкретным предложением. Если находок нет — так и напиши." | tee scan-report.md
+          dsh --profile headless "Ты — независимый аудитор репозитория NeoBrain. Проведи аудит безопасности и качества кода текущего репозитория. Сфокусируйся на критичных путях: auth/2FA, импорт ZIP, загрузки файлов, workspace-доступ, WebSocket, платежи, промпты агента и XSS. Не читай весь репозиторий подряд: начни с ключевых controllers/middleware и изменённых файлов. НЕ МЕНЯЙ файлы, не делай commit/push, не устанавливай пакеты и не выполняй команды, изменяющие репозиторий. Верни отчёт на русском в Markdown: краткий итог, затем findings с severity (critical/high/medium/low), путём файла и конкретным предложением. Если находок нет — так и напиши." | tee scan-report.md
           # Жёсткая проверка: агент не должен менять уже отслеживаемые файлы.
           if ! git diff --quiet; then
             echo "::error::Агент изменил файлы репозитория — отчёт сохранён, workflow остановлен"

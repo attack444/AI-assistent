@@ -1,0 +1,12 @@
+[Unit]
+Description=NeoBrain: block public Docker ingress port 8080
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/neobrain-block-public-8080.sh
+
+[Install]
+WantedBy=multi-user.target

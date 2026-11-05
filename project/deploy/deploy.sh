@@ -188,6 +188,37 @@ deploy_stack() {
   log "✅ Все сервисы обновлены (--force)"
 }
 
+# Web слушает 8080 как Swarm-ingress, но снаружи должен быть доступен только
+# nginx на localhost. Docker обходит UFW через DOCKER-USER, поэтому закрываем
+# 8080 на внешнем интерфейсе явно. nginx продолжает ходить на 127.0.0.1:8080.
+harden_web_port() {
+  local iface
+  iface=$(ip -4 route show default 2>/dev/null | awk '{print $5; exit}')
+  if [[ -z "$iface" ]] || ! command -v iptables >/dev/null 2>&1; then
+    log "  ⚠️ не удалось определить WAN-интерфейс/iptables — проверьте 8080 вручную"
+    return 0
+  fi
+  if ! iptables -C DOCKER-USER -i "$iface" -p tcp --dport 8080 -m comment --comment block-public-web-8080 -j DROP 2>/dev/null; then
+    iptables -I DOCKER-USER 1 -i "$iface" -p tcp --dport 8080 -m comment --comment block-public-web-8080 -j DROP
+    log "  ✅ 8080 закрыт снаружи (nginx → 127.0.0.1:8080 работает)"
+  else
+    log "  ✅ 8080 уже закрыт снаружи"
+  fi
+}
+
+install_firewall_unit() {
+  if ! command -v systemctl >/dev/null 2>&1; then return 0; fi
+  if [ ! -f "$DEPLOY_DIR/neobrain-firewall.service" ] || [ ! -f "$DEPLOY_DIR/block-public-8080.sh" ]; then
+    log "  ⚠️ firewall unit/script не найдены — 8080 закроется только до перезагрузки"
+    return 0
+  fi
+  install -m 0755 "$DEPLOY_DIR/block-public-8080.sh" /usr/local/sbin/neobrain-block-public-8080.sh
+  install -m 0644 "$DEPLOY_DIR/neobrain-firewall.service" /etc/systemd/system/neobrain-firewall.service
+  systemctl daemon-reload
+  systemctl enable --now neobrain-firewall.service >/dev/null 2>&1 || true
+  log "  ✅ firewall unit установлен (8080 закрыт после reboot)"
+}
+
 # --- Ожидание + smoke-тест ---
 wait_ready() {
   log "[5/5] Ожидание готовности (до 120 сек)"
@@ -304,6 +335,8 @@ main() {
   prepare_infra
   db_migrate
   deploy_stack
+  harden_web_port
+  install_firewall_unit
   wait_ready
   log "════════════════════════════════════════"
   log "  ✅ Деплой завершён"
