@@ -20,8 +20,8 @@ const cache = /const CACHE = '([^']+)'/.exec(sw);
 if (!cache || !/^ocean-2048-v\d+$/.test(cache[1])) {
   throw new Error("sw.js: не найден валидный CACHE ocean-2048-vN");
 }
-if (cache[1] !== "ocean-2048-v24") {
-  throw new Error(`sw.js: CACHE=${cache[1]}, expected ocean-2048-v24`);
+if (cache[1] !== "ocean-2048-v25") {
+  throw new Error(`sw.js: CACHE=${cache[1]}, expected ocean-2048-v25`);
 }
 
 console.log(`OK: site build ${build.version}, ${modules.length} модулей, ${cache[1]}`);
