@@ -38,22 +38,26 @@ async function fulfillGamePayment(payment) {
   // Ищем пак в конфиге (донат-паки игр).
   const packs = config.payments.gameDonatePacks || [];
   const pack = packs.find((p) => p.id === payment.productType);
+  if (!pack || pack.pearls <= 0) {
+    console.error("[game-payment] неизвестный/пустой пак, платёж не закрыт:", payment.id, payment.productType);
+    return;
+  }
 
   await prisma.$transaction(async (tx) => {
-    await tx.gamePayment.update({
-      where: { id: payment.id },
+    // Идемпотентность: только один вебхук может перевести pending → succeeded.
+    const updated = await tx.gamePayment.updateMany({
+      where: { id: payment.id, status: "pending" },
       data: { status: "succeeded", confirmedAt: new Date() },
     });
-    if (pack && pack.pearls > 0) {
-      await tx.gameGrant.create({
-        data: {
-          gameUserId: payment.gameUserId,
-          pearls: pack.pearls,
-          paymentId: payment.id,
-          consumed: false,
-        },
-      });
-    }
+    if (!updated.count) return;
+    await tx.gameGrant.create({
+      data: {
+        gameUserId: payment.gameUserId,
+        pearls: pack.pearls,
+        paymentId: payment.id,
+        consumed: false,
+      },
+    });
   });
 
   audit.record(null, {

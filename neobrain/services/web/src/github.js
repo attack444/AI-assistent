@@ -74,10 +74,10 @@ function oauthConfigured() {
   return Boolean(config.github && config.github.clientId && config.github.clientSecret && config.github.redirectUri);
 }
 
-// Ссылка на авторизацию GitHub. state содержит userId — по нему на колбэке
-// сопоставим ответ GitHub с нашим пользователем (одноразовый, с TTL).
+// Ссылка на авторизацию GitHub. state — случайный, без userId: привязка
+// к браузеру идёт через httpOnly-cookie, иначе можно привязать чужой GitHub.
 function authUrl(userId) {
-  const state = `${userId}:${crypto.randomBytes(8).toString("hex")}`;
+  const state = crypto.randomBytes(24).toString("hex");
   const params = new URLSearchParams({
     client_id: config.github.clientId,
     redirect_uri: config.github.redirectUri,
@@ -86,7 +86,7 @@ function authUrl(userId) {
     allow_signup: "true",
   });
   redis.set(REDIS_STATE(state), String(userId), "EX", STATE_TTL_SEC).catch(() => {});
-  return `${GH_AUTH}?${params.toString()}`;
+  return { state, url: `${GH_AUTH}?${params.toString()}` };
 }
 
 async function exchangeCode(code) {

@@ -42,12 +42,17 @@ function proxyToContainer(req, res, projectId, type) {
   const isDynamic = type === "dynamic";
   const upstreamHost = isDynamic ? `app-${projectId}` : `site-${projectId}`;
   const upstreamPort = isDynamic ? 3000 : 80;
+  const upstreamHeaders = { ...req.headers, host: upstreamHost };
+  // Не отдаём клиентскому контейнеру сессию платформы и CSRF-токен.
+  for (const h of ["cookie", "authorization", "x-csrf-token", "x-forwarded-for", "x-forwarded-host", "x-forwarded-proto"]) {
+    delete upstreamHeaders[h];
+  }
   const options = {
     hostname: upstreamHost,
     port: upstreamPort,
     path: req.url || "/",
     method: req.method,
-    headers: { ...req.headers, host: upstreamHost },
+    headers: upstreamHeaders,
     timeout: 10_000,
   };
   const proxyReq = http.request(options, (proxyRes) => {
@@ -58,6 +63,7 @@ function proxyToContainer(req, res, projectId, type) {
       // превью это не должно ломать iframe.
       "x-frame-options": "SAMEORIGIN",
     };
+    delete headers["set-cookie"];
     res.writeHead(proxyRes.statusCode || 502, headers);
     proxyRes.pipe(res);
   });
@@ -106,6 +112,40 @@ async function getProjectMeta(projectId) {
   }
 }
 
+// express.static следует симлинкам. В общей папке SITES_ROOT клиент может
+// создать symlink на чужой проект, поэтому перед отдачей проверяем реальный
+// путь и запрещаем симлинки в цепочке.
+async function ensureStaticPathSafe(projectId, reqUrl) {
+  let raw;
+  try {
+    raw = decodeURIComponent(String(reqUrl || "/").split("?")[0]);
+  } catch {
+    return null;
+  }
+  const prefix = "/" + projectId;
+  if (raw !== prefix && !raw.startsWith(prefix + "/")) return null;
+  const rel = raw.slice(prefix.length) || "/";
+  const root = path.resolve(SITES_ROOT, projectId);
+  const target = path.resolve(root, "." + rel);
+  if (target !== root && !target.startsWith(root + path.sep)) return null;
+
+  const realRoot = await fs.realpath(root).catch(() => null);
+  if (!realRoot) return null;
+
+  let cur = target;
+  while (cur === root || cur.startsWith(root + path.sep)) {
+    const st = await fs.lstat(cur).catch(() => null);
+    if (st?.isSymbolicLink()) return null;
+    if (st) {
+      const real = await fs.realpath(cur).catch(() => null);
+      if (!real || (real !== realRoot && !real.startsWith(realRoot + path.sep))) return null;
+    }
+    if (cur === root) break;
+    cur = path.dirname(cur);
+  }
+  return target;
+}
+
 router.use("/:projectId", async (req, res) => {
   const { projectId } = req.params;
   if (!SAFE_PROJECT_ID.test(projectId)) return res.status(404).send("Not found");
@@ -132,7 +172,8 @@ router.use("/:projectId", async (req, res) => {
   // (реклама/виджет/трекер) и темой IDE. Делаем это на сервере, потому что
   // CSP sandbox делает origin iframe непрозрачным для родителя.
   if (req.query.preview === "1" && (req.path === "/" || req.path === "/index.html")) {
-    const indexPath = path.join(SITES_ROOT, projectId, "index.html");
+    const indexPath = await ensureStaticPathSafe(projectId, "/" + projectId + "/index.html");
+    if (!indexPath) return res.status(404).send("Not found");
     const html = await fs.readFile(indexPath, "utf8").catch(() => null);
     if (html == null) return res.status(404).send("Not found");
     res.set("Cache-Control", "no-store");
@@ -142,6 +183,8 @@ router.use("/:projectId", async (req, res) => {
   }
 
   // static (или dynamic без container-режима) → отдаём файлы с диска.
+  const safeTarget = await ensureStaticPathSafe(projectId, req.url);
+  if (!safeTarget) return res.status(404).send("Not found");
   return express.static(path.join(SITES_ROOT, projectId), { redirect: true })(req, res, () =>
     res.status(404).send("Not found")
   );

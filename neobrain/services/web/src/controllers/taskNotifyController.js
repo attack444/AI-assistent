@@ -14,8 +14,11 @@
 const prisma = require("../db");
 const mailer = require("../mailer");
 const { sendAdminAlert } = require("../notify");
+const crypto = require("crypto");
 
-const TOKEN = process.env.TASK_NOTIFY_TOKEN || "task-notify-dev";
+// Fail closed: никакого дефолтного токена. Если переменная не задана —
+// webhook недоступен, а не открыт для фишинговых писем.
+const TOKEN = String(process.env.TASK_NOTIFY_TOKEN || "");
 
 // Безопасный HTML: экранируем только потенциально опасные символы.
 // Сущности строим через fromCharCode, чтобы в исходнике не было
@@ -34,8 +37,13 @@ function esc(s) {
 
 async function taskDone(req, res) {
   // Проверка внутреннего токена ДО любой работы с телом.
+  if (!TOKEN || TOKEN.length < 32) {
+    return res.status(503).json({ ok: false, error: "task notify not configured" });
+  }
   const supplied = String(req.headers["x-task-notify-token"] || "");
-  if (supplied !== TOKEN) {
+  const suppliedBuf = Buffer.from(supplied);
+  const tokenBuf = Buffer.from(TOKEN);
+  if (suppliedBuf.length !== tokenBuf.length || !crypto.timingSafeEqual(suppliedBuf, tokenBuf)) {
     return res.status(403).json({ ok: false, error: "forbidden" });
   }
 

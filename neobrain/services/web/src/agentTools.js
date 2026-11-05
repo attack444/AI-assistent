@@ -199,11 +199,11 @@ async function testSite(projectDir, args) {
     virtualConsole.on("warn", (...msg) => logs.push("WARN: " + msg.join(" ")));
 
     const dom = new JSDOM(htmlContent, {
-      runScripts: "dangerously",
-      // Раньше resources:"usable" — JSDOM тянул внешние script/img/css с
-      // произвольных URL: проект агента мог сходить на внутренний адрес
-      // (SSRF) или раскрыть IP сервера. Внешние ресурсы не нужны: проверяем
-      // разметку и inline-скрипты.
+      // Не исполняем пользовательский JS в процессе agent_worker: jsdom/vm —
+      // не граница безопасности, а while(true) блокирует воркер всем клиентам.
+      // Проверяем разметку/ссылки статически; для запуска JS нужна отдельная
+      // песочница с таймаутом и без сети (как commandSandbox).
+      runScripts: "outside-only",
       virtualConsole,
       url: "http://localhost/",
     });
