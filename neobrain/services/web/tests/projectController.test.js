@@ -8,8 +8,10 @@ jest.mock("../src/db", () => ({
     delete: jest.fn(),
   },
   workspace: { findUnique: jest.fn() },
+  deployLog: { findMany: jest.fn(), count: jest.fn(), findFirst: jest.fn() },
+  projectMemory: { findMany: jest.fn(), deleteMany: jest.fn() },
 }));
-jest.mock("../src/redis", () => ({}));
+jest.mock("../src/redis", () => ({ hgetall: jest.fn() }));
 jest.mock("../src/queue", () => ({ addJob: jest.fn() }));
 jest.mock("../src/config", () => {
   const os = require("os");
@@ -17,9 +19,22 @@ jest.mock("../src/config", () => {
   return { sitesRoot: path.join(os.tmpdir(), "nb-project-controller-test") };
 });
 jest.mock("../src/utils/analytics", () => ({ recordEvent: jest.fn() }));
-jest.mock("../src/utils/git", () => ({ clonePublicRepo: jest.fn() }));
+jest.mock("../src/utils/git", () => ({
+  clonePublicRepo: jest.fn(),
+  ensureGitRepo: jest.fn(),
+  logVersions: jest.fn(),
+  diffFrom: jest.fn(),
+  lastAgentChange: jest.fn(),
+  revertLast: jest.fn(),
+  resetTo: jest.fn(),
+}));
 jest.mock("../src/projectTemplates", () => ({ get: jest.fn(), apply: jest.fn() }));
-jest.mock("../src/domainService", () => ({}));
+jest.mock("../src/domainService", () => ({
+  DOMAIN_ROOT: "neobrain.site",
+  getJobStatus: jest.fn(),
+  provisionSubdomain: jest.fn(),
+  provisionCustomDomain: jest.fn(),
+}));
 jest.mock("../src/hostingLimits", () => ({ effectivePlan: jest.fn(), GB: 1024 }));
 jest.mock("../src/utils/dirSize", () => ({ dirSize: jest.fn() }));
 jest.mock("../src/utils/ssrf", () => ({ fetchPublic: jest.fn() }));
@@ -37,6 +52,7 @@ const prisma = require("../src/db");
 const access = require("../src/utils/workspaceAccess");
 const templates = require("../src/projectTemplates");
 const gitUtils = require("../src/utils/git");
+const domainService = require("../src/domainService");
 const c = require("../src/controllers/projectController");
 const ROOT = path.join(require("os").tmpdir(), "nb-project-controller-test");
 
@@ -44,12 +60,17 @@ function res() {
   return {
     statusCode: 200,
     body: null,
+    headers: {},
+    sent: null,
     status(code) { this.statusCode = code; return this; },
     json(body) { this.body = body; return this; },
+    setHeader(k, v) { this.headers[k] = v; },
+    set(k, v) { this.headers[k] = v; },
+    send(body) { this.sent = body; this.body = body; return this; },
   };
 }
-const req = (body = {}, params = {}) => ({
-  body, params, user: { id: "u1" }, projectOwnerId: "u1",
+const req = (body = {}, params = {}, query = {}) => ({
+  body, params, query, user: { id: "u1" }, projectOwnerId: "u1",
   protocol: "https", get: () => "neobrain.site",
 });
 
@@ -68,6 +89,22 @@ beforeEach(async () => {
   prisma.project.findUnique.mockResolvedValue(null);
   prisma.project.update.mockImplementation(async ({ data }) => ({ id: "p1", ...data }));
   prisma.project.delete.mockResolvedValue({});
+  prisma.deployLog.findMany.mockResolvedValue([{ id: "d1", status: "success" }]);
+  prisma.deployLog.count.mockResolvedValue(1);
+  prisma.deployLog.findFirst.mockResolvedValue({ createdAt: new Date("2026-01-01") });
+  prisma.projectMemory.findMany.mockResolvedValue([{ id: "m1", content: "fact" }]);
+  prisma.projectMemory.deleteMany.mockResolvedValue({ count: 1 });
+  require("../src/redis").hgetall.mockResolvedValue({});
+  require("../src/queue").addJob.mockResolvedValue("task1");
+  gitUtils.ensureGitRepo.mockResolvedValue();
+  gitUtils.logVersions.mockResolvedValue([{ sha: "abc", message: "v1" }]);
+  gitUtils.lastAgentChange.mockResolvedValue({ diff: "+x" });
+  gitUtils.diffFrom.mockResolvedValue({ diff: "+y" });
+  gitUtils.revertLast.mockResolvedValue({ reverted: true });
+  gitUtils.resetTo.mockResolvedValue();
+  domainService.getJobStatus.mockResolvedValue({ status: "active" });
+  domainService.provisionSubdomain.mockResolvedValue({ ok: true, slug: "demo", host: "demo.neobrain.site", status: "active" });
+  domainService.provisionCustomDomain.mockResolvedValue({ ok: true, slug: "custom", host: "kofe.ru", status: "active" });
   await fs.rm(ROOT, { recursive: true, force: true });
 });
 
@@ -113,4 +150,104 @@ test("create rolls back when clone fails", async () => {
   await c.create(req({ name: "Repo", repoUrl: "https://github.com/a/b" }), r);
   expect(r.statusCode).toBe(422);
   expect(prisma.project.delete).toHaveBeenCalledWith({ where: { id: "p1" } });
+});
+
+test("versions, diff and revert use git helpers", async () => {
+  prisma.project.findFirst.mockResolvedValue({ id: "p1", status: "live", type: "static" });
+  let r = res();
+  await c.versions(req({}, { id: "p1" }), r);
+  expect(r.body.versions[0].sha).toBe("abc");
+
+  r = res();
+  await c.diffProject(req({}, { id: "p1" }), r);
+  expect(r.body.diff).toBe("+x");
+
+  r = res();
+  await c.revertProject(req({}, { id: "p1" }), r);
+  expect(gitUtils.revertLast).toHaveBeenCalled();
+  expect(r.body.ok).toBe(true);
+});
+
+test("restoreVersion restores a hash and queues deploy for live project", async () => {
+  prisma.project.findFirst.mockResolvedValue({ id: "p1", status: "live", type: "static" });
+  const r = res();
+  await c.restoreVersion(req({}, { id: "p1", hash: "abc" }), r);
+  expect(gitUtils.resetTo).toHaveBeenCalledWith(expect.any(String), "abc");
+  expect(r.body.restored).toBe("abc");
+});
+
+test("getDomain and setDomain expose subdomain/custom states", async () => {
+  prisma.project.findFirst.mockResolvedValue({
+    id: "p1", name: "Demo", slug: "demo", domain: "kofe.ru", type: "static", status: "live",
+  });
+  let r = res();
+  await c.getDomain(req({}, { id: "p1" }), r);
+  expect(r.body.subdomain.host).toBe("demo.neobrain.site");
+  expect(r.body.custom.domain).toBe("kofe.ru");
+
+  prisma.project.findFirst.mockResolvedValue({ id: "p1" });
+  r = res();
+  await c.setDomain(req({ type: "subdomain" }, { id: "p1" }), r);
+  expect(r.body).toMatchObject({ ok: true, type: "subdomain", slug: "demo" });
+
+  r = res();
+  await c.setDomain(req({ type: "custom", domain: "kofe.ru" }, { id: "p1" }), r);
+  expect(r.body).toMatchObject({ ok: true, type: "custom", host: "kofe.ru" });
+
+  r = res();
+  await c.setDomain(req({ type: "bad" }, { id: "p1" }), r);
+  expect(r.statusCode).toBe(400);
+});
+
+test("exportZip returns a zip and 404 without files/project", async () => {
+  prisma.project.findFirst.mockResolvedValueOnce({ id: "p1", name: "Demo" });
+  await fs.mkdir(path.join(ROOT, "p1"), { recursive: true });
+  await fs.writeFile(path.join(ROOT, "p1", "index.html"), "<h1>x</h1>");
+  let r = res();
+  await c.exportZip(req({}, { id: "p1" }), r);
+  expect(Buffer.isBuffer(r.sent)).toBe(true);
+  expect(r.headers["Content-Type"]).toContain("zip");
+
+  prisma.project.findFirst.mockResolvedValueOnce(null);
+  r = res();
+  await c.exportZip(req({}, { id: "nope" }), r);
+  expect(r.statusCode).toBe(404);
+});
+
+test("getDeploys, getVisits and getMetrics expose project telemetry", async () => {
+  prisma.project.findFirst.mockResolvedValue({ id: "p1", type: "static", status: "live", slug: "demo" });
+  let r = res();
+  await c.getDeploys(req({}, { id: "p1" }), r);
+  expect(r.body.total).toBe(1);
+  expect(r.body.deploys).toHaveLength(1);
+
+  r = res();
+  await c.getVisits(req({}, { id: "p1" }), r);
+  expect(r.body.visits.today).toBe(0);
+
+  prisma.project.findFirst.mockResolvedValueOnce({ id: "p1", type: "dynamic", status: "live" });
+  r = res();
+  await c.getVisits(req({}, { id: "p1" }), r);
+  expect(r.body.visits).toBeNull();
+
+  prisma.project.findFirst.mockResolvedValueOnce({ id: "p1", type: "static" });
+  r = res();
+  await c.getMetrics(req({}, { id: "p1" }), r);
+  expect(r.body.message).toContain("dynamic");
+});
+
+test("status and project memory endpoints", async () => {
+  prisma.project.findFirst.mockResolvedValue({ id: "p1", name: "Demo" });
+  let r = res();
+  await c.status(req({}, { id: "p1" }), r);
+  expect(r.body.project.name).toBe("Demo");
+
+  r = res();
+  await c.listMemory(req({}, { id: "p1" }), r);
+  expect(r.body.memories[0].content).toBe("fact");
+
+  r = res();
+  await c.deleteMemory(req({}, { id: "p1", memId: "m1" }), r);
+  expect(prisma.projectMemory.deleteMany).toHaveBeenCalledWith({ where: { id: "m1", projectId: "p1" } });
+  expect(r.body).toEqual({ ok: true });
 });
