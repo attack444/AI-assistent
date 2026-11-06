@@ -157,7 +157,8 @@ function resolveTheme(site, value) {
 
 function readThemeCookie(site) {
   const m = document.cookie.match(new RegExp("(?:^|; )nb_theme_" + site + "=([^;]*)"));
-  const raw = m ? decodeURIComponent(m[1]) : (site === "neobrain" ? "dark" : "default");
+  const fallback = window.__nbThemeDefault === "light" ? "light" : "dark";
+  const raw = m ? decodeURIComponent(m[1]) : (site === "neobrain" ? fallback : "default");
   return normalizeThemeValue(site, raw);
 }
 

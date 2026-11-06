@@ -1,4 +1,4 @@
-<%- include('../partials/head', { title: title, user: user, site: 'neobrain', description: (typeof description !== 'undefined' ? description : undefined), _site: 'neobrain', _layout: 'app', activeSite: null, sites: [], currentPath: '/neobrain/blog' }) %>
+<%- include('../partials/head', { title: title, user: user, site: 'neobrain', description: (typeof description !== 'undefined' ? description : undefined), _site: 'neobrain', _layout: 'app', themeDefault: user ? 'dark' : 'light', activeSite: null, sites: [], currentPath: '/neobrain/blog' }) %>
 
 <style>
   .nb-blog-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }

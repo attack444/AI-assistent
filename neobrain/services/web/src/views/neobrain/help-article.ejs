@@ -1,4 +1,4 @@
-<%- include('../partials/head', { title: title, user: user, site: 'neobrain', description: description, _site: 'neobrain', _layout: 'app', activeSite: null, sites: [], currentPath: '/help' }) %>
+<%- include('../partials/head', { title: title, user: user, site: 'neobrain', description: description, _site: 'neobrain', _layout: 'app', themeDefault: user ? 'dark' : 'light', activeSite: null, sites: [], currentPath: '/help' }) %>
 <%- include('../partials/breadcrumbs', { breadcrumbs: [{ label: 'Главная', href: '/' }, { label: 'Помощь', href: '/help' }, { label: article.title }] }) %>
 
 <article class="help-article">

@@ -47,7 +47,8 @@
 <div class="learn-workspace" id="learnWorkspace">
   <aside class="learn-panel learn-theory">
     <div class="learn-panel-head">Урок</div>
-    <div id="lessonContent" class="learn-prose"><%- typeof lessonContentHtml !== "undefined" ? lessonContentHtml : "" %></div>
+    <% var _lessonBody = String(typeof lessonContentHtml !== "undefined" ? lessonContentHtml : "").replace(/<h1(\s[^>]*)?>/gi, "<h2$1>").replace(/<\/h1>/gi, "</h2>"); %>
+    <div id="lessonContent" class="learn-prose"><%- _lessonBody %></div>
     <div id="projectComfort" class="learn-comfort" hidden>
       <p><strong>Вы готовы.</strong> Базовые темы уже в других уроках — здесь вы применяете их в реальном кейсе. Спросите наставника «с чего начать» или «почему так».</p>
     </div>
