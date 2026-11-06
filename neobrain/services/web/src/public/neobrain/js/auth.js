@@ -56,8 +56,13 @@ function loginRedirect() {
   // Возврат туда, откуда пришли (?next=), но только на внутренние
   // /neobrain/* — защита от open redirect. Иначе — в кабинет.
   const nextRaw = new URLSearchParams(location.search).get("next") || "";
-  const next = /^\/neobrain\/[a-z0-9/_.-]*$/i.test(nextRaw) && !nextRaw.startsWith("//")
-    ? nextRaw : "/neobrain/dashboard";
+  let next = "/neobrain/dashboard";
+  try {
+    const u = new URL(nextRaw, location.origin);
+    if (u.origin === location.origin && /^\/neobrain\/[a-z0-9/_.-]*$/i.test(u.pathname) && !nextRaw.startsWith("//")) {
+      next = u.pathname + u.search + u.hash;
+    }
+  } catch (e) {}
   // Небольшая пауза, чтобы пиксель успел отправить beacon перед редиректом.
   setTimeout(() => { location.href = next; }, 400);
 }
