@@ -1,13 +1,22 @@
 <!DOCTYPE html>
-<html lang="ru" data-theme="dark">
+<html lang="ru" data-theme="nb-dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title><%= typeof authTitle !== 'undefined' ? authTitle : title %></title>
   <meta name="description" content="<%= typeof authDescription !== 'undefined' ? authDescription : 'NeoBrain — ИИ-агент для сайтов' %>">
   <meta name="robots" content="noindex, nofollow">
+  <script>
+    (function () {
+      var m = document.cookie.match(/(?:^|; )nb_theme_neobrain=([^;]*)/);
+      var v = m ? decodeURIComponent(m[1]) : "dark";
+      if (v === "auto" || v === "default" || v === "nb-violet" || v === "nb-dark") v = "dark";
+      else if (v === "nb-light") v = "light";
+      document.documentElement.setAttribute("data-theme", "nb-" + (v === "light" ? "light" : "dark"));
+    })();
+  </script>
   <link rel="stylesheet" href="/static/neobrain/css/style.css?v=109">
-  <link rel="stylesheet" href="/static/neobrain/css/app-v2.css?v=13">
+  <link rel="stylesheet" href="/static/neobrain/css/app-v2.css?v=14">
   <style>
     *, *::before, *::after { box-sizing: border-box; }
     html, body { margin: 0; padding: 0; min-height: 100%; }

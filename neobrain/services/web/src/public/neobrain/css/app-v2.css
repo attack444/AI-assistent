@@ -4,6 +4,41 @@
    старые ux-pop / поиск / уведомления из app-shell.css.
    ============================================================================= */
 
+/* Контракт темы: data-theme живёт на <html>, поэтому body/topbar/sidebar
+   и .app-shell читают один и тот же набор токенов. */
+html[data-theme="nb-dark"] {
+  --nb-bg: #111215;
+  --nb-sidebar: #151619;
+  --nb-panel: #191a1f;
+  --nb-panel-2: #1f2027;
+  --nb-line: #292a31;
+  --nb-line-strong: #34353e;
+  --nb-text: #f3f3f7;
+  --nb-muted: #8f909d;
+  --nb-muted-2: #6e6f7a;
+  --nb-accent: #8067f2;
+  --nb-accent-2: #a78bfa;
+  --nb-accent-soft: #29243e;
+  --nb-success: #34d399;
+  --nb-danger: #f87171;
+}
+html[data-theme="nb-light"] {
+  --nb-bg: #f5f5f7;
+  --nb-sidebar: #ffffff;
+  --nb-panel: #ffffff;
+  --nb-panel-2: #f7f7f9;
+  --nb-line: #e4e4e9;
+  --nb-line-strong: #d6d6dd;
+  --nb-text: #17171c;
+  --nb-muted: #6f707a;
+  --nb-muted-2: #8b8c97;
+  --nb-accent: #6d4aff;
+  --nb-accent-2: #6d4aff;
+  --nb-accent-soft: #eee9ff;
+  --nb-success: #059669;
+  --nb-danger: #dc2626;
+}
+
 .app-shell {
   --nb-bg: #111215;
   --nb-sidebar: #151619;
@@ -31,7 +66,25 @@
   font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
-.layout-app { background: #111215; }
+.layout-app { background: var(--nb-bg); }
+
+/* Shell-контракт: старый style.css задаёт body/topbar/sidebar светлыми
+   !important-правилами. Для app-страниц тема должна быть единой. */
+html[data-theme="nb-dark"] body,
+html[data-theme="nb-light"] body {
+  background: var(--nb-bg);
+  color: var(--nb-text);
+}
+html[data-theme="nb-dark"] .app-shell .app-topbar,
+html[data-theme="nb-light"] .app-shell .app-topbar {
+  background: var(--nb-bg) !important;
+  border-bottom-color: var(--nb-line) !important;
+}
+html[data-theme="nb-dark"] .app-shell .app-sidebar,
+html[data-theme="nb-light"] .app-shell .app-sidebar {
+  background: var(--nb-sidebar) !important;
+  border-right-color: var(--nb-line) !important;
+}
 
 /* ---- Sidebar ---- */
 .app-shell .app-sidebar {
@@ -1323,6 +1376,63 @@
 [data-theme="nb-light"] .app-shell .nb-ide-assistant-input textarea, [data-theme="nb-light"] .app-shell .nb-ide-suggestion { background: #fff; border-color: #e1e1e7; color: #3f404a; }
 [data-theme="nb-light"] .app-shell .nb-ide-terminal { background: #f7f7fa; border-color: #e1e1e7; }
 [data-theme="nb-light"] .app-shell .nb-ide-terminal-tabs { border-color: #e1e1e7; }
+
+/* Light IDE: единый контракт поверхностей. Без этого Monaco/xterm остаются
+   тёмными островками, а explorer/terminal наследуют старые raw-цвета. */
+html[data-theme="nb-light"] .app-shell .nb-ide-shell {
+  border-color: var(--nb-line);
+  background: var(--nb-bg);
+}
+html[data-theme="nb-light"] .app-shell .nb-ide-explorer,
+html[data-theme="nb-light"] .app-shell .nb-ide-assistant,
+html[data-theme="nb-light"] .app-shell .nb-ide-editor {
+  background: var(--nb-panel);
+  border-color: var(--nb-line);
+}
+html[data-theme="nb-light"] .app-shell .nb-ide-tabs,
+html[data-theme="nb-light"] .app-shell .nb-ide-statusbar {
+  background: var(--nb-panel-2);
+  border-color: var(--nb-line);
+  color: var(--nb-muted);
+}
+html[data-theme="nb-light"] .app-shell .nb-ide-tab { color: var(--nb-muted); border-color: var(--nb-line); }
+html[data-theme="nb-light"] .app-shell .nb-ide-tab.is-active { background: var(--nb-panel); color: var(--nb-text); }
+html[data-theme="nb-light"] .app-shell .nb-ide-file { color: var(--nb-muted); }
+html[data-theme="nb-light"] .app-shell .nb-ide-file:hover { background: var(--nb-panel-2); color: var(--nb-text); }
+html[data-theme="nb-light"] .app-shell .nb-ide-file.is-active { background: var(--nb-accent-soft); color: var(--nb-accent); }
+html[data-theme="nb-light"] .app-shell .nb-ide-panel-head,
+html[data-theme="nb-light"] .app-shell .nb-ide-crumb { color: var(--nb-muted); }
+html[data-theme="nb-light"] .app-shell .nb-ide-code { color: var(--nb-text); }
+html[data-theme="nb-light"] .app-shell .nb-ide-code .tok-line { color: var(--nb-muted-2); }
+html[data-theme="nb-light"] .app-shell .nb-ide-terminal {
+  background: var(--nb-panel-2);
+  border-color: var(--nb-line);
+}
+html[data-theme="nb-light"] .app-shell .nb-ide-terminal-tabs { border-color: var(--nb-line); }
+html[data-theme="nb-light"] .app-shell .nb-ide-terminal-tab { color: var(--nb-muted); }
+html[data-theme="nb-light"] .app-shell .nb-ide-terminal-tab.is-active { color: var(--nb-text); border-bottom-color: var(--nb-accent); }
+html[data-theme="nb-light"] .app-shell .nb-ide-terminal-body { color: var(--nb-muted); }
+html[data-theme="nb-light"] .app-shell .nb-ide-assistant-head,
+html[data-theme="nb-light"] .app-shell .nb-ide-assistant-body h3 { color: var(--nb-text); border-color: var(--nb-line); }
+html[data-theme="nb-light"] .app-shell .nb-ide-assistant-body p { color: var(--nb-muted); }
+html[data-theme="nb-light"] .app-shell .nb-ide-assistant-input { border-color: var(--nb-line); }
+html[data-theme="nb-light"] .app-shell .nb-ide-assistant-input textarea,
+html[data-theme="nb-light"] .app-shell .nb-ide-suggestion {
+  background: var(--nb-panel);
+  border-color: var(--nb-line);
+  color: var(--nb-text);
+}
+html[data-theme="nb-light"] .app-shell .nb-ide-preview-bar {
+  background: var(--nb-panel-2);
+  color: var(--nb-muted);
+}
+html[data-theme="nb-light"] .app-shell .nb-ide-title h1 { color: var(--nb-text); }
+html[data-theme="nb-light"] .app-shell .nb-ide-demo-banner {
+  background: var(--nb-accent-soft);
+  border-color: var(--nb-line);
+  color: var(--nb-muted);
+}
+html[data-theme="nb-light"] .app-shell .nb-ide-banner-icon { color: var(--nb-accent); }
 @media (max-width: 1200px) {
   .nb-ide-shell { grid-template-columns: 185px minmax(0, 1fr) 250px; }
 }
