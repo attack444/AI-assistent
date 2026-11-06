@@ -1,0 +1,19 @@
+<footer class="app-footer<%= (typeof publicFooter !== 'undefined' && publicFooter) ? ' app-footer--public' : '' %>">
+  <div class="app-footer-inner">
+    <div class="app-footer-brand-block">
+      <a class="app-footer-brand" href="/neobrain" aria-label="NeoBrain — на главную">
+        <img src="/static/neobrain/img/logo-neobrain.svg" alt="NeoBrain" width="112" height="28">
+      </a>
+      <span class="app-footer-copy">© <%= new Date().getFullYear() %> NeoBrain · НДС не облагается (НПД)</span>
+    </div>
+    <nav class="app-footer-links" aria-label="Сервисные ссылки">
+      <a href="/help">Помощь</a>
+      <a href="https://status.neobrain.site" target="_blank" rel="noopener">Статус</a>
+      <a href="/neobrain/oferta">Оферта</a>
+      <a href="/neobrain/refund">Возврат</a>
+      <a href="/neobrain/privacy">Конфиденциальность</a>
+      <a href="/neobrain/requisites">Реквизиты</a>
+      <a href="mailto:hello@neobrain.site">hello@neobrain.site</a>
+    </nav>
+  </div>
+</footer>

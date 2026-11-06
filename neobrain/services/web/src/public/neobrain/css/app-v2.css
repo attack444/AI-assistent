@@ -435,30 +435,14 @@ html[data-theme="nb-light"] .app-shell .app-sidebar {
   background: transparent;
 }
 
-/* Компактный футер внутри app-shell: не дублирует маркетинговые колонки. */
+/* Компактный футер внутри app-shell: базовая раскладка — в style.css. */
 .app-shell .app-footer {
-  border-top: 1px solid var(--nb-line);
-  padding: 14px 32px 18px;
+  border-top-color: var(--nb-line);
   background: var(--nb-bg);
 }
-.app-footer-inner {
-  max-width: 1200px;
-  margin: 0 auto;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  flex-wrap: wrap;
-}
-.app-footer-copy { color: var(--nb-muted-2); font-size: 10.5px; }
-.app-footer-links { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
-.app-footer-links a { color: var(--nb-muted); font-size: 10.5px; text-decoration: none; }
-.app-footer-links a:hover { color: var(--nb-text); }
-@media (max-width: 900px) {
-  .app-shell .app-footer { padding: 14px 18px 18px; }
-  .app-footer-inner { align-items: flex-start; flex-direction: column; gap: 9px; }
-  .app-footer-links { gap: 10px 14px; }
-}
+.app-shell .app-footer-copy { color: var(--nb-muted-2); }
+.app-shell .app-footer-links a { color: var(--nb-muted); }
+.app-shell .app-footer-links a:hover { color: var(--nb-text); }
 
 /* ---- Shared page primitives ---- */
 .nb-page-head {
