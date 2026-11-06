@@ -359,8 +359,16 @@ setInterval(() => {
     // поэтому один показанный hero-demo навсегда блокировал страховку остальных.
     let scrolled = false;
     window.addEventListener("scroll", () => { scrolled = true; }, { passive: true, once: true });
+    // Показываем страховочные блоки порциями по кадрам: один большой forceAll
+    // на сотне карточек давал длинную задачу 300+ мс и портил INP/LCP.
+    let forceIdx = 0;
     const forceAll = () => {
-      els.forEach((el) => { if (!el.classList.contains("in")) show(el); });
+      const end = Math.min(forceIdx + 6, els.length);
+      for (; forceIdx < end; forceIdx++) {
+        const el = els[forceIdx];
+        if (!el.classList.contains("in")) show(el);
+      }
+      if (forceIdx < els.length) requestAnimationFrame(forceAll);
     };
     setTimeout(() => { if (scrolled) forceAll(); }, 2000);
     setTimeout(forceAll, 6000);
