@@ -276,17 +276,16 @@
           <a href="/games/blog" class="<%= navActive(_cp, '/games/blog') %>">📰 Блог</a>
           <a href="/games/about" class="<%= navActive(_cp, '/games/about') %>">🏢 О студии</a>
         <% } else { %>
-          <% var _seoActive = (_cp.indexOf('/neobrain/uslugi') === 0 || _cp.indexOf('/neobrain/seo-tools') === 0 || _cp.indexOf('/neobrain/seo') === 0); %>
+          <% var _seoActive = (_cp.indexOf('/neobrain/seo-tools') === 0 || _cp.indexOf('/neobrain/seo') === 0); %>
           <a href="/" class="<%= navActive(_cp, '/') %>">🏠 Главная</a>
           <a href="/neobrain/ide" class="<%= navActive(_cp, '/neobrain/ide') %>">🤖 ИИ-агент</a>
           <a href="/neobrain/projects" class="<%= navActive(_cp, '/neobrain/projects') %>">🗂️ Проекты</a>
           <a href="/neobrain/examples" class="<%= navActive(_cp, '/neobrain/examples') %>">🖼️ Примеры</a>
-          <!-- Три SEO-страницы сгруппированы в выпадающее меню, чтобы разгрузить шапку. -->
+          <!-- SEO-страницы сгруппированы в выпадающее меню, чтобы разгрузить шапку. -->
           <details class="seo-menu">
             <summary class="<%= _seoActive ? 'active' : '' %>">🔍 SEO</summary>
             <div class="seo-menu-list">
-              <a href="/neobrain/seo-tools" class="<%= navActive(_cp, '/neobrain/uslugi') %>">SEO-проверки</a>
-              <a href="/neobrain/seo-tools" class="<%= navActive(_cp, '/neobrain/seo-tools') %>">SEO-инструменты</a>
+              <a href="/neobrain/seo-tools" class="<%= navActive(_cp, '/neobrain/seo-tools') %>">SEO-проверки</a>
               <a href="/neobrain/seo" class="<%= navActive(_cp, '/neobrain/seo') %>">Пакетный аудит</a>
             </div>
           </details>

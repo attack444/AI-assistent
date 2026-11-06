@@ -1,13 +1,14 @@
 <%- include('../partials/head', { title: title, user: user, site: 'neobrain', _layout: 'app', activeSite: activeSite, sites: sites, currentPath: currentPath, description: (typeof description !== 'undefined' ? description : undefined) }) %>
 <h1>Отзывы</h1>
 <p class="lead">
-  Публикуются на сайте только одобренные. Формы: <a href="/neobrain/uslugi">/neobrain/uslugi</a> и <a href="/games">/games</a>.
+  Публикуются на сайте только одобренные. Формы: <a href="/games/about">/games/about</a> (студия 5mb2).
+  Отзывы со старой страницы SEO-услуг (source=uslugi) показываются на главной NeoBrain.
 </p>
 <div id="reviewsBox" class="list">Загрузка…</div>
 
 <script>
   const REVIEW_STATUS_LABEL = { pending: "на проверке", approved: "одобрен (виден на сайте)", rejected: "отклонён" };
-  const SOURCE_LABEL = { uslugi: "SEO-услуги", games: "Игровая студия" };
+  const SOURCE_LABEL = { uslugi: "NeoBrain (главная)", games: "Игровая студия" };
 
   function stars(n) {
     return "★".repeat(n) + "☆".repeat(5 - n);

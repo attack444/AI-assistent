@@ -333,7 +333,7 @@ function isSafeRepoUrl(repoUrl) {
 // внешний файл — просто фиксированный блок в правом нижнем углу.
 const WATERMARK_HTML = `
 <!-- neobrain-watermark: добавлено автоматически при деплое (services/worker) -->
-<a href="https://neobrain.site/neobrain/uslugi?utm_source=watermark&utm_medium=deployed_site" target="_blank" rel="noopener"
+<a href="https://neobrain.site/?utm_source=watermark&utm_medium=deployed_site" target="_blank" rel="noopener"
    style="position:fixed;right:16px;bottom:16px;z-index:2147483647;display:flex;align-items:center;gap:8px;
           background:#111827;color:#fff;padding:10px 14px;border-radius:999px;
           font:14px/1.35 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;

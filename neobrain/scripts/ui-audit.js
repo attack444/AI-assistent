@@ -8,12 +8,16 @@
 const { chromium } = require("/opt/ai-helper/e2e/node_modules/playwright");
 
 const BASE = process.argv[2] || "https://neobrain.site";
-const EMAIL = process.env.E2E_EMAIL || "slavasundukov887@yandex.ru";
-const PASSWORD = process.env.E2E_PASSWORD || "password123";
+const EMAIL = process.env.E2E_EMAIL;
+const PASSWORD = process.env.E2E_PASSWORD;
+if (!EMAIL || !PASSWORD) {
+  console.error("Нужны E2E_EMAIL / E2E_PASSWORD (креды вынесены из кода после ротации пароля).");
+  process.exit(2);
+}
 
 const PATHS = [
-  "/neobrain/login", "/", "/neobrain/chat", "/neobrain/dashboard",
-  "/neobrain/projects", "/neobrain/plans", "/neobrain/uslugi",
+  "/neobrain/login", "/", "/neobrain/ide", "/neobrain/dashboard",
+  "/neobrain/projects", "/neobrain/plans",
   "/neobrain/seo-tools", "/neobrain/learn",
 ];
 

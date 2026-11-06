@@ -512,38 +512,11 @@ pages.get("/dashboard", requireAuth, ah(async (req, res) => {
   });
   const projectCount = Number(res.locals.projectCount || 0);
   const agentCount = Number(res.locals.agentCount || 0);
-  const publishedCount = projects.filter(function(p) { return p.published; }).length;
 
-  // Посетители за неделю — сумма по всем проектам (Redis visits.<id>.week)
-  let weeklyVisitors = 0;
-  try {
-    const redis = require("../../redis");
-    for (const p of projects) {
-      try {
-        const v = await redis.hgetall("visits:" + p.id);
-        if (v && v.week) weeklyVisitors += Number(v.week) || 0;
-      } catch (_) {}
-    }
-  } catch (_) {}
-
-  // Деплои + свежие события
-  const [deployCount, recentDeploys, recentTasks, successfulPayments] = await Promise.all([
-    prisma.deployLog.count({ where: { project: { ownerId: req.user.id } } }).catch(function() { return 0; }),
-    prisma.deployLog.findMany({
-      where: { project: { ownerId: req.user.id } },
-      orderBy: { createdAt: "desc" },
-      take: 5,
-      include: { project: { select: { name: true, slug: true } } },
-    }).catch(function() { return []; }),
-    prisma.agentTask.findMany({
-      where: { OR: [{ userId: req.user.id }, { billingUserId: req.user.id }] },
-      orderBy: { createdAt: "desc" },
-      take: 3,
-    }).catch(function() { return []; }),
-    prisma.payment.count({
-      where: { subscription: { userId: req.user.id }, status: "succeeded" },
-    }).catch(function() { return 0; }),
-  ]);
+  // Успешные платежи — чтобы отличать реальный баланс от тестового.
+  const successfulPayments = await prisma.payment.count({
+    where: { subscription: { userId: req.user.id }, status: "succeeded" },
+  }).catch(function() { return 0; });
   const quickStartSteps = [
     { key: "project", done: projectCount > 0, title: "Создайте первый проект", sub: "С нуля или из шаблона", href: "/neobrain/projects" },
     { key: "agent", done: agentCount > 0, title: "Запустите ИИ-агента", sub: "Выберите роль и опишите задачу", href: "/neobrain/agents" },
@@ -566,11 +539,6 @@ pages.get("/dashboard", requireAuth, ah(async (req, res) => {
     projects,
     projectCount,
     agentCount,
-    publishedCount,
-    weeklyVisitors,
-    deployCount,
-    recentDeploys,
-    recentTasks,
     quickStartSteps,
     quickStartDone,
     hasActivity,

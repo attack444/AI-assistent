@@ -189,7 +189,9 @@ document.getElementById("registerForm")?.addEventListener("submit", async (e) =>
     setMsg(msg, "Аккаунт создан!", "ok");
     tmrGoal("register");
     window.safeYmGoal("register");
-    setTimeout(() => { location.href = "/neobrain/chat?new=1"; }, 300);
+    // ?new=1 — IDE сразу предлагает создать первый проект (старый адрес
+    // /neobrain/chat перенаправляет сюда же, но лучше ссылаться напрямую).
+    setTimeout(() => { location.href = "/neobrain/ide?new=1"; }, 300);
   } catch (err) {
     setMsg(msg, "Сервер недоступен. Проверьте соединение и попробуйте ещё раз.", "error");
   }

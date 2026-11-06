@@ -4,8 +4,9 @@
 //  События:
 //    visit_demo   — открытие демо-сайта (пиксель на utro.neobrain.site);
 //    click_demo   — клик «Открыть демо» на витрине /neobrain/examples;
-//    click_create — клик «Создать такой же сайт» → /neobrain/chat;
-//    click_offer  — клик «Сделать такой же» → /neobrain/uslugi#site-create.
+//    click_create — клик «Сделать такой же» → /neobrain/ide;
+//    click_offer  — устарел (SEO-оффер удалён вместе с /neobrain/uslugi),
+//                  оставлен в KNOWN_EVENTS для совместимости со старыми пикселями.
 //
 //  Хранилище — JSON в /app/data (named volume neobrain_llm_settings,
 //  переживает пересборку контейнера). Трекинг через GET-пиксель 1x1:
