@@ -4658,3 +4658,7 @@ input, textarea, select {
 @media (max-width: 900px) {
   .app-footer-links a { min-width: 40px; justify-content: center; }
 }
+
+/* Cookie-баннер рисуется системным шрифтом: не ждёт загрузки Inter и не
+   становится LCP-кандидатом на первом визите. */
+.cc-banner { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
