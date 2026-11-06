@@ -110,9 +110,10 @@ document.addEventListener("click", function (evt) {
 //  neobrain (в т.ч. страницы /neobrain/admin/*) и games — разные наборы тем.
 // =============================================================================
 const NB_THEME_SETS = {
-  // neobrain: Тёмная — дефолт и приоритет; Светлая — полноценная альтернатива.
-  // Авто-режим убран: он давал светлую тему днём вопреки канону.
+  // neobrain: Auto (день/ночь), Тёмная, Светлая. Тёмная — дефолт;
+  // Auto — явный выбор: днём light, ночью dark.
   neobrain: [
+    { value: "auto", label: "Авто (день/ночь)", color: "#22d3ee" },
     { value: "dark", label: "Тёмная", color: "#818cf8" },
     { value: "light", label: "Светлая", color: "#e2e8f0" },
   ],
@@ -128,20 +129,28 @@ function setCookie(name, value, days) {
   document.cookie = `${name}=${encodeURIComponent(value)}; expires=${expires}; path=/; SameSite=Lax`;
 }
 
-// Легаси-куки из старого переключателя (3 темы: default/nb-light/nb-violet)
-// и старый auto → новый набор dark/light. Тёмная — дефолт.
+// Легаси-куки: default/nb-violet → auto; старые nb-* → актуальные значения.
 function normalizeThemeValue(site, value) {
   if (site !== "neobrain") return value;
-  if (value === "default" || value === "nb-violet" || value === "auto" || value === "nb-dark") return "dark";
+  if (value === "default" || value === "nb-violet") return "auto";
+  if (value === "auto") return "auto";
   if (value === "nb-light" || value === "light") return "light";
-  return value === "dark" ? "dark" : "dark";
+  if (value === "nb-dark" || value === "dark") return "dark";
+  return "dark";
+}
+
+// «День» для auto: 07:00–20:00 по локальному времени посетителя.
+function isDaytime() {
+  const h = new Date().getHours();
+  return h >= 7 && h < 20;
 }
 
 // Значение из набора → фактический CSS-атрибут data-theme.
-// neobrain: dark→nb-dark, light→nb-light. Легаси auto → dark.
 function resolveTheme(site, value) {
   if (site === "neobrain") {
-    return normalizeThemeValue(site, value) === "light" ? "nb-light" : "nb-dark";
+    const v = normalizeThemeValue(site, value);
+    if (v === "auto") return isDaytime() ? "nb-light" : "nb-dark";
+    return v === "light" ? "nb-light" : "nb-dark";
   }
   return value === "default" ? "default" : value;
 }
@@ -185,8 +194,15 @@ function initThemeSwitch() {
 }
 initThemeSwitch();
 
-// Авто-темы больше нет: dark — дефолт, light — явный выбор пользователя.
-// applyTheme остаётся единой точкой смены темы.
+// Auto-тема: раз в минуту проверяем границу 07:00/20:00. Только neobrain
+// и только если пользователь явно выбрал Auto. Dark остаётся дефолтом.
+setInterval(() => {
+  const site = document.documentElement.dataset.themeSite || "neobrain";
+  if (site !== "neobrain") return;
+  if (readThemeCookie(site) === "auto") {
+    document.documentElement.setAttribute("data-theme", resolveTheme("neobrain", "auto"));
+  }
+}, 60000);
 
 // =============================================================================
 //  Бейдж-счётчик на колокольчике 🔔 (сам колокольчик — обычная ссылка на

@@ -10,8 +10,10 @@
     (function () {
       var m = document.cookie.match(/(?:^|; )nb_theme_neobrain=([^;]*)/);
       var v = m ? decodeURIComponent(m[1]) : "dark";
-      if (v === "auto" || v === "default" || v === "nb-violet" || v === "nb-dark") v = "dark";
+      if (v === "default" || v === "nb-violet") v = "auto";
+      if (v === "auto") { var h = new Date().getHours(); v = (h >= 7 && h < 20) ? "light" : "dark"; }
       else if (v === "nb-light") v = "light";
+      else if (v === "nb-dark") v = "dark";
       document.documentElement.setAttribute("data-theme", "nb-" + (v === "light" ? "light" : "dark"));
     })();
   </script>

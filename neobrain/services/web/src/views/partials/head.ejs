@@ -82,14 +82,18 @@
       document.documentElement.dataset.themeSite = site;
       var m = document.cookie.match(new RegExp("(?:^|; )nb_theme_" + site + "=([^;]*)"));
       var value = m ? decodeURIComponent(m[1]) : (site === "neobrain" ? (appLayout ? "dark" : "light") : "default");
-      // Нормализация легаси-куки: старые 3 темы (default/nb-light/nb-violet)
-      // и авто-режим → новый набор dark/light. Тёмная — дефолт app-страниц;
-      // публичный маркетинг остаётся светлым до отдельной миграции.
+      // Нормализация легаси-куки: default/nb-violet → auto; auto — явный
+      // выбор (день/ночь), dark — дефолт app-страниц. Публичный маркетинг
+      // остаётся светлым до отдельной миграции.
       if (site === "neobrain") {
-        if (value === "default" || value === "nb-violet" || value === "auto") value = appLayout ? "dark" : "light";
+        if (value === "default" || value === "nb-violet") value = "auto";
         else if (value === "nb-light") value = "light";
         else if (value === "nb-dark") value = "dark";
         if (!appLayout) value = "light";
+        else if (value === "auto") {
+          var h = new Date().getHours();
+          value = (h >= 7 && h < 20) ? "light" : "dark";
+        }
         document.documentElement.setAttribute("data-theme", "nb-" + (value === "light" ? "light" : "dark"));
       } else {
         if (value && value !== "default") document.documentElement.setAttribute("data-theme", value);
