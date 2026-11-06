@@ -25,21 +25,19 @@ test("Новый юзер: hero в кабинете + большое пусто�
   await expect(hero).toBeVisible({ timeout: 5000 });
   await expect(hero).toContainText("Добро пожаловать в NeoBrain");
   await expect(hero).toContainText("Опишите сайт");
-  await expect(hero).toContainText("Опубликуйте");
+  await expect(hero).toContainText("Проверьте результат");
 
   const cta = hero.locator('a:has-text("Открыть ИИ-агента")');
   await expect(cta).toBeVisible();
+  expect(await cta.getAttribute("href")).toBe("/neobrain/ide");
 
   await page.goto("https://neobrain.site/neobrain/projects", { waitUntil: "networkidle" });
   await page.waitForTimeout(1500);
   const projectsHtml = await page.locator("#projectList").innerHTML();
-  expect(projectsHtml).toContain("У вас пока нет сайтов");
-  expect(projectsHtml).toContain("Создать первый сайт");
+  expect(projectsHtml).toContain("Здесь начнётся ваш первый проект");
 
-  const createBtn = page.locator('a:has-text("Создать первый сайт")');
+  const createBtn = page.locator('button:has-text("Создать проект")');
   await expect(createBtn).toBeVisible();
-  const href = await createBtn.getAttribute("href");
-  expect(href).toBe("/neobrain/chat");
 
   await ctx.close();
 });
@@ -57,11 +55,11 @@ test("Опытный юзер (demo): CTA «Продолжить в ИИ-аге�
   // Hero НЕ должен быть (у demo 4 проекта)
   expect(await page.locator(".onboarding-hero").count()).toBe(0);
 
-  // CTA «Продолжить в ИИ-агенте» + «Мои сайты (N)»
+  // CTA «Продолжить в ИИ-агенте» + «Проекты (N)»
   const continueBtn = page.locator('a:has-text("Продолжить в ИИ-агенте")');
   await expect(continueBtn).toBeVisible();
-  const sitesBtn = page.locator('a:has-text("Мои сайты")');
-  await expect(sitesBtn).toBeVisible();
+  const projectsBtn = page.locator('a[href="/neobrain/projects"]').first();
+  await expect(projectsBtn).toBeVisible();
 
   await ctx.close();
 });

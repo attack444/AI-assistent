@@ -25,7 +25,7 @@ function runMobileTests(deviceLabel: string) {
       await expect(toggle).toBeVisible();
       await toggle.click();
       await expect(page.locator("#topbarMenu")).toBeVisible();
-      await expect(page.locator("#topbarMenu a[href='/neobrain/chat']")).toBeVisible();
+      await expect(page.locator("#topbarMenu a[href='/neobrain/ide']")).toBeVisible();
     });
 
     test("регистрация проходит на телефоне и ведёт в кабинет", async ({ page }) => {
@@ -61,11 +61,11 @@ function runMobileTests(deviceLabel: string) {
       await page.fill('#loginForm input[name="email"]', ADMIN_EMAIL);
       await page.fill('#loginForm input[name="password"]', ADMIN_PASSWORD);
       await page.click('#loginForm button[type="submit"]');
-      await page.waitForURL(/\/neobrain\/(onboarding|dashboard|chat)/, { timeout: 20_000 });
+      await page.waitForURL(/\/neobrain\/(onboarding|dashboard|cabinet)/, { timeout: 20_000 });
 
-      await page.goto("/neobrain/chat");
-      await expect(page.locator("#instruction")).toBeVisible();
-      await expect(page.locator("#runBtn")).toBeVisible();
+      await page.goto("/neobrain/ide");
+      await expect(page.locator("#ideAssistantInput")).toBeVisible();
+      await expect(page.locator("#ideAssistantSend")).toBeVisible();
     });
   });
 }
