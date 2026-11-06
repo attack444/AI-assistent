@@ -18,11 +18,11 @@
     document.cookie = name + "=" + encodeURIComponent(value) + "; path=/; max-age=31536000; SameSite=Lax";
   }
   function applyTheme(value) {
-    const resolved = value === "auto" ? "" : "nb-" + value;
-    if (resolved) document.documentElement.setAttribute("data-theme", resolved);
-    else document.documentElement.removeAttribute("data-theme");
-    setCookie("nb_theme_neobrain", value);
-    document.querySelectorAll("#themeSwitch .theme-dot").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.value === value)));
+    const theme = value === "light" ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", theme === "light" ? "nb-light" : "nb-dark");
+    setCookie("nb_theme_neobrain", theme);
+    document.querySelectorAll("#themeSwitch .theme-dot").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.value === theme)));
+    window.dispatchEvent(new CustomEvent("nb-theme-change", { detail: { site: "neobrain", theme: theme === "light" ? "nb-light" : "nb-dark" } }));
   }
 
   function initTabs() {
@@ -121,7 +121,7 @@
   function initPrefs() {
     const theme = $("pfTheme");
     if (theme) {
-      const cur = readCookie("nb_theme_neobrain") || "auto";
+      const cur = readCookie("nb_theme_neobrain") || "dark";
       theme.value = cur;
       theme.addEventListener("change", () => applyTheme(theme.value));
     }

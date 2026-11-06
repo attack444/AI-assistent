@@ -75,23 +75,22 @@
   <script>
     (function () {
       var site = "<%= _site %>";
+      var appLayout = "<%= (typeof _layout !== 'undefined' && _layout === 'app') ? 'app' : 'marketing' %>" === "app";
       // Класс "js" включает анимации и появление блоков (см. common.js).
       // Без JS контент остаётся видимым — деградация безопасна.
       document.documentElement.classList.add("js");
       document.documentElement.dataset.themeSite = site;
       var m = document.cookie.match(new RegExp("(?:^|; )nb_theme_" + site + "=([^;]*)"));
-      var value = m ? decodeURIComponent(m[1]) : (site === "neobrain" ? "auto" : "default");
-      // Нормализация легаси-куки: старые 3 темы (default/nb-light/nb-violet) →
-      // новый набор (auto/dark/light). «Авто» — по времени суток: день 07:00–20:00.
+      var value = m ? decodeURIComponent(m[1]) : (site === "neobrain" ? (appLayout ? "dark" : "light") : "default");
+      // Нормализация легаси-куки: старые 3 темы (default/nb-light/nb-violet)
+      // и авто-режим → новый набор dark/light. Тёмная — дефолт app-страниц;
+      // публичный маркетинг остаётся светлым до отдельной миграции.
       if (site === "neobrain") {
-        if (value === "default" || value === "nb-violet") value = "auto";
+        if (value === "default" || value === "nb-violet" || value === "auto") value = appLayout ? "dark" : "light";
         else if (value === "nb-light") value = "light";
         else if (value === "nb-dark") value = "dark";
-        if (value === "auto") {
-          var h = new Date().getHours();
-          value = (h >= 7 && h < 20) ? "light" : "dark";
-        }
-        if (value && value !== "default") document.documentElement.setAttribute("data-theme", "nb-" + value);
+        if (!appLayout) value = "light";
+        document.documentElement.setAttribute("data-theme", "nb-" + (value === "light" ? "light" : "dark"));
       } else {
         if (value && value !== "default") document.documentElement.setAttribute("data-theme", value);
       }
@@ -196,7 +195,7 @@
 
   <% if (typeof _layout !== 'undefined' && _layout === 'app') { %>
   <link rel="stylesheet" href="/static/neobrain/css/app-shell.css?v=15">
-  <link rel="stylesheet" href="/static/neobrain/css/app-v2.css?v=13">
+  <link rel="stylesheet" href="/static/neobrain/css/app-v2.css?v=14">
   <% } %>
   <% if (_site === 'neobrain') { %><script src="/static/neobrain/js/ui.js?v=5"></script><% } %>
   <%

@@ -44,6 +44,25 @@
   let terminalLastEventId = 0;
   const taskWaiters = new Map();
 
+  function isLightTheme() {
+    return document.documentElement.getAttribute("data-theme") === "nb-light";
+  }
+
+  function applyIdeTheme() {
+    if (window.monaco && monacoEditor) {
+      window.monaco.editor.setTheme(isLightTheme() ? "vs" : "vs-dark");
+    }
+    if (term && term.options) {
+      term.options.theme = isLightTheme()
+        ? { background: "#f7f7f9", foreground: "#17171c", cursor: "#6d4aff" }
+        : { background: "#0d0e12", foreground: "#d7d7df", cursor: "#a78bfa" };
+    }
+    const preview = document.querySelector(".nb-ide-preview");
+    if (preview) preview.dataset.theme = isLightTheme() ? "light" : "dark";
+  }
+
+  window.addEventListener("nb-theme-change", applyIdeTheme);
+
   function settleTaskWaiters(taskId, task) {
     if (!taskId || !task || !["completed", "failed", "cancelled"].includes(task.status)) return;
     const waiter = taskWaiters.get(taskId);
@@ -109,7 +128,7 @@
       monacoEditor = window.monaco.editor.create(editorHost, {
         value: editorFallback ? editorFallback.value : "",
         language: monacoLanguage(activePath || "index.html"),
-        theme: "vs-dark",
+        theme: isLightTheme() ? "vs" : "vs-dark",
         // automaticLayout вместе с flex/min-height родителем уходил в
         // бесконечный рост высоты (Monaco измерял уже выросший parent).
         // Раскладываем вручную по размеру обёртки и debounce'им ResizeObserver.
@@ -159,7 +178,9 @@
       cursorBlink: false,
       fontSize: 10.5,
       fontFamily: "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
-      theme: { background: "#0d0e12", foreground: "#d7d7df", cursor: "#a78bfa" },
+      theme: isLightTheme()
+        ? { background: "#f7f7f9", foreground: "#17171c", cursor: "#6d4aff" }
+        : { background: "#0d0e12", foreground: "#d7d7df", cursor: "#a78bfa" },
       scrollback: 500,
     });
     term.open(terminalHost);
@@ -641,6 +662,7 @@
     loadTree();
     initMonaco();
     initTerminal();
+    applyIdeTheme();
     loadInitialTask();
   }
 
