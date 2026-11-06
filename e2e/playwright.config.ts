@@ -12,6 +12,7 @@ export default defineConfig({
   reporter: [["list"]],
   use: {
     baseURL: process.env.E2E_BASE_URL || "https://neobrain.site",
+    ignoreHTTPSErrors: process.env.E2E_IGNORE_HTTPS === "1",
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
     launchOptions: { args: ["--no-sandbox", "--disable-setuid-sandbox"] },
