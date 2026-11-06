@@ -200,7 +200,11 @@ setInterval(() => {
   const site = document.documentElement.dataset.themeSite || "neobrain";
   if (site !== "neobrain") return;
   if (readThemeCookie(site) === "auto") {
-    document.documentElement.setAttribute("data-theme", resolveTheme("neobrain", "auto"));
+    const resolved = resolveTheme("neobrain", "auto");
+    if (document.documentElement.getAttribute("data-theme") !== resolved) {
+      document.documentElement.setAttribute("data-theme", resolved);
+      window.dispatchEvent(new CustomEvent("nb-theme-change", { detail: { site, theme: resolved } }));
+    }
   }
 }, 60000);
 
