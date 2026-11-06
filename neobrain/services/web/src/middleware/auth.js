@@ -110,7 +110,11 @@ async function loadUser(req, _res, next) {
 function requireAuth(req, res, next) {
   if (req.user) return next();
   if ((req.originalUrl || "").startsWith("/api/")) return res.status(401).json({ error: "нужен вход" });
-  return res.redirect("/neobrain/login");
+  const target = String(req.originalUrl || "");
+  const nextQuery = target.startsWith("/") && !target.startsWith("//")
+    ? `?next=${encodeURIComponent(target)}`
+    : "";
+  return res.redirect("/neobrain/login" + nextQuery);
 }
 
 // Требовать роль (например, только admin к дашборду).

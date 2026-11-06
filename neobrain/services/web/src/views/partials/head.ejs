@@ -292,7 +292,9 @@
             🔔<span class="notif-badge" id="notifBadge" hidden>0</span>
           </a>
         <% } %>
+        <% if (_site === 'games' || (typeof _layout !== 'undefined' && _layout === 'app')) { %>
         <div class="theme-switch" id="themeSwitch" role="group" aria-label="Выбор темы оформления"></div>
+        <% } %>
         <% if (user) { %>
           <a href="/neobrain/cabinet"><%= user.displayName || user.email %></a>
           <% if (user.role === 'admin') { %>

@@ -98,7 +98,7 @@ function welcomeHtml(name) {
     stepHtml(3, "Проверьте и заберите", "Посмотрите diff и версии, затем скачайте проект ZIP или Git bundle.") +
     "</table>" +
     buttonHtml(CHAT_URL, "Открыть IDE и попробовать") +
-    '<p style="font-size:13px;color:#8b949e;margin:14px 0 0;">Бесплатный баланс 100 ₽ уже начислен. ' +
+    '<p style="font-size:13px;color:#8b949e;margin:14px 0 0;">3 бесплатные попытки уже доступны. ' +
     '<a href="' + PLANS_URL + '" style="color:#8b5cf6;">Тарифы и лимиты</a></p>';
   return shell("Добро пожаловать в NeoBrain", inner);
 }
@@ -115,7 +115,7 @@ function nudgeHtml(name) {
     '<p style="font-size:14px;line-height:1.6;color:#e6edf3;background:#21262d;border-radius:8px;padding:12px 16px;margin:6px 0;">' +
     "«Сделай лендинг для онлайн-школы»</p>" +
     '<p style="font-size:14px;line-height:1.6;color:#c9d1d9;margin:10px 0 0;">' +
-    "Просто отправьте шаблон в чат — агент сам уточнит детали и сделает. Это бесплатно (стартовый баланс 100 ₽).</p>" +
+    "Просто отправьте шаблон в чат — агент сам уточнит детали и сделает. Это бесплатно: 3 стартовые попытки уже доступны.</p>" +
     buttonHtml(CHAT_URL, "Начать первую задачу");
   return shell("Первый шаг на NeoBrain", inner);
 }

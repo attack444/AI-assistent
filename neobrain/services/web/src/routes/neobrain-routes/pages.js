@@ -164,7 +164,7 @@ pages.get("/", ah(async (req, res) => {
   });
   return res.render("neobrain/home", {
     title: "ИИ-агент для кода — diff, версии и ZIP | NeoBrain",
-    description: "Опишите задачу по-русски: агент изменит файлы, покажет diff, а вы примете правки и скачаете ZIP. 100 ₽ на баланс после входа, без абонемента.",
+    description: "Опишите задачу по-русски: агент изменит файлы, покажет diff, а вы примете правки и скачаете ZIP. 3 бесплатные попытки после регистрации, без абонемента.",
     user: req.user,
     reviews,
     reviewSchemaJson: reviewSchemaObj ? JSON.stringify(reviewSchemaObj).replace(/</g, "\\u003c") : null,
@@ -183,7 +183,7 @@ pages.get("/agent", ah(async (req, res) => {
   if (!req.user) {
     return res.render("neobrain/agent", {
       title: "ИИ-агент для правок сайта — правки кода за минуты | NeoBrain",
-      description: "Опишите задачу по-русски — ИИ-агент внесёт правку в файлы, покажет diff. 3 бесплатных запроса в день, цена известна до старта.",
+      description: "Опишите задачу по-русски — ИИ-агент внесёт правку в файлы, покажет diff. 3 бесплатные попытки после входа; цена известна до старта.",
       user: req.user,
     });
   }
@@ -270,7 +270,7 @@ pages.get("/plans", ah(async (req, res) => {
 
   res.render("neobrain/plans", {
     title: "Тарифы NeoBrain — оплата токенов по факту",
-    description: "Оплата токенов агента по факту (×1.5), без хостинга и обязательных подписок. 100 ₽ на баланс после регистрации.",
+    description: "Оплата токенов агента по факту (×1.5), без хостинга и обязательных подписок. 3 бесплатные попытки после регистрации.",
     user: req.user,
     avgTaskCostRub,
     avgTasksCount,
