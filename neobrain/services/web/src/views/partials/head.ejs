@@ -28,7 +28,7 @@
   <title><%= title %></title>
   <meta name="description" content="<%= _desc %>">
   <meta name="theme-color" content="<%= _themeColor %>">
-  <% if (typeof canonicalUrl !== 'undefined' && canonicalUrl) { %><link rel="canonical" href="<%= canonicalUrl %>"><% } %>
+  <% if (!(typeof noindex !== 'undefined' && noindex) && typeof canonicalUrl !== 'undefined' && canonicalUrl) { %><link rel="canonical" href="<%= canonicalUrl %>"><% } %>
   <% if (typeof noindex !== 'undefined' && noindex) { %><meta name="robots" content="noindex, nofollow"><% } else { %><meta name="robots" content="index, follow"><% } %>
 
   <!-- Верификация в Яндекс.Вебмастере: уникальный код домена. Выносим в env
@@ -106,12 +106,13 @@
        меньше запросов и работает в сетях, где Google недоступен. -->
   <% const _fontPreload = _site === 'games' ? 'manrope-400-800-cyrillic.woff2' : 'inter-400-800-cyrillic.woff2'; %>
   <link rel="preload" href="/static/<%= _site %>/fonts/<%= _fontPreload %>" as="font" type="font/woff2" crossorigin>
+  <% if (_site === 'neobrain') { %><link rel="preload" href="/static/neobrain/img/logo-neobrain.svg?v=2" as="image" type="image/svg+xml"><% } %>
   <link rel="stylesheet" href="/static/<%= _site %>/fonts/fonts.css?v=1">
   <% if (typeof criticalCss !== 'undefined' && criticalCss[_site]) { %>
   <!-- Стили встроены: нет блокирующего запроса, первый экран рисуется сразу. -->
   <style><%- criticalCss[_site] %></style>
   <% } else { %>
-  <link rel="stylesheet" href="/static/<%= _site %>/css/style.css?v=111">
+  <link rel="stylesheet" href="/static/<%= _site %>/css/style.css?v=114">
   <% } %>
 
   <!-- VK Pixel / Top.Mail.Ru — ретаргетинг на оба сайта экосистемы. Рендерится
@@ -201,7 +202,7 @@
 
   <% if (typeof _layout !== 'undefined' && _layout === 'app') { %>
   <link rel="stylesheet" href="/static/neobrain/css/app-shell.css?v=15">
-  <link rel="stylesheet" href="/static/neobrain/css/app-v2.css?v=16">
+  <link rel="stylesheet" href="/static/neobrain/css/app-v2.css?v=19">
   <% } %>
   <% if (_site === 'neobrain') { %><script src="/static/neobrain/js/ui.js?v=5"></script><% } %>
   <%
@@ -239,7 +240,7 @@
   <header class="topbar">
     <a class="brand brand-animated" href="<%= _site === 'games' ? '/games' : '/neobrain' %>">
       <% if (_site === 'neobrain') { %>
-        <img src="/static/neobrain/img/logo-neobrain.svg?v=2" alt="NeoBrain" class="brand-logo" width="150" height="37">
+        <img src="/static/neobrain/img/logo-neobrain.svg?v=2" alt="NeoBrain" class="brand-logo" width="150" height="37" fetchpriority="high">
       <% } else { %>
         <span class="brand-emoji">🎮</span><span class="brand-text">5mb2</span>
       <% } %>

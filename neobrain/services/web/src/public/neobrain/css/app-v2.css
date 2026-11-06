@@ -419,11 +419,11 @@ html[data-theme="nb-light"] .app-shell .app-sidebar {
 .app-shell .app-avatar-mini:hover { background: #5a4a99; }
 .app-shell .app-topbar .theme-switch {
   padding: 3px;
-  gap: 3px;
+  gap: 2px;
   border-color: var(--nb-line);
   background: #1b1c22;
 }
-.app-shell .app-topbar .theme-dot { width: 16px; height: 16px; }
+.app-shell .app-topbar .theme-dot { width: 40px; height: 40px; }
 
 /* ---- Main ---- */
 .app-shell .app-main {
@@ -1527,4 +1527,45 @@ html[data-theme="nb-light"] .app-shell .nb-ide-banner-icon { color: var(--nb-acc
   .nb-overview-bottom { gap: 14px; }
   .nb-action-card { padding: 15px; }
   .nb-more-card { padding: 14px; }
+}
+
+/* Мобильные цели нажатия в app-shell (2026-11-06). */
+@media (max-width: 900px) {
+  .app-shell .app-topbar #themeSwitch .theme-dot,
+  .app-shell .app-topbar .theme-switch button {
+    width: 40px !important;
+    height: 40px !important;
+    min-width: 40px !important;
+    min-height: 40px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 50% !important;
+  }
+  .app-shell .app-main .nb-btn,
+  .app-shell .app-main .btn,
+  .app-shell .app-main .btn-ghost,
+  .app-shell .app-main .nb-tab,
+  .app-shell .app-main .nb-input,
+  .app-shell .app-main .nb-select,
+  .app-shell .app-main .nb-textarea {
+    min-height: 44px !important;
+  }
+  .app-shell .app-main .app-icon-btn,
+  .app-shell .app-main .app-avatar-mini,
+  .app-shell .app-sidebar-close,
+  .app-shell .app-burger {
+    min-width: 44px !important;
+    min-height: 44px !important;
+  }
+}
+
+@media (max-width: 900px) {
+  .app-shell .nb-help-search { height: 44px; min-height: 44px; }
+  .app-shell .nb-help-search input { min-height: 40px; }
+  .app-shell .nb-blog-card h2 a { min-height: 40px; display: flex; align-items: center; }
+  .app-shell .learn-filter, .app-shell .learn-tab, .app-shell .nb-chip {
+    min-height: 40px;
+    display: inline-flex;
+    align-items: center;
+  }
 }

@@ -180,7 +180,7 @@ function initThemeSwitch() {
   container.innerHTML = themes
     .map(
       (t) =>
-        `<button type="button" class="theme-dot" style="background:${t.color}" data-value="${t.value}" title="${t.label}" aria-label="${t.label}" aria-pressed="${t.value === current}"></button>`
+        `<button type="button" class="theme-dot" data-value="${t.value}" title="${t.label}" aria-label="${t.label}" aria-pressed="${t.value === current}"><span class="theme-dot-core" style="background:${t.color}"></span></button>`
     )
     .join("");
 

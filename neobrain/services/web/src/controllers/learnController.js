@@ -211,8 +211,9 @@ async function lessonPage(req, res) {
   const prevLesson = idx > 0 ? siblings[idx - 1] : null;
   const nextLesson = idx >= 0 && idx < siblings.length - 1 ? siblings[idx + 1] : null;
 
+  const fullLessonTitle = `${lesson.title} — ${course.title}`;
   res.render("neobrain/learn-lesson", {
-    title: `${lesson.title} — ${course.title}`,
+    title: fullLessonTitle.length > 65 ? lesson.title : fullLessonTitle,
     description: `Урок «${lesson.title}» курса «${course.title}»: практика в редакторе с авто-проверкой и ИИ-наставником.`,
     user: req.user,
     course,
