@@ -43,7 +43,7 @@ jobs:
           for i in $(seq 1 18); do
             ready=1
             for path in $pages; do
-              code=$(curl -k -sS -L -A 'NeoBrain-quality/1.0' --max-time 10 -o /dev/null -w '%{http_code}' "https://neobrain.site${path}" || true)
+              code=$(curl -4 -k -sS -L -A 'NeoBrain-quality/1.0' --max-time 10 --resolve neobrain.site:443:77.91.94.29 -o /dev/null -w '%{http_code}' "https://neobrain.site${path}" || true)
               if [ "$code" != "200" ]; then
                 echo "origin ${path}: ${code}, ждём…"
                 ready=0
@@ -60,4 +60,5 @@ jobs:
       - name: Публичный smoke
         env:
           E2E_IGNORE_HTTPS: "1"
+          E2E_ORIGIN_IP: "77.91.94.29"
         run: npx playwright test tests/prod-smoke.spec.ts --workers=1
