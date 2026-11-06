@@ -1,66 +1,88 @@
-<%- include('../partials/head', { title: title, user: user, site: 'neobrain', description: description }) %>
-<%- include('../partials/breadcrumbs', { breadcrumbs: [{ label: 'Главная', href: '/' }, { label: 'SEO', href: '/neobrain/uslugi' }, { label: 'Контент' }] }) %>
+<%- include('../partials/head', { title: title, user: user, site: 'neobrain', _site: 'neobrain', _layout: 'app', activeSite: null, sites: [], currentPath: '/neobrain/seo', description: description }) %>
 
-<section class="hero" style="padding-bottom:10px">
-  <h1>Контент под SEO</h1>
-  <p class="lead">Опишите тему — ИИ соберёт статью, title, description и HTML. Стоимость фиксируется до запуска, оплата с баланса.</p>
-</section>
+<div class="nb-page-head">
+  <div>
+    <h1>Контент под SEO</h1>
+    <p class="nb-page-sub">Опишите тему — ИИ соберёт статью, title, description и HTML. Стоимость фиксируется до запуска, оплата с баланса.</p>
+  </div>
+  <div class="nb-page-actions">
+    <a class="nb-btn nb-btn--ghost" href="/neobrain/seo/sites">Мои сайты <span aria-hidden="true">↗</span></a>
+  </div>
+</div>
 
 <% if (!sites || !sites.length) { %>
-<section class="card" style="text-align:center;padding:32px">
-  <h2 style="margin-top:0">Сначала добавьте сайт</h2>
-  <p class="hint">Контент генерируется под конкретный сайт: домен, тематика, перелинковка.</p>
-  <a class="btn" href="/neobrain/seo/sites">Добавить сайт →</a>
-</section>
+  <section class="nb-card">
+    <div class="nb-card-body">
+      <div class="nb-table-empty">
+        <b>Сначала добавьте сайт</b>
+        Контент генерируется под конкретный сайт: домен, тематика, перелинковка.
+        <div style="margin-top:14px"><a class="nb-btn nb-btn--sm" href="/neobrain/seo/sites">Добавить сайт →</a></div>
+      </div>
+    </div>
+  </section>
 <% } else { %>
 
-<section class="card" data-reveal>
-  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px" class="seo-content-grid">
-    <label>Сайт
-      <select id="contentSite" style="width:100%;padding:10px 12px;margin-top:6px;border-radius:9px;border:1px solid var(--line);background:var(--input-bg);color:var(--ink)">
-        <% sites.forEach(function(s) { %><option value="<%= s.id %>" data-project="<%= s.projectId || '' %>" data-url="<%= s.url %>"><%= s.name || s.domain %> — <%= s.domain %></option><% }); %>
-      </select>
-    </label>
-    <label>Объём, слов
-      <input id="contentWords" type="number" min="500" max="2000" value="900" style="width:100%;padding:10px 12px;margin-top:6px;border-radius:9px;border:1px solid var(--line);background:var(--input-bg);color:var(--ink)">
-    </label>
-    <label style="grid-column:1/-1">Тема статьи
-      <input id="contentTopic" type="text" placeholder="Например: как выбрать кофемашину для офиса" maxlength="300" style="width:100%;padding:10px 12px;margin-top:6px;border-radius:9px;border:1px solid var(--line);background:var(--input-bg);color:var(--ink)">
-    </label>
-    <label style="grid-column:1/-1">Ключевые слова
-      <input id="contentKeywords" type="text" placeholder="кофемашина для офиса, аренда кофемашин" maxlength="500" style="width:100%;padding:10px 12px;margin-top:6px;border-radius:9px;border:1px solid var(--line);background:var(--input-bg);color:var(--ink)">
-    </label>
-    <label>Тон
-      <select id="contentTone" style="width:100%;padding:10px 12px;margin-top:6px;border-radius:9px;border:1px solid var(--line);background:var(--input-bg);color:var(--ink)">
-        <option value="деловой">Деловой</option><option value="дружелюбный">Дружелюбный</option><option value="экспертный">Экспертный</option><option value="продающий">Продающий</option>
-      </select>
-    </label>
-    <div style="display:flex;align-items:flex-end"><button type="button" class="btn" id="contentGenBtn" style="width:100%">Оплатить и сгенерировать</button></div>
+<section class="nb-card">
+  <div class="nb-card-head"><h2>Новый материал</h2></div>
+  <div class="nb-card-body">
+    <div class="nb-form-row">
+      <label class="nb-field">
+        <span class="nb-field-label">Сайт</span>
+        <select id="contentSite" class="nb-select">
+          <% sites.forEach(function(s) { %><option value="<%= s.id %>" data-project="<%= s.projectId || '' %>" data-url="<%= s.url %>"><%= s.name || s.domain %> — <%= s.domain %></option><% }); %>
+        </select>
+      </label>
+      <label class="nb-field">
+        <span class="nb-field-label">Объём, слов</span>
+        <input id="contentWords" class="nb-input" type="number" min="500" max="2000" value="900">
+      </label>
+      <label class="nb-field" style="grid-column:1/-1">
+        <span class="nb-field-label">Тема статьи</span>
+        <input id="contentTopic" class="nb-input" type="text" placeholder="Например: как выбрать кофемашину для офиса" maxlength="300">
+      </label>
+      <label class="nb-field" style="grid-column:1/-1">
+        <span class="nb-field-label">Ключевые слова</span>
+        <input id="contentKeywords" class="nb-input" type="text" placeholder="кофемашина для офиса, аренда кофемашин" maxlength="500">
+      </label>
+      <label class="nb-field">
+        <span class="nb-field-label">Тон</span>
+        <select id="contentTone" class="nb-select">
+          <option value="деловой">Деловой</option><option value="дружелюбный">Дружелюбный</option><option value="экспертный">Экспертный</option><option value="продающий">Продающий</option>
+        </select>
+      </label>
+    </div>
+    <div class="nb-action-footer" style="margin-top:14px">
+      <div>
+        <p id="contentPrice" class="nb-hint" style="margin:0">Считаю стоимость…</p>
+        <p id="contentMsg" class="nb-hint" style="margin:4px 0 0" role="status"></p>
+      </div>
+      <button type="button" class="nb-btn" id="contentGenBtn">Оплатить и сгенерировать</button>
+    </div>
   </div>
-  <div id="contentPrice" class="hint" style="margin-top:8px">Считаю стоимость…</div>
-  <div id="contentMsg" class="hint" style="margin-top:10px"></div>
 </section>
 
 <section id="contentResult" hidden style="margin-top:18px">
-  <div class="card">
-    <div style="display:flex;justify-content:space-between;gap:10px;align-items:start;flex-wrap:wrap">
+  <div class="nb-card">
+    <div class="nb-card-head">
       <div>
-        <h2 id="contentTitle" style="margin:0 0 6px;font-size:1.2rem">Результат</h2>
-        <p id="contentMeta" class="hint" style="margin:0"></p>
+        <h2 id="contentTitle">Результат</h2>
+        <p id="contentMeta" class="nb-hint" style="margin:5px 0 0"></p>
       </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button type="button" class="btn-ghost" id="contentDownload">Скачать HTML</button>
-        <a class="btn-ghost" id="contentChat" href="/neobrain/ide">Обсудить с агентом</a>
+      <div class="nb-page-actions">
+        <button type="button" class="nb-btn nb-btn--ghost nb-btn--sm" id="contentDownload">Скачать HTML</button>
+        <a class="nb-btn nb-btn--ghost nb-btn--sm" id="contentChat" href="/neobrain/ide">Обсудить с агентом</a>
       </div>
     </div>
-    <p class="hint" id="contentCost" style="margin:10px 0 0"></p>
+    <div class="nb-card-body" style="padding-top:0">
+      <p class="nb-hint" id="contentCost" style="margin:0"></p>
+    </div>
   </div>
-  <div class="card" style="margin-top:12px;padding:0;overflow:hidden">
+  <div class="nb-card" style="margin-top:12px;padding:0;overflow:hidden">
     <iframe id="contentPreview" title="Предпросмотр статьи" sandbox="" style="width:100%;height:520px;border:0;background:#fff"></iframe>
   </div>
-  <details class="card" style="margin-top:12px">
-    <summary style="cursor:pointer">Исходный HTML</summary>
-    <pre id="contentSource" style="white-space:pre-wrap;max-height:380px;overflow:auto;font-size:.75rem;color:var(--muted)"></pre>
+  <details class="nb-card" style="margin-top:12px">
+    <summary style="cursor:pointer;padding:14px 18px">Исходный HTML</summary>
+    <pre id="contentSource" style="white-space:pre-wrap;max-height:380px;overflow:auto;font-size:.75rem;color:var(--nb-muted);padding:0 18px 18px;margin:0"></pre>
   </details>
 </section>
 
@@ -80,7 +102,7 @@
     var priceEl = document.getElementById("contentPrice");
     if (!url || !priceEl) return;
     try {
-      var r = await fetch("/api/seo/quote", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url: url, service: "content", pages: 1 }) });
+      var r = await nbFetch("/api/seo/quote", { method: "POST", body: JSON.stringify({ url: url, service: "content", pages: 1 }) });
       var d = await r.json();
       if (r.ok && d.quote) priceEl.textContent = "Стоимость: " + Number(d.quote.priceRub).toLocaleString("ru-RU") + " ₽ с баланса · фиксируется до запуска";
       else priceEl.textContent = "Стоимость рассчитается перед оплатой";

@@ -1,40 +1,69 @@
-<%- include('../partials/head', { title: title, user: user, site: 'neobrain', description: description }) %>
-<%- include('../partials/breadcrumbs', { breadcrumbs: [{ label: 'Главная', href: '/' }, { label: 'SEO', href: '/neobrain/uslugi' }, { label: 'Мои сайты' }] }) %>
+<%- include('../partials/head', { title: title, user: user, site: 'neobrain', _site: 'neobrain', _layout: 'app', activeSite: null, sites: [], currentPath: '/neobrain/seo', description: description }) %>
 
-<section class="hero" style="padding-bottom:12px">
-  <h1>Мои SEO-сайты</h1>
-  <p class="lead">Добавьте сайт, подтвердите владение — и получите аналитику, историю и отчёты. Для сайтов на NeoBrain подтверждение автоматическое.</p>
-</section>
-
-<section class="card" style="max-width:760px;margin-bottom:24px">
-  <h2 style="margin-top:0;font-size:1.05rem">Добавить сайт</h2>
-  <div style="display:grid;grid-template-columns:2fr 1fr auto;gap:10px" class="seo-add-grid">
-    <input id="seoSiteUrl" type="url" placeholder="https://example.ru" required style="padding:10px 12px;border-radius:9px;border:1px solid var(--line);background:var(--input-bg);color:var(--ink)">
-    <input id="seoSiteName" type="text" placeholder="Название (необязательно)" maxlength="120" style="padding:10px 12px;border-radius:9px;border:1px solid var(--line);background:var(--input-bg);color:var(--ink)">
-    <button type="button" class="btn" id="seoAddSiteBtn">Добавить</button>
+<div class="nb-page-head">
+  <div>
+    <h1>Мои SEO-сайты</h1>
+    <p class="nb-page-sub">Добавьте сайт и подтвердите владение — получите аудит, историю и отчёты. Для сайтов на NeoBrain подтверждение автоматическое.</p>
   </div>
-  <div id="seoAddMsg" class="hint" style="margin-top:8px"></div>
+  <div class="nb-page-actions">
+    <a class="nb-btn nb-btn--ghost" href="/neobrain/seo">SEO-инструменты <span aria-hidden="true">↗</span></a>
+  </div>
+</div>
+
+<section class="nb-card" style="margin-bottom:18px">
+  <div class="nb-card-head"><h2>Добавить сайт</h2></div>
+  <div class="nb-card-body">
+    <div class="nb-form-row">
+      <label class="nb-field">
+        <span class="nb-field-label">Адрес сайта</span>
+        <input id="seoSiteUrl" class="nb-input" type="url" placeholder="https://example.ru" required autocomplete="url">
+      </label>
+      <label class="nb-field">
+        <span class="nb-field-label">Название <span class="nb-muted">(необязательно)</span></span>
+        <input id="seoSiteName" class="nb-input" type="text" placeholder="Например, основной сайт" maxlength="120">
+      </label>
+    </div>
+    <p class="nb-hint" style="margin:10px 0 0">Для сайтов на NeoBrain подтверждение автоматическое; для внешних — проверка владения.</p>
+    <div class="nb-action-footer" style="margin-top:12px">
+      <p id="seoAddMsg" class="nb-hint" role="status" style="margin:0"></p>
+      <button type="button" class="nb-btn" id="seoAddSiteBtn">Добавить сайт</button>
+    </div>
+  </div>
 </section>
 
-<section>
+<section class="nb-card">
+  <div class="nb-card-head">
+    <h2>Сайты</h2>
+    <span class="nb-muted"><%= (sites && sites.length) ? sites.length : 0 %></span>
+  </div>
+
   <% if (!sites || !sites.length) { %>
-    <div class="card" style="text-align:center;padding:36px">
-      <div style="font-size:2rem">🌐</div>
-      <h3 style="margin:8px 0">Пока нет сайтов</h3>
-      <p class="hint">Добавьте первый сайт — и мы соберём baseline: индексация, метатеги, ошибки, скорость.</p>
+    <div class="nb-card-body">
+      <div class="nb-table-empty">
+        <b>Пока нет сайтов</b>
+        Добавьте первый сайт — соберём baseline: индексация, метатеги, ошибки, скорость.
+      </div>
     </div>
   <% } else { %>
-    <div class="cards" style="grid-template-columns:repeat(auto-fill,minmax(280px,1fr))">
-      <% sites.forEach(function(s) { %>
-      <a class="card" href="/neobrain/seo/site/<%= s.id %>" style="text-decoration:none;color:inherit">
-        <div style="display:flex;justify-content:space-between;gap:8px;align-items:start">
-          <h3 style="margin:0;font-size:1rem"><%= s.name || s.domain %></h3>
-          <span class="badge <%= s.status === 'verified' ? 'badge-success' : '' %>"><%= s.status === 'verified' ? 'подтверждён' : 'ожидает' %></span>
-        </div>
-        <p class="hint" style="margin:6px 0"><%= s.domain %></p>
-        <% if (s.lastAuditAt) { %><p class="hint">Аудит: <%= new Date(s.lastAuditAt).toLocaleDateString('ru-RU') %></p><% } else { %><p class="hint">Аудит ещё не запускался</p><% } %>
-      </a>
-      <% }); %>
+    <div class="nb-card-body">
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px">
+        <% sites.forEach(function(s) { %>
+          <a class="nb-card" href="/neobrain/seo/site/<%= s.id %>" style="text-decoration:none;color:inherit">
+            <div class="nb-card-body" style="display:flex;flex-direction:column;gap:8px;min-height:120px">
+              <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px">
+                <div style="min-width:0">
+                  <div class="nb-action-title" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><%= s.name || s.domain %></div>
+                  <div class="nb-hint" style="margin-top:3px"><%= s.domain %></div>
+                </div>
+                <span class="nb-badge"><%= s.status === 'verified' ? 'подтверждён' : 'ожидает' %></span>
+              </div>
+              <div class="nb-hint" style="margin-top:auto">
+                <% if (s.lastAuditAt) { %>Аудит: <%= new Date(s.lastAuditAt).toLocaleDateString('ru-RU') %><% } else { %>Аудит ещё не запускался<% } %>
+              </div>
+            </div>
+          </a>
+        <% }); %>
+      </div>
     </div>
   <% } %>
 </section>
@@ -54,7 +83,7 @@
       var d = await r.json();
       if (!r.ok) throw new Error(d.error || "Ошибка");
       location.href = "/neobrain/seo/site/" + d.site.id;
-    } catch(e) { msg.textContent = "✗ " + (e.message || "Ошибка"); btn.disabled = false; btn.textContent = "Добавить"; }
+    } catch(e) { msg.textContent = "✗ " + (e.message || "Ошибка"); btn.disabled = false; btn.textContent = "Добавить сайт"; }
   });
 })();
 </script>

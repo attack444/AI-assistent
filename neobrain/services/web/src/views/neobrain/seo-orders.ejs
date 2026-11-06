@@ -1,49 +1,61 @@
-<%- include('../partials/head', { title: title, user: user, site: 'neobrain', description: description }) %>
-<%- include('../partials/breadcrumbs', { breadcrumbs: [{ label: 'Главная', href: '/' }, { label: 'SEO', href: '/neobrain/uslugi' }, { label: 'Заказы' }] }) %>
+<%- include('../partials/head', { title: title, user: user, site: 'neobrain', _site: 'neobrain', _layout: 'app', activeSite: null, sites: [], currentPath: '/neobrain/seo', description: description }) %>
 
-<section class="hero" style="padding-bottom:10px">
-  <h1>Заказы SEO-услуг</h1>
-  <p class="lead">История оплат и статусы: аудит, контент, возвраты.</p>
-</section>
+<div class="nb-page-head">
+  <div>
+    <h1>Заказы SEO-услуг</h1>
+    <p class="nb-page-sub">История оплат и статусы: аудит, контент, возвраты. Оплата — с баланса, смета фиксируется до запуска.</p>
+  </div>
+  <div class="nb-page-actions">
+    <a class="nb-btn nb-btn--ghost" href="/neobrain/uslugi">Выбрать услугу <span aria-hidden="true">↗</span></a>
+  </div>
+</div>
 
 <% if (!orders || !orders.length) { %>
-<section class="card" style="text-align:center;padding:32px">
-  <div style="font-size:2rem">🧾</div>
-  <h2 style="margin:8px 0">Пока нет заказов</h2>
-  <p class="hint">Начните с аудита или контента — оплата с баланса, смета до запуска.</p>
-  <a class="btn" href="/neobrain/uslugi">Выбрать услугу →</a>
-</section>
+  <section class="nb-card">
+    <div class="nb-card-body">
+      <div class="nb-table-empty">
+        <b>Пока нет заказов</b>
+        Начните с аудита или контента — оплата с баланса, смета до запуска.
+        <div style="margin-top:14px"><a class="nb-btn nb-btn--sm" href="/neobrain/uslugi">Выбрать услугу →</a></div>
+      </div>
+    </div>
+  </section>
 <% } else { %>
-<section class="card" style="overflow:auto">
-  <table style="width:100%;border-collapse:collapse;font-size:.86rem">
-    <thead>
-      <tr>
-        <th style="text-align:left;padding:8px">Дата</th>
-        <th style="text-align:left;padding:8px">Услуга</th>
-        <th style="text-align:left;padding:8px">Сайт</th>
-        <th style="text-align:right;padding:8px">Сумма</th>
-        <th style="text-align:left;padding:8px">Статус</th>
-        <th style="text-align:left;padding:8px"></th>
-      </tr>
-    </thead>
-    <tbody>
-      <% var labels = { paid: "оплачен", queued: "в очереди", running: "выполняется", done: "готово", error: "ошибка", refunded: "возврат" }; %>
-      <% orders.forEach(function(o) { %>
-      <tr>
-        <td style="padding:8px;border-top:1px solid var(--line)"><%= new Date(o.createdAt).toLocaleString('ru-RU') %></td>
-        <td style="padding:8px;border-top:1px solid var(--line)"><%= o.service === 'content' ? 'Контент' : o.service === 'audit' ? 'SEO-аудит' : o.service %></td>
-        <td style="padding:8px;border-top:1px solid var(--line)"><%= o.site ? (o.site.name || o.site.domain) : '—' %></td>
-        <td style="text-align:right;padding:8px;border-top:1px solid var(--line)"><%= Number(o.amountRub).toLocaleString('ru-RU') %> ₽</td>
-        <td style="padding:8px;border-top:1px solid var(--line)">
-          <span class="badge <%= o.status === 'done' ? 'badge-success' : '' %>"><%= labels[o.status] || o.status %></span>
-          <% if (o.error) { %><div class="hint" style="max-width:280px"><%= o.error.slice(0, 120) %></div><% } %>
-        </td>
-        <td style="padding:8px;border-top:1px solid var(--line)"><a class="btn-ghost" style="padding:4px 8px;white-space:nowrap" href="/neobrain/seo/orders/<%= o.id %>">Открыть →</a></td>
-      </tr>
-      <% }); %>
-    </tbody>
-  </table>
-</section>
+  <section class="nb-card">
+    <div class="nb-card-head"><h2>История</h2><span class="nb-muted"><%= orders.length %></span></div>
+    <div class="nb-card-body" style="padding-top:0">
+      <div style="overflow-x:auto">
+        <table class="nb-table">
+          <thead>
+            <tr>
+              <th>Дата</th>
+              <th>Услуга</th>
+              <th>Сайт</th>
+              <th style="text-align:right">Сумма</th>
+              <th>Статус</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            <% var labels = { paid: "оплачен", queued: "в очереди", running: "выполняется", done: "готово", error: "ошибка", refunded: "возврат" }; %>
+            <% orders.forEach(function(o) { %>
+              <tr>
+                <td class="nb-muted"><%= new Date(o.createdAt).toLocaleString('ru-RU') %></td>
+                <td><%= o.service === 'content' ? 'Контент' : o.service === 'audit' ? 'SEO-аудит' : o.service %></td>
+                <td><%= o.site ? (o.site.name || o.site.domain) : '—' %></td>
+                <td style="text-align:right;white-space:nowrap"><%= Number(o.amountRub).toLocaleString('ru-RU') %> ₽</td>
+                <td>
+                  <span class="nb-badge"><%= labels[o.status] || o.status %></span>
+                  <% if (o.error) { %><div class="nb-hint" style="max-width:280px;margin-top:4px"><%= o.error.slice(0, 120) %></div><% } %>
+                </td>
+                <td style="text-align:right;white-space:nowrap"><a class="nb-btn nb-btn--ghost nb-btn--sm" href="/neobrain/seo/orders/<%= o.id %>">Открыть →</a></td>
+              </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
 <% } %>
 
 <%- include('../partials/foot') %>
