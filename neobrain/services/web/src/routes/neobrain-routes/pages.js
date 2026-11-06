@@ -301,8 +301,8 @@ pages.get("/seo/orders", requireAuth, ah(async (req, res) => {
     include: { site: { select: { name: true, domain: true } } },
   });
   res.render("neobrain/seo-orders", {
-    title: "Заказы SEO-услуг — NeoBrain",
-    description: "История заказов SEO-услуг и статусы.",
+    title: "Проверки SEO — NeoBrain",
+    description: "История автоматических SEO-проверок и статусы.",
     noindex: true,
     user: req.user,
     orders,
@@ -314,12 +314,12 @@ pages.get("/seo/orders/:id", requireAuth, ah(async (req, res) => {
     where: { id: req.params.id, userId: req.user.id },
     include: { site: { select: { id: true, name: true, domain: true, url: true, projectId: true } } },
   });
-  if (!order) return res.status(404).render("partials/404", { title: "Заказ не найден", user: req.user });
+  if (!order) return res.status(404).render("partials/404", { title: "Проверка не найдена", user: req.user });
   let result = null;
   try { result = order.resultJson ? JSON.parse(order.resultJson) : null; } catch (e) {}
   res.render("neobrain/seo-order", {
-    title: "Заказ SEO-услуги — NeoBrain",
-    description: "Детали заказа SEO-услуги.",
+    title: "Проверка SEO — NeoBrain",
+    description: "Детали автоматической SEO-проверки.",
     noindex: true,
     user: req.user,
     order,
@@ -431,42 +431,10 @@ const SEO_SERVICE_EXTRA = {
   },
 };
 
-pages.get("/uslugi/:slug", ah(async (req, res) => {
-  const { SERVICES, bySlug } = require("../../seoServices");
-  const service = bySlug(req.params.slug);
-  if (!service) return res.status(404).render("partials/404", { title: "Услуга не найдена", user: req.user });
-  const meta = SEO_SERVICE_EXTRA[service.slug];
-  if (!meta) return res.status(404).render("partials/404", { title: "Услуга не найдена", user: req.user });
-  res.render("neobrain/uslugi-service", {
-    title: meta.title,
-    description: meta.description,
-    user: req.user,
-    service,
-    meta,
-    services: SERVICES,
-    faqJson: JSON.stringify({"@context":"https://schema.org","@type":"FAQPage","mainEntity":meta.faq.map(function(f){return {"@type":"Question","name":f[0],"acceptedAnswer":{"@type":"Answer","text":f[1]}}})}),
-  });
-}));
-
-pages.get("/uslugi", ah(async (req, res) => {
-  const reviews = await getApprovedReviews("uslugi", 10);
-  const { SERVICES } = require("../../seoServices");
-  const market = await require("../../seoMarket").get().catch(() => null);
-  const reviewSchemaObj = reviewSchema({
-    reviews,
-    itemName: "NeoBrain — SEO с ИИ (автоматический)",
-    itemUrl: "https://neobrain.site/neobrain/uslugi",
-  });
-  res.render("neobrain/uslugi", {
-    title: "SEO-услуги с ИИ — аудит, семантика, контент | NeoBrain",
-    description: "SEO-услуги для любого сайта: технический аудит, семантика, контент, on-page и мониторинг. ИИ + проверка, оплата с баланса.",
-    user: req.user,
-    reviews,
-    services: SERVICES,
-    market,
-    reviewSchemaJson: reviewSchemaObj ? JSON.stringify(reviewSchemaObj).replace(/</g, "\\u003c") : null,
-  });
-}));
+// Ручного SEO-контура больше нет: старые ссылки на «услуги» ведут к
+// автоматическим проверкам. Исторические страницы не индексируем.
+pages.get("/uslugi/:slug", (req, res) => res.redirect(301, "/neobrain/seo-tools"));
+pages.get("/uslugi", (req, res) => res.redirect(301, "/neobrain/seo-tools"));
 // Витрина примеров — живые сайты, созданные ИИ (демо «Кофейня Утро» на utro.neobrain.site).
 pages.get("/examples", (req, res) => res.render("neobrain/examples", {
   title: "Примеры сайтов, собранных ИИ — NeoBrain",

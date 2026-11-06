@@ -1,7 +1,7 @@
 // =============================================================================
 //  GitHub-контроллер (REST): статус подключения, OAuth/PAT, репозитории,
-//  и главное — «запушить и развернуть»: файлы проекта (SITES_ROOT/<projectId>,
-//  которые собрал чат) → GitHub → автодеплой на наш хостинг.
+//  и главное — «сохранить в GitHub»: файлы проекта (SITES_ROOT/<projectId>,
+//  которые собрал чат) → GitHub как экспорт/бэкап кода.
 //
 //  Все маршруты под requireAuth (кроме /callback — публичный OAuth-колбэк).
 // =============================================================================
@@ -9,7 +9,6 @@ const fs = require("fs/promises");
 const path = require("path");
 const gh = require("../github");
 const prisma = require("../db");
-const { addJob } = require("../queue");
 const config = require("../config");
 
 // Достать сохранённый токен; если GitHub не подключён — 403 с подсказкой.
@@ -49,16 +48,16 @@ async function authUrl(req, res) {
 // --- OAuth-колбэк GitHub (публичный) ---------------------------------------
 async function callback(req, res) {
   const { code, state, error } = req.query;
-  if (error || !code || !state) return res.redirect("/neobrain/chat?github=error");
+  if (error || !code || !state) return res.redirect("/neobrain/integrations?github=error");
   const userId = await gh.consumeState(String(state));
-  if (!userId) return res.redirect("/neobrain/chat?github=error");
+  if (!userId) return res.redirect("/neobrain/integrations?github=error");
   try {
     const token = await gh.exchangeCode(String(code));
     await gh.setToken(userId, token);
-    res.redirect("/neobrain/chat?github=connected");
+    res.redirect("/neobrain/integrations?github=connected");
   } catch (e) {
     console.error("[github] callback:", e.message);
-    res.redirect("/neobrain/chat?github=error");
+    res.redirect("/neobrain/integrations?github=error");
   }
 }
 
@@ -154,15 +153,14 @@ function slugify(s) {
 }
 
 // ---------------------------------------------------------------------------
-//  «Запушить и развернуть»: файлы проекта → GitHub → локальный деплой.
+//  «Сохранить в GitHub»: файлы проекта → GitHub (экспорт/бэкап, без деплоя).
 //
 //  Тело: { projectId, repo?: "owner/name" | repoName?: string,
 //          branch?: string, message?: string }
 //  - если repo задан (существующий) — пушем в него;
 //  - иначе создаём новый репозиторий под именем проекта;
-//  - после пуша обновляем project.repoUrl (GitHub = источник/бэкап) и
-//    запускаем деплой по месту (source:"local") — приватный репозиторий не
-//    блокирует публикацию, т.к. воркер не клонирует, а собирает локальную папку.
+//  - после пуша обновляем project.repoUrl (GitHub = источник/бэкап).
+//    Никакого деплоя/публикации: только код в репозитории.
 // ---------------------------------------------------------------------------
 async function pushProject(req, res) {
   const { projectId } = req.body;
@@ -208,7 +206,7 @@ async function pushProject(req, res) {
 
   // Последовательно пушим файлы (создание/обновление по sha).
   let pushed = 0;
-  const commitMessage = message || `Сайт NeoBrain: ${project.name} (деплой из чата)`;
+  const commitMessage = message || `NeoBrain: ${project.name} (код из проекта)`;
   for (const f of files) {
     let content;
     try {
@@ -230,14 +228,11 @@ async function pushProject(req, res) {
 
   await prisma.project.update({
     where: { id: project.id },
-    data: { repoUrl, status: "deploying", lastError: null },
+    data: { repoUrl, lastError: null },
   });
-  const taskId = await addJob("deploy", { projectId: project.id, source: "local" });
 
-  res.status(202).json({
+  res.json({
     ok: true,
-    task_id: taskId,
-    queue: "deploy",
     pushed,
     repo: `${owner}/${name}`,
     html_url: htmlUrl,

@@ -45,7 +45,7 @@
     <div class="how-step">
       <span class="num">🔍</span>
       <h3>Проверить и продвинуть сайт</h3>
-      <p>Бесплатный <a href="/neobrain/seo-tools">SEO-аудит</a> (title, description, H1, Open Graph) или <a href="/neobrain/uslugi">SEO под ключ</a> по брифу.</p>
+      <p>Бесплатный <a href="/neobrain/seo-tools">SEO-аудит</a> (title, description, H1, Open Graph) и автоматические SEO-проверки — без ручных заявок.</p>
       <div class="cta" style="margin-top:12px"><a class="btn btn-sm" href="/neobrain/seo-tools">Проверить сайт</a></div>
     </div>
     <div class="how-step">
@@ -111,7 +111,7 @@
   </div>
 
   <div class="case-card">
-    <span class="case-tag">📈 Заявки</span>
+    <span class="case-tag">📈 SEO-аудит</span>
     <h3 class="case-title">Лендинг + SEO — заявки вместо «0»</h3>
     <p style="margin:0;color:var(--muted);font-size:.92rem;line-height:1.55">
       <b class="case-arrow">Проблема →</b> с сайта не было ни одной заявки.
@@ -120,7 +120,7 @@
     </p>
     <div class="case-metric"><b>17 лидов</b><span class="cm-label">за 2 недели после запуска</span></div>
     <div class="cta" style="margin-top:6px">
-      <a class="btn btn-sm" href="/neobrain/uslugi">Заказать так же</a>
+      <a class="btn btn-sm" href="/neobrain/seo-tools">Проверить сайт</a>
     </div>
   </div>
 </section>
@@ -132,24 +132,12 @@
   <a class="btn" href="/neobrain/examples">Смотреть примеры</a>
 </div>
 
-<!-- Форма сбора email: бесплатный SEO-аудит → контакт для менеджера (см. lead-mini.js). -->
+<!-- Автоматическая проверка: без формы заявки и ручного менеджера. -->
 <section class="card" id="lead-mini" data-reveal>
-  <h2>Бесплатный SEO-аудит сайта</h2>
-  <p class="muted">Проверим title, description, H1 и технические ошибки. Пришлём отчёт на email — без
-    регистрации и без обязательств.</p>
-  <form id="leadMiniForm" class="stack" autocomplete="off">
-    <label>
-      Email
-      <input name="contact" type="email" required maxlength="200" placeholder="you@example.ru">
-    </label>
-    <label>
-      Адрес сайта (необязательно)
-      <input type="text" name="message" maxlength="4000" placeholder="https://ваш-сайт.ru">
-    </label>
-    <input type="text" name="website" class="hp-field" tabindex="-1" autocomplete="off">
-    <button type="submit" class="btn primary">Получить аудит</button>
-    <p class="msg" id="leadMiniMsg"></p>
-  </form>
+  <h2>Проверьте сайт бесплатно</h2>
+  <p class="muted">SEO-аудит по title, description, H1, Open Graph и техническим ошибкам.
+    Результат сразу на сайте — без регистрации и без ожидания менеджера.</p>
+  <a class="btn primary" href="/neobrain/seo-tools">Открыть SEO-аудит →</a>
 </section>
 
 <!-- Блок «Как это работает» — снимает фрикцию и страх «это сложно». -->
@@ -264,6 +252,5 @@
   offers: { "@type": "Offer", price: "0", priceCurrency: "RUB" },
   // aggregateRating убран: генерируется динамически в head.ejs (реальные отзывы из БД)
 }) %></script>
-<script src="/static/neobrain/js/lead-mini.js?v=1"></script>
 <!-- ТЗ 1.6: интерактивный чек-лист SEO-аудита (прогресс-бар, localStorage). -->
 <%- include('../partials/foot') %>
