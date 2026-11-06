@@ -1,11 +1,25 @@
   </main>
-  <% var _appShellF = (typeof _layout !== 'undefined' && _layout === 'app' && (typeof site !== 'undefined' ? site : 'neobrain') === 'neobrain'); %>
+  <% var _footSite = (typeof site !== 'undefined') ? site : 'neobrain'; %>
+  <% var _hideFooter = (typeof _hideFooter !== 'undefined' && _hideFooter); %>
+  <% var _appShellF = (typeof _layout !== 'undefined' && _layout === 'app' && _footSite === 'neobrain'); %>
+  <% if (_appShellF && !_hideFooter) { %>
+  <footer class="app-footer">
+    <div class="app-footer-inner">
+      <span class="app-footer-copy">© <%= new Date().getFullYear() %> NeoBrain · НДС не облагается (НПД)</span>
+      <nav class="app-footer-links" aria-label="Сервисные ссылки">
+        <a href="/help">Помощь</a>
+        <a href="https://status.neobrain.site" target="_blank" rel="noopener">Статус</a>
+        <a href="/neobrain/oferta">Оферта</a>
+        <a href="/neobrain/privacy">Конфиденциальность</a>
+        <a href="/neobrain/requisites">Реквизиты</a>
+      </nav>
+    </div>
+  </footer>
+  <% } %>
   <% if (_appShellF) { %>
       </div>
     </div>
   <% } %>
-  <% var _footSite = (typeof site !== 'undefined') ? site : 'neobrain'; %>
-  <% var _hideFooter = (typeof _hideFooter !== 'undefined' && _hideFooter); %>
   <% if (!_appShellF && !_hideFooter) { %>
   <footer class="footer">
     <% if (_footSite === 'games') { %>
