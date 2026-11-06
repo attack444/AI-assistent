@@ -45,6 +45,7 @@
     if (value === "accepted") {
       try { if (typeof window.__ymInit === "function") window.__ymInit(); } catch (e) {}
       try { if (typeof window.__gaInit === "function") window.__gaInit(); } catch (e) {}
+      try { if (typeof window.__vkInit === "function") window.__vkInit(); } catch (e) {}
     }
   }
   var accept = document.getElementById("ccAccept");
