@@ -1228,6 +1228,70 @@ describe("Изменения агента: diff и отклонение", () => 
   });
 });
 
+// История версий (P3, 2026-11-06): список коммитов Git и восстановление
+// выбранной версии — эндпоинты, на которых построен UI «⟲ История» в IDE.
+describe("История версий: список и восстановление", () => {
+  test("versions отдаёт коммиты, restore возвращает файл к выбранной версии", async () => {
+    const agent = request.agent(app);
+    const csrf = await getCsrf(agent);
+    await agent.post("/api/auth/register").set("X-CSRF-Token", csrf)
+      .send({ email: "versions@test.local", password: "password123", displayName: "V", consent: true });
+
+    const created = await agent.post("/api/projects").set("X-CSRF-Token", csrf)
+      .send({ name: "Versions Site", type: "static" });
+    expect(created.status).toBe(200);
+    const id = created.body.project.id;
+
+    await agent.put(`/api/projects/${id}/file`).set("X-CSRF-Token", csrf)
+      .send({ path: "index.html", content: "<h1>v1</h1>" });
+    const dir = path.join(config.sitesRoot, id);
+    await gitUtils.ensureGitRepo(dir); // Initial commit (v1)
+
+    await agent.put(`/api/projects/${id}/file`).set("X-CSRF-Token", csrf)
+      .send({ path: "index.html", content: "<h1>v2</h1>" });
+    await gitUtils.commitChanges(dir, "Agent: вторая версия");
+
+    const list = await agent.get(`/api/projects/${id}/versions`);
+    expect(list.status).toBe(200);
+    expect(list.body.ok).toBe(true);
+    expect(list.body.versions.length).toBeGreaterThanOrEqual(2);
+    expect(list.body.versions[0].subject).toContain("Agent:");
+    expect(list.body.versions[0].hash).toMatch(/^[0-9a-f]{40}$/);
+    const initial = list.body.versions.find((v) => v.subject === "Initial commit");
+    expect(initial).toBeTruthy();
+
+    const restore = await agent.post(`/api/projects/${id}/versions/${initial.hash}/restore`)
+      .set("X-CSRF-Token", csrf);
+    expect(restore.status).toBe(200);
+    expect(restore.body.ok).toBe(true);
+    expect(restore.body.restored).toBe(initial.hash);
+
+    const file = await agent.get(`/api/projects/${id}/file?path=index.html`);
+    expect(file.body.content).toBe("<h1>v1</h1>");
+  });
+
+  test("versions чужого проекта — 404", async () => {
+    const owner = request.agent(app);
+    const csrf = await getCsrf(owner);
+    await owner.post("/api/auth/register").set("X-CSRF-Token", csrf)
+      .send({ email: "versions-owner@test.local", password: "password123", displayName: "O", consent: true });
+    const created = await owner.post("/api/projects").set("X-CSRF-Token", csrf)
+      .send({ name: "Owner Site", type: "static" });
+    const id = created.body.project.id;
+
+    const stranger = request.agent(app);
+    const csrf2 = await getCsrf(stranger);
+    await stranger.post("/api/auth/register").set("X-CSRF-Token", csrf2)
+      .send({ email: "versions-stranger@test.local", password: "password123", displayName: "S", consent: true });
+
+    const list = await stranger.get(`/api/projects/${id}/versions`);
+    expect(list.status).toBe(404);
+    const restore = await stranger.post(`/api/projects/${id}/versions/deadbeefdeadbeef/restore`)
+      .set("X-CSRF-Token", csrf2);
+    expect(restore.status).toBe(404);
+  });
+});
+
 async function seedTestLearnCourse() {
   return prisma.course.create({
     data: {
