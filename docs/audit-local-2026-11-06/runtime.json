@@ -1,0 +1,979 @@
+[
+  {
+    "name": "dashboard",
+    "url": "http://127.0.0.1:3100/neobrain/dashboard",
+    "status": 200,
+    "title": "Обзор",
+    "appShell": true,
+    "bg": "rgb(245, 245, 247)",
+    "font": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "theme": "nb-light",
+    "scroll": [
+      1440,
+      1440
+    ],
+    "buttons": 6,
+    "disabled": 0,
+    "links": 34,
+    "forms": 1,
+    "small": [
+      {
+        "t": "",
+        "w": 14,
+        "h": 14
+      },
+      {
+        "t": "",
+        "w": 14,
+        "h": 14
+      },
+      {
+        "t": "",
+        "w": 14,
+        "h": 14
+      },
+      {
+        "t": "",
+        "w": 31,
+        "h": 34
+      },
+      {
+        "t": "UА",
+        "w": 28,
+        "h": 30
+      }
+    ],
+    "h1": "Хорошего дня, UI Аудит",
+    "empty": true,
+    "errs": [],
+    "bad": []
+  },
+  {
+    "name": "agents",
+    "url": "http://127.0.0.1:3100/neobrain/agents",
+    "status": 200,
+    "title": "ИИ-агенты",
+    "appShell": true,
+    "bg": "rgb(245, 245, 247)",
+    "font": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "theme": "nb-light",
+    "scroll": [
+      1440,
+      1440
+    ],
+    "buttons": 6,
+    "disabled": 0,
+    "links": 31,
+    "forms": 1,
+    "small": [
+      {
+        "t": "",
+        "w": 14,
+        "h": 14
+      },
+      {
+        "t": "",
+        "w": 14,
+        "h": 14
+      },
+      {
+        "t": "",
+        "w": 14,
+        "h": 14
+      },
+      {
+        "t": "",
+        "w": 31,
+        "h": 34
+      },
+      {
+        "t": "UА",
+        "w": 28,
+        "h": 30
+      }
+    ],
+    "h1": "ИИ-агенты",
+    "empty": false,
+    "errs": [],
+    "bad": []
+  },
+  {
+    "name": "agent",
+    "url": "http://127.0.0.1:3100/neobrain/agent",
+    "status": 200,
+    "title": "Диалог с ИИ-агентом",
+    "appShell": true,
+    "bg": "rgb(245, 245, 247)",
+    "font": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "theme": "nb-light",
+    "scroll": [
+      1440,
+      1440
+    ],
+    "buttons": 10,
+    "disabled": 0,
+    "links": 22,
+    "forms": 1,
+    "small": [
+      {
+        "t": "",
+        "w": 14,
+        "h": 14
+      },
+      {
+        "t": "",
+        "w": 14,
+        "h": 14
+      },
+      {
+        "t": "",
+        "w": 14,
+        "h": 14
+      },
+      {
+        "t": "",
+        "w": 31,
+        "h": 34
+      },
+      {
+        "t": "UА",
+        "w": 28,
+        "h": 30
+      },
+      {
+        "t": "Добавить блок отзывов",
+        "w": 139,
+        "h": 30
+      }
+    ],
+    "h1": "Диалог с ИИ-агентом",
+    "empty": false,
+    "errs": [
+      "Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ],
+    "bad": [
+      {
+        "status": 500,
+        "url": "/api/agent/quote"
+      }
+    ]
+  },
+  {
+    "name": "chat",
+    "url": "http://127.0.0.1:3100/neobrain/ide",
+    "status": 200,
+    "title": "NeoBrain IDE",
+    "appShell": true,
+    "bg": "rgb(245, 245, 247)",
+    "font": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "theme": "nb-light",
+    "scroll": [
+      1440,
+      1440
+    ],
+    "buttons": 16,
+    "disabled": 3,
+    "links": 21,
+    "forms": 1,
+    "small": [
+      {
+        "t": "",
+        "w": 14,
+        "h": 14
+      },
+      {
+        "t": "",
+        "w": 14,
+        "h": 14
+      },
+      {
+        "t": "",
+        "w": 14,
+        "h": 14
+      },
+      {
+        "t": "",
+        "w": 31,
+        "h": 34
+      },
+      {
+        "t": "UА",
+        "w": 28,
+        "h": 30
+      },
+      {
+        "t": "＋",
+        "w": 29,
+        "h": 23
+      }
+    ],
+    "h1": "NeoBrain IDE",
+    "empty": false,
+    "errs": [
+      "Can only have one anonymous define call per script file"
+    ],
+    "bad": []
+  },
+  {
+    "name": "projects",
+    "url": "http://127.0.0.1:3100/neobrain/projects",
+    "status": 200,
+    "title": "Проекты",
+    "appShell": true,
+    "bg": "rgb(245, 245, 247)",
+    "font": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "theme": "nb-light",
+    "scroll": [
+      1440,
+      1440
+    ],
+    "buttons": 12,
+    "disabled": 0,
+    "links": 22,
+    "forms": 3,
+    "small": [
+      {
+        "t": "",
+        "w": 14,
+        "h": 14
+      },
+      {
+        "t": "",
+        "w": 14,
+        "h": 14
+      },
+      {
+        "t": "",
+        "w": 14,
+        "h": 14
+      },
+      {
+        "t": "",
+        "w": 31,
+        "h": 34
+      },
+      {
+        "t": "UА",
+        "w": 28,
+        "h": 30
+      },
+      {
+        "t": "Импорт ZIP",
+        "w": 101,
+        "h": 37
+      }
+    ],
+    "h1": "Проекты",
+    "empty": false,
+    "errs": [],
+    "bad": []
+  },
+  {
+    "name": "ide",
+    "url": "http://127.0.0.1:3100/neobrain/ide",
+    "status": 200,
+    "title": "NeoBrain IDE",
+    "appShell": true,
+    "bg": "rgb(245, 245, 247)",
+    "font": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "theme": "nb-light",
+    "scroll": [
+      1440,
+      1440
+    ],
+    "buttons": 16,
+    "disabled": 3,
+    "links": 21,
+    "forms": 1,
+    "small": [
+      {
+        "t": "",
+        "w": 14,
+        "h": 14
+      },
+      {
+        "t": "",
+        "w": 14,
+        "h": 14
+      },
+      {
+        "t": "",
+        "w": 14,
+        "h": 14
+      },
+      {
+        "t": "",
+        "w": 31,
+        "h": 34
+      },
+      {
+        "t": "UА",
+        "w": 28,
+        "h": 30
+      },
+      {
+        "t": "＋",
+        "w": 29,
+        "h": 23
+      }
+    ],
+    "h1": "NeoBrain IDE",
+    "empty": false,
+    "errs": [
+      "Can only have one anonymous define call per script file"
+    ],
+    "bad": []
+  },
+  {
+    "name": "seo",
+    "url": "http://127.0.0.1:3100/neobrain/seo",
+    "status": 200,
+    "title": "SEO-инструменты",
+    "appShell": true,
+    "bg": "rgb(245, 245, 247)",
+    "font": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "theme": "nb-light",
+    "scroll": [
+      1440,
+      1440
+    ],
+    "buttons": 8,
+    "disabled": 0,
+    "links": 24,
+    "forms": 1,
+    "small": [
+      {
+        "t": "",
+        "w": 14,
+        "h": 14
+      },
+      {
+        "t": "",
+        "w": 14,
+        "h": 14
+      },
+      {
+        "t": "",
+        "w": 14,
+        "h": 14
+      },
+      {
+        "t": "",
+        "w": 31,
+        "h": 34
+      },
+      {
+        "t": "UА",
+        "w": 28,
+        "h": 30
+      },
+      {
+        "t": "✦ Начать аудит",
+        "w": 126,
+        "h": 37
+      }
+    ],
+    "h1": "SEO-инструменты",
+    "empty": true,
+    "errs": [],
+    "bad": []
+  },
+  {
+    "name": "seo-sites",
+    "url": "http://127.0.0.1:3100/neobrain/seo/sites",
+    "status": 200,
+    "title": "Мои SEO-сайты — NeoBrain",
+    "appShell": false,
+    "bg": "rgb(248, 250, 252)",
+    "font": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "theme": "nb-light",
+    "scroll": [
+      1440,
+      1440
+    ],
+    "buttons": 6,
+    "disabled": 0,
+    "links": 38,
+    "forms": 1,
+    "small": [
+      {
+        "t": "",
+        "w": 20,
+        "h": 20
+      },
+      {
+        "t": "",
+        "w": 20,
+        "h": 20
+      },
+      {
+        "t": "",
+        "w": 20,
+        "h": 20
+      },
+      {
+        "t": "Выйти",
+        "w": 80,
+        "h": 38
+      }
+    ],
+    "h1": "Мои SEO-сайты",
+    "empty": true,
+    "errs": [],
+    "bad": []
+  },
+  {
+    "name": "seo-orders",
+    "url": "http://127.0.0.1:3100/neobrain/seo/orders",
+    "status": 200,
+    "title": "Заказы SEO-услуг — NeoBrain",
+    "appShell": false,
+    "bg": "rgb(248, 250, 252)",
+    "font": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "theme": "nb-light",
+    "scroll": [
+      1440,
+      1440
+    ],
+    "buttons": 5,
+    "disabled": 0,
+    "links": 39,
+    "forms": 1,
+    "small": [
+      {
+        "t": "",
+        "w": 20,
+        "h": 20
+      },
+      {
+        "t": "",
+        "w": 20,
+        "h": 20
+      },
+      {
+        "t": "",
+        "w": 20,
+        "h": 20
+      },
+      {
+        "t": "Выйти",
+        "w": 80,
+        "h": 38
+      }
+    ],
+    "h1": "Заказы SEO-услуг",
+    "empty": true,
+    "errs": [],
+    "bad": []
+  },
+  {
+    "name": "seo-tools",
+    "url": "http://127.0.0.1:3100/neobrain/seo-tools",
+    "status": 200,
+    "title": "SEO-аудит сайта бесплатно — 8 проверок онлайн | NeoBrain",
+    "appShell": false,
+    "bg": "rgb(248, 250, 252)",
+    "font": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "theme": "nb-light",
+    "scroll": [
+      1440,
+      1440
+    ],
+    "buttons": 12,
+    "disabled": 0,
+    "links": 49,
+    "forms": 1,
+    "small": [
+      {
+        "t": "",
+        "w": 20,
+        "h": 20
+      },
+      {
+        "t": "",
+        "w": 20,
+        "h": 20
+      },
+      {
+        "t": "",
+        "w": 20,
+        "h": 20
+      },
+      {
+        "t": "Выйти",
+        "w": 80,
+        "h": 38
+      },
+      {
+        "t": "",
+        "w": 172,
+        "h": 38
+      },
+      {
+        "t": "",
+        "w": 147,
+        "h": 38
+      }
+    ],
+    "h1": "Бесплатный SEO-аудит сайта",
+    "empty": false,
+    "errs": [],
+    "bad": []
+  },
+  {
+    "name": "learn",
+    "url": "http://127.0.0.1:3100/neobrain/learn",
+    "status": 200,
+    "title": "Обучение программированию с ИИ — практика в браузере | NeoBrain",
+    "appShell": true,
+    "bg": "rgb(245, 245, 247)",
+    "font": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "theme": "nb-light",
+    "scroll": [
+      1440,
+      1440
+    ],
+    "buttons": 7,
+    "disabled": 0,
+    "links": 25,
+    "forms": 1,
+    "small": [
+      {
+        "t": "",
+        "w": 14,
+        "h": 14
+      },
+      {
+        "t": "",
+        "w": 14,
+        "h": 14
+      },
+      {
+        "t": "",
+        "w": 14,
+        "h": 14
+      },
+      {
+        "t": "",
+        "w": 31,
+        "h": 34
+      },
+      {
+        "t": "UА",
+        "w": 28,
+        "h": 30
+      },
+      {
+        "t": "Все направления",
+        "w": 130,
+        "h": 34
+      }
+    ],
+    "h1": "Обучение программированию",
+    "empty": false,
+    "errs": [],
+    "bad": []
+  },
+  {
+    "name": "balance",
+    "url": "http://127.0.0.1:3100/neobrain/balance",
+    "status": 200,
+    "title": "Баланс",
+    "appShell": true,
+    "bg": "rgb(245, 245, 247)",
+    "font": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "theme": "nb-light",
+    "scroll": [
+      1440,
+      1440
+    ],
+    "buttons": 13,
+    "disabled": 0,
+    "links": 22,
+    "forms": 1,
+    "small": [
+      {
+        "t": "",
+        "w": 14,
+        "h": 14
+      },
+      {
+        "t": "",
+        "w": 14,
+        "h": 14
+      },
+      {
+        "t": "",
+        "w": 14,
+        "h": 14
+      },
+      {
+        "t": "",
+        "w": 31,
+        "h": 34
+      },
+      {
+        "t": "UА",
+        "w": 28,
+        "h": 30
+      },
+      {
+        "t": "300 ₽",
+        "w": 114,
+        "h": 38
+      }
+    ],
+    "h1": "Баланс",
+    "empty": true,
+    "errs": [],
+    "bad": []
+  },
+  {
+    "name": "profile",
+    "url": "http://127.0.0.1:3100/neobrain/profile",
+    "status": 200,
+    "title": "Личный профиль",
+    "appShell": true,
+    "bg": "rgb(245, 245, 247)",
+    "font": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "theme": "nb-light",
+    "scroll": [
+      1440,
+      1440
+    ],
+    "buttons": 15,
+    "disabled": 0,
+    "links": 23,
+    "forms": 1,
+    "small": [
+      {
+        "t": "",
+        "w": 14,
+        "h": 14
+      },
+      {
+        "t": "",
+        "w": 14,
+        "h": 14
+      },
+      {
+        "t": "",
+        "w": 14,
+        "h": 14
+      },
+      {
+        "t": "",
+        "w": 31,
+        "h": 34
+      },
+      {
+        "t": "UА",
+        "w": 28,
+        "h": 30
+      },
+      {
+        "t": "Сохранить изменения",
+        "w": 193,
+        "h": 37
+      }
+    ],
+    "h1": "Личный профиль",
+    "empty": false,
+    "errs": [],
+    "bad": []
+  },
+  {
+    "name": "help",
+    "url": "http://127.0.0.1:3100/neobrain/help",
+    "status": 200,
+    "title": "Помощь по NeoBrain: проекты, ИИ-агент, SEO и обучение",
+    "appShell": true,
+    "bg": "rgb(245, 245, 247)",
+    "font": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "theme": "nb-light",
+    "scroll": [
+      1440,
+      1440
+    ],
+    "buttons": 6,
+    "disabled": 0,
+    "links": 57,
+    "forms": 1,
+    "small": [
+      {
+        "t": "",
+        "w": 14,
+        "h": 14
+      },
+      {
+        "t": "",
+        "w": 14,
+        "h": 14
+      },
+      {
+        "t": "",
+        "w": 14,
+        "h": 14
+      },
+      {
+        "t": "",
+        "w": 31,
+        "h": 34
+      },
+      {
+        "t": "UА",
+        "w": 28,
+        "h": 30
+      }
+    ],
+    "h1": "Справка и поддержка",
+    "empty": false,
+    "errs": [],
+    "bad": []
+  },
+  {
+    "name": "integrations",
+    "url": "http://127.0.0.1:3100/neobrain/integrations",
+    "status": 200,
+    "title": "API для интеграций",
+    "appShell": true,
+    "bg": "rgb(245, 245, 247)",
+    "font": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "theme": "nb-light",
+    "scroll": [
+      1440,
+      1440
+    ],
+    "buttons": 7,
+    "disabled": 0,
+    "links": 42,
+    "forms": 2,
+    "small": [
+      {
+        "t": "",
+        "w": 14,
+        "h": 14
+      },
+      {
+        "t": "",
+        "w": 14,
+        "h": 14
+      },
+      {
+        "t": "",
+        "w": 14,
+        "h": 14
+      },
+      {
+        "t": "",
+        "w": 31,
+        "h": 34
+      },
+      {
+        "t": "UА",
+        "w": 28,
+        "h": 30
+      }
+    ],
+    "h1": "🔌 API для интеграций",
+    "empty": true,
+    "errs": [],
+    "bad": []
+  },
+  {
+    "name": "workspace",
+    "url": "http://127.0.0.1:3100/neobrain/workspace",
+    "status": 200,
+    "title": "Командное пространство — NeoBrain",
+    "appShell": true,
+    "bg": "rgb(245, 245, 247)",
+    "font": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "theme": "nb-light",
+    "scroll": [
+      1440,
+      1440
+    ],
+    "buttons": 9,
+    "disabled": 0,
+    "links": 21,
+    "forms": 1,
+    "small": [
+      {
+        "t": "",
+        "w": 14,
+        "h": 14
+      },
+      {
+        "t": "",
+        "w": 14,
+        "h": 14
+      },
+      {
+        "t": "",
+        "w": 14,
+        "h": 14
+      },
+      {
+        "t": "",
+        "w": 31,
+        "h": 34
+      },
+      {
+        "t": "UА",
+        "w": 28,
+        "h": 30
+      },
+      {
+        "t": "Добавить",
+        "w": 91,
+        "h": 37
+      }
+    ],
+    "h1": "Командное пространство",
+    "empty": false,
+    "errs": [],
+    "bad": []
+  },
+  {
+    "name": "reports",
+    "url": "http://127.0.0.1:3100/neobrain/reports",
+    "status": 200,
+    "title": "Отчёты",
+    "appShell": true,
+    "bg": "rgb(245, 245, 247)",
+    "font": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "theme": "nb-light",
+    "scroll": [
+      1440,
+      1440
+    ],
+    "buttons": 6,
+    "disabled": 0,
+    "links": 43,
+    "forms": 1,
+    "small": [
+      {
+        "t": "",
+        "w": 14,
+        "h": 14
+      },
+      {
+        "t": "",
+        "w": 14,
+        "h": 14
+      },
+      {
+        "t": "",
+        "w": 14,
+        "h": 14
+      },
+      {
+        "t": "",
+        "w": 31,
+        "h": 34
+      },
+      {
+        "t": "UА",
+        "w": 28,
+        "h": 30
+      }
+    ],
+    "h1": "Отчёты и расходы",
+    "empty": true,
+    "errs": [],
+    "bad": []
+  },
+  {
+    "name": "plans",
+    "url": "http://127.0.0.1:3100/neobrain/plans",
+    "status": 200,
+    "title": "Тарифы NeoBrain — оплата токенов по факту",
+    "appShell": false,
+    "bg": "rgb(248, 250, 252)",
+    "font": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "theme": "nb-light",
+    "scroll": [
+      1440,
+      1440
+    ],
+    "buttons": 5,
+    "disabled": 0,
+    "links": 40,
+    "forms": 1,
+    "small": [
+      {
+        "t": "",
+        "w": 20,
+        "h": 20
+      },
+      {
+        "t": "",
+        "w": 20,
+        "h": 20
+      },
+      {
+        "t": "",
+        "w": 20,
+        "h": 20
+      },
+      {
+        "t": "Выйти",
+        "w": 80,
+        "h": 38
+      }
+    ],
+    "h1": "Тарифы",
+    "empty": false,
+    "errs": [],
+    "bad": []
+  },
+  {
+    "name": "home",
+    "url": "http://127.0.0.1:3100/neobrain/dashboard",
+    "status": 200,
+    "title": "Обзор",
+    "appShell": true,
+    "bg": "rgb(245, 245, 247)",
+    "font": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "theme": "nb-light",
+    "scroll": [
+      1440,
+      1440
+    ],
+    "buttons": 6,
+    "disabled": 0,
+    "links": 34,
+    "forms": 1,
+    "small": [
+      {
+        "t": "",
+        "w": 14,
+        "h": 14
+      },
+      {
+        "t": "",
+        "w": 14,
+        "h": 14
+      },
+      {
+        "t": "",
+        "w": 14,
+        "h": 14
+      },
+      {
+        "t": "",
+        "w": 31,
+        "h": 34
+      },
+      {
+        "t": "UА",
+        "w": 28,
+        "h": 30
+      }
+    ],
+    "h1": "Хорошего дня, UI Аудит",
+    "empty": true,
+    "errs": [],
+    "bad": []
+  }
+]

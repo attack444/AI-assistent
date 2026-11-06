@@ -1,0 +1,212 @@
+[
+  {
+    "route": "/neobrain",
+    "status": 200,
+    "err": null,
+    "url": "http://127.0.0.1:3100/neobrain/dashboard"
+  },
+  {
+    "route": "/neobrain/ai-agent",
+    "status": 200,
+    "err": null,
+    "url": "http://127.0.0.1:3100/neobrain/dashboard"
+  },
+  {
+    "route": "/neobrain/agent",
+    "status": 200,
+    "err": null,
+    "url": "http://127.0.0.1:3100/neobrain/agent"
+  },
+  {
+    "route": "/neobrain/deploy",
+    "status": 200,
+    "err": null,
+    "url": "http://127.0.0.1:3100/neobrain/ide"
+  },
+  {
+    "route": "/neobrain/blog",
+    "status": 200,
+    "err": null,
+    "url": "http://127.0.0.1:3100/neobrain/blog"
+  },
+  {
+    "route": "/neobrain/plans",
+    "status": 200,
+    "err": null,
+    "url": "http://127.0.0.1:3100/neobrain/plans"
+  },
+  {
+    "route": "/neobrain/seo/sites",
+    "status": 200,
+    "err": null,
+    "url": "http://127.0.0.1:3100/neobrain/seo/sites"
+  },
+  {
+    "route": "/neobrain/seo/orders",
+    "status": 200,
+    "err": null,
+    "url": "http://127.0.0.1:3100/neobrain/seo/orders"
+  },
+  {
+    "route": "/neobrain/seo/content",
+    "status": 200,
+    "err": null,
+    "url": "http://127.0.0.1:3100/neobrain/seo/content"
+  },
+  {
+    "route": "/neobrain/seo-case",
+    "status": 200,
+    "err": null,
+    "url": "http://127.0.0.1:3100/neobrain/seo-case"
+  },
+  {
+    "route": "/neobrain/uslugi",
+    "status": 200,
+    "err": null,
+    "url": "http://127.0.0.1:3100/neobrain/uslugi"
+  },
+  {
+    "route": "/neobrain/examples",
+    "status": 200,
+    "err": null,
+    "url": "http://127.0.0.1:3100/neobrain/examples"
+  },
+  {
+    "route": "/neobrain/login",
+    "status": 200,
+    "err": null,
+    "url": "http://127.0.0.1:3100/neobrain/dashboard"
+  },
+  {
+    "route": "/neobrain/cabinet",
+    "status": 200,
+    "err": null,
+    "url": "http://127.0.0.1:3100/dashboard"
+  },
+  {
+    "route": "/neobrain/dashboard",
+    "status": 200,
+    "err": null,
+    "url": "http://127.0.0.1:3100/neobrain/dashboard"
+  },
+  {
+    "route": "/neobrain/projects",
+    "status": 200,
+    "err": null,
+    "url": "http://127.0.0.1:3100/neobrain/projects"
+  },
+  {
+    "route": "/neobrain/workspace",
+    "status": 200,
+    "err": null,
+    "url": "http://127.0.0.1:3100/neobrain/workspace"
+  },
+  {
+    "route": "/neobrain/profile",
+    "status": 200,
+    "err": null,
+    "url": "http://127.0.0.1:3100/neobrain/profile"
+  },
+  {
+    "route": "/neobrain/balance",
+    "status": 200,
+    "err": null,
+    "url": "http://127.0.0.1:3100/neobrain/balance"
+  },
+  {
+    "route": "/neobrain/integrations",
+    "status": 200,
+    "err": null,
+    "url": "http://127.0.0.1:3100/neobrain/integrations"
+  },
+  {
+    "route": "/neobrain/agents",
+    "status": 200,
+    "err": null,
+    "url": "http://127.0.0.1:3100/neobrain/agents"
+  },
+  {
+    "route": "/neobrain/ide",
+    "status": 200,
+    "err": null,
+    "url": "http://127.0.0.1:3100/neobrain/ide"
+  },
+  {
+    "route": "/neobrain/chat",
+    "status": 200,
+    "err": null,
+    "url": "http://127.0.0.1:3100/neobrain/ide"
+  },
+  {
+    "route": "/neobrain/seo",
+    "status": 200,
+    "err": null,
+    "url": "http://127.0.0.1:3100/neobrain/seo"
+  },
+  {
+    "route": "/neobrain/seo-tools",
+    "status": 200,
+    "err": null,
+    "url": "http://127.0.0.1:3100/neobrain/seo-tools"
+  },
+  {
+    "route": "/neobrain/guides/first-apk",
+    "status": 200,
+    "err": null,
+    "url": "http://127.0.0.1:3100/neobrain/guides/first-apk"
+  },
+  {
+    "route": "/neobrain/help",
+    "status": 200,
+    "err": null,
+    "url": "http://127.0.0.1:3100/neobrain/help"
+  },
+  {
+    "route": "/neobrain/faq",
+    "status": 200,
+    "err": null,
+    "url": "http://127.0.0.1:3100/neobrain/faq"
+  },
+  {
+    "route": "/neobrain/oferta",
+    "status": 200,
+    "err": null,
+    "url": "http://127.0.0.1:3100/neobrain/oferta"
+  },
+  {
+    "route": "/neobrain/privacy",
+    "status": 200,
+    "err": null,
+    "url": "http://127.0.0.1:3100/neobrain/privacy"
+  },
+  {
+    "route": "/neobrain/refund",
+    "status": 200,
+    "err": null,
+    "url": "http://127.0.0.1:3100/neobrain/refund"
+  },
+  {
+    "route": "/neobrain/requisites",
+    "status": 200,
+    "err": null,
+    "url": "http://127.0.0.1:3100/neobrain/requisites"
+  },
+  {
+    "route": "/neobrain/about",
+    "status": 200,
+    "err": null,
+    "url": "http://127.0.0.1:3100/neobrain/about"
+  },
+  {
+    "route": "/neobrain/reports",
+    "status": 200,
+    "err": null,
+    "url": "http://127.0.0.1:3100/neobrain/reports"
+  },
+  {
+    "route": "/neobrain/learn",
+    "status": 200,
+    "err": null,
+    "url": "http://127.0.0.1:3100/neobrain/learn"
+  }
+]
