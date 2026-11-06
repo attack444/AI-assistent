@@ -1,19 +1,18 @@
-<%- include('../partials/head', { title: title, user: user, site: 'neobrain', description: description }) %>
-<%- include('../partials/breadcrumbs', { breadcrumbs: [{ label: 'Главная', href: '/' }, { label: 'SEO', href: '/neobrain/uslugi' }, { label: 'Заказы', href: '/neobrain/seo/orders' }, { label: 'Заказ' }] }) %>
+<%- include('../partials/head', { title: title, user: user, site: 'neobrain', _site: 'neobrain', _layout: 'app', activeSite: null, sites: [], currentPath: '/neobrain/seo/orders', description: description }) %>
 
-<section class="hero" style="padding-bottom:10px">
-  <div style="display:flex;justify-content:space-between;gap:12px;align-items:start;flex-wrap:wrap">
-    <div>
-      <h1 style="margin-bottom:4px">Заказ <%= String(order.id).slice(0, 8) %>…</h1>
-      <p class="lead" style="margin:0">
-        <%= order.service === 'content' ? 'Контент под SEO' : order.service === 'audit' ? 'SEO-аудит' : order.service === 'optimization' ? 'Оптимизация страниц' : order.service %>
-        · <%= Number(order.amountRub).toLocaleString('ru-RU') %> ₽
-        · <%= new Date(order.createdAt).toLocaleString('ru-RU') %>
-      </p>
-    </div>
-    <a class="btn-ghost" href="/neobrain/seo/orders">← Все заказы</a>
+<div class="nb-page-head">
+  <div>
+    <h1>Заказ <%= String(order.id).slice(0, 8) %>…</h1>
+    <p class="nb-page-sub">
+      <%= order.service === 'content' ? 'Контент под SEO' : order.service === 'audit' ? 'SEO-аудит' : order.service === 'optimization' ? 'Оптимизация страниц' : order.service %>
+      · <%= Number(order.amountRub).toLocaleString('ru-RU') %> ₽
+      · <%= new Date(order.createdAt).toLocaleString('ru-RU') %>
+    </p>
   </div>
-</section>
+  <div class="nb-page-actions">
+    <a class="nb-btn nb-btn--ghost" href="/neobrain/seo/orders">← Все заказы</a>
+  </div>
+</div>
 
 <section class="card">
   <p style="margin:0">
@@ -36,7 +35,7 @@
 <section class="card" style="margin-top:16px">
   <h2 style="margin-top:0;font-size:1.1rem">Что изменено в тестовой копии</h2>
   <p class="hint"><%= (result.optimization.changes || []).join(', ') || 'изменений нет' %></p>
-  <pre style="max-height:300px;overflow:auto;background:#0f1423;color:#cbd5e1;padding:10px;border-radius:8px;font-size:.72rem;white-space:pre-wrap"><%= result.optimization.diff || '' %></pre>
+  <pre class="nb-pre" style="max-height:300px;overflow:auto;white-space:pre-wrap"><%= result.optimization.diff || '' %></pre>
   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
     <a class="btn-ghost" href="<%= result.optimization.url %>" target="_blank" rel="noopener">Открыть тестовую копию ↗</a>
     <% if (order.site && order.site.projectId) { %><button type="button" class="btn" id="orderApply">Применить к проекту</button><% } %>
@@ -81,4 +80,4 @@
 })();
 </script>
 
-<%- include('../partials/foot') %>
+<%- include('../partials/foot', { _layout: 'app', site: 'neobrain' }) %>

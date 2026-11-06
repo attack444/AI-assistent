@@ -1,15 +1,14 @@
-<%- include('../partials/head', { title: title, user: user, site: 'neobrain', description: description }) %>
-<%- include('../partials/breadcrumbs', { breadcrumbs: [{ label: 'Главная', href: '/' }, { label: 'SEO', href: '/neobrain/uslugi' }, { label: 'Мои сайты', href: '/neobrain/seo/sites' }, { label: site.domain }] }) %>
+<%- include('../partials/head', { title: title, user: user, site: 'neobrain', _site: 'neobrain', _layout: 'app', activeSite: null, sites: [], currentPath: '/neobrain/seo', description: description }) %>
 
-<section class="hero" style="padding-bottom:10px">
-  <div style="display:flex;justify-content:space-between;gap:12px;align-items:start;flex-wrap:wrap">
-    <div>
-      <h1 style="margin-bottom:4px"><%= site.name || site.domain %></h1>
-      <p class="lead" style="margin:0"><%= site.url %> · <span class="badge <%= site.status === 'verified' ? 'badge-success' : '' %>"><%= site.status === 'verified' ? 'владение подтверждено' : 'ожидает подтверждения' %></span></p>
-    </div>
-    <a class="btn-ghost" href="/neobrain/seo/sites">← Мои сайты</a>
+<div class="nb-page-head">
+  <div>
+    <h1><%= site.name || site.domain %></h1>
+    <p class="nb-page-sub"><%= site.url %> · <span class="nb-badge"><%= site.status === 'verified' ? 'владение подтверждено' : 'ожидает подтверждения' %></span></p>
   </div>
-</section>
+  <div class="nb-page-actions">
+    <a class="nb-btn nb-btn--ghost" href="/neobrain/seo/sites">← Мои сайты</a>
+  </div>
+</div>
 
 <% if (site.status !== 'verified') { %>
 <section class="card">
@@ -24,20 +23,20 @@
   <details open style="margin:10px 0">
     <summary><b>DNS TXT</b> — рекомендуемый способ</summary>
     <p class="hint">Добавьте TXT-запись у регистратора:</p>
-    <pre style="background:#0f1423;color:#cbd5e1;padding:10px;border-radius:8px;font-size:.78rem;overflow:auto">_neobrain.<%= site.domain %>  TXT  <%= site.verificationToken %></pre>
+    <pre class="nb-pre">_neobrain.<%= site.domain %>  TXT  <%= site.verificationToken %></pre>
     <button type="button" class="btn" data-verify="dns">Проверить DNS</button>
   </details>
 
   <details style="margin:10px 0">
     <summary><b>Meta-тег</b> — в &lt;head&gt; главной</summary>
-    <pre style="background:#0f1423;color:#cbd5e1;padding:10px;border-radius:8px;font-size:.78rem;overflow:auto">&lt;meta name="neobrain-verify" content="<%= site.verificationToken %>"&gt;</pre>
+    <pre class="nb-pre">&lt;meta name="neobrain-verify" content="<%= site.verificationToken %>"&gt;</pre>
     <button type="button" class="btn" data-verify="meta">Проверить meta</button>
   </details>
 
   <details style="margin:10px 0">
     <summary><b>HTML-файл</b> — в корне сайта</summary>
     <p class="hint">Создайте файл <code>/neobrain-verify.txt</code> с содержимым:</p>
-    <pre style="background:#0f1423;color:#cbd5e1;padding:10px;border-radius:8px;font-size:.78rem"><%= site.verificationToken %></pre>
+    <pre class="nb-pre"><%= site.verificationToken %></pre>
     <button type="button" class="btn" data-verify="file">Проверить файл</button>
   </details>
 
@@ -316,5 +315,5 @@
 })();
 </script>
 
-<%- include('../partials/foot') %>
+<%- include('../partials/foot', { _layout: 'app', site: 'neobrain' }) %>
 
