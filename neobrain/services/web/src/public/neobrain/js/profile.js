@@ -18,11 +18,17 @@
     document.cookie = name + "=" + encodeURIComponent(value) + "; path=/; max-age=31536000; SameSite=Lax";
   }
   function applyTheme(value) {
-    const theme = value === "light" ? "light" : "dark";
-    document.documentElement.setAttribute("data-theme", theme === "light" ? "nb-light" : "nb-dark");
-    setCookie("nb_theme_neobrain", theme);
-    document.querySelectorAll("#themeSwitch .theme-dot").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.value === theme)));
-    window.dispatchEvent(new CustomEvent("nb-theme-change", { detail: { site: "neobrain", theme: theme === "light" ? "nb-light" : "nb-dark" } }));
+    const chosen = value === "light" || value === "dark" ? value : "auto";
+    let resolved = chosen;
+    if (chosen === "auto") {
+      const h = new Date().getHours();
+      resolved = (h >= 7 && h < 20) ? "light" : "dark";
+    }
+    const attr = resolved === "light" ? "nb-light" : "nb-dark";
+    document.documentElement.setAttribute("data-theme", attr);
+    setCookie("nb_theme_neobrain", chosen);
+    document.querySelectorAll("#themeSwitch .theme-dot").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.value === chosen)));
+    window.dispatchEvent(new CustomEvent("nb-theme-change", { detail: { site: "neobrain", theme: attr } }));
   }
 
   function initTabs() {

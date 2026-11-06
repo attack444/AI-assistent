@@ -32,8 +32,8 @@
   `/seo/content`) переведены на app-shell; отчёт —
   [P1_SEO_APP_SHELL_2026-11-06.md](P1_SEO_APP_SHELL_2026-11-06.md);
 - **P1:** у проектов есть backend, но нет UI для версий/diff/revert, бэкапов,
-  staging, домена/SSL, деплоя, аналитики, ошибок, care/visual-check, usage;
-- **P1:** GitHub OAuth/репозитории/пуш есть в API, но в интерфейсе нет ни
+  аналитики, ошибок, care/visual-check, usage;
+- **P1:** GitHub OAuth и репозитории есть в API, но в интерфейсе нет ни
   одной кнопки;
 - **P1:** мобильный IDE показывает только превью; дерево файлов и
   ИИ-помощник недоступны; tap-target <40 px — 10 элементов;
@@ -84,9 +84,6 @@
 | ZIP / Git bundle | `/export`, `/export-git` | row menu | ✅ | — |
 | Память / откат / удаление | `/memory`, `/rollback`, `DELETE` | row menu | ✅ | — |
 | Версии / diff / revert / restore | `/versions`, `/diff`, `/revert`, `/restore` | — | 🔴 нет UI | P1 |
-| Deploy / publish / unpublish / status / deploys | `/deploy`, `/publish`, `/status`, `/deploys` | — | 🔴 нет UI | P1 |
-| Домен / SSL | `/domain`, `/domain-status`, `/reissue-ssl` | — | 🔴 нет UI | P1 |
-| Staging | `/staging`, `/staging/promote` | — | 🔴 нет UI | P1 |
 | Бэкапы | `/backups`, `/backups/:name/restore` | — | 🔴 нет UI | P1 |
 | Аналитика / визиты / метрики | `/analytics`, `/visits`, `/metrics` | — | 🔴 нет UI | P2 |
 | Ошибки проекта | `/errors` | — | 🔴 нет UI | P2 |
@@ -126,7 +123,7 @@
 | Функция | API | Страница | Статус | Приоритет |
 |---|---|---|---|---|
 | API-ключи | `/api/integrations/keys` | `/integrations` | ✅ | — |
-| GitHub OAuth/репо/пуш | `/api/github/*` | — | 🔴 нет UI | **P1** |
+| GitHub OAuth / репозитории | `/api/github/*` | — | 🔴 нет UI | P1 |
 | Публичный аудит/fix | `/api/integrations/*` | `/integrations` | ✅ | — |
 
 ### Команда / поддержка / профиль
@@ -152,10 +149,8 @@
    после этого проверить dashboard/IDE/projects на 1440/390.
 2. ~~**P1 — SEO-страницы**: перевести `/seo/sites`, `/seo/orders`,
    `/seo/content` на app-shell~~ — **сделано**.
-3. **P1 — проекты**: добавить UI для версий/diff/revert, бэкапов, staging,
-   домена, деплоя. Это не косметика — backend-функции уже работают, но
-   недоступны пользователю.
-4. **P1 — GitHub**: блок подключения/репозиториев/пуша в `/integrations`
+3. **P1 — проекты**: добавить UI для версий/diff/revert и бэкапов.
+4. **P1 — GitHub**: блок подключения и репозиториев в `/integrations`.
    или отдельная страница.
 5. **P1 — мобильный IDE**: дерево/файлы/помощник в drawer, tap-target.
 6. **P2 — маркетинг**: постепенно tokenize светлые страницы под `#8067f2`.
