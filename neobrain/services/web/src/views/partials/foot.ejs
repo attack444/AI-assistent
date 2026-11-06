@@ -3,26 +3,14 @@
   <% var _hideFooter = (typeof _hideFooter !== 'undefined' && _hideFooter); %>
   <% var _appShellF = (typeof _layout !== 'undefined' && _layout === 'app' && _footSite === 'neobrain'); %>
   <% if (_appShellF && !_hideFooter) { %>
-  <footer class="app-footer">
-    <div class="app-footer-inner">
-      <span class="app-footer-copy">© <%= new Date().getFullYear() %> NeoBrain · НДС не облагается (НПД)</span>
-      <nav class="app-footer-links" aria-label="Сервисные ссылки">
-        <a href="/help">Помощь</a>
-        <a href="https://status.neobrain.site" target="_blank" rel="noopener">Статус</a>
-        <a href="/neobrain/oferta">Оферта</a>
-        <a href="/neobrain/privacy">Конфиденциальность</a>
-        <a href="/neobrain/requisites">Реквизиты</a>
-      </nav>
-    </div>
-  </footer>
+  <%- include('footer-compact') %>
   <% } %>
   <% if (_appShellF) { %>
       </div>
     </div>
   <% } %>
-  <% if (!_appShellF && !_hideFooter) { %>
+  <% if (!_appShellF && !_hideFooter && _footSite === 'games') { %>
   <footer class="footer">
-    <% if (_footSite === 'games') { %>
       <div class="footer-grid">
         <div class="footer-col footer-brand">
           <div class="footer-logo"><span class="brand-emoji">🎮</span> 5MB2 GAMES</div>
@@ -70,57 +58,9 @@
         </nav>
         <span class="muted">© <%= new Date().getFullYear() %> 5MB2 GAMES · НДС не облагается (НПД)</span>
       </div>
-    <% } else { %>
-      <div class="footer-grid">
-        <div class="footer-col footer-brand">
-          <div class="footer-logo"><img src="/static/neobrain/img/logo-neobrain.svg" alt="NeoBrain" width="150" height="37"></div>
-          <p class="footer-desc">ИИ-агент для кода, бесплатные SEO-инструменты и обучение. Экосистема 5MB2 Digital.</p>
-          <div class="footer-social">
-            <a href="mailto:hello@neobrain.site">hello@neobrain.site</a>
-          </div>
-        </div>
-        <div class="footer-col">
-          <h4>Продукт</h4>
-          <a href="/neobrain/ide">ИИ-агент</a>
-          <a href="/neobrain/projects">Проекты</a>
-          <a href="/neobrain/plans">Тарифы</a>
-          <a href="/neobrain/learn">Обучение</a>
-        </div>
-        <div class="footer-col">
-          <h4>SEO</h4>
-          <a href="/neobrain/uslugi">SEO с ИИ</a>
-          <a href="/neobrain/seo-tools">SEO-инструменты</a>
-          <a href="/neobrain/seo">Пакетный аудит</a>
-          <a href="/neobrain/faq">Частые вопросы</a>
-          <a href="/help">Справочный центр</a>
-        </div>
-        <div class="footer-col">
-          <h4>Компания</h4>
-          <a href="/neobrain/about">О сервисе</a>
-          <a href="https://5mb2.ru/games/catalog" target="_blank" rel="noopener">5MB2 GAMES</a>
-          <a href="/neobrain/login">Личный кабинет</a>
-          <% if (typeof user === 'undefined' || !user) { %><a href="/neobrain/login" data-track="cta_start_free">Начать бесплатно</a><% } %>
-        </div>
-        <div class="footer-col">
-          <h4>Документы</h4>
-          <a href="/neobrain/oferta">Оферта</a>
-          <a href="/neobrain/privacy">Конфиденциальность</a>
-          <a href="/neobrain/refund">Возврат средств</a>
-          <a href="/neobrain/requisites">Реквизиты</a>
-        </div>
-      </div>
-      <div class="footer-bottom">
-        <nav class="footer-bottom-links" aria-label="Сервисные ссылки">
-          <a href="/help">Поддержка</a><span>·</span>
-          <a href="https://status.neobrain.site" target="_blank" rel="noopener">Статус</a><span>·</span>
-          <a href="/neobrain/oferta">Условия</a><span>·</span>
-          <a href="/neobrain/privacy">Конфиденциальность</a><span>·</span>
-          <a href="/neobrain/requisites">Реквизиты</a>
-        </nav>
-        <span class="muted">© <%= new Date().getFullYear() %> NeoBrain · НДС не облагается (НПД)</span>
-      </div>
-    <% } %>
   </footer>
+  <% } else if (!_appShellF && !_hideFooter) { %>
+  <%- include('footer-compact', { publicFooter: true }) %>
   <% } %>
   <!-- Кнопка "наверх" — появляется после прокрутки, см. initScrollTop() в common.js. -->
   <button id="scrollTopBtn" type="button" class="scroll-top" aria-label="Наверх" hidden>↑</button>
