@@ -6,15 +6,19 @@ name: quality
 
 on:
   # Prod-smoke не должен конкурировать с деплоем: запускаем после ночного
-  # окна и вручную, а не на каждый push (иначе 503 во время rolling update).
+  # окна, вручную и после успешного деплоя.
   schedule:
     - cron: "0 4 * * *"
+  workflow_run:
+    workflows: ["deploy"]
+    types: [completed]
   workflow_dispatch: {}
 
 jobs:
   prod-smoke:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: e2e
@@ -28,18 +32,25 @@ jobs:
         run: npm ci --no-audit --no-fund
       - name: Chromium для Playwright
         run: npx playwright install --with-deps chromium
-      - name: Дождаться, пока прод не в обслуживании
+      - name: Дождаться, пока весь прод не выйдет из обслуживания
         run: |
+          pages="/ /neobrain/agent /neobrain/seo-tools /neobrain/plans /neobrain/faq /games/catalog"
           for i in $(seq 1 60); do
-            code=$(curl -s -o /dev/null -w '%{http_code}' https://neobrain.site/health || true)
-            if [ "$code" = "200" ]; then
-              echo "prod health: 200"
+            ready=1
+            for path in $pages; do
+              code=$(curl -sS -L --max-time 10 -o /dev/null -w '%{http_code}' "https://neobrain.site${path}" || true)
+              if [ "$code" != "200" ]; then
+                echo "prod ${path}: ${code}, ждём…"
+                ready=0
+              fi
+            done
+            if [ "$ready" = "1" ]; then
+              echo "prod готов: все smoke-страницы 200"
               exit 0
             fi
-            echo "prod health: $code, ждём…"
-            sleep 5
+            sleep 10
           done
-          echo "::error::prod не ответил 200 за 5 минут"
+          echo "::error::прод не отдал все smoke-страницы 200 за 10 минут"
           exit 1
       - name: Публичный smoke
         run: npx playwright test tests/prod-smoke.spec.ts --workers=1
