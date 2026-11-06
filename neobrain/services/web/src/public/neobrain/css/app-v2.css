@@ -1569,3 +1569,15 @@ html[data-theme="nb-light"] .app-shell .nb-ide-banner-icon { color: var(--nb-acc
     align-items: center;
   }
 }
+
+@media (max-width: 900px) {
+  .app-shell .nb-action-link,
+  .app-shell .nb-blog-more,
+  .app-shell .nb-blog-card h2 a,
+  .app-shell .nb-help-card-links a {
+    min-height: 40px;
+    display: inline-flex;
+    align-items: center;
+  }
+  .app-shell .nb-help-card-links a { display: flex; }
+}
