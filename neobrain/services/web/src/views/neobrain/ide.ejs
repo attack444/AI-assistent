@@ -29,6 +29,7 @@
     </select>
     <a class="nb-btn nb-btn--ghost nb-btn--sm" href="/neobrain/projects">+ Создать проект</a>
     <button type="button" class="nb-btn nb-btn--ghost nb-btn--sm" id="idePreviewTop">◫ Предпросмотр</button>
+    <button type="button" class="nb-btn nb-btn--ghost nb-btn--sm" id="ideHistoryBtn" <%= _project ? '' : 'disabled' %>>⟲ История</button>
     <button type="button" class="nb-btn nb-btn--sm" id="ideSaveBtn" <%= _project ? '' : 'disabled' %>>Сохранить</button>
   </div>
 </div>
@@ -117,5 +118,56 @@
   </aside>
 </div>
 
+<!-- История проекта: версии, diff, откат, бэкапы -->
+<div id="ideHistoryModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="ideHistoryTitle" hidden>
+  <div class="modal-card nb-history-modal">
+    <div class="nb-history-head">
+      <div>
+        <h3 id="ideHistoryTitle">История проекта</h3>
+        <p class="nb-hint">Версии, изменения и резервные копии — без выхода из IDE.</p>
+      </div>
+      <button type="button" id="ideHistoryClose" class="modal-close-btn" aria-label="Закрыть">✕</button>
+    </div>
+
+    <div class="nb-history-tabs" role="tablist" aria-label="История проекта">
+      <button type="button" class="nb-tab is-active" data-history-tab="versions" role="tab" aria-selected="true">Версии</button>
+      <button type="button" class="nb-tab" data-history-tab="backups" role="tab" aria-selected="false">Резервные копии</button>
+    </div>
+
+    <p class="nb-history-status" id="ideHistoryStatus" role="status"></p>
+
+    <section data-history-panel="versions">
+      <div class="nb-history-toolbar">
+        <span class="nb-hint">Коммиты проекта. Выберите версию, чтобы увидеть изменения после неё.</span>
+        <button type="button" class="nb-btn nb-btn--ghost nb-btn--sm" id="ideRevertBtn" hidden>Отменить последнюю правку</button>
+      </div>
+      <div class="nb-history-layout">
+        <div class="nb-history-list" id="ideVersionList">
+          <p class="nb-table-empty">Загрузка истории…</p>
+        </div>
+        <div class="nb-history-detail">
+          <div id="ideHistoryDiff" class="nb-history-diff-wrap">
+            <div class="nb-history-empty"><b>Выберите версию</b><span>Здесь появится diff изменений.</span></div>
+          </div>
+          <div class="nb-history-actions">
+            <button type="button" class="nb-btn nb-btn--sm" id="ideRestoreVersionBtn" hidden>Восстановить версию</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section data-history-panel="backups" hidden>
+      <div class="nb-history-toolbar">
+        <span class="nb-hint">Резервная копия сохраняет файлы проекта до рискованной правки.</span>
+        <button type="button" class="nb-btn nb-btn--sm" id="ideBackupCreate">Создать копию</button>
+      </div>
+      <div class="nb-history-list nb-history-backups" id="ideBackupList">
+        <p class="nb-table-empty">Загрузка резервных копий…</p>
+      </div>
+    </section>
+  </div>
+</div>
+
 <script src="/static/neobrain/js/ide.js?v=5"></script>
+<script src="/static/neobrain/js/project-history.js?v=1"></script>
 <%- include('../partials/foot', { _layout: 'app', site: 'neobrain' }) %>

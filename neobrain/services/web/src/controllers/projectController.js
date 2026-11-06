@@ -892,7 +892,7 @@ async function backupCreate(req, res) {
   if (!found) return res.status(404).json({ error: "проект не найден" });
   try {
     const backup = await makeBackup(found.project.id);
-    if (!backup) return res.status(400).json({ error: "папка сайта ещё не создана — сначала задеплойте" });
+    if (!backup) return res.status(400).json({ error: "в проекте пока нет файлов — создайте файл и повторите" });
     res.json({ ok: true, backup });
   } catch (e) {
     res.status(500).json({ error: "не удалось создать бэкап: " + (e.message || "").slice(0, 200) });

@@ -71,6 +71,7 @@
             <a class="btn-ghost" href="/p/${id}/" target="_blank" rel="noopener">Превью</a>
             <a class="btn-ghost" href="/api/projects/${id}/export">Скачать ZIP</a>
             <a class="btn-ghost" href="/api/projects/${id}/export-git">Скачать Git bundle</a>
+            <a class="btn-ghost" href="/neobrain/ide?project=${id}&history=1">История</a>
             ${canEdit ? `<button class="btn-ghost memory-btn" type="button" data-id="${p.id}" data-name="${escapeHtml(p.name)}">Память</button>` : ""}
             ${canEdit ? `<button class="btn-ghost rollback-btn" type="button" data-id="${p.id}">Откатить</button>` : ""}
             ${canAdmin ? `<button class="btn-danger delete-btn" type="button" data-id="${p.id}" data-name="${escapeHtml(p.name)}">Удалить</button>` : ""}
