@@ -159,15 +159,17 @@ Docker secrets, поэтому их нет в `environment:` стека — эт
 
 Публичные: `/` (лендинг), `/neobrain/login`, `/neobrain/plans`, `/neobrain/agent`,
 `/neobrain/blog`, `/neobrain/about`, `/neobrain/faq`, `/neobrain/seo-tools`,
-`/neobrain/uslugi`, `/neobrain/learn`, `/neobrain/examples`, `/neobrain/deploy`,
+`/neobrain/learn`, `/neobrain/examples`,
 юридические (`/neobrain/oferta|privacy|refund|requisites`).
 
-Под входом: `/neobrain/dashboard`, `/neobrain/chat`, `/neobrain/projects`,
+Под входом: `/neobrain/dashboard`, `/neobrain/ide`, `/neobrain/projects`,
 `/neobrain/cabinet`, `/neobrain/integrations`, `/neobrain/seo`, `/neobrain/balance`,
 `/neobrain/profile`, `/s/<slug>/{dashboard,analytics,settings}`, `/neobrain/admin`.
 
-Редиректы (301): `/neobrain` → `/`, `/neobrain/ai-agent` → `/`; на игровом хосте
-`/games` → `/`, `/games/gallery` и `/games/fun` → каталог.
+Редиректы (301): `/neobrain` → `/`, `/neobrain/ai-agent` → `/`,
+`/neobrain/uslugi` и `/neobrain/uslugi/:slug` → `/neobrain/seo-tools`;
+302: `/neobrain/deploy` → `/neobrain/chat` → `/neobrain/ide`;
+на игровом хосте `/games` → `/`, `/games/gallery` и `/games/fun` → каталог.
 
 Служебные: `/health`, `/health/agent`, `/health/deploy`, `/health/seo`,
 `/sitemap.xml`, `/sitemap_index.xml`, `/robots.txt`, `/p/{projectId}/`,

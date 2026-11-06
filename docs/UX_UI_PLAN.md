@@ -81,14 +81,14 @@ IA**, а продуктовый инструмент (`/neobrain/seo`) выгл�
 | Маршрут | Гость | Авторизован | Оболочка |
 |---|---|---|---|
 | `/`, `/neobrain` | marketing | редирект в app | public |
-| `/neobrain/agent`, `/uslugi`, `/seo-tools`, `/examples` | public | public | public |
+| `/neobrain/agent`, `/seo-tools`, `/examples` | public | public | public |
 | `/neobrain/learn`, `/blog`, `/about`, `/help` | public | public | public |
 | `/neobrain/plans` | public | app или public-purchase | решить в Phase 0 |
 | `/neobrain/seo`, `/neobrain/seo/*` | public CTA | **app** | app |
 | `/neobrain/dashboard` | login | app | app |
 | `/neobrain/projects` | login | app | app |
 | `/neobrain/balance`, `/reports`, `/integrations` | login | app | app |
-| `/neobrain/chat` | guest demo | fullscreen | fullscreen |
+| `/neobrain/ide` | login | app | IDE fullscreen |
 | `/neobrain/login`, reset | standalone | standalone | auth |
 | `/p/*`, maintenance, 404 | standalone | standalone | minimal |
 | `/admin/*` | admin | admin | отдельная admin-оболочка |

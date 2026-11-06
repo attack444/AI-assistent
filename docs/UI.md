@@ -7,9 +7,9 @@
 
 | Что | Файл | Комментарий |
 |---|---|---|
-| Публичные страницы (`/`, `/uslugi`, `/plans`, …) | `public/neobrain/css/style.css` | основной файл |
+| Публичные страницы (`/`, `/plans`, `/seo-tools`, …) | `public/neobrain/css/style.css` | основной файл |
 | Кабинет/админка (app-shell) | `public/neobrain/css/app-shell.css` | sidebar + topbar |
-| IDE `/neobrain/chat` | inline `<style id="ide-layout-styles">` в `views/neobrain/chat.ejs` | полноэкранная раскладка, единственное место, где инлайн допустим |
+| IDE `/neobrain/ide` | `public/neobrain/css/app-v2.css` (блок `.nb-ide-*`) | полноэкранная раскладка IDE |
 | Игры 5mb2 | `public/games/css/*` | отдельная тема |
 
 Новые стили — только в соответствующий файл. Не добавляйте новый `<style>` в
