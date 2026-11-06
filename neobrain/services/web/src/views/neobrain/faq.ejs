@@ -1,4 +1,4 @@
-<%- include('../partials/head', { title: title, user: user, site: 'neobrain', description: (typeof description !== 'undefined' ? description : undefined), _site: 'neobrain', _layout: 'app', activeSite: null, sites: [], currentPath: '/neobrain/faq' }) %>
+<%- include('../partials/head', { title: title, user: user, site: 'neobrain', description: (typeof description !== 'undefined' ? description : undefined), _site: 'neobrain', _layout: 'app', themeDefault: user ? 'dark' : 'light', activeSite: null, sites: [], currentPath: '/neobrain/faq' }) %>
 
 <style>
   .nb-faq-list { display: grid; gap: 8px; }

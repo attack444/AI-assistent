@@ -31,7 +31,7 @@
 <aside class="app-sidebar" id="appSidebar">
   <button type="button" class="app-sidebar-close" id="appSidebarClose" aria-label="Закрыть меню">✕</button>
 
-  <a class="app-brand" href="/neobrain/dashboard" aria-label="NeoBrain — на главную">
+  <a class="app-brand" href="<%= _isGuest ? '/' : '/neobrain/dashboard' %>" aria-label="<%= _isGuest ? 'NeoBrain — на главную' : 'NeoBrain — в кабинет' %>">
     <span class="app-brand-icon">N</span>
     <span class="app-brand-text">NeoBrain</span>
   </a>

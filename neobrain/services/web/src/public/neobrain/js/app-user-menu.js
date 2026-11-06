@@ -214,6 +214,9 @@
          <a class="ux-menu-item" href="/neobrain/profile">⚙️ Настройки</a>
          <a class="ux-menu-item" href="/neobrain/balance">💳 Баланс и тариф</a>
          <a class="ux-menu-item" href="/neobrain/plans">💎 Тарифы</a>
+         <a class="ux-menu-item" href="/neobrain/reports">📊 Отчёты</a>
+         <a class="ux-menu-item" href="/neobrain/workspace">👥 Команда</a>
+         <a class="ux-menu-item" href="/neobrain/integrations">🔌 Интеграции</a>
          <a class="ux-menu-item" href="/neobrain/faq">❔ Помощь</a>
          <button type="button" class="ux-menu-item ux-menu-danger" id="uxLogout">Выйти</button>`;
     document.body.appendChild(menu);
