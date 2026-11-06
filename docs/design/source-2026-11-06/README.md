@@ -6,16 +6,16 @@ SHA-256 исходного ZIP: `9BEB0EA04A0959E17FBD44D2946384542A276E446E67DBE
 
 Это **эталонные макеты интерфейса NeoBrain**, а не скриншоты старой вёрстки:
 
-- `NeoBrain — Обзор.png` — dashboard;
-- `NeoBrain — ИИ-агенты.png` — каталог агентов;
-- `NeoBrain — Диалог с ИИ-агентом.png` — новая задача/конфигурация;
-- `NeoBrain — Проекты.png` — проекты и шаблоны;
-- `NeoBrain — NeoBrain IDE.png` — IDE + ИИ-помощник;
-- `NeoBrain — Баланс.png` — баланс и история;
-- `NeoBrain — SEO-инструменты.png` — аудит;
-- `NeoBrain — Обучение.png` — курсы;
-- `NeoBrain — Справка.png` — помощь;
-- `NeoBrain — Личный профиль.png` — настройки.
+- `overview.png` — dashboard;
+- `agents.png` — каталог агентов;
+- `agent-dialog.png` — новая задача/конфигурация;
+- `projects.png` — проекты и шаблоны;
+- `ide.png` — IDE + ИИ-помощник;
+- `balance.png` — баланс и история;
+- `seo-tools.png` — аудит;
+- `learn.png` — курсы;
+- `help.png` — помощь;
+- `profile.png` — настройки.
 
 Размеры — 1440 px по ширине, фон и палитра — из `app-v2.css`
 (`--nb-bg`, `--nb-panel`, `--nb-line`, `--nb-accent`, `--nb-text`, `--nb-muted`).
