@@ -233,8 +233,9 @@ pages.get("/blog/:slug", (req, res) => {
   // 404-вьюха для хоста neobrain — partials/404 (см. app.js isGamesHost-ветку).
   if (!post) return res.status(404).render("partials/404", { title: "Статья не найдена", user: req.user });
   const plain = (post.body || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+  const fullTitle = `${post.title} — блог NeoBrain`;
   res.render("neobrain/blog-post", {
-    title: `${post.title} — блог NeoBrain`,
+    title: fullTitle.length > 65 ? post.title : fullTitle,
     description: (post.description || plain).slice(0, 160),
     user: req.user,
     post,

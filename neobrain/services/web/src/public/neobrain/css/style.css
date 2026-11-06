@@ -177,9 +177,10 @@ canvas{max-width:100%}
 #reviewsList{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:16px}
 
 /* Переключатель тем — см. head.ejs */
-.theme-switch{display:flex;gap:4px;align-items:center;padding:4px;border:1px solid var(--line);border-radius:20px}
-.theme-dot{width:20px;height:20px;border-radius:50%;border:2px solid transparent;cursor:pointer;padding:0}
-.theme-dot[aria-pressed="true"]{border-color:var(--ink)}
+.theme-switch{display:flex;gap:2px;align-items:center;padding:3px;border:1px solid var(--line);border-radius:22px}
+.theme-dot{width:40px;height:40px;border-radius:50%;border:0;background:transparent;cursor:pointer;padding:0;display:inline-flex;align-items:center;justify-content:center}
+.theme-dot-core{display:block;width:16px;height:16px;border-radius:50%;box-shadow:0 0 0 1px rgba(0,0,0,.14) inset}
+.theme-dot[aria-pressed="true"] .theme-dot-core{box-shadow:0 0 0 2px var(--ink)}
 
 /* Модалка "Поделиться сайтом" */
 .modal-overlay{position:fixed;inset:0;background:var(--overlay);display:flex;
@@ -4620,4 +4621,40 @@ input, textarea, select {
   .app-footer-inner { align-items: flex-start; flex-direction: column; gap: 10px; }
   .app-footer-brand-block { gap: 8px 12px; }
   .app-footer-links { gap: 8px 14px; }
+}
+
+/* =============================================================================
+   Мобильные цели нажатия (2026-11-06): standalone-контролы >= 40–44 px.
+   Inline-ссылки внутри текста не растягиваем.
+   ============================================================================= */
+@media (max-width: 900px) {
+  .brand, .app-brand, .app-footer-brand,
+  .app-sidebar-close, .app-burger, .app-icon-btn, .app-avatar-mini {
+    min-height: 44px;
+  }
+  .app-sidebar-close, .app-burger, .app-icon-btn, .app-avatar-mini {
+    min-width: 44px;
+  }
+  .nb-btn, .btn, .btn-ghost, .nb-tab, .auth-tab, .auth-submit {
+    min-height: 44px;
+  }
+  .auth-eye { min-width: 40px; min-height: 40px; }
+  .nb-btn--sm { min-height: 40px; }
+  .nb-input, .nb-select, .nb-textarea,
+  .plans-calc-body input[type="number"], .plans-calc-body input[type="range"] {
+    min-height: 44px;
+  }
+  .app-footer-links a, .app-footer-brand {
+    min-height: 40px;
+    display: inline-flex;
+    align-items: center;
+  }
+  .filter-chip, .nf-chips a {
+    min-height: 40px;
+    display: inline-flex;
+    align-items: center;
+  }
+}
+@media (max-width: 900px) {
+  .app-footer-links a { min-width: 40px; justify-content: center; }
 }
