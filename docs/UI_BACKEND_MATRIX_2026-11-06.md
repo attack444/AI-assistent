@@ -28,8 +28,9 @@
   `body` оставался `rgb(245,245,247)`, topbar — `rgb(255,255,255)`,
   а `.app-shell`/`.app-content` уже `rgb(17,18,21)`. В IDE на light-теме
   редактор/превью/терминал становятся чёрными прямоугольниками;
-- **P1:** приватные SEO-страницы (`/seo/sites`, `/seo/orders`,
-  `/seo/content`) — старый светлый layout без app-shell, не как в макетах;
+- **P1 (исправлено):** приватные SEO-страницы (`/seo/sites`, `/seo/orders`,
+  `/seo/content`) переведены на app-shell; отчёт —
+  [P1_SEO_APP_SHELL_2026-11-06.md](P1_SEO_APP_SHELL_2026-11-06.md);
 - **P1:** у проектов есть backend, но нет UI для версий/diff/revert, бэкапов,
   staging, домена/SSL, деплоя, аналитики, ошибок, care/visual-check, usage;
 - **P1:** GitHub OAuth/репозитории/пуш есть в API, но в интерфейсе нет ни
@@ -107,7 +108,7 @@
 | Функция | API | Страница | Статус | Приоритет |
 |---|---|---|---|---|
 | SEO-инструменты | `/api/seo/*` | `/seo` | ✅ app-shell | — |
-| Сайты / заказы / контент | `/api/seo/sites|orders` | `/seo/sites`, `/seo/orders`, `/seo/content` | 🟡 старый layout без app-shell | **P1** |
+| Сайты / заказы / контент | `/api/seo/sites|orders` | `/seo/sites`, `/seo/orders`, `/seo/content` | ✅ app-shell (P1) | — |
 | Аудит/quick-check/meta | `/api/seo/audit`, `/quick-check`, `/meta` | `/seo`, `/seo-tools` | ✅/🟡 | P2 |
 | GSC/Яндекс интеграции | `/api/seo/integrations/*` | `/seo/site/:id` | 🟡 UI есть, внешние | P2 |
 | PDF-отчёты | `/api/seo/reports/*` | `/reports` | 🟡 UI не проверен | P2 |
@@ -149,8 +150,8 @@
 
 1. **P0 — light-тема**: починить editor/preview/terminal и фон body/app-shell;
    после этого проверить dashboard/IDE/projects на 1440/390.
-2. **P1 — SEO-страницы**: перевести `/seo/sites`, `/seo/orders`,
-   `/seo/content` на app-shell и текущие компоненты, без смены данных.
+2. ~~**P1 — SEO-страницы**: перевести `/seo/sites`, `/seo/orders`,
+   `/seo/content` на app-shell~~ — **сделано**.
 3. **P1 — проекты**: добавить UI для версий/diff/revert, бэкапов, staging,
    домена, деплоя. Это не косметика — backend-функции уже работают, но
    недоступны пользователю.
