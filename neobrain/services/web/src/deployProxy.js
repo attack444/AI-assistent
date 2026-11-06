@@ -183,7 +183,7 @@ router.use("/:projectId", async (req, res) => {
   }
 
   // static (или dynamic без container-режима) → отдаём файлы с диска.
-  const safeTarget = await ensureStaticPathSafe(projectId, req.url);
+  const safeTarget = await ensureStaticPathSafe(projectId, req.originalUrl.replace(/^\/p/, ""));
   if (!safeTarget) return res.status(404).send("Not found");
   return express.static(path.join(SITES_ROOT, projectId), { redirect: true })(req, res, () =>
     res.status(404).send("Not found")
