@@ -15,6 +15,14 @@ export default defineConfig({
     ignoreHTTPSErrors: process.env.E2E_IGNORE_HTTPS === "1",
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
-    launchOptions: { args: ["--no-sandbox", "--disable-setuid-sandbox"] },
+    launchOptions: {
+      args: [
+        "--no-sandbox",
+        "--disable-setuid-sandbox",
+        ...(process.env.E2E_ORIGIN_IP
+          ? [`--host-resolver-rules=MAP neobrain.site ${process.env.E2E_ORIGIN_IP}`]
+          : []),
+      ],
+    },
   },
 });
