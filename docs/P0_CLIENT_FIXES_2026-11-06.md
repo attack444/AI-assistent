@@ -61,7 +61,19 @@
 - копирайт: 0 вхождений «100 ₽ на баланс», «× 50 %», «3 запроса без регистрации»;
 - meta главной/тарифов/агента обновлены.
 
-## 3. Что не входит в P0
+## 3. Прод
+
+- release `ba8164ea`, deploy success;
+- 4 сервиса `1/1`, `/health` 200;
+- `/help` 200: app-shell, 0 больших SVG, 0 console errors, 1440/390 без overflow;
+- `/help` и `/help/first-project` — app-shell;
+- `/neobrain/plans` — 0 theme-dot, светлая;
+- `/neobrain/ide` гость → `302 /neobrain/login?next=%2Fneobrain%2Fide`;
+- home: нет «100 ₽ на баланс», есть «3 бесплатные попытки»;
+- agent: нет «без регистрации», есть «3 попытки после входа»;
+- plans: нет «× 50 %», есть «× 1.5».
+
+## 4. Что не входит в P0
 
 - единая оболочка blog/examples/faq/help;
 - 75 дублей H1;
