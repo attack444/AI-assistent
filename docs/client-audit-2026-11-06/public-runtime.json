@@ -1,0 +1,5318 @@
+[
+  {
+    "name": "home",
+    "path": "/",
+    "status": 200,
+    "title": "ИИ-агент для кода — diff, версии и ZIP | NeoBrain",
+    "desc": "Опишите задачу по-русски: агент изменит файлы, покажет diff, а вы примете правки и скачаете ZIP. 100 ₽ на баланс после входа, без абонемента.",
+    "canonical": "https://neobrain.site/",
+    "robots": "index, follow",
+    "lang": "ru",
+    "h1": [
+      "Устали платить программисту за каждую правку? Сделайте это за минуту."
+    ],
+    "h2": [
+      "Начните с готового сценария — создайте сайт через ИИ-агента",
+      "Кейсы: что реально сделали через NeoBrain",
+      "Примеры",
+      "Бесплатный SEO-аудит сайта",
+      "Как работает ИИ-агент",
+      "Что вы получаете",
+      "Вопросы и ответы",
+      "Смотрите также",
+      "Опишите задачу — через минуту увидите результат"
+    ],
+    "words": 752,
+    "header": [
+      {
+        "t": "🏠 Главная",
+        "h": "/"
+      },
+      {
+        "t": "🤖 ИИ-агент",
+        "h": "/neobrain/ide"
+      },
+      {
+        "t": "🗂️ Проекты",
+        "h": "/neobrain/projects"
+      },
+      {
+        "t": "🖼️ Примеры",
+        "h": "/neobrain/examples"
+      },
+      {
+        "t": "SEO с ИИ",
+        "h": "/neobrain/uslugi"
+      },
+      {
+        "t": "SEO-инструменты",
+        "h": "/neobrain/seo-tools"
+      },
+      {
+        "t": "Пакетный аудит",
+        "h": "/neobrain/seo"
+      },
+      {
+        "t": "💎 Тарифы",
+        "h": "/neobrain/plans"
+      },
+      {
+        "t": "🎓 Обучение",
+        "h": "/neobrain/learn"
+      },
+      {
+        "t": "📰 Блог",
+        "h": "/neobrain/blog"
+      },
+      {
+        "t": "Начать бесплатно",
+        "h": "/neobrain/login"
+      },
+      {
+        "t": "Вход",
+        "h": "/neobrain/login"
+      },
+      {
+        "t": "Попробовать бесплатно (3 попытки)",
+        "h": "/neobrain/ide"
+      },
+      {
+        "t": "Проверить сайт",
+        "h": "/neobrain/seo-tools"
+      },
+      {
+        "t": "3 бесплатные попытки",
+        "h": "/neobrain/plans"
+      },
+      {
+        "t": "разделе «Примеры»",
+        "h": "/neobrain/examples"
+      },
+      {
+        "t": "Попробовать агента →",
+        "h": "/neobrain/ide"
+      },
+      {
+        "t": "SEO-аудит",
+        "h": "/neobrain/seo-tools"
+      },
+      {
+        "t": "SEO под ключ",
+        "h": "/neobrain/uslugi"
+      },
+      {
+        "t": "Проверить сайт",
+        "h": "/neobrain/seo-tools"
+      },
+      {
+        "t": "видео-гайда «первый APK»",
+        "h": "/neobrain/guides/first-apk"
+      },
+      {
+        "t": "Открыть Learn →",
+        "h": "/neobrain/learn"
+      },
+      {
+        "t": "Играть в Океан 2048",
+        "h": "/games/game/ocean-2048"
+      },
+      {
+        "t": "Кейс в блоге",
+        "h": "/neobrain/blog/kak-ya-delal-i-deployal-okean-2048"
+      },
+      {
+        "t": "Проверить свой сайт",
+        "h": "/neobrain/seo-tools"
+      }
+    ],
+    "footer": [
+      {
+        "t": "Проверить свой сайт",
+        "h": "/neobrain/seo-tools"
+      },
+      {
+        "t": "Заказать так же",
+        "h": "/neobrain/uslugi"
+      },
+      {
+        "t": "Смотреть примеры",
+        "h": "/neobrain/examples"
+      },
+      {
+        "t": "SEO-инструменты",
+        "h": "/neobrain/seo-tools"
+      },
+      {
+        "t": "ИИ-агент для правок Что умеет, что вы контролируете и скольк",
+        "h": "/neobrain/agent"
+      },
+      {
+        "t": "ИИ-агент в IDE Правки кода, diff и экспорт проекта.",
+        "h": "/neobrain/ide"
+      },
+      {
+        "t": "SEO-аудит бесплатно Проверка страницы по 8 параметрам.",
+        "h": "/neobrain/seo-tools"
+      },
+      {
+        "t": "Попробовать бесплатно (3 попытки)",
+        "h": "/neobrain/ide"
+      },
+      {
+        "t": "Проверить сайт",
+        "h": "/neobrain/seo-tools"
+      },
+      {
+        "t": "ИИ-агент",
+        "h": "/neobrain/ide"
+      },
+      {
+        "t": "Проекты",
+        "h": "/neobrain/projects"
+      },
+      {
+        "t": "Тарифы",
+        "h": "/neobrain/plans"
+      },
+      {
+        "t": "Обучение",
+        "h": "/neobrain/learn"
+      },
+      {
+        "t": "SEO с ИИ",
+        "h": "/neobrain/uslugi"
+      },
+      {
+        "t": "SEO-инструменты",
+        "h": "/neobrain/seo-tools"
+      },
+      {
+        "t": "Пакетный аудит",
+        "h": "/neobrain/seo"
+      },
+      {
+        "t": "Частые вопросы",
+        "h": "/neobrain/faq"
+      },
+      {
+        "t": "Справочный центр",
+        "h": "/help"
+      },
+      {
+        "t": "О сервисе",
+        "h": "/neobrain/about"
+      },
+      {
+        "t": "Личный кабинет",
+        "h": "/neobrain/login"
+      },
+      {
+        "t": "Начать бесплатно",
+        "h": "/neobrain/login"
+      },
+      {
+        "t": "Оферта",
+        "h": "/neobrain/oferta"
+      },
+      {
+        "t": "Конфиденциальность",
+        "h": "/neobrain/privacy"
+      },
+      {
+        "t": "Возврат средств",
+        "h": "/neobrain/refund"
+      },
+      {
+        "t": "Реквизиты",
+        "h": "/neobrain/requisites"
+      },
+      {
+        "t": "Поддержка",
+        "h": "/help"
+      },
+      {
+        "t": "Условия",
+        "h": "/neobrain/oferta"
+      },
+      {
+        "t": "Конфиденциальность",
+        "h": "/neobrain/privacy"
+      },
+      {
+        "t": "Реквизиты",
+        "h": "/neobrain/requisites"
+      },
+      {
+        "t": "политике конфиденциальности",
+        "h": "/neobrain/privacy"
+      }
+    ],
+    "links": 68,
+    "images": 2,
+    "noAlt": 0,
+    "forms": 2,
+    "inputs": 3,
+    "unlabeled": 1,
+    "small": 54,
+    "overflow": false,
+    "scroll": [
+      1440,
+      1440
+    ],
+    "theme": "nb-light",
+    "shell": false,
+    "bg": "rgb(248, 250, 252)",
+    "font": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "lcp": 1796,
+    "cls": 0.00001872878086419753,
+    "long": 314,
+    "ttfb": 125.19999999925494,
+    "dcl": 713.2999999988824,
+    "load": 1871.5999999996275,
+    "transfer": 205038,
+    "resources": 24,
+    "skip": true,
+    "jsonld": 3,
+    "errs": [],
+    "bad": []
+  },
+  {
+    "name": "plans",
+    "path": "/neobrain/plans",
+    "status": 200,
+    "title": "Тарифы NeoBrain — оплата токенов по факту",
+    "desc": "Оплата токенов агента по факту (×1.5), без хостинга и обязательных подписок. 100 ₽ на баланс после регистрации.",
+    "canonical": "https://neobrain.site/neobrain/plans",
+    "robots": "index, follow",
+    "lang": "ru",
+    "h1": [
+      "Тарифы"
+    ],
+    "h2": [
+      "Сколько стоит задача",
+      "Калькулятор",
+      "Оплата по факту",
+      "Вопросы по оплате"
+    ],
+    "words": 330,
+    "header": [
+      {
+        "t": "🏠 Главная",
+        "h": "/"
+      },
+      {
+        "t": "🤖 ИИ-агент",
+        "h": "/neobrain/ide"
+      },
+      {
+        "t": "🗂️ Проекты",
+        "h": "/neobrain/projects"
+      },
+      {
+        "t": "🖼️ Примеры",
+        "h": "/neobrain/examples"
+      },
+      {
+        "t": "SEO с ИИ",
+        "h": "/neobrain/uslugi"
+      },
+      {
+        "t": "SEO-инструменты",
+        "h": "/neobrain/seo-tools"
+      },
+      {
+        "t": "Пакетный аудит",
+        "h": "/neobrain/seo"
+      },
+      {
+        "t": "💎 Тарифы",
+        "h": "/neobrain/plans"
+      },
+      {
+        "t": "🎓 Обучение",
+        "h": "/neobrain/learn"
+      },
+      {
+        "t": "📰 Блог",
+        "h": "/neobrain/blog"
+      },
+      {
+        "t": "Начать бесплатно",
+        "h": "/neobrain/login"
+      },
+      {
+        "t": "Вход",
+        "h": "/neobrain/login"
+      },
+      {
+        "t": "Главная",
+        "h": "/neobrain"
+      },
+      {
+        "t": "Пополнить баланс",
+        "h": "/neobrain/balance"
+      },
+      {
+        "t": "Начать бесплатно",
+        "h": "/neobrain/login?next=/neobrain/plans"
+      },
+      {
+        "t": "Пополнить баланс →",
+        "h": "/neobrain/balance"
+      },
+      {
+        "t": "ИИ-агент",
+        "h": "/neobrain/ide"
+      },
+      {
+        "t": "Проекты",
+        "h": "/neobrain/projects"
+      },
+      {
+        "t": "Тарифы",
+        "h": "/neobrain/plans"
+      },
+      {
+        "t": "Обучение",
+        "h": "/neobrain/learn"
+      },
+      {
+        "t": "SEO с ИИ",
+        "h": "/neobrain/uslugi"
+      },
+      {
+        "t": "SEO-инструменты",
+        "h": "/neobrain/seo-tools"
+      },
+      {
+        "t": "Пакетный аудит",
+        "h": "/neobrain/seo"
+      },
+      {
+        "t": "Частые вопросы",
+        "h": "/neobrain/faq"
+      },
+      {
+        "t": "Справочный центр",
+        "h": "/help"
+      }
+    ],
+    "footer": [
+      {
+        "t": "💎 Тарифы",
+        "h": "/neobrain/plans"
+      },
+      {
+        "t": "🎓 Обучение",
+        "h": "/neobrain/learn"
+      },
+      {
+        "t": "📰 Блог",
+        "h": "/neobrain/blog"
+      },
+      {
+        "t": "Начать бесплатно",
+        "h": "/neobrain/login"
+      },
+      {
+        "t": "Вход",
+        "h": "/neobrain/login"
+      },
+      {
+        "t": "Главная",
+        "h": "/neobrain"
+      },
+      {
+        "t": "Пополнить баланс",
+        "h": "/neobrain/balance"
+      },
+      {
+        "t": "Начать бесплатно",
+        "h": "/neobrain/login?next=/neobrain/plans"
+      },
+      {
+        "t": "Пополнить баланс →",
+        "h": "/neobrain/balance"
+      },
+      {
+        "t": "ИИ-агент",
+        "h": "/neobrain/ide"
+      },
+      {
+        "t": "Проекты",
+        "h": "/neobrain/projects"
+      },
+      {
+        "t": "Тарифы",
+        "h": "/neobrain/plans"
+      },
+      {
+        "t": "Обучение",
+        "h": "/neobrain/learn"
+      },
+      {
+        "t": "SEO с ИИ",
+        "h": "/neobrain/uslugi"
+      },
+      {
+        "t": "SEO-инструменты",
+        "h": "/neobrain/seo-tools"
+      },
+      {
+        "t": "Пакетный аудит",
+        "h": "/neobrain/seo"
+      },
+      {
+        "t": "Частые вопросы",
+        "h": "/neobrain/faq"
+      },
+      {
+        "t": "Справочный центр",
+        "h": "/help"
+      },
+      {
+        "t": "О сервисе",
+        "h": "/neobrain/about"
+      },
+      {
+        "t": "Личный кабинет",
+        "h": "/neobrain/login"
+      },
+      {
+        "t": "Начать бесплатно",
+        "h": "/neobrain/login"
+      },
+      {
+        "t": "Оферта",
+        "h": "/neobrain/oferta"
+      },
+      {
+        "t": "Конфиденциальность",
+        "h": "/neobrain/privacy"
+      },
+      {
+        "t": "Возврат средств",
+        "h": "/neobrain/refund"
+      },
+      {
+        "t": "Реквизиты",
+        "h": "/neobrain/requisites"
+      },
+      {
+        "t": "Поддержка",
+        "h": "/help"
+      },
+      {
+        "t": "Условия",
+        "h": "/neobrain/oferta"
+      },
+      {
+        "t": "Конфиденциальность",
+        "h": "/neobrain/privacy"
+      },
+      {
+        "t": "Реквизиты",
+        "h": "/neobrain/requisites"
+      },
+      {
+        "t": "политике конфиденциальности",
+        "h": "/neobrain/privacy"
+      }
+    ],
+    "links": 42,
+    "images": 2,
+    "noAlt": 0,
+    "forms": 1,
+    "inputs": 1,
+    "unlabeled": 0,
+    "small": 41,
+    "overflow": false,
+    "scroll": [
+      1440,
+      1440
+    ],
+    "theme": "nb-light",
+    "shell": false,
+    "bg": "rgb(248, 250, 252)",
+    "font": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "lcp": 1616,
+    "cls": 0.00009649305555555556,
+    "long": 162,
+    "ttfb": 66.20000000111759,
+    "dcl": 445.30000000074506,
+    "load": 1871.5999999996275,
+    "transfer": 205135,
+    "resources": 24,
+    "skip": true,
+    "jsonld": 3,
+    "errs": [],
+    "bad": []
+  },
+  {
+    "name": "uslugi",
+    "path": "/neobrain/uslugi",
+    "status": 200,
+    "title": "SEO-услуги с ИИ — аудит, семантика, контент | NeoBrain",
+    "desc": "SEO-услуги для любого сайта: технический аудит, семантика, контент, on-page и мониторинг. ИИ + проверка, оплата с баланса.",
+    "canonical": "https://neobrain.site/neobrain/uslugi",
+    "robots": "index, follow",
+    "lang": "ru",
+    "h1": [
+      "SEO-услуги с ИИ — для любого сайта"
+    ],
+    "h2": [
+      "Услуги",
+      "Как работаем",
+      "Любой сайт — и сайт на NeoBrain",
+      "Рассчитать стоимость",
+      "Вопросы",
+      "Начните с бесплатной проверки"
+    ],
+    "words": 566,
+    "header": [
+      {
+        "t": "🏠 Главная",
+        "h": "/"
+      },
+      {
+        "t": "🤖 ИИ-агент",
+        "h": "/neobrain/ide"
+      },
+      {
+        "t": "🗂️ Проекты",
+        "h": "/neobrain/projects"
+      },
+      {
+        "t": "🖼️ Примеры",
+        "h": "/neobrain/examples"
+      },
+      {
+        "t": "SEO с ИИ",
+        "h": "/neobrain/uslugi"
+      },
+      {
+        "t": "SEO-инструменты",
+        "h": "/neobrain/seo-tools"
+      },
+      {
+        "t": "Пакетный аудит",
+        "h": "/neobrain/seo"
+      },
+      {
+        "t": "💎 Тарифы",
+        "h": "/neobrain/plans"
+      },
+      {
+        "t": "🎓 Обучение",
+        "h": "/neobrain/learn"
+      },
+      {
+        "t": "📰 Блог",
+        "h": "/neobrain/blog"
+      },
+      {
+        "t": "Начать бесплатно",
+        "h": "/neobrain/login"
+      },
+      {
+        "t": "Вход",
+        "h": "/neobrain/login"
+      },
+      {
+        "t": "Главная",
+        "h": "/"
+      },
+      {
+        "t": "Бесплатный экспресс-аудит",
+        "h": "/neobrain/seo-tools"
+      },
+      {
+        "t": "Добавить сайт / мои сайты",
+        "h": "/neobrain/seo/sites"
+      },
+      {
+        "t": "Наш кейс 100/100",
+        "h": "/neobrain/seo-case"
+      },
+      {
+        "t": "Добавить сайт →",
+        "h": "/neobrain/seo/sites"
+      },
+      {
+        "t": "Подробнее →",
+        "h": "/neobrain/uslugi/audit"
+      },
+      {
+        "t": "Создать контент →",
+        "h": "/neobrain/seo/content"
+      },
+      {
+        "t": "Подробнее →",
+        "h": "/neobrain/uslugi/content"
+      },
+      {
+        "t": "Подробнее →",
+        "h": "/neobrain/uslugi/optimization"
+      },
+      {
+        "t": "Подробнее →",
+        "h": "/neobrain/uslugi/monitoring"
+      },
+      {
+        "t": "Проверить сайт →",
+        "h": "/neobrain/seo-tools"
+      },
+      {
+        "t": "Открыть мои сайты →",
+        "h": "/neobrain/projects"
+      },
+      {
+        "t": "Проверить сайт бесплатно",
+        "h": "/neobrain/seo-tools"
+      }
+    ],
+    "footer": [
+      {
+        "t": "Подробнее →",
+        "h": "/neobrain/uslugi/audit"
+      },
+      {
+        "t": "Создать контент →",
+        "h": "/neobrain/seo/content"
+      },
+      {
+        "t": "Подробнее →",
+        "h": "/neobrain/uslugi/content"
+      },
+      {
+        "t": "Подробнее →",
+        "h": "/neobrain/uslugi/optimization"
+      },
+      {
+        "t": "Подробнее →",
+        "h": "/neobrain/uslugi/monitoring"
+      },
+      {
+        "t": "Проверить сайт →",
+        "h": "/neobrain/seo-tools"
+      },
+      {
+        "t": "Открыть мои сайты →",
+        "h": "/neobrain/projects"
+      },
+      {
+        "t": "Проверить сайт бесплатно",
+        "h": "/neobrain/seo-tools"
+      },
+      {
+        "t": "Открыть ИИ-агента",
+        "h": "/neobrain/ide"
+      },
+      {
+        "t": "ИИ-агент",
+        "h": "/neobrain/ide"
+      },
+      {
+        "t": "Проекты",
+        "h": "/neobrain/projects"
+      },
+      {
+        "t": "Тарифы",
+        "h": "/neobrain/plans"
+      },
+      {
+        "t": "Обучение",
+        "h": "/neobrain/learn"
+      },
+      {
+        "t": "SEO с ИИ",
+        "h": "/neobrain/uslugi"
+      },
+      {
+        "t": "SEO-инструменты",
+        "h": "/neobrain/seo-tools"
+      },
+      {
+        "t": "Пакетный аудит",
+        "h": "/neobrain/seo"
+      },
+      {
+        "t": "Частые вопросы",
+        "h": "/neobrain/faq"
+      },
+      {
+        "t": "Справочный центр",
+        "h": "/help"
+      },
+      {
+        "t": "О сервисе",
+        "h": "/neobrain/about"
+      },
+      {
+        "t": "Личный кабинет",
+        "h": "/neobrain/login"
+      },
+      {
+        "t": "Начать бесплатно",
+        "h": "/neobrain/login"
+      },
+      {
+        "t": "Оферта",
+        "h": "/neobrain/oferta"
+      },
+      {
+        "t": "Конфиденциальность",
+        "h": "/neobrain/privacy"
+      },
+      {
+        "t": "Возврат средств",
+        "h": "/neobrain/refund"
+      },
+      {
+        "t": "Реквизиты",
+        "h": "/neobrain/requisites"
+      },
+      {
+        "t": "Поддержка",
+        "h": "/help"
+      },
+      {
+        "t": "Условия",
+        "h": "/neobrain/oferta"
+      },
+      {
+        "t": "Конфиденциальность",
+        "h": "/neobrain/privacy"
+      },
+      {
+        "t": "Реквизиты",
+        "h": "/neobrain/requisites"
+      },
+      {
+        "t": "политике конфиденциальности",
+        "h": "/neobrain/privacy"
+      }
+    ],
+    "links": 53,
+    "images": 2,
+    "noAlt": 0,
+    "forms": 1,
+    "inputs": 3,
+    "unlabeled": 0,
+    "small": 45,
+    "overflow": false,
+    "scroll": [
+      1440,
+      1440
+    ],
+    "theme": "nb-light",
+    "shell": false,
+    "bg": "rgb(248, 250, 252)",
+    "font": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "lcp": 1412,
+    "cls": 0.00009564911265432099,
+    "long": 387,
+    "ttfb": 109.29999999888241,
+    "dcl": 830.1999999992549,
+    "load": 2060.5999999996275,
+    "transfer": 203967,
+    "resources": 23,
+    "skip": true,
+    "jsonld": 3,
+    "errs": [],
+    "bad": []
+  },
+  {
+    "name": "uslugi-audit",
+    "path": "/neobrain/uslugi/audit",
+    "status": 200,
+    "title": "SEO-аудит сайта с ИИ — аудит и семантика | NeoBrain",
+    "desc": "Автоматический SEO-аудит: индексация, метатеги, скорость, семантика и план правок. Отчёт по любому сайту, оплата с баланса.",
+    "canonical": "https://neobrain.site/neobrain/uslugi/audit",
+    "robots": "index, follow",
+    "lang": "ru",
+    "h1": [
+      "SEO-аудит и семантика — с ИИ"
+    ],
+    "h2": [
+      "Что входит",
+      "Как это работает",
+      "Вопросы",
+      "Другие услуги",
+      "Начните с бесплатной проверки"
+    ],
+    "words": 303,
+    "header": [
+      {
+        "t": "🏠 Главная",
+        "h": "/"
+      },
+      {
+        "t": "🤖 ИИ-агент",
+        "h": "/neobrain/ide"
+      },
+      {
+        "t": "🗂️ Проекты",
+        "h": "/neobrain/projects"
+      },
+      {
+        "t": "🖼️ Примеры",
+        "h": "/neobrain/examples"
+      },
+      {
+        "t": "SEO с ИИ",
+        "h": "/neobrain/uslugi"
+      },
+      {
+        "t": "SEO-инструменты",
+        "h": "/neobrain/seo-tools"
+      },
+      {
+        "t": "Пакетный аудит",
+        "h": "/neobrain/seo"
+      },
+      {
+        "t": "💎 Тарифы",
+        "h": "/neobrain/plans"
+      },
+      {
+        "t": "🎓 Обучение",
+        "h": "/neobrain/learn"
+      },
+      {
+        "t": "📰 Блог",
+        "h": "/neobrain/blog"
+      },
+      {
+        "t": "Начать бесплатно",
+        "h": "/neobrain/login"
+      },
+      {
+        "t": "Вход",
+        "h": "/neobrain/login"
+      },
+      {
+        "t": "Главная",
+        "h": "/"
+      },
+      {
+        "t": "SEO-услуги",
+        "h": "/neobrain/uslugi"
+      },
+      {
+        "t": "Рассчитать стоимость",
+        "h": "/neobrain/uslugi#calc"
+      },
+      {
+        "t": "Бесплатный экспресс-аудит",
+        "h": "/neobrain/seo-tools"
+      },
+      {
+        "t": "Добавить сайт",
+        "h": "/neobrain/seo/sites"
+      },
+      {
+        "t": "📝 Контент под SEO Статьи и страницы под спрос, без воды и п",
+        "h": "/neobrain/uslugi/content"
+      },
+      {
+        "t": "✏️ Оптимизация страниц Правим то, что уже есть: мета, структ",
+        "h": "/neobrain/uslugi/optimization"
+      },
+      {
+        "t": "📈 Мониторинг и отчёты Позиции, трафик, ошибки — регулярно и",
+        "h": "/neobrain/uslugi/monitoring"
+      },
+      {
+        "t": "Проверить сайт",
+        "h": "/neobrain/seo-tools"
+      },
+      {
+        "t": "Рассчитать",
+        "h": "/neobrain/uslugi#calc"
+      },
+      {
+        "t": "ИИ-агент",
+        "h": "/neobrain/ide"
+      },
+      {
+        "t": "Проекты",
+        "h": "/neobrain/projects"
+      },
+      {
+        "t": "Тарифы",
+        "h": "/neobrain/plans"
+      }
+    ],
+    "footer": [
+      {
+        "t": "SEO-услуги",
+        "h": "/neobrain/uslugi"
+      },
+      {
+        "t": "Рассчитать стоимость",
+        "h": "/neobrain/uslugi#calc"
+      },
+      {
+        "t": "Бесплатный экспресс-аудит",
+        "h": "/neobrain/seo-tools"
+      },
+      {
+        "t": "Добавить сайт",
+        "h": "/neobrain/seo/sites"
+      },
+      {
+        "t": "📝 Контент под SEO Статьи и страницы под спрос, без воды и п",
+        "h": "/neobrain/uslugi/content"
+      },
+      {
+        "t": "✏️ Оптимизация страниц Правим то, что уже есть: мета, структ",
+        "h": "/neobrain/uslugi/optimization"
+      },
+      {
+        "t": "📈 Мониторинг и отчёты Позиции, трафик, ошибки — регулярно и",
+        "h": "/neobrain/uslugi/monitoring"
+      },
+      {
+        "t": "Проверить сайт",
+        "h": "/neobrain/seo-tools"
+      },
+      {
+        "t": "Рассчитать",
+        "h": "/neobrain/uslugi#calc"
+      },
+      {
+        "t": "ИИ-агент",
+        "h": "/neobrain/ide"
+      },
+      {
+        "t": "Проекты",
+        "h": "/neobrain/projects"
+      },
+      {
+        "t": "Тарифы",
+        "h": "/neobrain/plans"
+      },
+      {
+        "t": "Обучение",
+        "h": "/neobrain/learn"
+      },
+      {
+        "t": "SEO с ИИ",
+        "h": "/neobrain/uslugi"
+      },
+      {
+        "t": "SEO-инструменты",
+        "h": "/neobrain/seo-tools"
+      },
+      {
+        "t": "Пакетный аудит",
+        "h": "/neobrain/seo"
+      },
+      {
+        "t": "Частые вопросы",
+        "h": "/neobrain/faq"
+      },
+      {
+        "t": "Справочный центр",
+        "h": "/help"
+      },
+      {
+        "t": "О сервисе",
+        "h": "/neobrain/about"
+      },
+      {
+        "t": "Личный кабинет",
+        "h": "/neobrain/login"
+      },
+      {
+        "t": "Начать бесплатно",
+        "h": "/neobrain/login"
+      },
+      {
+        "t": "Оферта",
+        "h": "/neobrain/oferta"
+      },
+      {
+        "t": "Конфиденциальность",
+        "h": "/neobrain/privacy"
+      },
+      {
+        "t": "Возврат средств",
+        "h": "/neobrain/refund"
+      },
+      {
+        "t": "Реквизиты",
+        "h": "/neobrain/requisites"
+      },
+      {
+        "t": "Поддержка",
+        "h": "/help"
+      },
+      {
+        "t": "Условия",
+        "h": "/neobrain/oferta"
+      },
+      {
+        "t": "Конфиденциальность",
+        "h": "/neobrain/privacy"
+      },
+      {
+        "t": "Реквизиты",
+        "h": "/neobrain/requisites"
+      },
+      {
+        "t": "политике конфиденциальности",
+        "h": "/neobrain/privacy"
+      }
+    ],
+    "links": 48,
+    "images": 2,
+    "noAlt": 0,
+    "forms": 1,
+    "inputs": 0,
+    "unlabeled": 0,
+    "small": 42,
+    "overflow": false,
+    "scroll": [
+      1440,
+      1440
+    ],
+    "theme": "nb-light",
+    "shell": false,
+    "bg": "rgb(248, 250, 252)",
+    "font": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "lcp": 1844,
+    "cls": 0.00009564911265432099,
+    "long": 242,
+    "ttfb": 61.90000000037253,
+    "dcl": 488,
+    "load": 1805.199999999255,
+    "transfer": 203967,
+    "resources": 23,
+    "skip": true,
+    "jsonld": 3,
+    "errs": [],
+    "bad": []
+  },
+  {
+    "name": "uslugi-content",
+    "path": "/neobrain/uslugi/content",
+    "status": 200,
+    "title": "SEO-контент с ИИ — статьи под запросы | NeoBrain",
+    "desc": "Генерация SEO-статей: структура под интент, title и description, HTML и перелинковка. Цена фиксируется до запуска.",
+    "canonical": "https://neobrain.site/neobrain/uslugi/content",
+    "robots": "index, follow",
+    "lang": "ru",
+    "h1": [
+      "Контент под SEO — с ИИ"
+    ],
+    "h2": [
+      "Что входит",
+      "Кому подходит",
+      "Как это работает",
+      "Вопросы",
+      "Другие услуги",
+      "Начните с бесплатной проверки"
+    ],
+    "words": 351,
+    "header": [
+      {
+        "t": "🏠 Главная",
+        "h": "/"
+      },
+      {
+        "t": "🤖 ИИ-агент",
+        "h": "/neobrain/ide"
+      },
+      {
+        "t": "🗂️ Проекты",
+        "h": "/neobrain/projects"
+      },
+      {
+        "t": "🖼️ Примеры",
+        "h": "/neobrain/examples"
+      },
+      {
+        "t": "SEO с ИИ",
+        "h": "/neobrain/uslugi"
+      },
+      {
+        "t": "SEO-инструменты",
+        "h": "/neobrain/seo-tools"
+      },
+      {
+        "t": "Пакетный аудит",
+        "h": "/neobrain/seo"
+      },
+      {
+        "t": "💎 Тарифы",
+        "h": "/neobrain/plans"
+      },
+      {
+        "t": "🎓 Обучение",
+        "h": "/neobrain/learn"
+      },
+      {
+        "t": "📰 Блог",
+        "h": "/neobrain/blog"
+      },
+      {
+        "t": "Начать бесплатно",
+        "h": "/neobrain/login"
+      },
+      {
+        "t": "Вход",
+        "h": "/neobrain/login"
+      },
+      {
+        "t": "Главная",
+        "h": "/"
+      },
+      {
+        "t": "SEO-услуги",
+        "h": "/neobrain/uslugi"
+      },
+      {
+        "t": "Рассчитать стоимость",
+        "h": "/neobrain/uslugi#calc"
+      },
+      {
+        "t": "Бесплатный экспресс-аудит",
+        "h": "/neobrain/seo-tools"
+      },
+      {
+        "t": "Открыть конструктор",
+        "h": "/neobrain/seo/content"
+      },
+      {
+        "t": "🔍 SEO-аудит и семантика Находим проблемы и собираем спрос —",
+        "h": "/neobrain/uslugi/audit"
+      },
+      {
+        "t": "✏️ Оптимизация страниц Правим то, что уже есть: мета, структ",
+        "h": "/neobrain/uslugi/optimization"
+      },
+      {
+        "t": "📈 Мониторинг и отчёты Позиции, трафик, ошибки — регулярно и",
+        "h": "/neobrain/uslugi/monitoring"
+      },
+      {
+        "t": "Проверить сайт",
+        "h": "/neobrain/seo-tools"
+      },
+      {
+        "t": "Рассчитать",
+        "h": "/neobrain/uslugi#calc"
+      },
+      {
+        "t": "ИИ-агент",
+        "h": "/neobrain/ide"
+      },
+      {
+        "t": "Проекты",
+        "h": "/neobrain/projects"
+      },
+      {
+        "t": "Тарифы",
+        "h": "/neobrain/plans"
+      }
+    ],
+    "footer": [
+      {
+        "t": "SEO-услуги",
+        "h": "/neobrain/uslugi"
+      },
+      {
+        "t": "Рассчитать стоимость",
+        "h": "/neobrain/uslugi#calc"
+      },
+      {
+        "t": "Бесплатный экспресс-аудит",
+        "h": "/neobrain/seo-tools"
+      },
+      {
+        "t": "Открыть конструктор",
+        "h": "/neobrain/seo/content"
+      },
+      {
+        "t": "🔍 SEO-аудит и семантика Находим проблемы и собираем спрос —",
+        "h": "/neobrain/uslugi/audit"
+      },
+      {
+        "t": "✏️ Оптимизация страниц Правим то, что уже есть: мета, структ",
+        "h": "/neobrain/uslugi/optimization"
+      },
+      {
+        "t": "📈 Мониторинг и отчёты Позиции, трафик, ошибки — регулярно и",
+        "h": "/neobrain/uslugi/monitoring"
+      },
+      {
+        "t": "Проверить сайт",
+        "h": "/neobrain/seo-tools"
+      },
+      {
+        "t": "Рассчитать",
+        "h": "/neobrain/uslugi#calc"
+      },
+      {
+        "t": "ИИ-агент",
+        "h": "/neobrain/ide"
+      },
+      {
+        "t": "Проекты",
+        "h": "/neobrain/projects"
+      },
+      {
+        "t": "Тарифы",
+        "h": "/neobrain/plans"
+      },
+      {
+        "t": "Обучение",
+        "h": "/neobrain/learn"
+      },
+      {
+        "t": "SEO с ИИ",
+        "h": "/neobrain/uslugi"
+      },
+      {
+        "t": "SEO-инструменты",
+        "h": "/neobrain/seo-tools"
+      },
+      {
+        "t": "Пакетный аудит",
+        "h": "/neobrain/seo"
+      },
+      {
+        "t": "Частые вопросы",
+        "h": "/neobrain/faq"
+      },
+      {
+        "t": "Справочный центр",
+        "h": "/help"
+      },
+      {
+        "t": "О сервисе",
+        "h": "/neobrain/about"
+      },
+      {
+        "t": "Личный кабинет",
+        "h": "/neobrain/login"
+      },
+      {
+        "t": "Начать бесплатно",
+        "h": "/neobrain/login"
+      },
+      {
+        "t": "Оферта",
+        "h": "/neobrain/oferta"
+      },
+      {
+        "t": "Конфиденциальность",
+        "h": "/neobrain/privacy"
+      },
+      {
+        "t": "Возврат средств",
+        "h": "/neobrain/refund"
+      },
+      {
+        "t": "Реквизиты",
+        "h": "/neobrain/requisites"
+      },
+      {
+        "t": "Поддержка",
+        "h": "/help"
+      },
+      {
+        "t": "Условия",
+        "h": "/neobrain/oferta"
+      },
+      {
+        "t": "Конфиденциальность",
+        "h": "/neobrain/privacy"
+      },
+      {
+        "t": "Реквизиты",
+        "h": "/neobrain/requisites"
+      },
+      {
+        "t": "политике конфиденциальности",
+        "h": "/neobrain/privacy"
+      }
+    ],
+    "links": 48,
+    "images": 2,
+    "noAlt": 0,
+    "forms": 1,
+    "inputs": 0,
+    "unlabeled": 0,
+    "small": 42,
+    "overflow": false,
+    "scroll": [
+      1440,
+      1440
+    ],
+    "theme": "nb-light",
+    "shell": false,
+    "bg": "rgb(248, 250, 252)",
+    "font": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "lcp": 1116,
+    "cls": 0.00009564911265432099,
+    "long": 188,
+    "ttfb": 62,
+    "dcl": 489.90000000037253,
+    "load": 724,
+    "transfer": 203967,
+    "resources": 23,
+    "skip": true,
+    "jsonld": 3,
+    "errs": [],
+    "bad": []
+  },
+  {
+    "name": "seo-tools",
+    "path": "/neobrain/seo-tools",
+    "status": 200,
+    "title": "SEO-аудит сайта бесплатно — 8 проверок онлайн | NeoBrain",
+    "desc": "Проверьте сайт по 8 параметрам бесплатно: title, description, H1, Open Graph, UTM, robots, sitemap. Нужны правки в коде — откройте ИИ-агента в IDE.",
+    "canonical": "https://neobrain.site/neobrain/seo-tools",
+    "robots": "index, follow",
+    "lang": "ru",
+    "h1": [
+      "Бесплатный SEO-аудит сайта"
+    ],
+    "h2": [
+      "Что проверяет бесплатный SEO-аудит",
+      "Мета-теги и сниппеты",
+      "Маркетинг",
+      "Как читать результат проверки",
+      "Аудит — это диагностика, а не лечение",
+      "Частые вопросы",
+      "Смотрите также",
+      "Инструменты, которые реально работают",
+      "Нужен результат, а не только чеклист?"
+    ],
+    "words": 510,
+    "header": [
+      {
+        "t": "🏠 Главная",
+        "h": "/"
+      },
+      {
+        "t": "🤖 ИИ-агент",
+        "h": "/neobrain/ide"
+      },
+      {
+        "t": "🗂️ Проекты",
+        "h": "/neobrain/projects"
+      },
+      {
+        "t": "🖼️ Примеры",
+        "h": "/neobrain/examples"
+      },
+      {
+        "t": "SEO с ИИ",
+        "h": "/neobrain/uslugi"
+      },
+      {
+        "t": "SEO-инструменты",
+        "h": "/neobrain/seo-tools"
+      },
+      {
+        "t": "Пакетный аудит",
+        "h": "/neobrain/seo"
+      },
+      {
+        "t": "💎 Тарифы",
+        "h": "/neobrain/plans"
+      },
+      {
+        "t": "🎓 Обучение",
+        "h": "/neobrain/learn"
+      },
+      {
+        "t": "📰 Блог",
+        "h": "/neobrain/blog"
+      },
+      {
+        "t": "Начать бесплатно",
+        "h": "/neobrain/login"
+      },
+      {
+        "t": "Вход",
+        "h": "/neobrain/login"
+      },
+      {
+        "t": "Главная",
+        "h": "/neobrain"
+      },
+      {
+        "t": "🤖 SEO с ИИ ИИ-агент анализирует 20+ параметров и вносит пра",
+        "h": "/neobrain/ide"
+      },
+      {
+        "t": "вход",
+        "h": "/neobrain/login"
+      },
+      {
+        "t": "🎓 Научиться SEO с нуля Бесплатное обучение: веб, проекты, C",
+        "h": "/neobrain/learn/project-landing/step-structure"
+      },
+      {
+        "t": "ИИ-агент",
+        "h": "/neobrain/agent"
+      },
+      {
+        "t": "Открыть агента",
+        "h": "/neobrain/agent"
+      },
+      {
+        "t": "Открыть IDE",
+        "h": "/neobrain/ide"
+      },
+      {
+        "t": "ИИ-агент в IDE Правки в коде по описанию — с diff и ZIP.",
+        "h": "/neobrain/ide"
+      },
+      {
+        "t": "ИИ-агент Исправить мета-теги и H1 за минуты.",
+        "h": "/neobrain/agent"
+      },
+      {
+        "t": "Обучение SEO Бесплатные курсы с ИИ-наставником.",
+        "h": "/neobrain/learn"
+      },
+      {
+        "t": "Открыть ИИ-агента →",
+        "h": "/neobrain/ide"
+      },
+      {
+        "t": "Тарифы и баланс",
+        "h": "/neobrain/plans"
+      },
+      {
+        "t": "ИИ-агент",
+        "h": "/neobrain/ide"
+      }
+    ],
+    "footer": [
+      {
+        "t": "🎓 Научиться SEO с нуля Бесплатное обучение: веб, проекты, C",
+        "h": "/neobrain/learn/project-landing/step-structure"
+      },
+      {
+        "t": "ИИ-агент",
+        "h": "/neobrain/agent"
+      },
+      {
+        "t": "Открыть агента",
+        "h": "/neobrain/agent"
+      },
+      {
+        "t": "Открыть IDE",
+        "h": "/neobrain/ide"
+      },
+      {
+        "t": "ИИ-агент в IDE Правки в коде по описанию — с diff и ZIP.",
+        "h": "/neobrain/ide"
+      },
+      {
+        "t": "ИИ-агент Исправить мета-теги и H1 за минуты.",
+        "h": "/neobrain/agent"
+      },
+      {
+        "t": "Обучение SEO Бесплатные курсы с ИИ-наставником.",
+        "h": "/neobrain/learn"
+      },
+      {
+        "t": "Открыть ИИ-агента →",
+        "h": "/neobrain/ide"
+      },
+      {
+        "t": "Тарифы и баланс",
+        "h": "/neobrain/plans"
+      },
+      {
+        "t": "ИИ-агент",
+        "h": "/neobrain/ide"
+      },
+      {
+        "t": "Проекты",
+        "h": "/neobrain/projects"
+      },
+      {
+        "t": "Тарифы",
+        "h": "/neobrain/plans"
+      },
+      {
+        "t": "Обучение",
+        "h": "/neobrain/learn"
+      },
+      {
+        "t": "SEO с ИИ",
+        "h": "/neobrain/uslugi"
+      },
+      {
+        "t": "SEO-инструменты",
+        "h": "/neobrain/seo-tools"
+      },
+      {
+        "t": "Пакетный аудит",
+        "h": "/neobrain/seo"
+      },
+      {
+        "t": "Частые вопросы",
+        "h": "/neobrain/faq"
+      },
+      {
+        "t": "Справочный центр",
+        "h": "/help"
+      },
+      {
+        "t": "О сервисе",
+        "h": "/neobrain/about"
+      },
+      {
+        "t": "Личный кабинет",
+        "h": "/neobrain/login"
+      },
+      {
+        "t": "Начать бесплатно",
+        "h": "/neobrain/login"
+      },
+      {
+        "t": "Оферта",
+        "h": "/neobrain/oferta"
+      },
+      {
+        "t": "Конфиденциальность",
+        "h": "/neobrain/privacy"
+      },
+      {
+        "t": "Возврат средств",
+        "h": "/neobrain/refund"
+      },
+      {
+        "t": "Реквизиты",
+        "h": "/neobrain/requisites"
+      },
+      {
+        "t": "Поддержка",
+        "h": "/help"
+      },
+      {
+        "t": "Условия",
+        "h": "/neobrain/oferta"
+      },
+      {
+        "t": "Конфиденциальность",
+        "h": "/neobrain/privacy"
+      },
+      {
+        "t": "Реквизиты",
+        "h": "/neobrain/requisites"
+      },
+      {
+        "t": "политике конфиденциальности",
+        "h": "/neobrain/privacy"
+      }
+    ],
+    "links": 51,
+    "images": 2,
+    "noAlt": 0,
+    "forms": 1,
+    "inputs": 16,
+    "unlabeled": 0,
+    "small": 45,
+    "overflow": false,
+    "scroll": [
+      1440,
+      1440
+    ],
+    "theme": "nb-light",
+    "shell": false,
+    "bg": "rgb(248, 250, 252)",
+    "font": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "lcp": 1924,
+    "cls": 0.00009564911265432099,
+    "long": 531,
+    "ttfb": 61.20000000111759,
+    "dcl": 790.6000000014901,
+    "load": 1101.7000000011176,
+    "transfer": 208626,
+    "resources": 25,
+    "skip": true,
+    "jsonld": 3,
+    "errs": [],
+    "bad": []
+  },
+  {
+    "name": "learn",
+    "path": "/neobrain/learn",
+    "status": 200,
+    "title": "Обучение программированию с ИИ — практика в браузере | NeoBrain",
+    "desc": "Курсы программирования с ИИ-наставником: практика прямо в браузере, от новичка до продвинутого. Проекты, проверка кода и путь до App Store и Google Play.",
+    "canonical": "https://neobrain.site/neobrain/learn",
+    "robots": "index, follow",
+    "lang": "ru",
+    "h1": [
+      "Обучение программированию"
+    ],
+    "h2": [
+      "От первой строки к своему проекту"
+    ],
+    "words": 825,
+    "header": [
+      {
+        "t": "🏠 Главная",
+        "h": "/"
+      },
+      {
+        "t": "🤖 ИИ-агент",
+        "h": "/neobrain/ide"
+      },
+      {
+        "t": "🗂️ Проекты",
+        "h": "/neobrain/projects"
+      },
+      {
+        "t": "🖼️ Примеры",
+        "h": "/neobrain/examples"
+      },
+      {
+        "t": "SEO с ИИ",
+        "h": "/neobrain/uslugi"
+      },
+      {
+        "t": "SEO-инструменты",
+        "h": "/neobrain/seo-tools"
+      },
+      {
+        "t": "Пакетный аудит",
+        "h": "/neobrain/seo"
+      },
+      {
+        "t": "💎 Тарифы",
+        "h": "/neobrain/plans"
+      },
+      {
+        "t": "🎓 Обучение",
+        "h": "/neobrain/learn"
+      },
+      {
+        "t": "📰 Блог",
+        "h": "/neobrain/blog"
+      },
+      {
+        "t": "Начать бесплатно",
+        "h": "/neobrain/login"
+      },
+      {
+        "t": "Вход",
+        "h": "/neobrain/login"
+      },
+      {
+        "t": "→ Начать с Python",
+        "h": "/neobrain/learn/python-start"
+      },
+      {
+        "t": "</> Все курсы",
+        "h": "/neobrain/learn"
+      },
+      {
+        "t": "↗ 4 уроков · Продвинутый Путь к App Store и Google Play Реал",
+        "h": "/neobrain/learn/production-stores"
+      },
+      {
+        "t": "◇ 3 уроков · Новичок Проект: лендинг о себе Соберите реальну",
+        "h": "/neobrain/learn/project-landing"
+      },
+      {
+        "t": "Py 5 уроков · Новичок Python с нуля Первые шаги в программир",
+        "h": "/neobrain/learn/python-start"
+      },
+      {
+        "t": "Py 10 уроков · Средний Python: дальше и глубже Списки, слова",
+        "h": "/neobrain/learn/python-deep"
+      },
+      {
+        "t": "◇ 3 уроков · Средний Проект: список задач Мини-приложение в ",
+        "h": "/neobrain/learn/project-todo"
+      },
+      {
+        "t": "JS 4 уроков · Новичок Веб с нуля HTML, CSS и JavaScript: от ",
+        "h": "/neobrain/learn/web-basics"
+      },
+      {
+        "t": "↗ 3 уроков · Продвинутый Проект: полноценный мини-сайт Собер",
+        "h": "/neobrain/learn/production-fullstack"
+      },
+      {
+        "t": "↗ 4 уроков · Продвинутый Практика: Capacitor (веб → Android/",
+        "h": "/neobrain/learn/production-capacitor"
+      },
+      {
+        "t": "JS 2 уроков · Средний Веб: DOM и API DOM, события и fetch. П",
+        "h": "/neobrain/learn/web-intermediate"
+      },
+      {
+        "t": "◇ 3 уроков · Средний Проект: блокнот в Python Консольное при",
+        "h": "/neobrain/learn/project-python-notes"
+      },
+      {
+        "t": "◇ 2 уроков · Средний Проект: мини-API Опишите и набросайте п",
+        "h": "/neobrain/learn/project-mini-api"
+      }
+    ],
+    "footer": [
+      {
+        "t": "API 3 уроков · Средний Бэкенд: Node.js Модули, async/await, ",
+        "h": "/neobrain/learn/node-backend"
+      },
+      {
+        "t": "◇ 3 уроков · Средний Проект: мини-игра Простая браузерная иг",
+        "h": "/neobrain/learn/project-mini-game"
+      },
+      {
+        "t": "{} 3 уроков · Средний Паттерны JS Модуль, фабрика, observer.",
+        "h": "/neobrain/learn/js-patterns"
+      },
+      {
+        "t": "↗ 2 уроков · Продвинутый Опубликовать через NeoBrain Связка ",
+        "h": "/neobrain/learn/production-neobrain-ship"
+      },
+      {
+        "t": "↗ 3 уроков · Продвинутый Видео-гайд: первый APK Пошаговый ма",
+        "h": "/neobrain/learn/production-video-apk"
+      },
+      {
+        "t": "⌂ 3 уроков · Продвинутый Архитектура Слои, REST, масштабиров",
+        "h": "/neobrain/learn/arch-basics"
+      },
+      {
+        "t": "◇ 3 уроков · Средний Проект: каталог с API Загрузите реальны",
+        "h": "/neobrain/learn/project-catalog-fetch"
+      },
+      {
+        "t": "Git 8 уроков · Средний Git и DevOps Версии, ветки, Docker и ",
+        "h": "/neobrain/learn/git-devops"
+      },
+      {
+        "t": "Открыть IDE →",
+        "h": "/neobrain/ide"
+      },
+      {
+        "t": "ИИ-агент",
+        "h": "/neobrain/ide"
+      },
+      {
+        "t": "Проекты",
+        "h": "/neobrain/projects"
+      },
+      {
+        "t": "Тарифы",
+        "h": "/neobrain/plans"
+      },
+      {
+        "t": "Обучение",
+        "h": "/neobrain/learn"
+      },
+      {
+        "t": "SEO с ИИ",
+        "h": "/neobrain/uslugi"
+      },
+      {
+        "t": "SEO-инструменты",
+        "h": "/neobrain/seo-tools"
+      },
+      {
+        "t": "Пакетный аудит",
+        "h": "/neobrain/seo"
+      },
+      {
+        "t": "Частые вопросы",
+        "h": "/neobrain/faq"
+      },
+      {
+        "t": "Справочный центр",
+        "h": "/help"
+      },
+      {
+        "t": "О сервисе",
+        "h": "/neobrain/about"
+      },
+      {
+        "t": "Личный кабинет",
+        "h": "/neobrain/login"
+      },
+      {
+        "t": "Начать бесплатно",
+        "h": "/neobrain/login"
+      },
+      {
+        "t": "Оферта",
+        "h": "/neobrain/oferta"
+      },
+      {
+        "t": "Конфиденциальность",
+        "h": "/neobrain/privacy"
+      },
+      {
+        "t": "Возврат средств",
+        "h": "/neobrain/refund"
+      },
+      {
+        "t": "Реквизиты",
+        "h": "/neobrain/requisites"
+      },
+      {
+        "t": "Поддержка",
+        "h": "/help"
+      },
+      {
+        "t": "Условия",
+        "h": "/neobrain/oferta"
+      },
+      {
+        "t": "Конфиденциальность",
+        "h": "/neobrain/privacy"
+      },
+      {
+        "t": "Реквизиты",
+        "h": "/neobrain/requisites"
+      },
+      {
+        "t": "политике конфиденциальности",
+        "h": "/neobrain/privacy"
+      }
+    ],
+    "links": 63,
+    "images": 2,
+    "noAlt": 0,
+    "forms": 1,
+    "inputs": 2,
+    "unlabeled": 0,
+    "small": 54,
+    "overflow": false,
+    "scroll": [
+      1440,
+      1440
+    ],
+    "theme": "nb-light",
+    "shell": false,
+    "bg": "rgb(248, 250, 252)",
+    "font": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "lcp": 2160,
+    "cls": 0.0006096016589506173,
+    "long": 449,
+    "ttfb": 82.39999999850988,
+    "dcl": 1019.0999999996275,
+    "load": 0,
+    "transfer": 181628,
+    "resources": 20,
+    "skip": true,
+    "jsonld": 1,
+    "errs": [],
+    "bad": []
+  },
+  {
+    "name": "blog",
+    "path": "/neobrain/blog",
+    "status": 200,
+    "title": "Блог NeoBrain — ИИ-агент, код и SEO",
+    "desc": "Статьи о работе с ИИ-агентом, diff и версиях, SEO-аудите и обучении программированию от NeoBrain.",
+    "canonical": "https://neobrain.site/neobrain/blog",
+    "robots": "index, follow",
+    "lang": "ru",
+    "h1": [
+      "Блог NeoBrain"
+    ],
+    "h2": [
+      "Как я делал и деплоил Океан 2048: кейс ИИ-агента",
+      "GitHub Actions: автоматический деплой без ручной работы",
+      "Как сделать сайт-визитку без программиста: пошаговый гайд",
+      "Деплой сайта из GitHub без настройки сервера: инструкция",
+      "Тестирование сайта без Mac: как проверить iPhone и Safari",
+      "Бесплатный SEO-аудит сайта: что проверить за 5 минут",
+      "PWA: как превратить сайт в устанавливаемое приложение",
+      "Как обернуть сайт в приложение: Capacitor за 20 минут",
+      "Expo vs Capacitor: что выбрать для приложения из сайта",
+      "Как добавить favicon на сайт: размеры, форматы и код"
+    ],
+    "words": 489,
+    "header": [
+      {
+        "t": "N NeoBrain",
+        "h": "/neobrain/dashboard"
+      },
+      {
+        "t": "Обзор",
+        "h": "/neobrain/dashboard"
+      },
+      {
+        "t": "ИИ-агенты 0",
+        "h": "/neobrain/agents"
+      },
+      {
+        "t": "Проекты 0",
+        "h": "/neobrain/projects"
+      },
+      {
+        "t": "NeoBrain IDE",
+        "h": "/neobrain/ide"
+      },
+      {
+        "t": "SEO-инструменты",
+        "h": "/neobrain/seo"
+      },
+      {
+        "t": "Обучение",
+        "h": "/neobrain/learn"
+      },
+      {
+        "t": "Частые вопросы",
+        "h": "/neobrain/faq"
+      },
+      {
+        "t": "Блог",
+        "h": "/neobrain/blog"
+      },
+      {
+        "t": "Примеры сайтов",
+        "h": "/neobrain/examples"
+      },
+      {
+        "t": "Вход в NeoBrain Войти → Проекты, баланс и история сохранятся",
+        "h": "/login"
+      },
+      {
+        "t": "Документация",
+        "h": "/help"
+      },
+      {
+        "t": "→ Войти в NeoBrain Гостевой режим →",
+        "h": "/login"
+      },
+      {
+        "t": "Рабочее пространство",
+        "h": "/neobrain/dashboard"
+      },
+      {
+        "t": "Как я делал и деплоил Океан 2048: кейс ИИ-агента",
+        "h": "/neobrain/blog/kak-ya-delal-i-deployal-okean-2048"
+      },
+      {
+        "t": "Читать статью →",
+        "h": "/neobrain/blog/kak-ya-delal-i-deployal-okean-2048"
+      },
+      {
+        "t": "GitHub Actions: автоматический деплой без ручной работы",
+        "h": "/neobrain/blog/avtomatizatsiya-deploya-github-actions"
+      },
+      {
+        "t": "Читать статью →",
+        "h": "/neobrain/blog/avtomatizatsiya-deploya-github-actions"
+      },
+      {
+        "t": "Как сделать сайт-визитку без программиста: пошаговый гайд",
+        "h": "/neobrain/blog/kak-sdelat-sayt-vizitku-na-neobrain"
+      },
+      {
+        "t": "Читать статью →",
+        "h": "/neobrain/blog/kak-sdelat-sayt-vizitku-na-neobrain"
+      },
+      {
+        "t": "Деплой сайта из GitHub без настройки сервера: инструкция",
+        "h": "/neobrain/blog/deply-sayta-iz-github-bez-nastroyki-servera"
+      },
+      {
+        "t": "Читать статью →",
+        "h": "/neobrain/blog/deply-sayta-iz-github-bez-nastroyki-servera"
+      },
+      {
+        "t": "Тестирование сайта без Mac: как проверить iPhone и Safari",
+        "h": "/neobrain/blog/testirovanie-sayta-bez-mac"
+      },
+      {
+        "t": "Читать статью →",
+        "h": "/neobrain/blog/testirovanie-sayta-bez-mac"
+      },
+      {
+        "t": "Бесплатный SEO-аудит сайта: что проверить за 5 минут",
+        "h": "/neobrain/blog/besplatnyy-seo-audit-sayta-chto-proveryat"
+      }
+    ],
+    "footer": [
+      {
+        "t": "SEO-инструменты",
+        "h": "/neobrain/seo"
+      },
+      {
+        "t": "Обучение",
+        "h": "/neobrain/learn"
+      },
+      {
+        "t": "Частые вопросы",
+        "h": "/neobrain/faq"
+      },
+      {
+        "t": "Блог",
+        "h": "/neobrain/blog"
+      },
+      {
+        "t": "Примеры сайтов",
+        "h": "/neobrain/examples"
+      },
+      {
+        "t": "Вход в NeoBrain Войти → Проекты, баланс и история сохранятся",
+        "h": "/login"
+      },
+      {
+        "t": "Документация",
+        "h": "/help"
+      },
+      {
+        "t": "→ Войти в NeoBrain Гостевой режим →",
+        "h": "/login"
+      },
+      {
+        "t": "Рабочее пространство",
+        "h": "/neobrain/dashboard"
+      },
+      {
+        "t": "Как я делал и деплоил Океан 2048: кейс ИИ-агента",
+        "h": "/neobrain/blog/kak-ya-delal-i-deployal-okean-2048"
+      },
+      {
+        "t": "Читать статью →",
+        "h": "/neobrain/blog/kak-ya-delal-i-deployal-okean-2048"
+      },
+      {
+        "t": "GitHub Actions: автоматический деплой без ручной работы",
+        "h": "/neobrain/blog/avtomatizatsiya-deploya-github-actions"
+      },
+      {
+        "t": "Читать статью →",
+        "h": "/neobrain/blog/avtomatizatsiya-deploya-github-actions"
+      },
+      {
+        "t": "Как сделать сайт-визитку без программиста: пошаговый гайд",
+        "h": "/neobrain/blog/kak-sdelat-sayt-vizitku-na-neobrain"
+      },
+      {
+        "t": "Читать статью →",
+        "h": "/neobrain/blog/kak-sdelat-sayt-vizitku-na-neobrain"
+      },
+      {
+        "t": "Деплой сайта из GitHub без настройки сервера: инструкция",
+        "h": "/neobrain/blog/deply-sayta-iz-github-bez-nastroyki-servera"
+      },
+      {
+        "t": "Читать статью →",
+        "h": "/neobrain/blog/deply-sayta-iz-github-bez-nastroyki-servera"
+      },
+      {
+        "t": "Тестирование сайта без Mac: как проверить iPhone и Safari",
+        "h": "/neobrain/blog/testirovanie-sayta-bez-mac"
+      },
+      {
+        "t": "Читать статью →",
+        "h": "/neobrain/blog/testirovanie-sayta-bez-mac"
+      },
+      {
+        "t": "Бесплатный SEO-аудит сайта: что проверить за 5 минут",
+        "h": "/neobrain/blog/besplatnyy-seo-audit-sayta-chto-proveryat"
+      },
+      {
+        "t": "Читать статью →",
+        "h": "/neobrain/blog/besplatnyy-seo-audit-sayta-chto-proveryat"
+      },
+      {
+        "t": "PWA: как превратить сайт в устанавливаемое приложение",
+        "h": "/neobrain/blog/pwa-sayt-kak-prilozhenie-ustanovka"
+      },
+      {
+        "t": "Читать статью →",
+        "h": "/neobrain/blog/pwa-sayt-kak-prilozhenie-ustanovka"
+      },
+      {
+        "t": "Как обернуть сайт в приложение: Capacitor за 20 минут",
+        "h": "/neobrain/blog/oborot-sayt-v-prilozhenie-capacitor"
+      },
+      {
+        "t": "Читать статью →",
+        "h": "/neobrain/blog/oborot-sayt-v-prilozhenie-capacitor"
+      },
+      {
+        "t": "Expo vs Capacitor: что выбрать для приложения из сайта",
+        "h": "/neobrain/blog/expovs-capacitor-chto-vybrat"
+      },
+      {
+        "t": "Читать статью →",
+        "h": "/neobrain/blog/expovs-capacitor-chto-vybrat"
+      },
+      {
+        "t": "Как добавить favicon на сайт: размеры, форматы и код",
+        "h": "/neobrain/blog/kak-dobavit-favicon-na-sayt"
+      },
+      {
+        "t": "Читать статью →",
+        "h": "/neobrain/blog/kak-dobavit-favicon-na-sayt"
+      },
+      {
+        "t": "политике конфиденциальности",
+        "h": "/neobrain/privacy"
+      }
+    ],
+    "links": 36,
+    "images": 0,
+    "noAlt": 0,
+    "forms": 1,
+    "inputs": 1,
+    "unlabeled": 0,
+    "small": 30,
+    "overflow": false,
+    "scroll": [
+      1440,
+      1440
+    ],
+    "theme": "nb-dark",
+    "shell": true,
+    "bg": "rgb(17, 18, 21)",
+    "font": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "lcp": 1936,
+    "cls": 0.00006691454475308642,
+    "long": 203,
+    "ttfb": 69.20000000111759,
+    "dcl": 404.6000000014901,
+    "load": 707.6000000014901,
+    "transfer": 228047,
+    "resources": 25,
+    "skip": true,
+    "jsonld": 2,
+    "errs": [],
+    "bad": []
+  },
+  {
+    "name": "blog-post",
+    "path": "/neobrain/blog/kak-sdelat-sayt-vizitku-na-neobrain",
+    "status": 200,
+    "title": "Как сделать сайт-визитку без программиста: пошаговый гайд — блог NeoBrain",
+    "desc": "Создайте сайт-визитку за 30 минут: опишите задачу ИИ-агенту NeoBrain, внесите правки и заберите файлы через ZIP или Git. Без кода и без разработчика.",
+    "canonical": "https://neobrain.site/neobrain/blog/kak-sdelat-sayt-vizitku-na-neobrain",
+    "robots": "index, follow",
+    "lang": "ru",
+    "h1": [
+      "Как сделать сайт-визитку без программиста: пошаговый гайд"
+    ],
+    "h2": [
+      "Что понадобится",
+      "Шаг 1. Опишите сайт словами",
+      "Шаг 2. Внесите правки в диалоге",
+      "Шаг 3. Заберите файлы",
+      "Итог"
+    ],
+    "words": 260,
+    "header": [
+      {
+        "t": "N NeoBrain",
+        "h": "/neobrain/dashboard"
+      },
+      {
+        "t": "Обзор",
+        "h": "/neobrain/dashboard"
+      },
+      {
+        "t": "ИИ-агенты 0",
+        "h": "/neobrain/agents"
+      },
+      {
+        "t": "Проекты 0",
+        "h": "/neobrain/projects"
+      },
+      {
+        "t": "NeoBrain IDE",
+        "h": "/neobrain/ide"
+      },
+      {
+        "t": "SEO-инструменты",
+        "h": "/neobrain/seo"
+      },
+      {
+        "t": "Обучение",
+        "h": "/neobrain/learn"
+      },
+      {
+        "t": "Частые вопросы",
+        "h": "/neobrain/faq"
+      },
+      {
+        "t": "Блог",
+        "h": "/neobrain/blog"
+      },
+      {
+        "t": "Примеры сайтов",
+        "h": "/neobrain/examples"
+      },
+      {
+        "t": "Вход в NeoBrain Войти → Проекты, баланс и история сохранятся",
+        "h": "/login"
+      },
+      {
+        "t": "Документация",
+        "h": "/help"
+      },
+      {
+        "t": "→ Войти в NeoBrain Гостевой режим →",
+        "h": "/login"
+      },
+      {
+        "t": "Рабочее пространство",
+        "h": "/neobrain/dashboard"
+      },
+      {
+        "t": "NeoBrain",
+        "h": "/neobrain/agent"
+      },
+      {
+        "t": "чат ИИ-агента",
+        "h": "/neobrain/ide"
+      },
+      {
+        "t": "странице ИИ-агента",
+        "h": "/neobrain/agent"
+      },
+      {
+        "t": "← Все статьи блога",
+        "h": "/neobrain/blog"
+      },
+      {
+        "t": "политике конфиденциальности",
+        "h": "/neobrain/privacy"
+      }
+    ],
+    "footer": [
+      {
+        "t": "N NeoBrain",
+        "h": "/neobrain/dashboard"
+      },
+      {
+        "t": "Обзор",
+        "h": "/neobrain/dashboard"
+      },
+      {
+        "t": "ИИ-агенты 0",
+        "h": "/neobrain/agents"
+      },
+      {
+        "t": "Проекты 0",
+        "h": "/neobrain/projects"
+      },
+      {
+        "t": "NeoBrain IDE",
+        "h": "/neobrain/ide"
+      },
+      {
+        "t": "SEO-инструменты",
+        "h": "/neobrain/seo"
+      },
+      {
+        "t": "Обучение",
+        "h": "/neobrain/learn"
+      },
+      {
+        "t": "Частые вопросы",
+        "h": "/neobrain/faq"
+      },
+      {
+        "t": "Блог",
+        "h": "/neobrain/blog"
+      },
+      {
+        "t": "Примеры сайтов",
+        "h": "/neobrain/examples"
+      },
+      {
+        "t": "Вход в NeoBrain Войти → Проекты, баланс и история сохранятся",
+        "h": "/login"
+      },
+      {
+        "t": "Документация",
+        "h": "/help"
+      },
+      {
+        "t": "→ Войти в NeoBrain Гостевой режим →",
+        "h": "/login"
+      },
+      {
+        "t": "Рабочее пространство",
+        "h": "/neobrain/dashboard"
+      },
+      {
+        "t": "NeoBrain",
+        "h": "/neobrain/agent"
+      },
+      {
+        "t": "чат ИИ-агента",
+        "h": "/neobrain/ide"
+      },
+      {
+        "t": "странице ИИ-агента",
+        "h": "/neobrain/agent"
+      },
+      {
+        "t": "← Все статьи блога",
+        "h": "/neobrain/blog"
+      },
+      {
+        "t": "политике конфиденциальности",
+        "h": "/neobrain/privacy"
+      }
+    ],
+    "links": 22,
+    "images": 0,
+    "noAlt": 0,
+    "forms": 1,
+    "inputs": 1,
+    "unlabeled": 0,
+    "small": 16,
+    "overflow": false,
+    "scroll": [
+      1440,
+      1440
+    ],
+    "theme": "nb-dark",
+    "shell": true,
+    "bg": "rgb(17, 18, 21)",
+    "font": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "lcp": 1616,
+    "cls": 0.00006691454475308642,
+    "long": 642,
+    "ttfb": 64.09999999962747,
+    "dcl": 407.69999999925494,
+    "load": 1213,
+    "transfer": 228047,
+    "resources": 25,
+    "skip": true,
+    "jsonld": 2,
+    "errs": [],
+    "bad": []
+  },
+  {
+    "name": "agent",
+    "path": "/neobrain/agent",
+    "status": 200,
+    "title": "ИИ-агент для правок сайта — правки кода за минуты | NeoBrain",
+    "desc": "Опишите задачу по-русски — ИИ-агент внесёт правку в файлы, покажет diff. 3 бесплатных запроса в день, цена известна до старта.",
+    "canonical": "https://neobrain.site/neobrain/agent",
+    "robots": "index, follow",
+    "lang": "ru",
+    "h1": [
+      "ИИ-агент для правок сайта — опишите задачу, правка в коде за минуты"
+    ],
+    "h2": [
+      "Что умеет ИИ-агент NeoBrain",
+      "Как это работает",
+      "Что вы контролируете",
+      "Сколько стоит ИИ-агент",
+      "Чем NeoBrain отличается от фрилансера и конструктора",
+      "Вопросы и ответы",
+      "Смотрите также"
+    ],
+    "words": 689,
+    "header": [
+      {
+        "t": "🏠 Главная",
+        "h": "/"
+      },
+      {
+        "t": "🤖 ИИ-агент",
+        "h": "/neobrain/ide"
+      },
+      {
+        "t": "🗂️ Проекты",
+        "h": "/neobrain/projects"
+      },
+      {
+        "t": "🖼️ Примеры",
+        "h": "/neobrain/examples"
+      },
+      {
+        "t": "SEO с ИИ",
+        "h": "/neobrain/uslugi"
+      },
+      {
+        "t": "SEO-инструменты",
+        "h": "/neobrain/seo-tools"
+      },
+      {
+        "t": "Пакетный аудит",
+        "h": "/neobrain/seo"
+      },
+      {
+        "t": "💎 Тарифы",
+        "h": "/neobrain/plans"
+      },
+      {
+        "t": "🎓 Обучение",
+        "h": "/neobrain/learn"
+      },
+      {
+        "t": "📰 Блог",
+        "h": "/neobrain/blog"
+      },
+      {
+        "t": "Начать бесплатно",
+        "h": "/neobrain/login"
+      },
+      {
+        "t": "Вход",
+        "h": "/neobrain/login"
+      },
+      {
+        "t": "Попробовать ИИ-агента — 0 ₽",
+        "h": "/neobrain/ide"
+      },
+      {
+        "t": "Оплата по факту",
+        "h": "/neobrain/plans"
+      },
+      {
+        "t": "SEO-инструменты",
+        "h": "/neobrain/seo-tools"
+      },
+      {
+        "t": "diff в IDE",
+        "h": "/neobrain/ide"
+      },
+      {
+        "t": "Посмотреть тарифы",
+        "h": "/neobrain/plans"
+      },
+      {
+        "t": "Попробовать бесплатно",
+        "h": "/neobrain/ide"
+      },
+      {
+        "t": "IDE с агентом Задачи, diff и версии проекта.",
+        "h": "/neobrain/ide"
+      },
+      {
+        "t": "SEO-аудит бесплатно Что проверить после правок.",
+        "h": "/neobrain/seo-tools"
+      },
+      {
+        "t": "Обучение с ИИ Курсы по вебу и мобильной разработке.",
+        "h": "/neobrain/learn"
+      },
+      {
+        "t": "ИИ-агент",
+        "h": "/neobrain/ide"
+      },
+      {
+        "t": "Проекты",
+        "h": "/neobrain/projects"
+      },
+      {
+        "t": "Тарифы",
+        "h": "/neobrain/plans"
+      },
+      {
+        "t": "Обучение",
+        "h": "/neobrain/learn"
+      }
+    ],
+    "footer": [
+      {
+        "t": "Попробовать ИИ-агента — 0 ₽",
+        "h": "/neobrain/ide"
+      },
+      {
+        "t": "Оплата по факту",
+        "h": "/neobrain/plans"
+      },
+      {
+        "t": "SEO-инструменты",
+        "h": "/neobrain/seo-tools"
+      },
+      {
+        "t": "diff в IDE",
+        "h": "/neobrain/ide"
+      },
+      {
+        "t": "Посмотреть тарифы",
+        "h": "/neobrain/plans"
+      },
+      {
+        "t": "Попробовать бесплатно",
+        "h": "/neobrain/ide"
+      },
+      {
+        "t": "IDE с агентом Задачи, diff и версии проекта.",
+        "h": "/neobrain/ide"
+      },
+      {
+        "t": "SEO-аудит бесплатно Что проверить после правок.",
+        "h": "/neobrain/seo-tools"
+      },
+      {
+        "t": "Обучение с ИИ Курсы по вебу и мобильной разработке.",
+        "h": "/neobrain/learn"
+      },
+      {
+        "t": "ИИ-агент",
+        "h": "/neobrain/ide"
+      },
+      {
+        "t": "Проекты",
+        "h": "/neobrain/projects"
+      },
+      {
+        "t": "Тарифы",
+        "h": "/neobrain/plans"
+      },
+      {
+        "t": "Обучение",
+        "h": "/neobrain/learn"
+      },
+      {
+        "t": "SEO с ИИ",
+        "h": "/neobrain/uslugi"
+      },
+      {
+        "t": "SEO-инструменты",
+        "h": "/neobrain/seo-tools"
+      },
+      {
+        "t": "Пакетный аудит",
+        "h": "/neobrain/seo"
+      },
+      {
+        "t": "Частые вопросы",
+        "h": "/neobrain/faq"
+      },
+      {
+        "t": "Справочный центр",
+        "h": "/help"
+      },
+      {
+        "t": "О сервисе",
+        "h": "/neobrain/about"
+      },
+      {
+        "t": "Личный кабинет",
+        "h": "/neobrain/login"
+      },
+      {
+        "t": "Начать бесплатно",
+        "h": "/neobrain/login"
+      },
+      {
+        "t": "Оферта",
+        "h": "/neobrain/oferta"
+      },
+      {
+        "t": "Конфиденциальность",
+        "h": "/neobrain/privacy"
+      },
+      {
+        "t": "Возврат средств",
+        "h": "/neobrain/refund"
+      },
+      {
+        "t": "Реквизиты",
+        "h": "/neobrain/requisites"
+      },
+      {
+        "t": "Поддержка",
+        "h": "/help"
+      },
+      {
+        "t": "Условия",
+        "h": "/neobrain/oferta"
+      },
+      {
+        "t": "Конфиденциальность",
+        "h": "/neobrain/privacy"
+      },
+      {
+        "t": "Реквизиты",
+        "h": "/neobrain/requisites"
+      },
+      {
+        "t": "политике конфиденциальности",
+        "h": "/neobrain/privacy"
+      }
+    ],
+    "links": 50,
+    "images": 2,
+    "noAlt": 0,
+    "forms": 1,
+    "inputs": 0,
+    "unlabeled": 0,
+    "small": 42,
+    "overflow": false,
+    "scroll": [
+      1440,
+      1440
+    ],
+    "theme": "nb-light",
+    "shell": false,
+    "bg": "rgb(248, 250, 252)",
+    "font": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "lcp": 2192,
+    "cls": 0.00001872878086419753,
+    "long": 338,
+    "ttfb": 61.5,
+    "dcl": 823.5999999996275,
+    "load": 1558.800000000745,
+    "transfer": 203667,
+    "resources": 22,
+    "skip": true,
+    "jsonld": 3,
+    "errs": [],
+    "bad": []
+  },
+  {
+    "name": "examples",
+    "path": "/neobrain/examples",
+    "status": 200,
+    "title": "Примеры сайтов — NeoBrain",
+    "desc": "Примеры сайтов, созданных ИИ на NeoBrain: кофейня «Утро», барбершоп «Классика», пекарня «Зерно», фитнес-клуб «Импульс» — живые демо-лендинги. Создайте свой сайт за 30 секунд.",
+    "canonical": "https://neobrain.site/neobrain/examples",
+    "robots": "index, follow",
+    "lang": "ru",
+    "h1": [
+      "Примеры проектов, созданных ИИ"
+    ],
+    "h2": [
+      "Работы",
+      "Кофейня «Утро» — сайт-визитка",
+      "Барбершоп «Классика» — премиальный лендинг",
+      "Пекарня «Зерно» — уютный сайт-визитка",
+      "Фитнес-клуб «Импульс» — сайт с абонементами"
+    ],
+    "words": 356,
+    "header": [
+      {
+        "t": "N NeoBrain",
+        "h": "/neobrain/dashboard"
+      },
+      {
+        "t": "Обзор",
+        "h": "/neobrain/dashboard"
+      },
+      {
+        "t": "ИИ-агенты 0",
+        "h": "/neobrain/agents"
+      },
+      {
+        "t": "Проекты 0",
+        "h": "/neobrain/projects"
+      },
+      {
+        "t": "NeoBrain IDE",
+        "h": "/neobrain/ide"
+      },
+      {
+        "t": "SEO-инструменты",
+        "h": "/neobrain/seo"
+      },
+      {
+        "t": "Обучение",
+        "h": "/neobrain/learn"
+      },
+      {
+        "t": "Частые вопросы",
+        "h": "/neobrain/faq"
+      },
+      {
+        "t": "Блог",
+        "h": "/neobrain/blog"
+      },
+      {
+        "t": "Примеры сайтов",
+        "h": "/neobrain/examples"
+      },
+      {
+        "t": "Вход в NeoBrain Войти → Проекты, баланс и история сохранятся",
+        "h": "/login"
+      },
+      {
+        "t": "Документация",
+        "h": "/help"
+      },
+      {
+        "t": "→ Войти в NeoBrain Гостевой режим →",
+        "h": "/login"
+      },
+      {
+        "t": "Рабочее пространство",
+        "h": "/neobrain/dashboard"
+      },
+      {
+        "t": "Создать проект",
+        "h": "/neobrain/ide"
+      },
+      {
+        "t": "Тарифы",
+        "h": "/neobrain/plans"
+      },
+      {
+        "t": "Сделать такой же",
+        "h": "/neobrain/ide"
+      },
+      {
+        "t": "Сделать такой же",
+        "h": "/neobrain/ide"
+      },
+      {
+        "t": "Сделать такой же",
+        "h": "/neobrain/ide"
+      },
+      {
+        "t": "Сделать такой же",
+        "h": "/neobrain/ide"
+      },
+      {
+        "t": "Начать бесплатно",
+        "h": "/neobrain/ide"
+      },
+      {
+        "t": "политике конфиденциальности",
+        "h": "/neobrain/privacy"
+      }
+    ],
+    "footer": [
+      {
+        "t": "N NeoBrain",
+        "h": "/neobrain/dashboard"
+      },
+      {
+        "t": "Обзор",
+        "h": "/neobrain/dashboard"
+      },
+      {
+        "t": "ИИ-агенты 0",
+        "h": "/neobrain/agents"
+      },
+      {
+        "t": "Проекты 0",
+        "h": "/neobrain/projects"
+      },
+      {
+        "t": "NeoBrain IDE",
+        "h": "/neobrain/ide"
+      },
+      {
+        "t": "SEO-инструменты",
+        "h": "/neobrain/seo"
+      },
+      {
+        "t": "Обучение",
+        "h": "/neobrain/learn"
+      },
+      {
+        "t": "Частые вопросы",
+        "h": "/neobrain/faq"
+      },
+      {
+        "t": "Блог",
+        "h": "/neobrain/blog"
+      },
+      {
+        "t": "Примеры сайтов",
+        "h": "/neobrain/examples"
+      },
+      {
+        "t": "Вход в NeoBrain Войти → Проекты, баланс и история сохранятся",
+        "h": "/login"
+      },
+      {
+        "t": "Документация",
+        "h": "/help"
+      },
+      {
+        "t": "→ Войти в NeoBrain Гостевой режим →",
+        "h": "/login"
+      },
+      {
+        "t": "Рабочее пространство",
+        "h": "/neobrain/dashboard"
+      },
+      {
+        "t": "Создать проект",
+        "h": "/neobrain/ide"
+      },
+      {
+        "t": "Тарифы",
+        "h": "/neobrain/plans"
+      },
+      {
+        "t": "Сделать такой же",
+        "h": "/neobrain/ide"
+      },
+      {
+        "t": "Сделать такой же",
+        "h": "/neobrain/ide"
+      },
+      {
+        "t": "Сделать такой же",
+        "h": "/neobrain/ide"
+      },
+      {
+        "t": "Сделать такой же",
+        "h": "/neobrain/ide"
+      },
+      {
+        "t": "Начать бесплатно",
+        "h": "/neobrain/ide"
+      },
+      {
+        "t": "политике конфиденциальности",
+        "h": "/neobrain/privacy"
+      }
+    ],
+    "links": 31,
+    "images": 4,
+    "noAlt": 0,
+    "forms": 1,
+    "inputs": 1,
+    "unlabeled": 0,
+    "small": 21,
+    "overflow": false,
+    "scroll": [
+      1440,
+      1440
+    ],
+    "theme": "nb-dark",
+    "shell": true,
+    "bg": "rgb(17, 18, 21)",
+    "font": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "lcp": 2188,
+    "cls": 0.00006691454475308642,
+    "long": 523,
+    "ttfb": 63.59999999962747,
+    "dcl": 784.3000000007451,
+    "load": 1015.0999999996275,
+    "transfer": 284573,
+    "resources": 29,
+    "skip": true,
+    "jsonld": 1,
+    "errs": [
+      "Failed to load resource: the server responded with a status of 404 ()"
+    ],
+    "bad": [
+      {
+        "s": 404,
+        "u": "/p/d43c57b9-64f3-4471-9117-5df976a250f0/og-cover.jpg"
+      },
+      {
+        "s": 404,
+        "u": "/p/f2df42ef-ea24-4b78-a81e-eb7f3aaa6f4e/og-cover.jpg"
+      },
+      {
+        "s": 404,
+        "u": "/p/f8c55541-c2b7-4662-a23d-a75ff03a9a70/og-cover.jpg"
+      }
+    ]
+  },
+  {
+    "name": "about",
+    "path": "/neobrain/about",
+    "status": 200,
+    "title": "О сервисе NeoBrain — ИИ-агент, SEO, обучение",
+    "desc": "NeoBrain — платформа, где ИИ-агент работает с файлами проекта, плюс SEO-инструменты и обучение разработке. Один аккаунт — все продукты.",
+    "canonical": "https://neobrain.site/neobrain/about",
+    "robots": "index, follow",
+    "lang": "ru",
+    "h1": [
+      "О сервисе NeoBrain"
+    ],
+    "h2": [
+      "Что внутри",
+      "Как это работает",
+      "Тарифы",
+      "Кто мы",
+      "Контакты и реквизиты"
+    ],
+    "words": 310,
+    "header": [
+      {
+        "t": "🏠 Главная",
+        "h": "/"
+      },
+      {
+        "t": "🤖 ИИ-агент",
+        "h": "/neobrain/ide"
+      },
+      {
+        "t": "🗂️ Проекты",
+        "h": "/neobrain/projects"
+      },
+      {
+        "t": "🖼️ Примеры",
+        "h": "/neobrain/examples"
+      },
+      {
+        "t": "SEO с ИИ",
+        "h": "/neobrain/uslugi"
+      },
+      {
+        "t": "SEO-инструменты",
+        "h": "/neobrain/seo-tools"
+      },
+      {
+        "t": "Пакетный аудит",
+        "h": "/neobrain/seo"
+      },
+      {
+        "t": "💎 Тарифы",
+        "h": "/neobrain/plans"
+      },
+      {
+        "t": "🎓 Обучение",
+        "h": "/neobrain/learn"
+      },
+      {
+        "t": "📰 Блог",
+        "h": "/neobrain/blog"
+      },
+      {
+        "t": "Начать бесплатно",
+        "h": "/neobrain/login"
+      },
+      {
+        "t": "Вход",
+        "h": "/neobrain/login"
+      },
+      {
+        "t": "Главная",
+        "h": "/neobrain"
+      },
+      {
+        "t": "IDE",
+        "h": "/neobrain/ide"
+      },
+      {
+        "t": "разделе SEO",
+        "h": "/neobrain/seo-tools"
+      },
+      {
+        "t": "каталог обучения",
+        "h": "/neobrain/learn"
+      },
+      {
+        "t": "«Примеры сайтов»",
+        "h": "/neobrain/examples"
+      },
+      {
+        "t": "«Тарифы»",
+        "h": "/neobrain/plans"
+      },
+      {
+        "t": "«Реквизиты»",
+        "h": "/neobrain/requisites"
+      },
+      {
+        "t": "ИИ-агент",
+        "h": "/neobrain/ide"
+      },
+      {
+        "t": "Проекты",
+        "h": "/neobrain/projects"
+      },
+      {
+        "t": "Тарифы",
+        "h": "/neobrain/plans"
+      },
+      {
+        "t": "Обучение",
+        "h": "/neobrain/learn"
+      },
+      {
+        "t": "SEO с ИИ",
+        "h": "/neobrain/uslugi"
+      },
+      {
+        "t": "SEO-инструменты",
+        "h": "/neobrain/seo-tools"
+      }
+    ],
+    "footer": [
+      {
+        "t": "Начать бесплатно",
+        "h": "/neobrain/login"
+      },
+      {
+        "t": "Вход",
+        "h": "/neobrain/login"
+      },
+      {
+        "t": "Главная",
+        "h": "/neobrain"
+      },
+      {
+        "t": "IDE",
+        "h": "/neobrain/ide"
+      },
+      {
+        "t": "разделе SEO",
+        "h": "/neobrain/seo-tools"
+      },
+      {
+        "t": "каталог обучения",
+        "h": "/neobrain/learn"
+      },
+      {
+        "t": "«Примеры сайтов»",
+        "h": "/neobrain/examples"
+      },
+      {
+        "t": "«Тарифы»",
+        "h": "/neobrain/plans"
+      },
+      {
+        "t": "«Реквизиты»",
+        "h": "/neobrain/requisites"
+      },
+      {
+        "t": "ИИ-агент",
+        "h": "/neobrain/ide"
+      },
+      {
+        "t": "Проекты",
+        "h": "/neobrain/projects"
+      },
+      {
+        "t": "Тарифы",
+        "h": "/neobrain/plans"
+      },
+      {
+        "t": "Обучение",
+        "h": "/neobrain/learn"
+      },
+      {
+        "t": "SEO с ИИ",
+        "h": "/neobrain/uslugi"
+      },
+      {
+        "t": "SEO-инструменты",
+        "h": "/neobrain/seo-tools"
+      },
+      {
+        "t": "Пакетный аудит",
+        "h": "/neobrain/seo"
+      },
+      {
+        "t": "Частые вопросы",
+        "h": "/neobrain/faq"
+      },
+      {
+        "t": "Справочный центр",
+        "h": "/help"
+      },
+      {
+        "t": "О сервисе",
+        "h": "/neobrain/about"
+      },
+      {
+        "t": "Личный кабинет",
+        "h": "/neobrain/login"
+      },
+      {
+        "t": "Начать бесплатно",
+        "h": "/neobrain/login"
+      },
+      {
+        "t": "Оферта",
+        "h": "/neobrain/oferta"
+      },
+      {
+        "t": "Конфиденциальность",
+        "h": "/neobrain/privacy"
+      },
+      {
+        "t": "Возврат средств",
+        "h": "/neobrain/refund"
+      },
+      {
+        "t": "Реквизиты",
+        "h": "/neobrain/requisites"
+      },
+      {
+        "t": "Поддержка",
+        "h": "/help"
+      },
+      {
+        "t": "Условия",
+        "h": "/neobrain/oferta"
+      },
+      {
+        "t": "Конфиденциальность",
+        "h": "/neobrain/privacy"
+      },
+      {
+        "t": "Реквизиты",
+        "h": "/neobrain/requisites"
+      },
+      {
+        "t": "политике конфиденциальности",
+        "h": "/neobrain/privacy"
+      }
+    ],
+    "links": 47,
+    "images": 2,
+    "noAlt": 0,
+    "forms": 1,
+    "inputs": 0,
+    "unlabeled": 0,
+    "small": 49,
+    "overflow": false,
+    "scroll": [
+      1440,
+      1440
+    ],
+    "theme": "nb-light",
+    "shell": false,
+    "bg": "rgb(248, 250, 252)",
+    "font": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "lcp": 1656,
+    "cls": 0.00009564911265432099,
+    "long": 176,
+    "ttfb": 61.09999999962747,
+    "dcl": 454.59999999962747,
+    "load": 848,
+    "transfer": 203967,
+    "resources": 23,
+    "skip": true,
+    "jsonld": 2,
+    "errs": [],
+    "bad": []
+  },
+  {
+    "name": "seo-case",
+    "path": "/neobrain/seo-case",
+    "status": 200,
+    "title": "Кейс NeoBrain: SEO-аудит сайта на 100/100",
+    "desc": "Реальный аудит neobrain.site: 100/100, 0 ошибок, 133 страницы с уникальными метатегами. Что исправили и как проверить свой сайт.",
+    "canonical": "https://neobrain.site/neobrain/seo-case",
+    "robots": "index, follow",
+    "lang": "ru",
+    "h1": [
+      "Кейс NeoBrain: как мы довели сайт до 100/100"
+    ],
+    "h2": [
+      "Что было исправлено",
+      "Что проверяет аудит",
+      "Почему это важно",
+      "Хотите так же?"
+    ],
+    "words": 369,
+    "header": [
+      {
+        "t": "🏠 Главная",
+        "h": "/"
+      },
+      {
+        "t": "🤖 ИИ-агент",
+        "h": "/neobrain/ide"
+      },
+      {
+        "t": "🗂️ Проекты",
+        "h": "/neobrain/projects"
+      },
+      {
+        "t": "🖼️ Примеры",
+        "h": "/neobrain/examples"
+      },
+      {
+        "t": "SEO с ИИ",
+        "h": "/neobrain/uslugi"
+      },
+      {
+        "t": "SEO-инструменты",
+        "h": "/neobrain/seo-tools"
+      },
+      {
+        "t": "Пакетный аудит",
+        "h": "/neobrain/seo"
+      },
+      {
+        "t": "💎 Тарифы",
+        "h": "/neobrain/plans"
+      },
+      {
+        "t": "🎓 Обучение",
+        "h": "/neobrain/learn"
+      },
+      {
+        "t": "📰 Блог",
+        "h": "/neobrain/blog"
+      },
+      {
+        "t": "Начать бесплатно",
+        "h": "/neobrain/login"
+      },
+      {
+        "t": "Вход",
+        "h": "/neobrain/login"
+      },
+      {
+        "t": "Главная",
+        "h": "/"
+      },
+      {
+        "t": "SEO-услуги",
+        "h": "/neobrain/uslugi"
+      },
+      {
+        "t": "Проверить свой сайт",
+        "h": "/neobrain/seo-tools"
+      },
+      {
+        "t": "Как устроен аудит",
+        "h": "/neobrain/uslugi/audit"
+      },
+      {
+        "t": "Проверить сайт бесплатно",
+        "h": "/neobrain/seo-tools"
+      },
+      {
+        "t": "Все SEO-услуги",
+        "h": "/neobrain/uslugi"
+      },
+      {
+        "t": "ИИ-агент",
+        "h": "/neobrain/ide"
+      },
+      {
+        "t": "Проекты",
+        "h": "/neobrain/projects"
+      },
+      {
+        "t": "Тарифы",
+        "h": "/neobrain/plans"
+      },
+      {
+        "t": "Обучение",
+        "h": "/neobrain/learn"
+      },
+      {
+        "t": "SEO с ИИ",
+        "h": "/neobrain/uslugi"
+      },
+      {
+        "t": "SEO-инструменты",
+        "h": "/neobrain/seo-tools"
+      },
+      {
+        "t": "Пакетный аудит",
+        "h": "/neobrain/seo"
+      }
+    ],
+    "footer": [
+      {
+        "t": "📰 Блог",
+        "h": "/neobrain/blog"
+      },
+      {
+        "t": "Начать бесплатно",
+        "h": "/neobrain/login"
+      },
+      {
+        "t": "Вход",
+        "h": "/neobrain/login"
+      },
+      {
+        "t": "Главная",
+        "h": "/"
+      },
+      {
+        "t": "SEO-услуги",
+        "h": "/neobrain/uslugi"
+      },
+      {
+        "t": "Проверить свой сайт",
+        "h": "/neobrain/seo-tools"
+      },
+      {
+        "t": "Как устроен аудит",
+        "h": "/neobrain/uslugi/audit"
+      },
+      {
+        "t": "Проверить сайт бесплатно",
+        "h": "/neobrain/seo-tools"
+      },
+      {
+        "t": "Все SEO-услуги",
+        "h": "/neobrain/uslugi"
+      },
+      {
+        "t": "ИИ-агент",
+        "h": "/neobrain/ide"
+      },
+      {
+        "t": "Проекты",
+        "h": "/neobrain/projects"
+      },
+      {
+        "t": "Тарифы",
+        "h": "/neobrain/plans"
+      },
+      {
+        "t": "Обучение",
+        "h": "/neobrain/learn"
+      },
+      {
+        "t": "SEO с ИИ",
+        "h": "/neobrain/uslugi"
+      },
+      {
+        "t": "SEO-инструменты",
+        "h": "/neobrain/seo-tools"
+      },
+      {
+        "t": "Пакетный аудит",
+        "h": "/neobrain/seo"
+      },
+      {
+        "t": "Частые вопросы",
+        "h": "/neobrain/faq"
+      },
+      {
+        "t": "Справочный центр",
+        "h": "/help"
+      },
+      {
+        "t": "О сервисе",
+        "h": "/neobrain/about"
+      },
+      {
+        "t": "Личный кабинет",
+        "h": "/neobrain/login"
+      },
+      {
+        "t": "Начать бесплатно",
+        "h": "/neobrain/login"
+      },
+      {
+        "t": "Оферта",
+        "h": "/neobrain/oferta"
+      },
+      {
+        "t": "Конфиденциальность",
+        "h": "/neobrain/privacy"
+      },
+      {
+        "t": "Возврат средств",
+        "h": "/neobrain/refund"
+      },
+      {
+        "t": "Реквизиты",
+        "h": "/neobrain/requisites"
+      },
+      {
+        "t": "Поддержка",
+        "h": "/help"
+      },
+      {
+        "t": "Условия",
+        "h": "/neobrain/oferta"
+      },
+      {
+        "t": "Конфиденциальность",
+        "h": "/neobrain/privacy"
+      },
+      {
+        "t": "Реквизиты",
+        "h": "/neobrain/requisites"
+      },
+      {
+        "t": "политике конфиденциальности",
+        "h": "/neobrain/privacy"
+      }
+    ],
+    "links": 44,
+    "images": 2,
+    "noAlt": 0,
+    "forms": 1,
+    "inputs": 0,
+    "unlabeled": 0,
+    "small": 42,
+    "overflow": false,
+    "scroll": [
+      1440,
+      1440
+    ],
+    "theme": "nb-light",
+    "shell": false,
+    "bg": "rgb(248, 250, 252)",
+    "font": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "lcp": 1312,
+    "cls": 0.00009564911265432099,
+    "long": 200,
+    "ttfb": 72.80000000074506,
+    "dcl": 650.4000000003725,
+    "load": 824.6999999992549,
+    "transfer": 203967,
+    "resources": 23,
+    "skip": true,
+    "jsonld": 2,
+    "errs": [],
+    "bad": []
+  },
+  {
+    "name": "guide-apk",
+    "path": "/neobrain/guides/first-apk",
+    "status": 200,
+    "title": "Видео-гайд: первый APK на телефоне — NeoBrain Learn",
+    "desc": "Пошаговый гайд Capacitor: подготовка веба, cap init, Android Studio, Internal testing в Google Play.",
+    "canonical": "https://neobrain.site/neobrain/guides/first-apk",
+    "robots": "index, follow",
+    "lang": "ru",
+    "h1": [
+      "Видео-гайд: первый APK на телефоне"
+    ],
+    "h2": [
+      "Шаг 1 — подготовьте веб-приложение",
+      "Шаг 2 — Capacitor init и config",
+      "Шаг 3 — cap sync и Android Studio",
+      "Шаг 4 — Internal testing в Google Play",
+      "Дальше"
+    ],
+    "words": 332,
+    "header": [
+      {
+        "t": "🏠 Главная",
+        "h": "/"
+      },
+      {
+        "t": "🤖 ИИ-агент",
+        "h": "/neobrain/ide"
+      },
+      {
+        "t": "🗂️ Проекты",
+        "h": "/neobrain/projects"
+      },
+      {
+        "t": "🖼️ Примеры",
+        "h": "/neobrain/examples"
+      },
+      {
+        "t": "SEO с ИИ",
+        "h": "/neobrain/uslugi"
+      },
+      {
+        "t": "SEO-инструменты",
+        "h": "/neobrain/seo-tools"
+      },
+      {
+        "t": "Пакетный аудит",
+        "h": "/neobrain/seo"
+      },
+      {
+        "t": "💎 Тарифы",
+        "h": "/neobrain/plans"
+      },
+      {
+        "t": "🎓 Обучение",
+        "h": "/neobrain/learn"
+      },
+      {
+        "t": "📰 Блог",
+        "h": "/neobrain/blog"
+      },
+      {
+        "t": "Начать бесплатно",
+        "h": "/neobrain/login"
+      },
+      {
+        "t": "Вход",
+        "h": "/neobrain/login"
+      },
+      {
+        "t": "Главная",
+        "h": "/neobrain"
+      },
+      {
+        "t": "Обучение",
+        "h": "/neobrain/learn"
+      },
+      {
+        "t": "«Видео-гайд APK»",
+        "h": "/neobrain/learn/production-video-apk/video-intro"
+      },
+      {
+        "t": "Capacitor → mobile web",
+        "h": "/neobrain/learn/production-capacitor/cap-mobile-web"
+      },
+      {
+        "t": "наша страница",
+        "h": "/neobrain/privacy"
+      },
+      {
+        "t": "требования сторов",
+        "h": "/neobrain/learn/production-stores/store-requirements"
+      },
+      {
+        "t": "Production-урок",
+        "h": "/neobrain/learn/production-neobrain-ship/nb-deploy-bridge"
+      },
+      {
+        "t": "Все курсы",
+        "h": "/neobrain/learn"
+      },
+      {
+        "t": "ИИ-агент",
+        "h": "/neobrain/ide"
+      },
+      {
+        "t": "Проекты",
+        "h": "/neobrain/projects"
+      },
+      {
+        "t": "Тарифы",
+        "h": "/neobrain/plans"
+      },
+      {
+        "t": "Обучение",
+        "h": "/neobrain/learn"
+      },
+      {
+        "t": "SEO с ИИ",
+        "h": "/neobrain/uslugi"
+      }
+    ],
+    "footer": [
+      {
+        "t": "Вход",
+        "h": "/neobrain/login"
+      },
+      {
+        "t": "Главная",
+        "h": "/neobrain"
+      },
+      {
+        "t": "Обучение",
+        "h": "/neobrain/learn"
+      },
+      {
+        "t": "«Видео-гайд APK»",
+        "h": "/neobrain/learn/production-video-apk/video-intro"
+      },
+      {
+        "t": "Capacitor → mobile web",
+        "h": "/neobrain/learn/production-capacitor/cap-mobile-web"
+      },
+      {
+        "t": "наша страница",
+        "h": "/neobrain/privacy"
+      },
+      {
+        "t": "требования сторов",
+        "h": "/neobrain/learn/production-stores/store-requirements"
+      },
+      {
+        "t": "Production-урок",
+        "h": "/neobrain/learn/production-neobrain-ship/nb-deploy-bridge"
+      },
+      {
+        "t": "Все курсы",
+        "h": "/neobrain/learn"
+      },
+      {
+        "t": "ИИ-агент",
+        "h": "/neobrain/ide"
+      },
+      {
+        "t": "Проекты",
+        "h": "/neobrain/projects"
+      },
+      {
+        "t": "Тарифы",
+        "h": "/neobrain/plans"
+      },
+      {
+        "t": "Обучение",
+        "h": "/neobrain/learn"
+      },
+      {
+        "t": "SEO с ИИ",
+        "h": "/neobrain/uslugi"
+      },
+      {
+        "t": "SEO-инструменты",
+        "h": "/neobrain/seo-tools"
+      },
+      {
+        "t": "Пакетный аудит",
+        "h": "/neobrain/seo"
+      },
+      {
+        "t": "Частые вопросы",
+        "h": "/neobrain/faq"
+      },
+      {
+        "t": "Справочный центр",
+        "h": "/help"
+      },
+      {
+        "t": "О сервисе",
+        "h": "/neobrain/about"
+      },
+      {
+        "t": "Личный кабинет",
+        "h": "/neobrain/login"
+      },
+      {
+        "t": "Начать бесплатно",
+        "h": "/neobrain/login"
+      },
+      {
+        "t": "Оферта",
+        "h": "/neobrain/oferta"
+      },
+      {
+        "t": "Конфиденциальность",
+        "h": "/neobrain/privacy"
+      },
+      {
+        "t": "Возврат средств",
+        "h": "/neobrain/refund"
+      },
+      {
+        "t": "Реквизиты",
+        "h": "/neobrain/requisites"
+      },
+      {
+        "t": "Поддержка",
+        "h": "/help"
+      },
+      {
+        "t": "Условия",
+        "h": "/neobrain/oferta"
+      },
+      {
+        "t": "Конфиденциальность",
+        "h": "/neobrain/privacy"
+      },
+      {
+        "t": "Реквизиты",
+        "h": "/neobrain/requisites"
+      },
+      {
+        "t": "политике конфиденциальности",
+        "h": "/neobrain/privacy"
+      }
+    ],
+    "links": 46,
+    "images": 2,
+    "noAlt": 0,
+    "forms": 1,
+    "inputs": 0,
+    "unlabeled": 0,
+    "small": 46,
+    "overflow": false,
+    "scroll": [
+      1440,
+      1440
+    ],
+    "theme": "nb-light",
+    "shell": false,
+    "bg": "rgb(248, 250, 252)",
+    "font": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "lcp": 1328,
+    "cls": 0.00009564911265432099,
+    "long": 218,
+    "ttfb": 69.89999999850988,
+    "dcl": 607.8999999985099,
+    "load": 849,
+    "transfer": 204923,
+    "resources": 24,
+    "skip": true,
+    "jsonld": 2,
+    "errs": [],
+    "bad": []
+  },
+  {
+    "name": "faq",
+    "path": "/neobrain/faq",
+    "status": 200,
+    "title": "Частые вопросы — NeoBrain",
+    "desc": "Ответы на частые вопросы про ИИ-агента, проекты и файлы, SEO и тарифы NeoBrain.",
+    "canonical": "https://neobrain.site/neobrain/faq",
+    "robots": "index, follow",
+    "lang": "ru",
+    "h1": [
+      "Частые вопросы"
+    ],
+    "h2": [
+      "Общие вопросы",
+      "ИИ-агент и чат",
+      "Проекты и файлы",
+      "SEO",
+      "Оплата и тарифы"
+    ],
+    "words": 204,
+    "header": [
+      {
+        "t": "N NeoBrain",
+        "h": "/neobrain/dashboard"
+      },
+      {
+        "t": "Обзор",
+        "h": "/neobrain/dashboard"
+      },
+      {
+        "t": "ИИ-агенты 0",
+        "h": "/neobrain/agents"
+      },
+      {
+        "t": "Проекты 0",
+        "h": "/neobrain/projects"
+      },
+      {
+        "t": "NeoBrain IDE",
+        "h": "/neobrain/ide"
+      },
+      {
+        "t": "SEO-инструменты",
+        "h": "/neobrain/seo"
+      },
+      {
+        "t": "Обучение",
+        "h": "/neobrain/learn"
+      },
+      {
+        "t": "Частые вопросы",
+        "h": "/neobrain/faq"
+      },
+      {
+        "t": "Блог",
+        "h": "/neobrain/blog"
+      },
+      {
+        "t": "Примеры сайтов",
+        "h": "/neobrain/examples"
+      },
+      {
+        "t": "Вход в NeoBrain Войти → Проекты, баланс и история сохранятся",
+        "h": "/login"
+      },
+      {
+        "t": "Документация",
+        "h": "/help"
+      },
+      {
+        "t": "→ Войти в NeoBrain Гостевой режим →",
+        "h": "/login"
+      },
+      {
+        "t": "Рабочее пространство",
+        "h": "/neobrain/dashboard"
+      },
+      {
+        "t": "политике конфиденциальности",
+        "h": "/neobrain/privacy"
+      }
+    ],
+    "footer": [
+      {
+        "t": "N NeoBrain",
+        "h": "/neobrain/dashboard"
+      },
+      {
+        "t": "Обзор",
+        "h": "/neobrain/dashboard"
+      },
+      {
+        "t": "ИИ-агенты 0",
+        "h": "/neobrain/agents"
+      },
+      {
+        "t": "Проекты 0",
+        "h": "/neobrain/projects"
+      },
+      {
+        "t": "NeoBrain IDE",
+        "h": "/neobrain/ide"
+      },
+      {
+        "t": "SEO-инструменты",
+        "h": "/neobrain/seo"
+      },
+      {
+        "t": "Обучение",
+        "h": "/neobrain/learn"
+      },
+      {
+        "t": "Частые вопросы",
+        "h": "/neobrain/faq"
+      },
+      {
+        "t": "Блог",
+        "h": "/neobrain/blog"
+      },
+      {
+        "t": "Примеры сайтов",
+        "h": "/neobrain/examples"
+      },
+      {
+        "t": "Вход в NeoBrain Войти → Проекты, баланс и история сохранятся",
+        "h": "/login"
+      },
+      {
+        "t": "Документация",
+        "h": "/help"
+      },
+      {
+        "t": "→ Войти в NeoBrain Гостевой режим →",
+        "h": "/login"
+      },
+      {
+        "t": "Рабочее пространство",
+        "h": "/neobrain/dashboard"
+      },
+      {
+        "t": "политике конфиденциальности",
+        "h": "/neobrain/privacy"
+      }
+    ],
+    "links": 17,
+    "images": 0,
+    "noAlt": 0,
+    "forms": 1,
+    "inputs": 1,
+    "unlabeled": 0,
+    "small": 11,
+    "overflow": false,
+    "scroll": [
+      1440,
+      1440
+    ],
+    "theme": "nb-dark",
+    "shell": true,
+    "bg": "rgb(17, 18, 21)",
+    "font": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "lcp": 1044,
+    "cls": 0.00006691454475308642,
+    "long": 124,
+    "ttfb": 66,
+    "dcl": 355.59999999962747,
+    "load": 632.3999999985099,
+    "transfer": 228047,
+    "resources": 25,
+    "skip": true,
+    "jsonld": 2,
+    "errs": [],
+    "bad": []
+  },
+  {
+    "name": "help",
+    "path": "/help",
+    "status": 200,
+    "title": "Помощь по NeoBrain: проекты, ИИ-агент, SEO и обучение",
+    "desc": "Справочный центр NeoBrain: рабочая папка, задачи ИИ-агенту, модели и стоимость, SEO-аудит, обучение, баланс и безопасность.",
+    "canonical": "https://neobrain.site/help",
+    "robots": "index, follow",
+    "lang": "ru",
+    "h1": [
+      "Справка и поддержка"
+    ],
+    "h2": [
+      "С чем нужна помощь?",
+      "Быстрый старт",
+      "Документация по разделам",
+      "Все статьи",
+      "Не нашли ответ?"
+    ],
+    "words": 560,
+    "header": [
+      {
+        "t": "🏠 Главная",
+        "h": "/"
+      },
+      {
+        "t": "🤖 ИИ-агент",
+        "h": "/neobrain/ide"
+      },
+      {
+        "t": "🗂️ Проекты",
+        "h": "/neobrain/projects"
+      },
+      {
+        "t": "🖼️ Примеры",
+        "h": "/neobrain/examples"
+      },
+      {
+        "t": "SEO с ИИ",
+        "h": "/neobrain/uslugi"
+      },
+      {
+        "t": "SEO-инструменты",
+        "h": "/neobrain/seo-tools"
+      },
+      {
+        "t": "Пакетный аудит",
+        "h": "/neobrain/seo"
+      },
+      {
+        "t": "💎 Тарифы",
+        "h": "/neobrain/plans"
+      },
+      {
+        "t": "🎓 Обучение",
+        "h": "/neobrain/learn"
+      },
+      {
+        "t": "📰 Блог",
+        "h": "/neobrain/blog"
+      },
+      {
+        "t": "Начать бесплатно",
+        "h": "/neobrain/login"
+      },
+      {
+        "t": "Вход",
+        "h": "/neobrain/login"
+      },
+      {
+        "t": "Перейти к проектам →",
+        "h": "/neobrain/projects"
+      },
+      {
+        "t": "Проверить баланс →",
+        "h": "/neobrain/balance"
+      },
+      {
+        "t": "Создать первый проект",
+        "h": "/help/first-project"
+      },
+      {
+        "t": "Файлы и IDE",
+        "h": "/help/ide-files"
+      },
+      {
+        "t": "ZIP и Git",
+        "h": "/help/export-project"
+      },
+      {
+        "t": "Открыть раздел →",
+        "h": "/help/first-project"
+      },
+      {
+        "t": "Первая задача",
+        "h": "/help/first-agent-task"
+      },
+      {
+        "t": "Выбор модели",
+        "h": "/help/models"
+      },
+      {
+        "t": "Стоимость задачи",
+        "h": "/help/task-cost"
+      },
+      {
+        "t": "Открыть раздел →",
+        "h": "/help/first-agent-task"
+      },
+      {
+        "t": "SEO-аудит",
+        "h": "/help/seo-audit"
+      },
+      {
+        "t": "Бесплатные инструменты",
+        "h": "/help/seo-tools"
+      },
+      {
+        "t": "Открыть раздел →",
+        "h": "/help/seo-audit"
+      }
+    ],
+    "footer": [
+      {
+        "t": "Читать →",
+        "h": "/help/task-cost"
+      },
+      {
+        "t": "Читать →",
+        "h": "/help/seo-audit"
+      },
+      {
+        "t": "Читать →",
+        "h": "/help/seo-tools"
+      },
+      {
+        "t": "Читать →",
+        "h": "/help/learn-courses"
+      },
+      {
+        "t": "Читать →",
+        "h": "/help/learn-practice"
+      },
+      {
+        "t": "Читать →",
+        "h": "/help/topup"
+      },
+      {
+        "t": "Читать →",
+        "h": "/help/receipts-nds"
+      },
+      {
+        "t": "Читать →",
+        "h": "/help/security"
+      },
+      {
+        "t": "Частые вопросы",
+        "h": "/neobrain/faq"
+      },
+      {
+        "t": "ИИ-агент",
+        "h": "/neobrain/ide"
+      },
+      {
+        "t": "Проекты",
+        "h": "/neobrain/projects"
+      },
+      {
+        "t": "Тарифы",
+        "h": "/neobrain/plans"
+      },
+      {
+        "t": "Обучение",
+        "h": "/neobrain/learn"
+      },
+      {
+        "t": "SEO с ИИ",
+        "h": "/neobrain/uslugi"
+      },
+      {
+        "t": "SEO-инструменты",
+        "h": "/neobrain/seo-tools"
+      },
+      {
+        "t": "Пакетный аудит",
+        "h": "/neobrain/seo"
+      },
+      {
+        "t": "Частые вопросы",
+        "h": "/neobrain/faq"
+      },
+      {
+        "t": "Справочный центр",
+        "h": "/help"
+      },
+      {
+        "t": "О сервисе",
+        "h": "/neobrain/about"
+      },
+      {
+        "t": "Личный кабинет",
+        "h": "/neobrain/login"
+      },
+      {
+        "t": "Начать бесплатно",
+        "h": "/neobrain/login"
+      },
+      {
+        "t": "Оферта",
+        "h": "/neobrain/oferta"
+      },
+      {
+        "t": "Конфиденциальность",
+        "h": "/neobrain/privacy"
+      },
+      {
+        "t": "Возврат средств",
+        "h": "/neobrain/refund"
+      },
+      {
+        "t": "Реквизиты",
+        "h": "/neobrain/requisites"
+      },
+      {
+        "t": "Поддержка",
+        "h": "/help"
+      },
+      {
+        "t": "Условия",
+        "h": "/neobrain/oferta"
+      },
+      {
+        "t": "Конфиденциальность",
+        "h": "/neobrain/privacy"
+      },
+      {
+        "t": "Реквизиты",
+        "h": "/neobrain/requisites"
+      },
+      {
+        "t": "политике конфиденциальности",
+        "h": "/neobrain/privacy"
+      }
+    ],
+    "links": 75,
+    "images": 2,
+    "noAlt": 0,
+    "forms": 1,
+    "inputs": 1,
+    "unlabeled": 0,
+    "small": 77,
+    "overflow": false,
+    "scroll": [
+      1440,
+      1440
+    ],
+    "theme": "nb-light",
+    "shell": false,
+    "bg": "rgb(248, 250, 252)",
+    "font": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "lcp": 2508,
+    "cls": 0.00009564911265432099,
+    "long": 469,
+    "ttfb": 61.30000000074506,
+    "dcl": 704.8000000007451,
+    "load": 935.8000000007451,
+    "transfer": 204977,
+    "resources": 24,
+    "skip": true,
+    "jsonld": 1,
+    "errs": [],
+    "bad": []
+  },
+  {
+    "name": "help-article",
+    "path": "/help/first-project",
+    "status": 200,
+    "title": "Как создать первый проект — Помощь NeoBrain",
+    "desc": "Регистрация, рабочая папка, импорт ZIP/Git и первые бесплатные попытки.",
+    "canonical": "https://neobrain.site/help/first-project",
+    "robots": "index, follow",
+    "lang": "ru",
+    "h1": [
+      "Как создать первый проект"
+    ],
+    "h2": [
+      "Читайте также"
+    ],
+    "words": 159,
+    "header": [
+      {
+        "t": "🏠 Главная",
+        "h": "/"
+      },
+      {
+        "t": "🤖 ИИ-агент",
+        "h": "/neobrain/ide"
+      },
+      {
+        "t": "🗂️ Проекты",
+        "h": "/neobrain/projects"
+      },
+      {
+        "t": "🖼️ Примеры",
+        "h": "/neobrain/examples"
+      },
+      {
+        "t": "SEO с ИИ",
+        "h": "/neobrain/uslugi"
+      },
+      {
+        "t": "SEO-инструменты",
+        "h": "/neobrain/seo-tools"
+      },
+      {
+        "t": "Пакетный аудит",
+        "h": "/neobrain/seo"
+      },
+      {
+        "t": "💎 Тарифы",
+        "h": "/neobrain/plans"
+      },
+      {
+        "t": "🎓 Обучение",
+        "h": "/neobrain/learn"
+      },
+      {
+        "t": "📰 Блог",
+        "h": "/neobrain/blog"
+      },
+      {
+        "t": "Начать бесплатно",
+        "h": "/neobrain/login"
+      },
+      {
+        "t": "Вход",
+        "h": "/neobrain/login"
+      },
+      {
+        "t": "Главная",
+        "h": "/"
+      },
+      {
+        "t": "Помощь",
+        "h": "/help"
+      },
+      {
+        "t": "«Проекты»",
+        "h": "/neobrain/projects"
+      },
+      {
+        "t": "NeoBrain IDE",
+        "h": "/neobrain/ide"
+      },
+      {
+        "t": "← Все статьи",
+        "h": "/help"
+      },
+      {
+        "t": "Файлы, Monaco и терминал задач Как открыть файл, сохранить и",
+        "h": "/help/ide-files"
+      },
+      {
+        "t": "Как забрать проект: ZIP и Git Выгрузка файлов и работа с реп",
+        "h": "/help/export-project"
+      },
+      {
+        "t": "политике конфиденциальности",
+        "h": "/neobrain/privacy"
+      }
+    ],
+    "footer": [
+      {
+        "t": "🏠 Главная",
+        "h": "/"
+      },
+      {
+        "t": "🤖 ИИ-агент",
+        "h": "/neobrain/ide"
+      },
+      {
+        "t": "🗂️ Проекты",
+        "h": "/neobrain/projects"
+      },
+      {
+        "t": "🖼️ Примеры",
+        "h": "/neobrain/examples"
+      },
+      {
+        "t": "SEO с ИИ",
+        "h": "/neobrain/uslugi"
+      },
+      {
+        "t": "SEO-инструменты",
+        "h": "/neobrain/seo-tools"
+      },
+      {
+        "t": "Пакетный аудит",
+        "h": "/neobrain/seo"
+      },
+      {
+        "t": "💎 Тарифы",
+        "h": "/neobrain/plans"
+      },
+      {
+        "t": "🎓 Обучение",
+        "h": "/neobrain/learn"
+      },
+      {
+        "t": "📰 Блог",
+        "h": "/neobrain/blog"
+      },
+      {
+        "t": "Начать бесплатно",
+        "h": "/neobrain/login"
+      },
+      {
+        "t": "Вход",
+        "h": "/neobrain/login"
+      },
+      {
+        "t": "Главная",
+        "h": "/"
+      },
+      {
+        "t": "Помощь",
+        "h": "/help"
+      },
+      {
+        "t": "«Проекты»",
+        "h": "/neobrain/projects"
+      },
+      {
+        "t": "NeoBrain IDE",
+        "h": "/neobrain/ide"
+      },
+      {
+        "t": "← Все статьи",
+        "h": "/help"
+      },
+      {
+        "t": "Файлы, Monaco и терминал задач Как открыть файл, сохранить и",
+        "h": "/help/ide-files"
+      },
+      {
+        "t": "Как забрать проект: ZIP и Git Выгрузка файлов и работа с реп",
+        "h": "/help/export-project"
+      },
+      {
+        "t": "политике конфиденциальности",
+        "h": "/neobrain/privacy"
+      }
+    ],
+    "links": 23,
+    "images": 1,
+    "noAlt": 0,
+    "forms": 1,
+    "inputs": 0,
+    "unlabeled": 0,
+    "small": 21,
+    "overflow": false,
+    "scroll": [
+      1440,
+      1440
+    ],
+    "theme": "nb-light",
+    "shell": false,
+    "bg": "rgb(248, 250, 252)",
+    "font": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "lcp": 1948,
+    "cls": 0.00001872878086419753,
+    "long": 162,
+    "ttfb": 61.79999999888241,
+    "dcl": 415.5,
+    "load": 636.2999999988824,
+    "transfer": 202994,
+    "resources": 22,
+    "skip": true,
+    "jsonld": 2,
+    "errs": [],
+    "bad": []
+  },
+  {
+    "name": "login",
+    "path": "/neobrain/login",
+    "status": 200,
+    "title": "Вход в NeoBrain",
+    "desc": "Вход и регистрация в NeoBrain: ИИ-агент для кода, diff, ZIP и SEO.",
+    "canonical": "",
+    "robots": "noindex, nofollow",
+    "lang": "ru",
+    "h1": [
+      "Вход и регистрация в NeoBrain"
+    ],
+    "h2": [],
+    "words": 147,
+    "header": [
+      {
+        "t": "N NeoBrain.",
+        "h": "/neobrain"
+      },
+      {
+        "t": "Забыли пароль?",
+        "h": "/neobrain/forgot-password"
+      },
+      {
+        "t": "оферту",
+        "h": "/neobrain/oferta"
+      },
+      {
+        "t": "политику конфиденциальности",
+        "h": "/neobrain/privacy"
+      },
+      {
+        "t": "политике конфиденциальности",
+        "h": "/neobrain/privacy"
+      }
+    ],
+    "footer": [
+      {
+        "t": "N NeoBrain.",
+        "h": "/neobrain"
+      },
+      {
+        "t": "Забыли пароль?",
+        "h": "/neobrain/forgot-password"
+      },
+      {
+        "t": "оферту",
+        "h": "/neobrain/oferta"
+      },
+      {
+        "t": "политику конфиденциальности",
+        "h": "/neobrain/privacy"
+      },
+      {
+        "t": "политике конфиденциальности",
+        "h": "/neobrain/privacy"
+      }
+    ],
+    "links": 5,
+    "images": 1,
+    "noAlt": 0,
+    "forms": 2,
+    "inputs": 2,
+    "unlabeled": 0,
+    "small": 9,
+    "overflow": false,
+    "scroll": [
+      1440,
+      1440
+    ],
+    "theme": "nb-dark",
+    "shell": true,
+    "bg": "rgb(17, 18, 21)",
+    "font": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, Arial, sans-serif",
+    "lcp": 416,
+    "cls": 0.005452970679012346,
+    "long": 89,
+    "ttfb": 53.19999999925494,
+    "dcl": 255,
+    "load": 431.69999999925494,
+    "transfer": 68203,
+    "resources": 9,
+    "skip": false,
+    "jsonld": 0,
+    "errs": [],
+    "bad": []
+  },
+  {
+    "name": "forgot",
+    "path": "/neobrain/forgot-password",
+    "status": 200,
+    "title": "Восстановление пароля — NeoBrain",
+    "desc": "Восстановление пароля в NeoBrain",
+    "canonical": "",
+    "robots": "noindex, nofollow",
+    "lang": "ru",
+    "h1": [
+      "Восстановление пароля",
+      "Восстановление пароля"
+    ],
+    "h2": [],
+    "words": 108,
+    "header": [
+      {
+        "t": "N NeoBrain.",
+        "h": "/neobrain"
+      },
+      {
+        "t": "← Ко входу",
+        "h": "/neobrain/login"
+      },
+      {
+        "t": "Вспомнили пароль? Войти",
+        "h": "/neobrain/login"
+      },
+      {
+        "t": "политике конфиденциальности",
+        "h": "/neobrain/privacy"
+      }
+    ],
+    "footer": [
+      {
+        "t": "N NeoBrain.",
+        "h": "/neobrain"
+      },
+      {
+        "t": "← Ко входу",
+        "h": "/neobrain/login"
+      },
+      {
+        "t": "Вспомнили пароль? Войти",
+        "h": "/neobrain/login"
+      },
+      {
+        "t": "политике конфиденциальности",
+        "h": "/neobrain/privacy"
+      }
+    ],
+    "links": 4,
+    "images": 0,
+    "noAlt": 0,
+    "forms": 1,
+    "inputs": 1,
+    "unlabeled": 0,
+    "small": 5,
+    "overflow": false,
+    "scroll": [
+      1440,
+      1440
+    ],
+    "theme": "nb-dark",
+    "shell": true,
+    "bg": "rgb(17, 18, 21)",
+    "font": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, Arial, sans-serif",
+    "lcp": 852,
+    "cls": 0,
+    "long": 52,
+    "ttfb": 54.899999998509884,
+    "dcl": 227.09999999962747,
+    "load": 227.19999999925494,
+    "transfer": 60765,
+    "resources": 3,
+    "skip": false,
+    "jsonld": 0,
+    "errs": [],
+    "bad": []
+  },
+  {
+    "name": "legal-oferta",
+    "path": "/neobrain/oferta",
+    "status": 200,
+    "title": "Публичная оферта — NeoBrain",
+    "desc": "Условия оказания услуг NeoBrain и 5MB2 GAMES.",
+    "canonical": "https://neobrain.site/neobrain/oferta",
+    "robots": "index, follow",
+    "lang": "ru",
+    "h1": [
+      "Публичная оферта"
+    ],
+    "h2": [],
+    "words": 485,
+    "header": [
+      {
+        "t": "🏠 Главная",
+        "h": "/"
+      },
+      {
+        "t": "🤖 ИИ-агент",
+        "h": "/neobrain/ide"
+      },
+      {
+        "t": "🗂️ Проекты",
+        "h": "/neobrain/projects"
+      },
+      {
+        "t": "🖼️ Примеры",
+        "h": "/neobrain/examples"
+      },
+      {
+        "t": "SEO с ИИ",
+        "h": "/neobrain/uslugi"
+      },
+      {
+        "t": "SEO-инструменты",
+        "h": "/neobrain/seo-tools"
+      },
+      {
+        "t": "Пакетный аудит",
+        "h": "/neobrain/seo"
+      },
+      {
+        "t": "💎 Тарифы",
+        "h": "/neobrain/plans"
+      },
+      {
+        "t": "🎓 Обучение",
+        "h": "/neobrain/learn"
+      },
+      {
+        "t": "📰 Блог",
+        "h": "/neobrain/blog"
+      },
+      {
+        "t": "Начать бесплатно",
+        "h": "/neobrain/login"
+      },
+      {
+        "t": "Вход",
+        "h": "/neobrain/login"
+      },
+      {
+        "t": "Тарифы",
+        "h": "/neobrain/plans"
+      },
+      {
+        "t": "Тарифы",
+        "h": "/neobrain/plans"
+      },
+      {
+        "t": "Условия возврата средств",
+        "h": "/neobrain/refund"
+      },
+      {
+        "t": "Политикой конфиденциальности",
+        "h": "/neobrain/privacy"
+      },
+      {
+        "t": "ИИ-агент",
+        "h": "/neobrain/ide"
+      },
+      {
+        "t": "Проекты",
+        "h": "/neobrain/projects"
+      },
+      {
+        "t": "Тарифы",
+        "h": "/neobrain/plans"
+      },
+      {
+        "t": "Обучение",
+        "h": "/neobrain/learn"
+      },
+      {
+        "t": "SEO с ИИ",
+        "h": "/neobrain/uslugi"
+      },
+      {
+        "t": "SEO-инструменты",
+        "h": "/neobrain/seo-tools"
+      },
+      {
+        "t": "Пакетный аудит",
+        "h": "/neobrain/seo"
+      },
+      {
+        "t": "Частые вопросы",
+        "h": "/neobrain/faq"
+      },
+      {
+        "t": "Справочный центр",
+        "h": "/help"
+      }
+    ],
+    "footer": [
+      {
+        "t": "💎 Тарифы",
+        "h": "/neobrain/plans"
+      },
+      {
+        "t": "🎓 Обучение",
+        "h": "/neobrain/learn"
+      },
+      {
+        "t": "📰 Блог",
+        "h": "/neobrain/blog"
+      },
+      {
+        "t": "Начать бесплатно",
+        "h": "/neobrain/login"
+      },
+      {
+        "t": "Вход",
+        "h": "/neobrain/login"
+      },
+      {
+        "t": "Тарифы",
+        "h": "/neobrain/plans"
+      },
+      {
+        "t": "Тарифы",
+        "h": "/neobrain/plans"
+      },
+      {
+        "t": "Условия возврата средств",
+        "h": "/neobrain/refund"
+      },
+      {
+        "t": "Политикой конфиденциальности",
+        "h": "/neobrain/privacy"
+      },
+      {
+        "t": "ИИ-агент",
+        "h": "/neobrain/ide"
+      },
+      {
+        "t": "Проекты",
+        "h": "/neobrain/projects"
+      },
+      {
+        "t": "Тарифы",
+        "h": "/neobrain/plans"
+      },
+      {
+        "t": "Обучение",
+        "h": "/neobrain/learn"
+      },
+      {
+        "t": "SEO с ИИ",
+        "h": "/neobrain/uslugi"
+      },
+      {
+        "t": "SEO-инструменты",
+        "h": "/neobrain/seo-tools"
+      },
+      {
+        "t": "Пакетный аудит",
+        "h": "/neobrain/seo"
+      },
+      {
+        "t": "Частые вопросы",
+        "h": "/neobrain/faq"
+      },
+      {
+        "t": "Справочный центр",
+        "h": "/help"
+      },
+      {
+        "t": "О сервисе",
+        "h": "/neobrain/about"
+      },
+      {
+        "t": "Личный кабинет",
+        "h": "/neobrain/login"
+      },
+      {
+        "t": "Начать бесплатно",
+        "h": "/neobrain/login"
+      },
+      {
+        "t": "Оферта",
+        "h": "/neobrain/oferta"
+      },
+      {
+        "t": "Конфиденциальность",
+        "h": "/neobrain/privacy"
+      },
+      {
+        "t": "Возврат средств",
+        "h": "/neobrain/refund"
+      },
+      {
+        "t": "Реквизиты",
+        "h": "/neobrain/requisites"
+      },
+      {
+        "t": "Поддержка",
+        "h": "/help"
+      },
+      {
+        "t": "Условия",
+        "h": "/neobrain/oferta"
+      },
+      {
+        "t": "Конфиденциальность",
+        "h": "/neobrain/privacy"
+      },
+      {
+        "t": "Реквизиты",
+        "h": "/neobrain/requisites"
+      },
+      {
+        "t": "политике конфиденциальности",
+        "h": "/neobrain/privacy"
+      }
+    ],
+    "links": 44,
+    "images": 2,
+    "noAlt": 0,
+    "forms": 1,
+    "inputs": 0,
+    "unlabeled": 0,
+    "small": 44,
+    "overflow": false,
+    "scroll": [
+      1440,
+      1440
+    ],
+    "theme": "nb-light",
+    "shell": false,
+    "bg": "rgb(248, 250, 252)",
+    "font": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "lcp": 1892,
+    "cls": 0.00009564911265432099,
+    "long": 231,
+    "ttfb": 71.09999999962747,
+    "dcl": 405.90000000037253,
+    "load": 748.5,
+    "transfer": 203967,
+    "resources": 23,
+    "skip": true,
+    "jsonld": 1,
+    "errs": [],
+    "bad": []
+  },
+  {
+    "name": "legal-privacy",
+    "path": "/neobrain/privacy",
+    "status": 200,
+    "title": "Политика конфиденциальности — NeoBrain",
+    "desc": "Как обрабатываются персональные данные на NeoBrain и 5MB2 GAMES.",
+    "canonical": "https://neobrain.site/neobrain/privacy",
+    "robots": "index, follow",
+    "lang": "ru",
+    "h1": [
+      "Политика конфиденциальности"
+    ],
+    "h2": [],
+    "words": 483,
+    "header": [
+      {
+        "t": "🏠 Главная",
+        "h": "/"
+      },
+      {
+        "t": "🤖 ИИ-агент",
+        "h": "/neobrain/ide"
+      },
+      {
+        "t": "🗂️ Проекты",
+        "h": "/neobrain/projects"
+      },
+      {
+        "t": "🖼️ Примеры",
+        "h": "/neobrain/examples"
+      },
+      {
+        "t": "SEO с ИИ",
+        "h": "/neobrain/uslugi"
+      },
+      {
+        "t": "SEO-инструменты",
+        "h": "/neobrain/seo-tools"
+      },
+      {
+        "t": "Пакетный аудит",
+        "h": "/neobrain/seo"
+      },
+      {
+        "t": "💎 Тарифы",
+        "h": "/neobrain/plans"
+      },
+      {
+        "t": "🎓 Обучение",
+        "h": "/neobrain/learn"
+      },
+      {
+        "t": "📰 Блог",
+        "h": "/neobrain/blog"
+      },
+      {
+        "t": "Начать бесплатно",
+        "h": "/neobrain/login"
+      },
+      {
+        "t": "Вход",
+        "h": "/neobrain/login"
+      },
+      {
+        "t": "ИИ-агент",
+        "h": "/neobrain/ide"
+      },
+      {
+        "t": "Проекты",
+        "h": "/neobrain/projects"
+      },
+      {
+        "t": "Тарифы",
+        "h": "/neobrain/plans"
+      },
+      {
+        "t": "Обучение",
+        "h": "/neobrain/learn"
+      },
+      {
+        "t": "SEO с ИИ",
+        "h": "/neobrain/uslugi"
+      },
+      {
+        "t": "SEO-инструменты",
+        "h": "/neobrain/seo-tools"
+      },
+      {
+        "t": "Пакетный аудит",
+        "h": "/neobrain/seo"
+      },
+      {
+        "t": "Частые вопросы",
+        "h": "/neobrain/faq"
+      },
+      {
+        "t": "Справочный центр",
+        "h": "/help"
+      },
+      {
+        "t": "О сервисе",
+        "h": "/neobrain/about"
+      },
+      {
+        "t": "Личный кабинет",
+        "h": "/neobrain/login"
+      },
+      {
+        "t": "Начать бесплатно",
+        "h": "/neobrain/login"
+      },
+      {
+        "t": "Оферта",
+        "h": "/neobrain/oferta"
+      }
+    ],
+    "footer": [
+      {
+        "t": "🖼️ Примеры",
+        "h": "/neobrain/examples"
+      },
+      {
+        "t": "SEO с ИИ",
+        "h": "/neobrain/uslugi"
+      },
+      {
+        "t": "SEO-инструменты",
+        "h": "/neobrain/seo-tools"
+      },
+      {
+        "t": "Пакетный аудит",
+        "h": "/neobrain/seo"
+      },
+      {
+        "t": "💎 Тарифы",
+        "h": "/neobrain/plans"
+      },
+      {
+        "t": "🎓 Обучение",
+        "h": "/neobrain/learn"
+      },
+      {
+        "t": "📰 Блог",
+        "h": "/neobrain/blog"
+      },
+      {
+        "t": "Начать бесплатно",
+        "h": "/neobrain/login"
+      },
+      {
+        "t": "Вход",
+        "h": "/neobrain/login"
+      },
+      {
+        "t": "ИИ-агент",
+        "h": "/neobrain/ide"
+      },
+      {
+        "t": "Проекты",
+        "h": "/neobrain/projects"
+      },
+      {
+        "t": "Тарифы",
+        "h": "/neobrain/plans"
+      },
+      {
+        "t": "Обучение",
+        "h": "/neobrain/learn"
+      },
+      {
+        "t": "SEO с ИИ",
+        "h": "/neobrain/uslugi"
+      },
+      {
+        "t": "SEO-инструменты",
+        "h": "/neobrain/seo-tools"
+      },
+      {
+        "t": "Пакетный аудит",
+        "h": "/neobrain/seo"
+      },
+      {
+        "t": "Частые вопросы",
+        "h": "/neobrain/faq"
+      },
+      {
+        "t": "Справочный центр",
+        "h": "/help"
+      },
+      {
+        "t": "О сервисе",
+        "h": "/neobrain/about"
+      },
+      {
+        "t": "Личный кабинет",
+        "h": "/neobrain/login"
+      },
+      {
+        "t": "Начать бесплатно",
+        "h": "/neobrain/login"
+      },
+      {
+        "t": "Оферта",
+        "h": "/neobrain/oferta"
+      },
+      {
+        "t": "Конфиденциальность",
+        "h": "/neobrain/privacy"
+      },
+      {
+        "t": "Возврат средств",
+        "h": "/neobrain/refund"
+      },
+      {
+        "t": "Реквизиты",
+        "h": "/neobrain/requisites"
+      },
+      {
+        "t": "Поддержка",
+        "h": "/help"
+      },
+      {
+        "t": "Условия",
+        "h": "/neobrain/oferta"
+      },
+      {
+        "t": "Конфиденциальность",
+        "h": "/neobrain/privacy"
+      },
+      {
+        "t": "Реквизиты",
+        "h": "/neobrain/requisites"
+      },
+      {
+        "t": "политике конфиденциальности",
+        "h": "/neobrain/privacy"
+      }
+    ],
+    "links": 41,
+    "images": 2,
+    "noAlt": 0,
+    "forms": 1,
+    "inputs": 0,
+    "unlabeled": 0,
+    "small": 43,
+    "overflow": false,
+    "scroll": [
+      1440,
+      1440
+    ],
+    "theme": "nb-light",
+    "shell": false,
+    "bg": "rgb(248, 250, 252)",
+    "font": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "lcp": 1916,
+    "cls": 0.00009564911265432099,
+    "long": 549,
+    "ttfb": 62.19999999925494,
+    "dcl": 836.6999999992549,
+    "load": 1073,
+    "transfer": 203967,
+    "resources": 23,
+    "skip": true,
+    "jsonld": 1,
+    "errs": [],
+    "bad": []
+  },
+  {
+    "name": "404",
+    "path": "/definitely-not-existing-page",
+    "status": 404,
+    "title": "404 — NeoBrain",
+    "desc": "Страница не найдена — перейдите на главную",
+    "canonical": "https://neobrain.site/definitely-not-existing-page",
+    "robots": "noindex, nofollow",
+    "lang": "ru",
+    "h1": [
+      "Страница не найдена"
+    ],
+    "h2": [
+      "Здесь пока ничего нет"
+    ],
+    "words": 121,
+    "header": [
+      {
+        "t": "N NeoBrain",
+        "h": "/neobrain/dashboard"
+      },
+      {
+        "t": "Обзор",
+        "h": "/neobrain/dashboard"
+      },
+      {
+        "t": "ИИ-агенты 0",
+        "h": "/neobrain/agents"
+      },
+      {
+        "t": "Проекты 0",
+        "h": "/neobrain/projects"
+      },
+      {
+        "t": "NeoBrain IDE",
+        "h": "/neobrain/ide"
+      },
+      {
+        "t": "SEO-инструменты",
+        "h": "/neobrain/seo"
+      },
+      {
+        "t": "Обучение",
+        "h": "/neobrain/learn"
+      },
+      {
+        "t": "Частые вопросы",
+        "h": "/neobrain/faq"
+      },
+      {
+        "t": "Блог",
+        "h": "/neobrain/blog"
+      },
+      {
+        "t": "Примеры сайтов",
+        "h": "/neobrain/examples"
+      },
+      {
+        "t": "Вход в NeoBrain Войти → Проекты, баланс и история сохранятся",
+        "h": "/login"
+      },
+      {
+        "t": "Документация",
+        "h": "/help"
+      },
+      {
+        "t": "→ Войти в NeoBrain Гостевой режим →",
+        "h": "/login"
+      },
+      {
+        "t": "Рабочее пространство",
+        "h": "/neobrain/dashboard"
+      },
+      {
+        "t": "Вернуться на главную",
+        "h": "/"
+      },
+      {
+        "t": "Открыть IDE",
+        "h": "/neobrain/ide"
+      },
+      {
+        "t": "Тарифы",
+        "h": "/neobrain/plans"
+      },
+      {
+        "t": "SEO-аудит",
+        "h": "/neobrain/seo"
+      },
+      {
+        "t": "Обучение",
+        "h": "/neobrain/learn"
+      },
+      {
+        "t": "Блог",
+        "h": "/neobrain/blog"
+      },
+      {
+        "t": "политике конфиденциальности",
+        "h": "/neobrain/privacy"
+      }
+    ],
+    "footer": [
+      {
+        "t": "N NeoBrain",
+        "h": "/neobrain/dashboard"
+      },
+      {
+        "t": "Обзор",
+        "h": "/neobrain/dashboard"
+      },
+      {
+        "t": "ИИ-агенты 0",
+        "h": "/neobrain/agents"
+      },
+      {
+        "t": "Проекты 0",
+        "h": "/neobrain/projects"
+      },
+      {
+        "t": "NeoBrain IDE",
+        "h": "/neobrain/ide"
+      },
+      {
+        "t": "SEO-инструменты",
+        "h": "/neobrain/seo"
+      },
+      {
+        "t": "Обучение",
+        "h": "/neobrain/learn"
+      },
+      {
+        "t": "Частые вопросы",
+        "h": "/neobrain/faq"
+      },
+      {
+        "t": "Блог",
+        "h": "/neobrain/blog"
+      },
+      {
+        "t": "Примеры сайтов",
+        "h": "/neobrain/examples"
+      },
+      {
+        "t": "Вход в NeoBrain Войти → Проекты, баланс и история сохранятся",
+        "h": "/login"
+      },
+      {
+        "t": "Документация",
+        "h": "/help"
+      },
+      {
+        "t": "→ Войти в NeoBrain Гостевой режим →",
+        "h": "/login"
+      },
+      {
+        "t": "Рабочее пространство",
+        "h": "/neobrain/dashboard"
+      },
+      {
+        "t": "Вернуться на главную",
+        "h": "/"
+      },
+      {
+        "t": "Открыть IDE",
+        "h": "/neobrain/ide"
+      },
+      {
+        "t": "Тарифы",
+        "h": "/neobrain/plans"
+      },
+      {
+        "t": "SEO-аудит",
+        "h": "/neobrain/seo"
+      },
+      {
+        "t": "Обучение",
+        "h": "/neobrain/learn"
+      },
+      {
+        "t": "Блог",
+        "h": "/neobrain/blog"
+      },
+      {
+        "t": "политике конфиденциальности",
+        "h": "/neobrain/privacy"
+      }
+    ],
+    "links": 22,
+    "images": 0,
+    "noAlt": 0,
+    "forms": 1,
+    "inputs": 1,
+    "unlabeled": 0,
+    "small": 16,
+    "overflow": false,
+    "scroll": [
+      1440,
+      1440
+    ],
+    "theme": "nb-dark",
+    "shell": true,
+    "bg": "rgb(17, 18, 21)",
+    "font": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "lcp": 1284,
+    "cls": 0.00006691454475308642,
+    "long": 139,
+    "ttfb": 57.59999999962747,
+    "dcl": 350.2999999988824,
+    "load": 612.1999999992549,
+    "transfer": 228047,
+    "resources": 25,
+    "skip": true,
+    "jsonld": 1,
+    "errs": [
+      "Failed to load resource: the server responded with a status of 404 ()"
+    ],
+    "bad": [
+      {
+        "s": 404,
+        "u": "/definitely-not-existing-page"
+      }
+    ]
+  }
+]

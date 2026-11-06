@@ -1,0 +1,508 @@
+[
+  {
+    "name": "dashboard",
+    "path": "/neobrain/dashboard",
+    "status": 200,
+    "title": "Обзор",
+    "h1": [
+      "Хорошего дня, Клиент Аудит"
+    ],
+    "shell": true,
+    "theme": "nb-dark",
+    "overflow": false,
+    "small": 17,
+    "forms": 1,
+    "buttons": 14,
+    "disabled": 0,
+    "appNav": [
+      "Обзор",
+      "ИИ-агенты 0",
+      "Проекты 0",
+      "NeoBrain IDE",
+      "SEO-инструменты",
+      "Обучение",
+      "Частые вопросы",
+      "Блог",
+      "Примеры сайтов",
+      "Документация"
+    ],
+    "errs": [],
+    "bad": []
+  },
+  {
+    "name": "agents",
+    "path": "/neobrain/agents",
+    "status": 200,
+    "title": "ИИ-агенты",
+    "h1": [
+      "ИИ-агенты"
+    ],
+    "shell": true,
+    "theme": "nb-dark",
+    "overflow": false,
+    "small": 13,
+    "forms": 1,
+    "buttons": 14,
+    "disabled": 0,
+    "appNav": [
+      "Обзор",
+      "ИИ-агенты 0",
+      "Проекты 0",
+      "NeoBrain IDE",
+      "SEO-инструменты",
+      "Обучение",
+      "Частые вопросы",
+      "Блог",
+      "Примеры сайтов",
+      "Документация"
+    ],
+    "errs": [],
+    "bad": []
+  },
+  {
+    "name": "projects",
+    "path": "/neobrain/projects",
+    "status": 200,
+    "title": "Проекты",
+    "h1": [
+      "Проекты"
+    ],
+    "shell": true,
+    "theme": "nb-dark",
+    "overflow": false,
+    "small": 18,
+    "forms": 3,
+    "buttons": 26,
+    "disabled": 0,
+    "appNav": [
+      "Обзор",
+      "ИИ-агенты 0",
+      "Проекты 0",
+      "NeoBrain IDE",
+      "SEO-инструменты",
+      "Обучение",
+      "Частые вопросы",
+      "Блог",
+      "Примеры сайтов",
+      "Документация"
+    ],
+    "errs": [],
+    "bad": []
+  },
+  {
+    "name": "ide",
+    "path": "/neobrain/ide",
+    "status": 200,
+    "title": "NeoBrain IDE",
+    "h1": [
+      "NeoBrain IDE"
+    ],
+    "shell": true,
+    "theme": "nb-dark",
+    "overflow": false,
+    "small": 16,
+    "forms": 1,
+    "buttons": 25,
+    "disabled": 3,
+    "appNav": [
+      "Обзор",
+      "ИИ-агенты 0",
+      "Проекты 0",
+      "NeoBrain IDE",
+      "SEO-инструменты",
+      "Обучение",
+      "Частые вопросы",
+      "Блог",
+      "Примеры сайтов",
+      "Документация"
+    ],
+    "errs": [],
+    "bad": []
+  },
+  {
+    "name": "seo",
+    "path": "/neobrain/seo",
+    "status": 200,
+    "title": "SEO-инструменты",
+    "h1": [
+      "SEO-инструменты"
+    ],
+    "shell": true,
+    "theme": "nb-dark",
+    "overflow": false,
+    "small": 13,
+    "forms": 1,
+    "buttons": 17,
+    "disabled": 0,
+    "appNav": [
+      "Обзор",
+      "ИИ-агенты 0",
+      "Проекты 0",
+      "NeoBrain IDE",
+      "SEO-инструменты",
+      "Обучение",
+      "Частые вопросы",
+      "Блог",
+      "Примеры сайтов",
+      "Документация"
+    ],
+    "errs": [],
+    "bad": []
+  },
+  {
+    "name": "seo-sites",
+    "path": "/neobrain/seo/sites",
+    "status": 200,
+    "title": "Мои SEO-сайты — NeoBrain",
+    "h1": [
+      "Мои SEO-сайты"
+    ],
+    "shell": true,
+    "theme": "nb-dark",
+    "overflow": false,
+    "small": 33,
+    "forms": 1,
+    "buttons": 15,
+    "disabled": 0,
+    "appNav": [
+      "Обзор",
+      "ИИ-агенты 0",
+      "Проекты 0",
+      "NeoBrain IDE",
+      "SEO-инструменты",
+      "Обучение",
+      "Частые вопросы",
+      "Блог",
+      "Примеры сайтов",
+      "Документация"
+    ],
+    "errs": [],
+    "bad": []
+  },
+  {
+    "name": "seo-orders",
+    "path": "/neobrain/seo/orders",
+    "status": 200,
+    "title": "Заказы SEO-услуг — NeoBrain",
+    "h1": [
+      "Заказы SEO-услуг"
+    ],
+    "shell": true,
+    "theme": "nb-dark",
+    "overflow": false,
+    "small": 32,
+    "forms": 1,
+    "buttons": 14,
+    "disabled": 0,
+    "appNav": [
+      "Обзор",
+      "ИИ-агенты 0",
+      "Проекты 0",
+      "NeoBrain IDE",
+      "SEO-инструменты",
+      "Обучение",
+      "Частые вопросы",
+      "Блог",
+      "Примеры сайтов",
+      "Документация"
+    ],
+    "errs": [],
+    "bad": []
+  },
+  {
+    "name": "seo-content",
+    "path": "/neobrain/seo/content",
+    "status": 200,
+    "title": "Контент под SEO — NeoBrain",
+    "h1": [
+      "Контент под SEO"
+    ],
+    "shell": true,
+    "theme": "nb-dark",
+    "overflow": false,
+    "small": 32,
+    "forms": 1,
+    "buttons": 14,
+    "disabled": 0,
+    "appNav": [
+      "Обзор",
+      "ИИ-агенты 0",
+      "Проекты 0",
+      "NeoBrain IDE",
+      "SEO-инструменты",
+      "Обучение",
+      "Частые вопросы",
+      "Блог",
+      "Примеры сайтов",
+      "Документация"
+    ],
+    "errs": [],
+    "bad": []
+  },
+  {
+    "name": "balance",
+    "path": "/neobrain/balance",
+    "status": 200,
+    "title": "Баланс",
+    "h1": [
+      "Баланс"
+    ],
+    "shell": true,
+    "theme": "nb-dark",
+    "overflow": false,
+    "small": 17,
+    "forms": 1,
+    "buttons": 21,
+    "disabled": 0,
+    "appNav": [
+      "Обзор",
+      "ИИ-агенты 0",
+      "Проекты 0",
+      "NeoBrain IDE",
+      "SEO-инструменты",
+      "Обучение",
+      "Частые вопросы",
+      "Блог",
+      "Примеры сайтов",
+      "Документация"
+    ],
+    "errs": [],
+    "bad": []
+  },
+  {
+    "name": "profile",
+    "path": "/neobrain/profile",
+    "status": 200,
+    "title": "Личный профиль",
+    "h1": [
+      "Личный профиль"
+    ],
+    "shell": true,
+    "theme": "nb-dark",
+    "overflow": false,
+    "small": 22,
+    "forms": 1,
+    "buttons": 39,
+    "disabled": 0,
+    "appNav": [
+      "Обзор",
+      "ИИ-агенты 0",
+      "Проекты 0",
+      "NeoBrain IDE",
+      "SEO-инструменты",
+      "Обучение",
+      "Частые вопросы",
+      "Блог",
+      "Примеры сайтов",
+      "Документация"
+    ],
+    "errs": [],
+    "bad": []
+  },
+  {
+    "name": "integrations",
+    "path": "/neobrain/integrations",
+    "status": 200,
+    "title": "API для интеграций",
+    "h1": [
+      "🔌 API для интеграций"
+    ],
+    "shell": true,
+    "theme": "nb-dark",
+    "overflow": false,
+    "small": 30,
+    "forms": 2,
+    "buttons": 16,
+    "disabled": 0,
+    "appNav": [
+      "Обзор",
+      "ИИ-агенты 0",
+      "Проекты 0",
+      "NeoBrain IDE",
+      "SEO-инструменты",
+      "Обучение",
+      "Частые вопросы",
+      "Блог",
+      "Примеры сайтов",
+      "Документация"
+    ],
+    "errs": [],
+    "bad": []
+  },
+  {
+    "name": "workspace",
+    "path": "/neobrain/workspace",
+    "status": 200,
+    "title": "Командное пространство — NeoBrain",
+    "h1": [
+      "Командное пространство"
+    ],
+    "shell": true,
+    "theme": "nb-dark",
+    "overflow": false,
+    "small": 12,
+    "forms": 1,
+    "buttons": 17,
+    "disabled": 0,
+    "appNav": [
+      "Обзор",
+      "ИИ-агенты 0",
+      "Проекты 0",
+      "NeoBrain IDE",
+      "SEO-инструменты",
+      "Обучение",
+      "Частые вопросы",
+      "Блог",
+      "Примеры сайтов",
+      "Документация"
+    ],
+    "errs": [],
+    "bad": []
+  },
+  {
+    "name": "reports",
+    "path": "/neobrain/reports",
+    "status": 200,
+    "title": "Отчёты",
+    "h1": [
+      "Отчёты и расходы"
+    ],
+    "shell": true,
+    "theme": "nb-dark",
+    "overflow": false,
+    "small": 30,
+    "forms": 1,
+    "buttons": 14,
+    "disabled": 0,
+    "appNav": [
+      "Обзор",
+      "ИИ-агенты 0",
+      "Проекты 0",
+      "NeoBrain IDE",
+      "SEO-инструменты",
+      "Обучение",
+      "Частые вопросы",
+      "Блог",
+      "Примеры сайтов",
+      "Документация"
+    ],
+    "errs": [],
+    "bad": []
+  },
+  {
+    "name": "help",
+    "path": "/help",
+    "status": 200,
+    "title": "Помощь по NeoBrain: проекты, ИИ-агент, SEO и обучение",
+    "h1": [
+      "Справка и поддержка"
+    ],
+    "shell": true,
+    "theme": "nb-dark",
+    "overflow": false,
+    "small": 46,
+    "forms": 1,
+    "buttons": 14,
+    "disabled": 0,
+    "appNav": [
+      "Обзор",
+      "ИИ-агенты 0",
+      "Проекты 0",
+      "NeoBrain IDE",
+      "SEO-инструменты",
+      "Обучение",
+      "Частые вопросы",
+      "Блог",
+      "Примеры сайтов",
+      "Документация"
+    ],
+    "errs": [],
+    "bad": []
+  },
+  {
+    "name": "cabinet",
+    "path": "/neobrain/cabinet",
+    "status": 200,
+    "title": "Обзор",
+    "h1": [
+      "Хорошего дня, Клиент Аудит"
+    ],
+    "shell": true,
+    "theme": "nb-dark",
+    "overflow": false,
+    "small": 17,
+    "forms": 1,
+    "buttons": 14,
+    "disabled": 0,
+    "appNav": [
+      "Обзор",
+      "ИИ-агенты 0",
+      "Проекты 0",
+      "NeoBrain IDE",
+      "SEO-инструменты",
+      "Обучение",
+      "Частые вопросы",
+      "Блог",
+      "Примеры сайтов",
+      "Документация"
+    ],
+    "errs": [],
+    "bad": []
+  },
+  {
+    "name": "agent",
+    "path": "/neobrain/agent",
+    "status": 200,
+    "title": "Диалог с ИИ-агентом",
+    "h1": [
+      "Диалог с ИИ-агентом"
+    ],
+    "shell": true,
+    "theme": "nb-dark",
+    "overflow": false,
+    "small": 14,
+    "forms": 1,
+    "buttons": 18,
+    "disabled": 0,
+    "appNav": [
+      "Обзор",
+      "ИИ-агенты 0",
+      "Проекты 0",
+      "NeoBrain IDE",
+      "SEO-инструменты",
+      "Обучение",
+      "Частые вопросы",
+      "Блог",
+      "Примеры сайтов",
+      "Документация"
+    ],
+    "errs": [
+      "Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ],
+    "bad": [
+      {
+        "s": 500,
+        "u": "/api/agent/quote"
+      }
+    ]
+  },
+  {
+    "name": "plans",
+    "path": "/neobrain/plans",
+    "status": 200,
+    "title": "Тарифы NeoBrain — оплата токенов по факту",
+    "h1": [
+      "Тарифы"
+    ],
+    "shell": false,
+    "theme": "nb-light",
+    "overflow": false,
+    "small": 40,
+    "forms": 1,
+    "buttons": 11,
+    "disabled": 0,
+    "appNav": [],
+    "errs": [],
+    "bad": []
+  }
+]
