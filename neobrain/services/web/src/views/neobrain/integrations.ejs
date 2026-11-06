@@ -5,6 +5,46 @@
   через простой REST API. Аутентификация — <code>Authorization: Bearer <ключ></code>.
 </p>
 
+<div class="card" id="githubCard">
+  <div class="site-card-top">
+    <h3>GitHub</h3>
+    <span class="badge" id="githubBadge">не подключён</span>
+  </div>
+  <p class="hint" style="margin-top:0">Подключите GitHub, чтобы сохранить код проекта в репозиторий. Это экспорт и резервная копия — без публикации и хостинга.</p>
+  <p class="msg" id="githubMsg" hidden></p>
+  <div id="githubLoading" class="hint">Проверяю подключение…</div>
+  <div id="githubDisconnected" hidden>
+    <div id="githubOauthWrap" hidden>
+      <button type="button" class="btn" id="githubOauthBtn">Подключить GitHub</button>
+      <span class="hint">или добавьте токен вручную</span>
+    </div>
+    <form id="githubTokenForm" class="inline" style="margin-top:10px">
+      <input type="password" id="githubToken" name="token" placeholder="Personal Access Token (ghp_… или github_pat_…)" autocomplete="off" aria-label="GitHub Personal Access Token" required>
+      <button type="submit" class="btn">Подключить по токену</button>
+    </form>
+    <p class="hint">Токен нужен с доступом к репозиториям. Хранится на сервере и не показывается повторно.</p>
+  </div>
+  <div id="githubConnected" hidden>
+    <p class="hint" style="margin-top:0">Подключён аккаунт <b id="githubLogin"></b>. <button type="button" class="btn-ghost btn-sm" id="githubDisconnect">Отключить</button></p>
+    <div class="inline" style="margin-top:10px;align-items:flex-start">
+      <label style="display:flex;flex-direction:column;gap:4px;min-width:180px">
+        <span class="hint">Проект</span>
+        <select id="githubProject" class="nb-select" aria-label="Проект для GitHub"></select>
+      </label>
+      <label style="display:flex;flex-direction:column;gap:4px;min-width:220px">
+        <span class="hint">Репозиторий</span>
+        <select id="githubRepo" class="nb-select" aria-label="Репозиторий GitHub"></select>
+      </label>
+      <label id="githubNewRepoWrap" style="display:flex;flex-direction:column;gap:4px;min-width:180px">
+        <span class="hint">Новый репозиторий</span>
+        <input id="githubNewRepo" class="nb-input" type="text" placeholder="my-project" maxlength="100" aria-label="Имя нового репозитория">
+      </label>
+      <button type="button" class="btn" id="githubPushBtn">Сохранить в GitHub</button>
+    </div>
+    <div id="githubPushResult" class="hint" style="margin-top:10px"></div>
+  </div>
+</div>
+
 <div class="card">
   <h3>🔑 Ваши API-ключи</h3>
   <form id="keyForm" class="inline">
@@ -55,5 +95,5 @@ curl https://neobrain.site/api/integrations/status/seo-audit/ВАШ_TASK_ID \
   правки — 120/час (на IP).
 </p>
 
-<script src="/static/neobrain/js/integrations.js?v=1"></script>
+<script src="/static/neobrain/js/integrations.js?v=1"></script>\n<script src="/static/neobrain/js/github-ui.js?v=2"></script>
 <%- include('../partials/foot', { _layout: 'app', site: 'neobrain' }) %>

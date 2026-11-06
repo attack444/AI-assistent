@@ -42,12 +42,7 @@ async function neobrainUrls(base) {
   const entries = [
     urlEntry(`${base}/`, { changefreq: "daily", priority: "1.0" }),
     urlEntry(`${base}/neobrain/agent`, { changefreq: "weekly", priority: "0.9" }),
-    urlEntry(`${base}/neobrain/uslugi`, { changefreq: "weekly", priority: "0.9" }),
     urlEntry(`${base}/neobrain/seo-case`, { changefreq: "weekly", priority: "0.7" }),
-    urlEntry(`${base}/neobrain/uslugi/audit`, { changefreq: "weekly", priority: "0.85" }),
-    urlEntry(`${base}/neobrain/uslugi/content`, { changefreq: "weekly", priority: "0.85" }),
-    urlEntry(`${base}/neobrain/uslugi/optimization`, { changefreq: "weekly", priority: "0.85" }),
-    urlEntry(`${base}/neobrain/uslugi/monitoring`, { changefreq: "weekly", priority: "0.85" }),
     urlEntry(`${base}/neobrain/examples`, { changefreq: "weekly", priority: "0.7" }),
     urlEntry(`${base}/neobrain/about`, { changefreq: "monthly", priority: "0.6" }),
     urlEntry(`${base}/neobrain/seo-tools`, { changefreq: "weekly", priority: "0.85" }),

@@ -2,7 +2,7 @@
 
 <div class="nb-page-head">
   <div>
-    <h1>Заказ <%= String(order.id).slice(0, 8) %>…</h1>
+    <h1>Проверка <%= String(order.id).slice(0, 8) %>…</h1>
     <p class="nb-page-sub">
       <%= order.service === 'content' ? 'Контент под SEO' : order.service === 'audit' ? 'SEO-аудит' : order.service === 'optimization' ? 'Оптимизация страниц' : order.service %>
       · <%= Number(order.amountRub).toLocaleString('ru-RU') %> ₽
@@ -10,7 +10,7 @@
     </p>
   </div>
   <div class="nb-page-actions">
-    <a class="nb-btn nb-btn--ghost" href="/neobrain/seo/orders">← Все заказы</a>
+    <a class="nb-btn nb-btn--ghost" href="/neobrain/seo/orders">← Все проверки</a>
   </div>
 </div>
 
