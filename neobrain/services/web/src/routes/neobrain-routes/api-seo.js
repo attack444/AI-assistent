@@ -54,7 +54,7 @@ router.get("/seo/sites/:id", requireAuth, ah(seoSiteC.getSite));
 router.post("/seo/sites/:id/verify", requireAuth, rateLimit({ windowSec: 600, max: 10 }), ah(seoSiteC.verifySite));
 router.post("/seo/sites/:id/audit", requireAuth, rateLimit({ windowSec: 600, max: 5 }), ah(seoSiteC.auditSite));
 router.delete("/seo/sites/:id", requireAuth, ah(seoSiteC.deleteSite));
-router.post("/seo/sites/:id/content", requireAuth, rateLimit({ windowSec: 600, max: 5 }), ah(seoSiteC.generateContent));
+router.post("/seo/sites/:id/content", requireAuth, requireBalance(0.01), rateLimit({ windowSec: 600, max: 5 }), ah(seoSiteC.generateContent));
 router.get("/seo/sites/:id/content", requireAuth, ah(seoSiteC.latestContent));
 router.post("/seo/orders", requireAuth, rateLimit({ windowSec: 600, max: 10 }), ah(seoOrderC.create));
 router.get("/seo/orders", requireAuth, ah(seoOrderC.list));

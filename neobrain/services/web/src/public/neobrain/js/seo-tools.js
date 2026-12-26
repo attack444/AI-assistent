@@ -148,12 +148,20 @@
   });
 
   document.getElementById("aiMetaBtn")?.addEventListener("click", async () => {
+    const btn = document.getElementById("aiMetaBtn");
     const text = document.getElementById("aiMetaText")?.value?.trim();
     const pre = document.getElementById("aiMetaResult");
-    if (!text || !pre) return;
+    if (!text || !pre || btn.disabled) return;
+    btn.disabled = true; // двойной клик = двойное списание
     pre.textContent = "Генерация…";
-    const res = await nbFetch("/api/seo/meta", { method: "POST", body: JSON.stringify({ text }) });
-    const d = await res.json();
-    pre.textContent = res.ok ? d.text || JSON.stringify(d) : d.error || "Ошибка";
+    try {
+      const res = await nbFetch("/api/seo/meta", { method: "POST", body: JSON.stringify({ text }) });
+      const d = await res.json().catch(() => ({}));
+      pre.textContent = res.ok ? d.text || JSON.stringify(d) : d.error || "Ошибка";
+    } catch (e) {
+      pre.textContent = "Сервер недоступен. Проверьте соединение и попробуйте ещё раз.";
+    } finally {
+      btn.disabled = false;
+    }
   });
 })();

@@ -9,6 +9,7 @@ const config = require("../../config");
 const llm = require("../../llm");
 const fs = require("fs/promises");
 const path = require("path");
+const ah = require("../../utils/asyncHandler");
 
 const router = express.Router();
 const hits = new Map();
@@ -46,7 +47,7 @@ function plainText(html) {
 
 router.use(cors);
 
-router.post("/chat", async (req, res) => {
+router.post("/chat", ah(async (req, res) => {
   const ip = req.ip || req.socket.remoteAddress || "unknown";
   if (!rateOk(ip)) return res.status(429).json({ error: "Слишком много сообщений. Попробуйте через минуту." });
 
@@ -92,6 +93,6 @@ router.post("/chat", async (req, res) => {
   } catch (e) {
     res.status(502).json({ error: "Консультант временно недоступен" });
   }
-});
+}));
 
 module.exports = router;
