@@ -47,6 +47,13 @@ const changePasswordSchema = z.object({
   currentPassword: z.string().min(1),
   newPassword: z.string().min(10, "пароль минимум 10 символов"),
 });
+const changeEmailSchema = z.object({
+  newEmail: z.string().trim().toLowerCase().email("некорректный email").max(200),
+  password: z.string().min(1, "нужен текущий пароль"),
+});
+const deleteAccountSchema = z.object({
+  password: z.string().min(1, "нужен текущий пароль"),
+});
 
 async function register(req, res) {
   const { email, password, displayName } = req.body;
@@ -572,6 +579,59 @@ async function logoutAll(req, res) {
   res.json({ ok: true });
 }
 
+// Смена email из кабинета: подтверждаем текущим паролем, проверяем занятость.
+async function changeEmail(req, res) {
+  const user = await prisma.user.findUnique({ where: { id: req.user.id } });
+  if (!user || !user.passwordHash || !(await bcrypt.compare(String(req.body.password || ""), user.passwordHash))) {
+    return res.status(400).json({ error: "текущий пароль указан неверно" });
+  }
+  const taken = await prisma.user.findFirst({
+    where: { email: req.body.newEmail, NOT: { id: user.id } },
+    select: { id: true },
+  });
+  if (taken) return res.status(400).json({ error: "этот email уже занят" });
+  await prisma.user.update({ where: { id: user.id }, data: { email: req.body.newEmail } });
+  audit.recordAsync(req, {
+    kind: "security",
+    action: "email_changed",
+    actorType: "user",
+    actorId: user.id,
+    meta: { newEmail: req.body.newEmail },
+  });
+  res.json({ ok: true, email: req.body.newEmail });
+}
+
+// Удаление аккаунта (152-ФЗ, право на забвение): подтверждаем паролем.
+// Каскады в схеме удаляют проекты/задачи/сессии; папки проектов на диске
+// подчищаем вручную (БД о них не знает).
+async function deleteAccount(req, res) {
+  const user = await prisma.user.findUnique({ where: { id: req.user.id }, select: { id: true, passwordHash: true } });
+  if (!user || !user.passwordHash || !(await bcrypt.compare(String(req.body.password || ""), user.passwordHash))) {
+    return res.status(400).json({ error: "пароль указан неверно" });
+  }
+  const projects = await prisma.project.findMany({ where: { ownerId: user.id }, select: { id: true } });
+  const email = (await prisma.user.findUnique({ where: { id: user.id }, select: { email: true } }))?.email || "";
+  await prisma.user.delete({ where: { id: user.id } });
+  await auth.revokeAllSessions(user.id).catch(() => {});
+  auth.destroySession(req, res);
+  const fs = require("fs/promises");
+  const path = require("path");
+  for (const p of projects) {
+    await fs.rm(path.join(config.sitesRoot, p.id), { recursive: true, force: true }).catch(() => {});
+    await fs.rm(path.join(config.sitesRoot, p.id + "-stage"), { recursive: true, force: true }).catch(() => {});
+    await fs.rm(path.join(config.sitesRoot, ".backups", p.id), { recursive: true, force: true }).catch(() => {});
+  }
+  recordEvent(null, null, "account_deleted", { email });
+  audit.recordAsync(req, {
+    kind: "security",
+    action: "account_deleted",
+    actorType: "user",
+    actorId: user.id,
+    meta: { email },
+  });
+  res.json({ ok: true });
+}
+
 const updateProfileSchema = z.object({
   displayName: z.string().trim().min(2, "минимум 2 символа").max(60, "максимум 60 символов"),
   workspaceName: z.string().trim().min(1).max(80).optional(),
@@ -585,6 +645,8 @@ module.exports = {
   forgotPassword, resetPassword, forgotPasswordSchema, resetPasswordSchema,
   changePassword, changePasswordSchema,
   updateProfile, updateProfileSchema,
+  changeEmail, changeEmailSchema,
+  deleteAccount, deleteAccountSchema,
   login2fa, login2faSchema,
   twoFactorStatus, twoFactorSetup, twoFactorSetupSchema,
   twoFactorEnable, twoFactorCodeSchema,

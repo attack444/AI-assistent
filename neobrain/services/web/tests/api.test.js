@@ -1381,6 +1381,80 @@ describe("Метрики эффективности агента (только a
   });
 });
 
+// Смена email и удаление аккаунта (152-ФЗ) + уведомления о задачах агента.
+describe("Аккаунт: смена email, удаление, уведомления о задачах", () => {
+  test("смена email: неверный пароль — 400, занятый — 400, успех — 200", async () => {
+    const agent = request.agent(app);
+    const csrf = await getCsrf(agent);
+    await agent.post("/api/auth/register").set("X-CSRF-Token", csrf)
+      .send({ email: "chmail@test.local", password: "password123", displayName: "E", consent: true });
+    // Второй пользователь — отдельной сессией, чтобы не перетереть первую.
+    const other = request.agent(app);
+    const csrf2 = await getCsrf(other);
+    await other.post("/api/auth/register").set("X-CSRF-Token", csrf2)
+      .send({ email: "taken@test.local", password: "password123", displayName: "T", consent: true });
+
+    const badPwd = await agent.post("/api/auth/email").set("X-CSRF-Token", csrf)
+      .send({ newEmail: "new@test.local", password: "wrong-password" });
+    expect(badPwd.status).toBe(400);
+
+    const taken = await agent.post("/api/auth/email").set("X-CSRF-Token", csrf)
+      .send({ newEmail: "taken@test.local", password: "password123" });
+    expect(taken.status).toBe(400);
+
+    const ok = await agent.post("/api/auth/email").set("X-CSRF-Token", csrf)
+      .send({ newEmail: "new@test.local", password: "password123" });
+    expect(ok.status).toBe(200);
+    expect(ok.body.email).toBe("new@test.local");
+    const me = await agent.get("/api/auth/me");
+    expect(me.body.user.email).toBe("new@test.local");
+  });
+
+  test("удаление аккаунта: неверный пароль — 400; успех — пользователь и проекты исчезают, сессия гасится", async () => {
+    const agent = request.agent(app);
+    const csrf = await getCsrf(agent);
+    await agent.post("/api/auth/register").set("X-CSRF-Token", csrf)
+      .send({ email: "delme@test.local", password: "password123", displayName: "D", consent: true });
+    const proj = await agent.post("/api/projects").set("X-CSRF-Token", csrf)
+      .send({ name: "Will be deleted", type: "static" });
+    expect(proj.status).toBe(200);
+    const projectId = proj.body.project.id;
+
+    const bad = await agent.delete("/api/auth/account").set("X-CSRF-Token", csrf)
+      .send({ password: "nope" });
+    expect(bad.status).toBe(400);
+
+    const ok = await agent.delete("/api/auth/account").set("X-CSRF-Token", csrf)
+      .send({ password: "password123" });
+    expect(ok.status).toBe(200);
+
+    const gone = await prisma.user.findUnique({ where: { email: "delme@test.local" } });
+    expect(gone).toBeNull();
+    const projGone = await prisma.project.findUnique({ where: { id: projectId } });
+    expect(projGone).toBeNull();
+    const me = await agent.get("/api/auth/me");
+    expect(me.status).toBe(401);
+  });
+
+  test("уведомления содержат завершённые задачи агента", async () => {
+    const agent = request.agent(app);
+    const csrf = await getCsrf(agent);
+    await agent.post("/api/auth/register").set("X-CSRF-Token", csrf)
+      .send({ email: "notif@test.local", password: "password123", displayName: "N", consent: true });
+    const user = await prisma.user.findUnique({ where: { email: "notif@test.local" } });
+    await prisma.agentTask.create({
+      data: { userId: user.id, instruction: "Поправь заголовок", status: "completed", costRub: 0.5 },
+    });
+
+    const res = await agent.get("/api/notifications");
+    expect(res.status).toBe(200);
+    const taskItem = res.body.items.find((i) => i.type === "task_ok");
+    expect(taskItem).toBeTruthy();
+    expect(taskItem.title).toContain("выполнена");
+    expect(taskItem.url).toContain("/neobrain/ide?task=");
+  });
+});
+
 async function seedTestLearnCourse() {
   return prisma.course.create({
     data: {

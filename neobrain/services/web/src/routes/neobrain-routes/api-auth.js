@@ -33,6 +33,9 @@ router.post("/auth/logout", ah(authC.logout));
 router.get("/auth/me", ah(authC.me));
 router.put("/auth/profile", requireAuth, validate(authC.updateProfileSchema), ah(authC.updateProfile));
 router.post("/auth/logout-all", requireAuth, ah(authC.logoutAll));
+// Смена email и удаление аккаунта — с подтверждением текущим паролем.
+router.post("/auth/email", requireAuth, rateLimit({ windowSec: 3600, max: 5 }), validate(authC.changeEmailSchema), ah(authC.changeEmail));
+router.delete("/auth/account", requireAuth, rateLimit({ windowSec: 3600, max: 5 }), validate(authC.deleteAccountSchema), ah(authC.deleteAccount));
 
 // 2FA: статус/настройка/включение/отключение. Все — только для вошедших.
 router.get("/auth/2fa/status", requireAuth, ah(authC.twoFactorStatus));

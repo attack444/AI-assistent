@@ -93,6 +93,14 @@
           <div><div class="nb-profile-row-title">Завершить все сессии</div><div class="nb-profile-row-sub">Выйти на всех устройствах, кроме текущего</div></div>
           <button type="button" class="nb-btn nb-btn--ghost nb-btn--sm" id="pfLogoutAll">Выйти везде</button>
         </div>
+        <div class="nb-profile-row">
+          <div><div class="nb-profile-row-title">Сменить email</div><div class="nb-profile-row-sub">Адрес для входа и восстановления пароля</div></div>
+          <button type="button" class="nb-btn nb-btn--ghost nb-btn--sm" id="pfOpenEmail">Сменить</button>
+        </div>
+        <div class="nb-profile-row">
+          <div><div class="nb-profile-row-title">Удалить аккаунт</div><div class="nb-profile-row-sub">Проекты, задачи и история будут удалены безвозвратно</div></div>
+          <button type="button" class="nb-btn nb-btn--ghost nb-btn--sm" id="pfOpenDelete" style="color:var(--nb-danger);border-color:var(--nb-danger)">Удалить</button>
+        </div>
       </div>
     </section>
 
@@ -213,6 +221,36 @@
     <input type="password" id="pfPwdConfirm" class="nb-input" placeholder="Повторите новый пароль">
     <button class="nb-btn" id="pfPwdSubmit" style="margin-top:12px">Сменить пароль</button>
     <p class="nb-profile-msg" id="pfPwdMsg"></p>
+  </div>
+</div>
+
+<!-- Смена email -->
+<div class="modal-overlay" id="pfEmailModal" role="dialog" aria-modal="true" aria-labelledby="pfEmailTitle" hidden>
+  <div class="modal-card" style="max-width:460px">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+      <h3 id="pfEmailTitle" style="margin:0">Сменить email</h3>
+      <button type="button" id="pfEmailClose" class="modal-close-btn" aria-label="Закрыть">✕</button>
+    </div>
+    <p class="nb-hint">Новый адрес будет использоваться для входа и восстановления пароля.</p>
+    <input type="email" id="pfEmailNew" class="nb-input" placeholder="Новый email" autocomplete="email" style="margin-bottom:9px">
+    <input type="password" id="pfEmailPwd" class="nb-input" placeholder="Текущий пароль" autocomplete="current-password">
+    <button class="nb-btn" id="pfEmailSubmit" style="margin-top:12px">Сохранить email</button>
+    <p class="nb-profile-msg" id="pfEmailMsg"></p>
+  </div>
+</div>
+
+<!-- Удаление аккаунта -->
+<div class="modal-overlay" id="pfDeleteModal" role="dialog" aria-modal="true" aria-labelledby="pfDeleteTitle" hidden>
+  <div class="modal-card" style="max-width:460px">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+      <h3 id="pfDeleteTitle" style="margin:0;color:var(--nb-danger)">Удалить аккаунт</h3>
+      <button type="button" id="pfDeleteClose" class="modal-close-btn" aria-label="Закрыть">✕</button>
+    </div>
+    <p class="nb-hint">Удаляются <b>безвозвратно</b>: профиль, проекты и их файлы, история версий и бэкапы,
+      задачи агента, расходы, workspace, где вы владелец. Деньги на балансе не возвращаются.</p>
+    <input type="password" id="pfDeletePwd" class="nb-input" placeholder="Текущий пароль" autocomplete="current-password">
+    <button class="nb-btn" id="pfDeleteSubmit" style="margin-top:12px;background:var(--nb-danger);border-color:var(--nb-danger);color:#fff">Удалить аккаунт навсегда</button>
+    <p class="nb-profile-msg" id="pfDeleteMsg"></p>
   </div>
 </div>
 
