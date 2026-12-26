@@ -1524,6 +1524,59 @@ describe("IDE: rename/delete/поиск файлов", () => {
   });
 });
 
+// Шеринг-ссылка: превью черновика для клиента без входа.
+describe("Шеринг-ссылка на проект", () => {
+  test("создать → аноним видит по токену; без токена и после отзыва — 404", async () => {
+    const agent = request.agent(app);
+    const csrf = await getCsrf(agent);
+    await agent.post("/api/auth/register").set("X-CSRF-Token", csrf)
+      .send({ email: "share@test.local", password: "password123", displayName: "S", consent: true });
+    const created = await agent.post("/api/projects").set("X-CSRF-Token", csrf)
+      .send({ name: "Share Site", type: "static" });
+    expect(created.status).toBe(200);
+    const id = created.body.project.id;
+    await agent.put(`/api/ide/projects/${id}/file`).set("X-CSRF-Token", csrf)
+      .send({ path: "index.html", content: "<h1>share-me</h1>" });
+
+    const anon = request.agent(app);
+    // Черновик без токена анониму закрыт.
+    const denied = await anon.get(`/p/${id}/index.html`);
+    expect(denied.status).toBe(404);
+
+    const link = await agent.post(`/api/projects/${id}/share-link`).set("X-CSRF-Token", csrf).send({});
+    expect(link.status).toBe(200);
+    expect(link.body.url).toContain(`/p/${id}/?share=`);
+
+    const token = new URLSearchParams(link.body.url.split("?")[1]).get("share");
+    const ok = await anon.get(`/p/${id}/index.html?share=${token}`);
+    expect(ok.status).toBe(200);
+    expect(ok.text).toContain("share-me");
+
+    const revoke = await agent.delete(`/api/projects/${id}/share-link`).set("X-CSRF-Token", csrf);
+    expect(revoke.status).toBe(200);
+    expect(revoke.body.revoked).toBe(true);
+    const after = await anon.get(`/p/${id}/index.html?share=${token}`);
+    expect(after.status).toBe(404);
+  });
+
+  test("чужой проект — 404", async () => {
+    const owner = request.agent(app);
+    const csrf = await getCsrf(owner);
+    await owner.post("/api/auth/register").set("X-CSRF-Token", csrf)
+      .send({ email: "share-owner@test.local", password: "password123", displayName: "O", consent: true });
+    const created = await owner.post("/api/projects").set("X-CSRF-Token", csrf)
+      .send({ name: "Owner Share", type: "static" });
+    const id = created.body.project.id;
+
+    const stranger = request.agent(app);
+    const csrf2 = await getCsrf(stranger);
+    await stranger.post("/api/auth/register").set("X-CSRF-Token", csrf2)
+      .send({ email: "share-stranger@test.local", password: "password123", displayName: "S", consent: true });
+    const denied = await stranger.post(`/api/projects/${id}/share-link`).set("X-CSRF-Token", csrf2).send({});
+    expect(denied.status).toBe(404);
+  });
+});
+
 async function seedTestLearnCourse() {
   return prisma.course.create({
     data: {

@@ -157,8 +157,20 @@ router.use("/:projectId", async (req, res) => {
   // ЧЕРНОВИК (не опубликован) виден только владельцу. Раньше /p/<id>/ отдавал
   // файлы любого проекта без проверки — это утечка исходников по угаданному/
   // подсмотренному UUID. Опубликованные сайты остаются публичными.
-  if (!meta.published && (!req.user || req.user.id !== meta.ownerId)) {
-    return res.status(404).send("Not found");
+  // Исключение — шеринг-ссылка: владелец явно создал токен, чтобы показать
+  // результат клиенту без входа (?share=<token>).
+  if (!meta.published) {
+    const shared = await (async () => {
+      const token = String(req.query.share || "");
+      if (!/^[0-9a-f]{32}$/.test(token)) return false;
+      const link = await prisma.projectShareLink
+        .findFirst({ where: { projectId, token, revokedAt: null } })
+        .catch(() => null);
+      return !!link;
+    })();
+    if (!shared && (!req.user || req.user.id !== meta.ownerId)) {
+      return res.status(404).send("Not found");
+    }
   }
 
   // Per-project routing: static → файлы с диска, dynamic → контейнер.
