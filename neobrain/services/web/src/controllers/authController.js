@@ -613,7 +613,9 @@ async function deleteAccount(req, res) {
   const email = (await prisma.user.findUnique({ where: { id: user.id }, select: { email: true } }))?.email || "";
   await prisma.user.delete({ where: { id: user.id } });
   await auth.revokeAllSessions(user.id).catch(() => {});
-  auth.destroySession(req, res);
+  // destroySession асинхронный (redis/prisma) — обязательно await ДО res.json,
+  // иначе clearCookie упадёт «headers already sent» после отправки ответа.
+  await auth.destroySession(req, res);
   const fs = require("fs/promises");
   const path = require("path");
   for (const p of projects) {
