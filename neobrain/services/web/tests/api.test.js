@@ -1356,6 +1356,31 @@ describe("Хостинг-контур закрыт (410, статусы не п�
   });
 });
 
+// Панель эффективности агента: только admin, отдаёт полную структуру.
+describe("Метрики эффективности агента (только admin)", () => {
+  test("клиент получает 403, админ — 200 со структурой", async () => {
+    const agent = request.agent(app);
+    const csrf = await getCsrf(agent);
+    await agent.post("/api/auth/register").set("X-CSRF-Token", csrf)
+      .send({ email: "agentmetrics@test.local", password: "password123", displayName: "M", consent: true });
+
+    const denied = await agent.get("/api/admin/agent-effectiveness");
+    expect(denied.status).toBe(403);
+
+    await prisma.user.update({ where: { email: "agentmetrics@test.local" }, data: { role: "admin" } });
+    const ok = await agent.get("/api/admin/agent-effectiveness");
+    expect(ok.status).toBe(200);
+    expect(ok.body.ok).toBe(true);
+    expect(ok.body.totals).toHaveProperty("tasks");
+    expect(ok.body.totals).toHaveProperty("successRate");
+    expect(ok.body.cost).toHaveProperty("avgRub");
+    expect(ok.body.retention).toHaveProperty("usersWithTasks");
+    expect(ok.body).toHaveProperty("medianDurationMs");
+    expect(ok.body.events).toBeDefined();
+    expect(ok.body.trend).toHaveLength(7);
+  });
+});
+
 async function seedTestLearnCourse() {
   return prisma.course.create({
     data: {
