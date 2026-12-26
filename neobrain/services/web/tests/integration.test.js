@@ -78,11 +78,11 @@ test("requireApiKey attaches user, then audit rejects foreign project and enqueu
   expect(queue.addJob).toHaveBeenCalledWith("seoAudit", expect.any(Object));
 });
 
-test("deploy creates a project and queues it", async () => {
-  const r = res();
-  await c.deploy({ user: { id: "u1" }, body: { name: "Demo", repoUrl: "https://github.com/a/b" } }, r);
-  expect(r.statusCode).toBe(202);
-  expect(r.body.project_id).toBe("p1");
+// Хостинг снят с продукта: контроллер больше не умеет деплоить — этот факт
+// фиксируем тестом, чтобы никто не вернул функцию вместе с «успехом» в API.
+test("deploy удалён из контроллера интеграций (хостинг снят)", async () => {
+  expect(c.deploy).toBeUndefined();
+  expect(c.deploySchema).toBeUndefined();
 });
 
 test("fix returns cached and fresh results and saves the task", async () => {
