@@ -7,6 +7,12 @@ const crypto = require("crypto");
 const config = require("./config");
 const prisma = require("./db");
 const billingLedger = require("./billingLedger");
+const { hasImages } = require("./utils/visionParts");
+
+// Модель для сообщений с картинками. deepseek-flash — vision-модель DeepSeek
+// на том же ключе, что и deepseek-chat (подробности в llm-gateway/src/models.js).
+// Если появится Claude-ключ — здесь можно расширить на выбор провайдера.
+const VISION_MODEL = "deepseek-flash";
 
 // L11-FIX.2: заголовки для вызовов к llm-gateway — общий bearer-токен,
 // чтобы платные эндпоинты шлюза (quote/complete/stream) не были открыты
@@ -164,7 +170,12 @@ async function billUsage({ userId, projectId, taskId = null, taskType, model, pr
 }
 
 async function complete({ taskType, messages, userId, projectId, taskId = null, forceModel, temperature, tools, charge = true, hold = false }) {
-  const cacheEligible = !forceModel && !CACHE_EXCLUDED_TASK_TYPES.has(taskType);
+  // Vision: картинки идут только в deepseek-flash (провайдер с vision на том же
+  // ключе). Кэш для изображений отключаем — data-URL раздувают ключи, а ответ
+  // должен зависеть от картинки, а не от старого совпадения текста.
+  const withImages = hasImages(messages);
+  if (withImages) forceModel = VISION_MODEL;
+  const cacheEligible = !withImages && !forceModel && !CACHE_EXCLUDED_TASK_TYPES.has(taskType);
   if (cacheEligible) {
     const hit = await findCachedResponse(taskType, messages);
     if (hit) {
@@ -215,7 +226,10 @@ async function complete({ taskType, messages, userId, projectId, taskId = null, 
 // плюс запись биллинга в token_logs/balanceRub после получения финального
 // события "done" (сумма токенов известна только когда ответ модели завершён).
 async function* completeStream({ taskType, messages, userId, projectId, taskId = null, forceModel, temperature, tools, charge = true, hold = false }) {
-  const cacheEligible = !forceModel && !CACHE_EXCLUDED_TASK_TYPES.has(taskType);
+  // Vision: как в complete() — картинки → deepseek-flash, без кэша.
+  const withImages = hasImages(messages);
+  if (withImages) forceModel = VISION_MODEL;
+  const cacheEligible = !withImages && !forceModel && !CACHE_EXCLUDED_TASK_TYPES.has(taskType);
   if (cacheEligible) {
     const hit = await findCachedResponse(taskType, messages);
     if (hit) {

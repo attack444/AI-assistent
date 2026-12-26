@@ -110,9 +110,14 @@
       <% } %>
     </div>
     <div class="nb-ide-assistant-input">
+      <div style="display:flex;gap:8px;align-items:center;margin-bottom:6px;flex-wrap:wrap">
+        <button type="button" class="nb-btn nb-btn--ghost nb-btn--sm" id="ideImageAttach" title="Приложить скриншот (до 3, JPEG/PNG/GIF/WebP до 1.2 МБ)" aria-label="Приложить скриншот">📎 Скриншот</button>
+        <div id="ideImageChips" style="display:flex;gap:6px;flex-wrap:wrap"></div>
+      </div>
+      <input type="file" id="ideImageInput" accept="image/jpeg,image/png,image/gif,image/webp" multiple hidden>
       <textarea id="ideAssistantInput" rows="2" placeholder="Спросите о коде…" aria-label="Вопрос ИИ-помощнику"><%= _prompt %></textarea>
       <button type="button" class="nb-btn nb-btn--sm" id="ideAssistantSend" <%= _project || _task ? '' : 'disabled' %>>↑ Отправить</button>
-      <p class="nb-hint">Баланс: <span data-ide-balance><%= _balance.toFixed(2) %></span> ₽. Стоимость зависит от модели и задачи.</p>
+      <p class="nb-hint">Баланс: <span data-ide-balance><%= _balance.toFixed(2) %></span> ₽. Стоимость зависит от модели и задачи. Скриншоты понимает vision-модель — покажите сломанную вёрстку или макет.</p>
       <p class="nb-profile-msg" id="ideAssistantMsg" role="status"></p>
     </div>
   </aside>
