@@ -1335,6 +1335,20 @@ html[data-theme="nb-light"] .app-shell .app-sidebar {
 .nb-ide-search-hit:hover { background: #1b1c22; }
 .nb-ide-search-path { color: #8067f2; font-size: 10px; }
 .nb-ide-search-text { font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Чипы прикреплённых скриншотов в ассистенте IDE. */
+.nb-ide-image-chip {
+  display: inline-flex; align-items: center; gap: 6px; max-width: 220px;
+  padding: 3px 6px 3px 4px; border: 1px solid #302b47; border-radius: 7px;
+  background: #1a1824; color: #c0bfca; font-size: 10.5px;
+}
+.nb-ide-image-chip img { width: 24px; height: 24px; object-fit: cover; border-radius: 4px; flex-shrink: 0; }
+.nb-ide-image-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nb-ide-image-chip button {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 20px; height: 20px; min-height: 20px; padding: 0; border: 0; border-radius: 5px;
+  background: transparent; color: #8b8c97; font-size: 13px; line-height: 1; cursor: pointer;
+}
+.nb-ide-image-chip button:hover { background: #2b2c34; color: #f87171; }
 .nb-ide-explorer-note { margin-top: auto; padding: 12px 13px; border-top: 1px solid #25262d; color: #6f707c; font-size: 9.5px; line-height: 1.5; }
 .nb-ide-explorer-note p { margin: 0 0 7px; }
 .nb-ide-explorer-note code { color: #b7a8ff; font-family: "JetBrains Mono", monospace; font-size: 9px; }

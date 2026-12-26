@@ -22,6 +22,20 @@ const MODELS = {
     supportsTools: true,
     tags: ["tools", "cheap"],
   },
+  // Vision-модель DeepSeek (V4.1 Flash): картинки + tool calls, тот же ключ
+  // DEEPSEEK_API_KEY. Используется, когда в сообщениях есть изображения
+  // (web llm.js подставляет её при hasImages). Цены — пиковые (консервативно).
+  "deepseek-flash": {
+    provider: "deepseek",
+    tier: "cheap",
+    usdPer1MInput: 0.3, // $0.30 за 1M входных (пик, cache miss)
+    usdPer1MOutput: 1.2, // $1.20 за 1M выходных (пик)
+    label: "DeepSeek Flash (vision)",
+    description: "Мультимодальная модель: понимает скриншоты и картинки, дёшево.",
+    contextLength: 1000000,
+    supportsTools: true,
+    tags: ["tools", "cheap", "vision"],
+  },
   "claude-3-5-sonnet": {
     provider: "claude",
     tier: "smart",

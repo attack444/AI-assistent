@@ -68,9 +68,10 @@ app.set("views", path.join(__dirname, "views"));
 // Базовые middleware.
 app.set("trust proxy", 1); // за nginx — доверяем X-Forwarded-* (правильный req.ip)
 // Файловый менеджер IDE принимает до 2 МБ UTF-8 (JSON-экранирование даёт запас),
-// остальные API остаются на строгом 1 МБ.
+// агент — до 3 картинок data-URL (~5 МБ в JSON), остальные API — строгий 1 МБ.
 app.use("/api/ide", express.json({ limit: "3mb" }));
 app.use("/api/projects", express.json({ limit: "3mb" }));
+app.use("/api/agent", express.json({ limit: "6mb" }));
 app.use(express.json({ limit: "1mb" }));
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());

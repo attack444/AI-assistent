@@ -314,6 +314,51 @@
     }
   }
 
+  // --- скриншоты для vision-модели (deepseek-flash) -------------------------
+  let pendingImages = []; // [{ name, dataUrl }]
+  const MAX_IMAGES = 3;
+  const MAX_IMAGE_BYTES = 1.2 * 1024 * 1024;
+
+  function renderImageChips() {
+    const wrap = $("ideImageChips");
+    if (!wrap) return;
+    wrap.innerHTML = "";
+    pendingImages.forEach((img, i) => {
+      const chip = document.createElement("span");
+      chip.className = "nb-ide-image-chip";
+      chip.innerHTML = `<img src="${img.dataUrl}" alt=""><span>${esc(img.name)}</span>` +
+        `<button type="button" data-ide-img-x="${i}" aria-label="Убрать скриншот">×</button>`;
+      wrap.appendChild(chip);
+    });
+    wrap.querySelectorAll("[data-ide-img-x]").forEach((btn) => btn.addEventListener("click", () => {
+      pendingImages.splice(Number(btn.dataset.ideImgX), 1);
+      renderImageChips();
+    }));
+  }
+
+  function initImageAttach() {
+    $("ideImageAttach")?.addEventListener("click", () => $("ideImageInput")?.click());
+    $("ideImageInput")?.addEventListener("change", async () => {
+      const input = $("ideImageInput");
+      const files = Array.from(input.files || []);
+      input.value = "";
+      for (const file of files) {
+        if (pendingImages.length >= MAX_IMAGES) { setAssistantMsg(`Максимум ${MAX_IMAGES} скриншота на задачу`, false); break; }
+        if (file.size > MAX_IMAGE_BYTES) { setAssistantMsg(`«${file.name}» больше 1.2 МБ — пропущен`, false); continue; }
+        try {
+          const dataUrl = await new Promise((resolve, reject) => {
+            const r = new FileReader();
+            r.onload = () => resolve(String(r.result));
+            r.onerror = () => reject(new Error("не удалось прочитать файл"));
+            r.readAsDataURL(file);
+          });
+          pendingImages.push({ name: String(file.name).slice(0, 200), dataUrl });
+        } catch (e) { setAssistantMsg(e.message || String(e), false); }
+      }
+      renderImageChips();
+    });
+  }
+
   function initSearch() {
     const modal = $("ideSearchModal");
     $("ideSearchBtn")?.addEventListener("click", () => { if (modal) modal.hidden = false; $("ideSearchInput")?.focus(); });
@@ -661,10 +706,16 @@
     try {
       const body = { instruction, mode: "build" };
       if (projectId) body.project_context = projectId;
+      // Скриншоты → vision-модель (deepseek-flash) через вложения задачи.
+      if (pendingImages.length) {
+        body.attachments = pendingImages.map((img) => ({ name: img.name, content: img.dataUrl, kind: "image" }));
+      }
       if (window.crypto && crypto.randomUUID) body.clientRequestId = crypto.randomUUID();
       const res = await nbFetch("/api/agent/tasks", { method: "POST", body: JSON.stringify(body) });
       const d = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(d.error || "Не удалось создать задачу");
+      pendingImages = [];
+      renderImageChips();
       await runTask(d.task);
     } catch (e) {
       setAssistantMsg(e.message || String(e), false);
@@ -711,6 +762,7 @@
     saveBtn?.addEventListener("click", saveFile);
     $("ideNewFile")?.addEventListener("click", newFile);
     initSearch();
+    initImageAttach();
     $("idePreviewTop")?.addEventListener("click", showPreview);
     tabsEl?.addEventListener("click", (e) => {
       const tab = e.target.closest("[data-ide-tab='preview']");

@@ -8,6 +8,16 @@ const { fetchWithRetry } = require("../retry");
 
 const API_URL = "https://api.deepseek.com/chat/completions";
 
+// Оценка токенов при отсутствии usage: content может быть строкой ИЛИ
+// массивом content-частей (vision: text + image_url) — берём только текст.
+function messageText(m) {
+  if (typeof m.content === "string") return m.content;
+  if (Array.isArray(m.content)) {
+    return m.content.filter((p) => p && p.type === "text").map((p) => p.text || "").join("\n");
+  }
+  return "";
+}
+
 // Лимит вывода. deepseek-chat по умолчанию ограничен 4096 токенами вывода,
 // но генерация целого сайта (index.html + css/js в экранированном JSON) легко
 // выходит за этот предел, и ответ обрезается -> невалидный JSON. Поэтому
@@ -50,7 +60,7 @@ async function complete({ model, messages, temperature, tools }) {
   // Провайдер обычно возвращает usage — берём его; иначе оцениваем сами.
   const promptTokens =
     data.usage?.prompt_tokens ??
-    estimateTokens(messages.map((m) => m.content).join("\n"));
+    estimateTokens(messages.map(messageText).join("\n"));
   const outputTokens = data.usage?.completion_tokens ?? estimateTokens(text);
 
   // Нативные вызовы инструментов: если они есть, текст может быть пустым,
@@ -144,7 +154,7 @@ async function* completeStream({ model, messages, temperature, tools }) {
   yield {
     done: true,
     text: fullText,
-    promptTokens: usage?.prompt_tokens ?? estimateTokens(messages.map((m) => m.content).join("\n")),
+    promptTokens: usage?.prompt_tokens ?? estimateTokens(messages.map(messageText).join("\n")),
     outputTokens: usage?.completion_tokens ?? estimateTokens(fullText),
     toolCalls,
   };

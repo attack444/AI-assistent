@@ -10,6 +10,7 @@ const prisma = require("./db");
 const config = require("./config");
 const llm = require("./llm");
 const cache = require("./middleware/cache");
+const { hasImages } = require("./utils/visionParts");
 const { runAgentLoop } = require("./agentOrchestrator");
 const { AgentBudget } = require("./agentBudget");
 const { AgentTrace } = require("./agentTrace");
@@ -220,13 +221,20 @@ async function executeAgentTask(taskId, userId) {
     });
 
     // Кэш: ключ обязан включать модель/режим/роль. Иначе кэш подменяет выбор.
-    const cacheKey = cache.key("agent", {
-      model: forceModel,
-      mode: projectMode,
-      role: task.agentRole,
-      messages,
-    });
-    const cached = await cache.get(cacheKey);
+    // Задачи с картинками не кэшируем: data-URL раздувают ключ, а результат
+    // обязан зависеть от изображения.
+    const withImages = hasImages(messages);
+    let cached = null;
+    let cacheKey = null;
+    if (!withImages) {
+      cacheKey = cache.key("agent", {
+        model: forceModel,
+        mode: projectMode,
+        role: task.agentRole,
+        messages,
+      });
+      cached = await cache.get(cacheKey);
+    }
     if (cached && cached.text && !cached.text.trim().startsWith("{")) {
       await finishTask(task, "completed", cached.text, cached.model || forceModel, 0, { refundAttempt: true, trace });
       await emit("cache.hit", { status: "completed", text: "[Cache] Ответ найден в кэше · 0 ₽" });
@@ -327,7 +335,7 @@ async function executeAgentTask(taskId, userId) {
     }
 
     const status = fileCheck.incomplete ? "failed" : "completed";
-    if (!fileCheck.incomplete && !String(resultText || "").trim().startsWith("{")) {
+    if (!withImages && !fileCheck.incomplete && !String(resultText || "").trim().startsWith("{")) {
       await cache.set(cacheKey, {
         text: resultText,
         model: loopResult.result?.model || forceModel,

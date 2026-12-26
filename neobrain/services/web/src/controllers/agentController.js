@@ -22,6 +22,7 @@ const cache = require("../middleware/cache");
 const config = require("../config");
 const prisma = require("../db");
 const { collectDiff, diffToPrompt } = require("../utils/diff");
+const { attachmentsToParts, hasImages } = require("../utils/visionParts");
 const { runTool } = require("../agentTools");
 const { buildRepoMap } = require("../agentRepoMap");
 const mcp = require("../mcpClient");
@@ -42,12 +43,13 @@ const billingLedger = require("../billingLedger");
 const { releaseReservation, refundFreeAttempt } = require("../agentBilling");
 const terminalBus = require("../terminalBus");
 
-// Вложение файла из "скрепки" в чате — только текстовые файлы (код/конфиги),
-// без изображений: модель их не видит (нет мультимодального провайдера в
-// gateway), обманывать пользователя фальшивым "анализом картинки" не будем.
+// Вложение файла из "скрепки" в чате: текстовые файлы (код/конфиги) или
+// картинки (kind:"image" + data-URL) — последние идут в vision-модель
+// (deepseek-flash) как content-части, см. utils/visionParts.js.
 const attachmentSchema = z.object({
   name: z.string().min(1).max(200),
-  content: z.string().max(50_000), // ~50 КБ на файл — щедро для конфига/кода, дорого для модели
+  content: z.string().max(1_800_000), // ~1.2 МБ картинка в base64 или 50 КБ текста
+  kind: z.enum(["text", "image"]).optional(),
 });
 
 const runSchema = z.object({
@@ -97,6 +99,8 @@ const createTaskSchema = z.object({
   clientRequestId: z.string().uuid().optional().nullable(),
   // Имя из UI «Контекст проекта»; внутри храним как projectId.
   project_context: z.string().uuid().optional().nullable(),
+  // Вложения: текстовые файлы и картинки (kind:"image", data-URL) для vision.
+  attachments: z.array(attachmentSchema).max(5).optional(),
 });
 
 
@@ -136,10 +140,13 @@ async function projectContextChars(projectId, userId) {
 }
 
 function attachmentsToPrompt(attachments) {
-  if (!attachments || !attachments.length) return "";
+  // Только текстовые вложения идут в текст; картинки (kind:"image") — в
+  // content-части (см. buildMessages/visionParts).
+  const texts = (attachments || []).filter((a) => a && a.kind !== "image" && typeof a.content === "string");
+  if (!texts.length) return "";
   return (
     "\n\nПриложенные файлы (для контекста):\n" +
-    attachments.map((a) => `### Файл: ${a.name}\n\`\`\`\n${a.content}\n\`\`\``).join("\n\n")
+    texts.map((a) => `### Файл: ${a.name}\n\`\`\`\n${a.content}\n\`\`\``).join("\n\n")
   );
 }
 
@@ -253,6 +260,10 @@ async function buildMessages({ instruction, diffText, attachments, userId, proje
   }
   userContent += attachmentsToPrompt(attachments);
 
+  // Картинки не вставляем в текст — они идут отдельными content-частями
+  // в user-сообщение (vision-модель deepseek-flash, см. utils/visionParts.js).
+  const { images } = attachmentsToParts(attachments);
+
   // Загружаем долговременную память проекта
   let projectMemoryPrompt = "";
   if (projectId && userId) {
@@ -287,7 +298,7 @@ async function buildMessages({ instruction, diffText, attachments, userId, proje
   if (dialogue && internal.maxHistoryMessages > 0 && Array.isArray(history) && history.length) {
     messages.push(...history.slice(-internal.maxHistoryMessages));
   }
-  messages.push({ role: "user", content: userContent });
+  messages.push({ role: "user", content: images.length ? [{ type: "text", text: userContent }, ...images] : userContent });
   return messages;
 }
 
@@ -379,14 +390,23 @@ async function prepareFunding(userId, requestedHold = null, taskId = null) {
   return { ok: true, holdRub: target, freeAttempt: false };
 }
 
+// Вход для сметы цены: картинки не пихаем в текст (data-URL раздул бы смету),
+// вместо этого добавляем консервативный допуск ~1500 токенов на изображение
+// (провайдер считает картинку токенами при vision-обработке).
+function quoteInput({ instruction, diffText, attachments }) {
+  const { images, texts } = attachmentsToParts(attachments);
+  const attachmentsText = texts.map((a) => a.content || "").join("\n");
+  const imagePad = images.length ? "\n" + "x".repeat(1500 * images.length) : "";
+  return `${instruction || ""}\n${diffText || ""}\n${attachmentsText}${imagePad}`;
+}
+
 async function estimateHoldRub({ instruction, diffText, attachments, projectMode, forceModel, projectId, userId }) {
   try {
-    const attachmentsText = (attachments || []).map((a) => a.content || "").join("\n");
     const contextChars = await projectContextChars(projectId, userId);
     const contextPad = contextChars > 0 ? "\n" + "x".repeat(Math.min(contextChars, 70000)) : "";
     const q = await llm.quote({
       taskType: "agent",
-      inputText: `${instruction || ""}\n${diffText || ""}\n${attachmentsText}${contextPad}`,
+      inputText: quoteInput({ instruction, diffText, attachments }) + contextPad,
       expectedOutputTokens: projectMode === "plan" ? 600 : 1800,
       forceModel,
     });
@@ -443,14 +463,13 @@ async function quote(req, res) {
   const projectId = typeof rawProjectId === "string" && z.string().uuid().safeParse(rawProjectId).success
     ? rawProjectId
     : null;
-  const attachmentsText = (attachments || []).map((a) => a.content || "").join("\n");
   const projectMode = mode === "plan" ? "plan" : "build";
   const forceModel = typeof model === "string" && model.trim() ? model.trim().slice(0, 80) : undefined;
   const contextChars = await projectContextChars(projectId, req.user?.id);
   const contextPad = contextChars > 0 ? "\n" + "x".repeat(Math.min(contextChars, 70000)) : "";
   const q = await llm.quote({
     taskType: "agent",
-    inputText: `${instruction}\n${diffText}\n${attachmentsText}${contextPad}`,
+    inputText: quoteInput({ instruction, diffText, attachments }) + contextPad,
     expectedOutputTokens: projectMode === "plan" ? 600 : 1800,
     forceModel,
   });
@@ -545,7 +564,7 @@ async function appendTaskTerminal(taskId, userId, lines) {
 // Создание черновика задачи из экрана «Новая задача». Сама задача ещё не
 // выполняется: её запускает IDE/чат, передавая taskId в /api/agent/run.
 async function createTask(req, res) {
-  const { instruction, model, mode, project_context, agent_role, clientRequestId } = req.body;
+  const { instruction, model, mode, project_context, agent_role, clientRequestId, attachments } = req.body;
   let projectId = project_context || null;
   let billingUserId = req.user.id;
   if (projectId) {
@@ -593,6 +612,7 @@ async function createTask(req, res) {
         costRub: 0,
         agentRole: role,
         clientRequestId: clientRequestId || null,
+        attachments: Array.isArray(attachments) && attachments.length ? attachments : [],
         terminalLogs: [{ at: new Date().toISOString(), text: "[Queue] Задача создана и ожидает запуска" }],
       },
     });
