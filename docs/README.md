@@ -78,7 +78,7 @@ NeoBrain — платформа, где ИИ-агент работает с фа
 | [FEATURES.md](FEATURES.md) | **Историческое:** матрица 2026-10-27; часть функций снята |
 | [PRICING.md](PRICING.md) | За что платит клиент: токены, агент, add-ons |
 | [TAXES.md](TAXES.md) | Налоги самозанятого и настройки Robokassa |
-| [SEO_SERVICES.md](SEO_SERVICES.md) | SEO-услуги (в коде сейчас 4 из описанных) |
+| [SEO_SERVICES.md](archive/SEO_SERVICES.md) | **Архив:** ручной SEO-контур убран 2026-11-06 (P3); остались автоматические проверки `/neobrain/seo-tools` |
 | [UX_AUDIT.md](UX_AUDIT.md) · [UX_PRIORITIES.md](UX_PRIORITIES.md) | Путь клиента: слабые места и приоритеты |
 | [DESIGN.md](DESIGN.md) | Дизайн-система, каркасы и макеты экранов |
 | [UI_AUDIT.md](UI_AUDIT.md) | Мёртвые элементы и заглушки: что нашли и починили |

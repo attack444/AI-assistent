@@ -16,7 +16,7 @@
         Аккаунт создан <%= new Date(gameUser.createdAt).toLocaleDateString('ru-RU') %>
       </p>
     </div>
-    <button id="logoutBtn" class="btn-ghost" type="button">Выйти</button>
+    <button id="gameLogoutBtn" class="btn-ghost" type="button">Выйти</button>
   </div>
 </div>
 
@@ -344,20 +344,6 @@
         setTimeout(function () { refMsg.textContent = ""; }, 2000);
       } catch (e) { refMsg.textContent = "Скопируйте вручную: Ctrl+C"; }
     }
-  }
-
-  // Logout
-  var logoutBtn = document.getElementById("logoutBtn");
-  if (logoutBtn) {
-    logoutBtn.addEventListener("click", async function () {
-      try {
-        await fetch("/games-api/auth/logout", {
-          method: "POST", credentials: "same-origin",
-          headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf() },
-        });
-      } catch (e) {}
-      location.href = "/games";
-    });
   }
 })();
 </script>

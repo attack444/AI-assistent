@@ -12,8 +12,6 @@ const PAGES = [
   { path: "/neobrain/about", name: "О нас" },
   { path: "/neobrain/agent", name: "Агент (лендинг)" },
   { path: "/neobrain/blog", name: "Блог" },
-  { path: "/neobrain/chat", name: "Чат" },
-  { path: "/neobrain/deploy", name: "Деплой (лендинг)" },
   { path: "/neobrain/examples", name: "Примеры" },
   { path: "/neobrain/faq", name: "FAQ" },
   { path: "/neobrain/forgot-password", name: "Забыли пароль" },
@@ -23,7 +21,6 @@ const PAGES = [
   { path: "/neobrain/plans", name: "Тарифы" },
   { path: "/neobrain/reset-password", name: "Сброс пароля" },
   { path: "/neobrain/seo-tools", name: "SEO-инструменты" },
-  { path: "/neobrain/uslugi", name: "Услуги" },
   { path: "/neobrain/vk-app", name: "VK Mini App", minWords: 10 }, // iframe для VK: компактный кабинет, не лендинг
   { path: "/neobrain/privacy", name: "Политика" },
   { path: "/neobrain/oferta", name: "Оферта" },

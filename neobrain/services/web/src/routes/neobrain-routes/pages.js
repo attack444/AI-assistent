@@ -43,7 +43,6 @@ const agentSettingsC = require("../../controllers/agentSettingsController");
 const llmSettings = require("../../llmSettings");
 const llm = require("../../llm");
 const githubC = require("../../controllers/githubController");
-const siteGenC = require("../../controllers/siteGeneratorController");
 const showcaseC = require("../../controllers/showcaseController");
 const leaderboardC = require("../../controllers/leaderboardController");
 const vkC = require("../../controllers/vkOauthController");
@@ -215,8 +214,9 @@ pages.get("/agent", ah(async (req, res) => {
     selectedRole: agentRoles.resolveSlug(String(req.query.role || "developer")),
   });
 }));
-// Страница деплоя удалена из продукта (хостинг снят): старые ссылки ведём в IDE.
-pages.get("/deploy", (req, res) => res.redirect(302, "/neobrain/chat"));
+// Страница деплоя удалена из продукта (хостинг снят): старые ссылки ведём
+// сразу в IDE (без двойного хопа через /neobrain/chat).
+pages.get("/deploy", (req, res) => res.redirect(302, "/neobrain/ide"));
 // Страница 8 по ТЗ — блог NeoBrain под целевые запросы («как сделать сайт без
 // программиста», «деплой из github», «бесплатный seo-аудит», «capacitor»).
 pages.get("/blog", (req, res) => {
@@ -509,41 +509,15 @@ pages.get("/dashboard", requireAuth, ah(async (req, res) => {
     where: await workspaceAccess.projectWhere(req.user.id),
     orderBy: { createdAt: "desc" },
     take: 10,
+    select: { id: true, name: true, slug: true, published: true, type: true },
   });
   const projectCount = Number(res.locals.projectCount || 0);
   const agentCount = Number(res.locals.agentCount || 0);
-  const publishedCount = projects.filter(function(p) { return p.published; }).length;
 
-  // Посетители за неделю — сумма по всем проектам (Redis visits.<id>.week)
-  let weeklyVisitors = 0;
-  try {
-    const redis = require("../../redis");
-    for (const p of projects) {
-      try {
-        const v = await redis.hgetall("visits:" + p.id);
-        if (v && v.week) weeklyVisitors += Number(v.week) || 0;
-      } catch (_) {}
-    }
-  } catch (_) {}
-
-  // Деплои + свежие события
-  const [deployCount, recentDeploys, recentTasks, successfulPayments] = await Promise.all([
-    prisma.deployLog.count({ where: { project: { ownerId: req.user.id } } }).catch(function() { return 0; }),
-    prisma.deployLog.findMany({
-      where: { project: { ownerId: req.user.id } },
-      orderBy: { createdAt: "desc" },
-      take: 5,
-      include: { project: { select: { name: true, slug: true } } },
-    }).catch(function() { return []; }),
-    prisma.agentTask.findMany({
-      where: { OR: [{ userId: req.user.id }, { billingUserId: req.user.id }] },
-      orderBy: { createdAt: "desc" },
-      take: 3,
-    }).catch(function() { return []; }),
-    prisma.payment.count({
-      where: { subscription: { userId: req.user.id }, status: "succeeded" },
-    }).catch(function() { return 0; }),
-  ]);
+  // Успешные платежи — чтобы отличать реальный баланс от тестового.
+  const successfulPayments = await prisma.payment.count({
+    where: { subscription: { userId: req.user.id }, status: "succeeded" },
+  }).catch(function() { return 0; });
   const quickStartSteps = [
     { key: "project", done: projectCount > 0, title: "Создайте первый проект", sub: "С нуля или из шаблона", href: "/neobrain/projects" },
     { key: "agent", done: agentCount > 0, title: "Запустите ИИ-агента", sub: "Выберите роль и опишите задачу", href: "/neobrain/agents" },
@@ -566,11 +540,6 @@ pages.get("/dashboard", requireAuth, ah(async (req, res) => {
     projects,
     projectCount,
     agentCount,
-    publishedCount,
-    weeklyVisitors,
-    deployCount,
-    recentDeploys,
-    recentTasks,
     quickStartSteps,
     quickStartDone,
     hasActivity,
@@ -865,7 +834,7 @@ pages.get("/seo-tools", (req, res) =>
 );
 pages.get("/guides/first-apk", (req, res) =>
   res.render("neobrain/guides-first-apk", {
-    title: "Видео-гайд: первый APK на телефоне — NeoBrain Learn",
+    title: "Гайд: первый APK на телефоне — NeoBrain Learn",
     description:
       "Пошаговый гайд Capacitor: подготовка веба, cap init, Android Studio, Internal testing в Google Play.",
     user: req.user,

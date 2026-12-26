@@ -143,9 +143,7 @@
 *Публичные NeoBrain:*
 - `/neobrain` (главная)
 - `/neobrain/plans` (тарифы)
-- `/neobrain/uslugi` (услуги)
 - `/neobrain/agent` (про агента)
-- `/neobrain/deploy` (про деплой)
 - `/neobrain/examples` (примеры)
 - `/neobrain/faq` (вопросы)
 - `/neobrain/about` (о сервисе)
@@ -159,7 +157,7 @@
 *Защищённые NeoBrain (под demo):*
 - `/neobrain/cabinet` (кабинет)
 - `/neobrain/projects` (список проектов)
-- `/neobrain/chat` (чат с агентом)
+- `/neobrain/ide` (IDE с ИИ-агентом)
 - `/neobrain/seo` (аудит)
 - `/neobrain/integrations` (API-ключи)
 - `/neobrain/reports` (отчёты)

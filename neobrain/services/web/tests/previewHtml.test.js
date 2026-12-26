@@ -3,7 +3,7 @@ const { cleanPreviewHtml } = require("../src/previewHtml");
 describe("previewHtml", () => {
   const page = `<!doctype html><html><head><title>T</title><style>body{background:#fff}</style></head>
 <body><h1>ZIP OK</h1>
-<a href="https://neobrain.site/neobrain/uslugi?utm_source=watermark&utm_medium=deployed_site" style="position:fixed">Этот сайт создан ИИ на Neobrain.site. Попробовать бесплатно →</a>
+<a href="https://neobrain.site/?utm_source=watermark&utm_medium=deployed_site" style="position:fixed">Этот сайт создан ИИ на Neobrain.site. Попробовать бесплатно →</a>
 <script src="https://neobrain.site/static/neobrain/js/site-widget.js?v=1" data-project="x" defer></script>
 <script src="https://neobrain.site/static/neobrain/js/track.js?v=2"></script>
 </body></html>`;

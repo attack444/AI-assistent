@@ -160,7 +160,7 @@
         const items = data.items || [];
         const body = panel.querySelector("#uxNotifBody");
         if (!items.length) {
-          body.innerHTML = '<div class="ux-empty">Пока пусто. Здесь появятся деплои и платежи.</div>';
+          body.innerHTML = '<div class="ux-empty">Пока пусто. Здесь появятся платежи.</div>';
           badge.hidden = true;
           return;
         }

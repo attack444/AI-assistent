@@ -76,21 +76,31 @@ document.getElementById("auditBtn")?.addEventListener("click", async () => {
   if (urls.length === 1) return auditSingle(urls[0]);
   const box = document.getElementById("seoFixBox");
   if (box) box.hidden = true;
-  const res = await nbFetch("/api/seo/audit", { method: "POST", body: JSON.stringify({ urls }) });
-  const d = await res.json();
-  if (!res.ok) { msg.textContent = d.error || JSON.stringify(d.details); return; }
-  msg.textContent = `Задача ${d.task_id} запущена…`;
-  pollTask("seo-audit", d.task_id);
+  const btn = document.getElementById("auditBtn");
+  if (btn) { btn.disabled = true; btn.textContent = "Запускаю…"; }
+  try {
+    const res = await nbFetch("/api/seo/audit", { method: "POST", body: JSON.stringify({ urls }) });
+    const d = await res.json().catch(() => ({}));
+    if (!res.ok) { if (msg) msg.textContent = d.error || JSON.stringify(d.details); return; }
+    if (msg) msg.textContent = `Задача ${d.task_id} запущена…`;
+    pollTask("seo-audit", d.task_id);
+  } catch (e) {
+    if (msg) msg.textContent = "Сервер недоступен. Проверьте соединение и попробуйте ещё раз.";
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = "✦ Начать аудит"; }
+  }
 });
 
 async function pollTask(queue, id) {
   const box = document.getElementById("auditResult");
+  const msgEl = document.getElementById("auditMsg");
   const timer = setInterval(async () => {
-    const res = await fetch(`/api/tasks/${queue}/${id}`);
-    const s = await res.json();
-    document.getElementById("auditMsg").textContent = `Статус: ${s.state} (${s.progress || 0}%)`;
-    if (s.state === "completed") {
-      clearInterval(timer);
+    try {
+      const res = await fetch(`/api/tasks/${queue}/${id}`);
+      const s = await res.json().catch(() => ({}));
+      if (msgEl) msgEl.textContent = `Статус: ${s.state || "?"} (${s.progress || 0}%)`;
+      if (s.state === "completed") {
+        clearInterval(timer);
       const rows = (s.result?.results || [])
         .map((r) => `<div class="card"><b>${escapeHtml(r.url)}</b> — HTTP ${r.status}
           <br>title: ${escapeHtml(r.title || "—")}<br>issues: ${escapeHtml((r.issues || []).join(", ") || "нет")}</div>`)
@@ -109,8 +119,11 @@ async function pollTask(queue, id) {
         note.hidden = false;
       }
       loadSeoReports();
+      }
+      if (s.state === "failed" || s.state === "not_found") clearInterval(timer);
+    } catch (e) {
+      // Сеть оборвалась или ответ не JSON — молча ждём следующий тик поллинга.
     }
-    if (s.state === "failed" || s.state === "not_found") clearInterval(timer);
   }, 1000);
 }
 
@@ -172,9 +185,19 @@ async function loadSeoReports() {
 if (document.getElementById("seoReportsBox")) loadSeoReports();
 
 document.getElementById("metaBtn")?.addEventListener("click", async () => {
-  const res = await nbFetch("/api/seo/meta", { method: "POST", body: JSON.stringify({ text: document.getElementById("metaText").value }) });
-  const d = await res.json();
-  document.getElementById("metaResult").textContent = res.ok
-    ? `${d.text}\n\n(модель ${d.model}, ${d.costRub} ₽${d.cached ? ", из кэша" : ""})`
-    : d.error;
+  const btn = document.getElementById("metaBtn");
+  const out = document.getElementById("metaResult");
+  if (btn.disabled) return; // двойной клик = двойное списание
+  btn.disabled = true;
+  try {
+    const res = await nbFetch("/api/seo/meta", { method: "POST", body: JSON.stringify({ text: document.getElementById("metaText").value }) });
+    const d = await res.json().catch(() => ({}));
+    out.textContent = res.ok
+      ? `${d.text}\n\n(модель ${d.model}, ${d.costRub} ₽${d.cached ? ", из кэша" : ""})`
+      : d.error || "Не удалось сгенерировать метатеги";
+  } catch (e) {
+    out.textContent = "Сервер недоступен. Проверьте соединение и попробуйте ещё раз.";
+  } finally {
+    btn.disabled = false;
+  }
 });

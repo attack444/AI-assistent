@@ -20,8 +20,6 @@ api.use("/widget", require("./neobrain-routes/api-widget"));
 api.use(csrfCheck); // защита от CSRF на всех POST/PUT/DELETE
 
 // --- Модульные роуты (рефакторинг 2026-10-24) ---
-// Onboarding: status + celebrate-first-site.
-api.use(require("./neobrain-routes/api-onboarding"));
 // Auth: email + VK ID + Yandex ID.
 api.use(require("./neobrain-routes/api-auth"));
 // Командные workspace: участники и роли.

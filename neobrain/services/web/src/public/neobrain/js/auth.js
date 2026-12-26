@@ -73,10 +73,12 @@ document.getElementById("loginForm")?.addEventListener("submit", async (e) => {
   const msg = document.getElementById("loginMsg");
   const twoFaBox = document.getElementById("login2fa");
   const twoFaCode = document.getElementById("login2faCode");
+  const submitBtn = f.querySelector('button[type="submit"]');
   setMsg(msg, "", null);
   try {
     // Второй шаг: пароль уже проверен, отправляем challenge + код.
     if (pending2faChallenge) {
+      if (submitBtn) submitBtn.disabled = true;
       const res = await nbFetch("/api/auth/login/2fa", {
         method: "POST",
         body: JSON.stringify({ challenge: pending2faChallenge, code: twoFaCode?.value || "" }),
@@ -93,6 +95,7 @@ document.getElementById("loginForm")?.addEventListener("submit", async (e) => {
       return;
     }
 
+    if (submitBtn) submitBtn.disabled = true;
     const res = await nbFetch("/api/auth/login", {
       method: "POST",
       body: JSON.stringify({ email: f.email.value, password: f.password.value }),
@@ -124,6 +127,8 @@ document.getElementById("loginForm")?.addEventListener("submit", async (e) => {
     // Сетевая ошибка / сервер недоступен: раньше тут падало в консоль без
     // сообщения пользователю — форма просто «молчала».
     setMsg(msg, "Сервер недоступен. Проверьте соединение и попробуйте ещё раз.", "error");
+  } finally {
+    if (submitBtn) submitBtn.disabled = false;
   }
 });
 
@@ -168,8 +173,10 @@ document.getElementById("registerForm")?.addEventListener("submit", async (e) =>
     new URLSearchParams(location.search).get("ref") ||
     undefined;
   const msg = document.getElementById("regMsg");
+  const submitBtn = f.querySelector('button[type="submit"]');
   setMsg(msg, "", null);
   try {
+    if (submitBtn) submitBtn.disabled = true;
     const res = await nbFetch("/api/auth/register", {
       method: "POST",
       body: JSON.stringify({
@@ -189,16 +196,20 @@ document.getElementById("registerForm")?.addEventListener("submit", async (e) =>
     setMsg(msg, "Аккаунт создан!", "ok");
     tmrGoal("register");
     window.safeYmGoal("register");
-    setTimeout(() => { location.href = "/neobrain/chat?new=1"; }, 300);
+    // ?new=1 — IDE сразу предлагает создать первый проект (старый адрес
+    // /neobrain/chat перенаправляет сюда же, но лучше ссылаться напрямую).
+    setTimeout(() => { location.href = "/neobrain/ide?new=1"; }, 300);
   } catch (err) {
     setMsg(msg, "Сервер недоступен. Проверьте соединение и попробуйте ещё раз.", "error");
+  } finally {
+    if (submitBtn) submitBtn.disabled = false;
   }
 });
 
 // =============================================================================
 //  Вход через VK (VK ID SDK, виджет OAuthList).
 //  Контейнер #vkIdContainer рендерится сервером только если VK настроен
-//  (см. login.ejs; публичные appId/redirectUri/sdkUrl — в data-атрибутах).
+//  (см. splash.ejs; публичные appId/redirectUri/sdkUrl — в data-атрибутах).
 //
 //  Поток по документации VK ID:
 //    1) грузим VK ID SDK с CDN (unpkg.com/@vkid/sdk@2.6.8 — сервер отдаёт

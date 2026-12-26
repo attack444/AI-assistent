@@ -14,8 +14,8 @@
     <div class="demo-bar"><span>🤖 NeoBrain · ИИ-агент</span><span class="demo-status">● онлайн</span></div>
     <div class="demo-body">
       <div class="demo-msg ai">Привет! Опишите, что поправить на сайте — например: «сделать кнопку заметнее».</div>
-      <div class="demo-msg user">Поменяй заголовок H1 на «Заказать лендинг» и выложи.</div>
-      <div class="demo-msg ai">Готово ✅ Правка внесена, сайт пересобран и выложен. Задача заняла 38 секунд.</div>
+      <div class="demo-msg user">Поменяй заголовок H1 на «Заказать лендинг» и покажи изменения.</div>
+      <div class="demo-msg ai">Готово ✅ Правка внесена, diff готов — примите изменения и скачайте ZIP. Задача заняла 38 секунд.</div>
     </div>
   </div>
 </section>
@@ -63,7 +63,7 @@
 <!-- Как работает — коротко и по шагам. -->
 <section class="how-block" id="how-it-works" data-reveal>
   <h2>Как это работает</h2>
-  <p class="lead">Три шага — от описания до живой правки на сайте.</p>
+  <p class="lead">Три шага — от описания до принятой правки в коде.</p>
   <div class="how-grid">
     <div class="how-step">
       <span class="num">1</span>
@@ -194,7 +194,6 @@
   applicationCategory: "WebApplication",
   description: "ИИ-агент для правок сайта: опишите задачу по-русски, и нейросеть внесёт правку в код и покажет diff.",
   url: "https://neobrain.site/neobrain/agent",
-  offers: { "@type": "Offer", price: "0", priceCurrency: "RUB" },
-  aggregateRating: { "@type": "AggregateRating", ratingValue: "5", bestRating: "5", ratingCount: "3" }
+  offers: { "@type": "Offer", price: "0", priceCurrency: "RUB" }
 }) %></script>
 <%- include('../partials/foot') %>

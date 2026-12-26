@@ -25,25 +25,9 @@ const agentC = require("./agentController");
 const { sha256 } = require("./apiKeyController");
 
 // --- Схемы валидации ---
-const repoUrlSchema = z.string().url("нужен корректный git-URL").refine((url) => {
-  try {
-    const u = new URL(url);
-    const host = u.hostname.toLowerCase();
-    if (host === "localhost" || host === "127.0.0.1" || host === "[::1]" || host.startsWith("169.254.") || host.startsWith("10.") || host.startsWith("192.168.") || /^172\.(1[6-9]|2[0-9]|3[0-1])\./.test(host)) {
-      return false;
-    }
-    return true;
-  } catch { return false; }
-}, { message: "URL не должен указывать на внутренние ресурсы" });
-
 const auditSchema = z.object({
   urls: z.array(z.string().url()).min(1, "нужен хотя бы один URL").max(200),
   projectId: z.string().uuid().optional(),
-});
-const deploySchema = z.object({
-  name: z.string().min(1).max(120),
-  repoUrl: repoUrlSchema,
-  domain: z.string().max(200).optional(),
 });
 const fixSchema = z.object({
   code: z.string().min(1, "дай код для правки").max(40000),
@@ -94,14 +78,8 @@ async function audit(req, res) {
 }
 
 // --- POST /api/integrations/deploy ---
-async function deploy(req, res) {
-  const { name, repoUrl, domain } = req.body;
-  const project = await prisma.project.create({
-    data: { ownerId: req.user.id, name, repoUrl, domain },
-  });
-  const taskId = await addJob("deploy", { projectId: project.id, repoUrl });
-  res.status(202).json({ ok: true, task_id: taskId, queue: "deploy", project_id: project.id });
-}
+// УБРАНО (2026-11-06): хостинг снят с продукта. Роут в api-integrations.js
+// отвечает 410, чтобы старые интеграции не получали ложный «успех».
 
 // --- POST /api/integrations/fix ---
 // Синхронный вызов агента (не SSE): принимает код + инструкцию, возвращает
@@ -157,10 +135,8 @@ async function taskStatus(req, res) {
 module.exports = {
   requireApiKey,
   auditSchema,
-  deploySchema,
   fixSchema,
   audit,
-  deploy,
   fix,
   taskStatus,
 };

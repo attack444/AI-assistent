@@ -1,9 +1,9 @@
 <%- include('../partials/head', { title: title, user: user, site: 'neobrain', description: (typeof description !== 'undefined' ? description : undefined) }) %>
-<%- include('../partials/breadcrumbs', { breadcrumbs: [{ label: 'Главная', href: '/neobrain' }, { label: 'SEO-аудит' }] }) %>
+<%- include('../partials/breadcrumbs', { breadcrumbs: [{ label: 'Главная', href: '/' }, { label: 'SEO-аудит' }] }) %>
 
 <section class="hero" style="text-align:center; padding: 40px 0 20px;">
   <h1 style="font-size: 2.4rem; margin-bottom: 12px; background: linear-gradient(90deg, var(--ink), var(--brand)); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">Бесплатный SEO-аудит сайта</h1>
-  <p class="lead" style="max-width: 700px; margin: 0 auto 24px;">Введите адрес сайта и получите отчёт по 10+ параметрам: мета-теги, заголовки, соцсети, контент и техническая часть. С оценкой и конкретными рекомендациями.</p>
+  <p class="lead" style="max-width: 700px; margin: 0 auto 24px;">Введите адрес сайта и получите отчёт по 8 параметрам: мета-теги, заголовки, соцсети, контент и техническая часть. С оценкой и конкретными рекомендациями.</p>
   
   <div id="quick-audit-form" class="card" style="max-width: 760px; margin: 0 auto 32px; padding: 32px 24px; border: 1px solid var(--brand); box-shadow: 0 12px 40px rgba(0,0,0,0.15); background: radial-gradient(120% 120% at 50% 0%, var(--bg2) 0%, var(--bg) 100%);">
     <div style="display: flex; gap: 12px; flex-wrap: wrap; justify-content: center;">
@@ -46,7 +46,7 @@
       <span class="seo-tool-go">Открыть аудит →</span>
     </a>
     <a class="card seo-tool-card seo-tool-link" href="/neobrain/ide">
-      <h3>🤖 SEO с ИИ</h3>
+      <h3>🤖 ИИ-агент в IDE</h3>
       <p>ИИ-агент анализирует 20+ параметров и вносит правки в код. Видите diff, применяете.</p>
       <span class="seo-tool-go">Открыть IDE →</span>
     </a>
@@ -148,7 +148,7 @@
       <span class="num">🛠️</span>
       <h3>Исправить самому</h3>
       <p>Если правок немного: поправить title и description, добавить H1, собрать sitemap.
-        Это умеет <a href="/neobrain/agent">ИИ-агент</a> — он внесёт правку в код и выложит сайт за минуты.</p>
+        Это умеет <a href="/neobrain/agent">ИИ-агент</a> — он внесёт правку в код и покажет diff за минуты.</p>
       <div class="cta" style="margin-top:12px"><a class="btn btn-sm" href="/neobrain/agent">Открыть агента</a></div>
     </div>
     <div class="how-step">
@@ -175,19 +175,14 @@
         и формирует отчёт по всем страницам сразу.</p>
     </details>
     <details class="faq-item">
-      <summary>Чем аудит отличается от продвижения?</summary>
-      <p class="faq-answer">Аудит — диагностика: показывает, что технически мешает странице. Продвижение — лечение и рост:
-        семантика, переписывание текстов, структура, ссылки и работа с позициями. Первое бесплатно, второе — платная услуга.</p>
+      <summary>Что делать после аудита?</summary>
+      <p class="faq-answer">Аудит показывает, что технически мешает странице. Исправить можно самому по списку замечаний
+        или поручить ИИ-агенту: он внесёт правки в код и покажет diff — вы принимаете изменения и забираете ZIP.</p>
     </details>
     <details class="faq-item">
       <summary>Нужно ли уметь программировать, чтобы исправить ошибки?</summary>
       <p class="faq-answer">Нет. Мета-теги и H1 правятся через ИИ-агента словами: «сделай title короче и добавь описание».
-        Агент внесёт изменение в код и выложит сайт.</p>
-    </details>
-    <details class="faq-item">
-      <summary>Когда будет результат от продвижения?</summary>
-      <p class="faq-answer">Первые технические улучшения видны в течение недели, рост позиций по конкурентным запросам —
-        обычно 2–3 месяца. Срок фиксируем в брифе до старта работ.</p>
+        Агент внесёт изменение в код и покажет diff, чтобы вы приняли правку.</p>
     </details>
   </section>
 </section>
@@ -222,9 +217,8 @@
   mainEntity: [
     { "@type": "Question", name: "Аудит действительно бесплатный?", acceptedAnswer: { "@type": "Answer", text: "Да. Быстрая проверка страницы и инструменты мета-тегов работают без регистрации и оплаты. Пакетный аудит по списку URL требует входа в аккаунт." } },
     { "@type": "Question", name: "Сколько страниц можно проверить?", acceptedAnswer: { "@type": "Answer", text: "Быстрая проверка — по одной странице за раз, без ограничений. Пакетный аудит принимает список URL и формирует отчёт по всем страницам сразу." } },
-    { "@type": "Question", name: "Чем аудит отличается от продвижения?", acceptedAnswer: { "@type": "Answer", text: "Аудит — диагностика: показывает, что технически мешает странице. Продвижение — лечение и рост: семантика, тексты, структура, ссылки и позиции." } },
-    { "@type": "Question", name: "Нужно ли уметь программировать, чтобы исправить ошибки?", acceptedAnswer: { "@type": "Answer", text: "Нет. Мета-теги и H1 правятся через ИИ-агента словами, агент вносит изменение в код и выкладывает сайт." } },
-    { "@type": "Question", name: "Когда будет результат от продвижения?", acceptedAnswer: { "@type": "Answer", text: "Технические улучшения видны в течение недели, рост позиций по конкурентным запросам — обычно 2–3 месяца." } }
+    { "@type": "Question", name: "Что делать после аудита?", acceptedAnswer: { "@type": "Answer", text: "Аудит показывает, что технически мешает странице. Исправить можно самому по списку замечаний или поручить ИИ-агенту: он внесёт правки и покажет diff, результат забираете ZIP." } },
+    { "@type": "Question", name: "Нужно ли уметь программировать, чтобы исправить ошибки?", acceptedAnswer: { "@type": "Answer", text: "Нет. Мета-теги и H1 правятся через ИИ-агента словами: агент вносит изменение в код и показывает diff, чтобы вы приняли правку." } }
   ]
 }) %></script>
 

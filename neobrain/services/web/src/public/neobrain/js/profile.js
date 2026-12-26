@@ -222,8 +222,19 @@
           del.textContent = "Удалить";
           del.addEventListener("click", async () => {
             if (!confirm("Удалить этот ключ?")) return;
-            await nbFetch(`/api/auth/webauthn/credentials/${encodeURIComponent(c.id)}`, { method: "DELETE" });
-            loadKeys();
+            del.disabled = true;
+            del.textContent = "Удаляю…";
+            try {
+              const res = await nbFetch(`/api/auth/webauthn/credentials/${encodeURIComponent(c.id)}`, { method: "DELETE" });
+              const d = await res.json().catch(() => ({}));
+              if (!res.ok) throw new Error(d.error || "Не удалось удалить ключ");
+              loadKeys();
+            } catch (e) {
+              const el = document.getElementById("pf2faMsg");
+              if (el) el.textContent = e.message || "Не удалось удалить ключ";
+              del.disabled = false;
+              del.textContent = "Удалить";
+            }
           });
           row.appendChild(name);
           row.appendChild(del);

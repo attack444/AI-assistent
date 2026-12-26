@@ -3,7 +3,7 @@
 //
 //  Актуальный протокол по официальной документации VK ID (id.vk.com/oauth2):
 //  authorize выполняет официальный виджет VK ID SDK прямо на странице входа
-//  (см. views/neobrain/login.ejs + public/neobrain/js/auth.js), поэтому отдельный
+//  (см. views/neobrain/splash.ejs + public/neobrain/js/auth.js), поэтому отдельный
 //  серверный /api/vk/auth-url не нужен. Виджет в событии LOGIN_SUCCESS отдаёт
 //  code + device_id + state, фронтенд добавляет PKCE code_verifier и шлёт всё на
 //  POST /api/vk/token. Сервер обменивает код на токен через id.vk.com/oauth2/auth

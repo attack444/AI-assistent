@@ -2304,40 +2304,40 @@
   },
   {
     "slug": "production-neobrain-ship",
-    "title": "Опубликовать через NeoBrain",
-    "description": "Связка Learn → деплой на NeoBrain → portfolio для сторов и скриншотов.",
+    "title": "Забрать проект из NeoBrain",
+    "description": "Связка Learn → экспорт ZIP/Git из NeoBrain IDE → portfolio для сторов и скриншотов.",
     "level": "advanced",
     "track": "production",
     "sortOrder": 5,
     "lessons": [
       {
         "slug": "nb-deploy-bridge",
-        "title": "Шаг 1 — деплой веб-проекта",
+        "title": "Шаг 1 — экспорт веб-проекта",
         "kind": "project",
         "sortOrder": 1,
-        "mentorGuide": "На neobrain.site пользователь создаёт проект и жмёт deploy — worker тянет код и поднимает контейнер. Ученик описывает шаги в neobrain-deploy.md: репозиторий/git, docker, домен. Это тот же deploy.md что в fullstack, но явно NeoBrain.",
-        "content": "# Деплой веб-проекта на NeoBrain\n\n## Как это работает\n\nNeoBrain — платформа, где вы создаёте проект и нажимаете deploy: worker подтягивает код и поднимает контейнер с сайтом. В итоге лендинг или todo получают живой адрес в интернете.\n\n## Шаги\n\n1. **Проект** — создайте проект на neobrain.site и укажите репозиторий с кодом (git).\n2. **Deploy** — нажмите кнопку деплоя: worker склонирует код и соберёт контейнер (Docker).\n3. **Домен и HTTPS** — платформа выдаёт адрес; при необходимости подключаете свой домен. HTTPS (замок в адресной строке) включается автоматически.\n\n## Почему это важно\n\nРаньше деплой был рутиной: настроить сервер, nginx, сертификаты. NeoBrain берёт это на себя — вы сосредотачиваетесь на коде. Готовый сайт затем можно обернуть в Capacitor и отправить в сторы.\n\n**Сделайте:** в `neobrain-deploy.md` опишите шаги деплоя на NeoBrain: создание проекта, команду deploy, подключение домена и HTTPS.\n\n## Подсказка\n\n```\nПроект: создать на neobrain.site, указать репозиторий (git)\nDeploy: нажать deploy — worker поднимет контейнер\nДомен: свой домен + HTTPS автоматически\n```",
+        "mentorGuide": "На neobrain.site ученик создаёт проект в IDE и забирает результат ZIP-архивом или Git bundle (хостинг NeoBrain не предоставляет). Ученик описывает шаги в neobrain-export.md: проект в IDE, ZIP, Git bundle, что лежит в архиве.",
+        "content": "# Экспорт веб-проекта из NeoBrain\n\n## Как это работает\n\nNeoBrain — это IDE с ИИ-агентом: вы создаёте проект, агент вносит правки в файлы, вы принимаете diff. Готовый код забираете себе — **ZIP-архивом** или **Git bundle** — и распоряжаетесь им как хотите: хостите где удобно, оборачиваете в Capacitor для сторов.\n\n## Шаги\n\n1. **Проект** — создайте проект на neobrain.site (с нуля, из шаблона или импортом Git-репозитория).\n2. **Правки** — опишите задачу ИИ-агенту в IDE: он меняет файлы и показывает diff, вы принимаете изменения.\n3. **Экспорт** — в списке проектов нажмите «Скачать ZIP» или «Скачать Git bundle» — получите полный код с историей.\n\n## Почему это важно\n\nКод и история остаются у вас: можно продолжить работу в любом редакторе, залить в свой репозиторий или отправить на свой хостинг. NeoBrain не привязывает к себе — он ускоряет разработку.\n\n**Сделайте:** в `neobrain-export.md` опишите шаги: создание проекта, задачу агенту, экспорт ZIP и Git bundle, что внутри архива.\n\n## Подсказка\n\n```\nПроект: создать на neobrain.site, тип static или из Git\nПравки: задача ИИ-агенту → diff → принять\nЭкспорт: Скачать ZIP / Скачать Git bundle\n```",
         "starterFiles": [
           {
-            "path": "neobrain-deploy.md",
-            "content": "# Деплой на NeoBrain\n\n## Проект\n\n## Deploy\n\n## Домен и HTTPS\n"
+            "path": "neobrain-export.md",
+            "content": "# Экспорт из NeoBrain\n\n## Проект\n\n## Правки агента\n\n## ZIP и Git bundle\n"
           }
         ],
         "checks": [
           {
             "type": "file_matches",
-            "path": "neobrain-deploy.md",
+            "path": "neobrain-export.md",
             "pattern": "NeoBrain|neobrain"
           },
           {
             "type": "file_matches",
-            "path": "neobrain-deploy.md",
-            "pattern": "deploy|деплой|Deploy"
+            "path": "neobrain-export.md",
+            "pattern": "ZIP|zip|Git bundle|архив"
           },
           {
             "type": "file_matches",
-            "path": "neobrain-deploy.md",
-            "pattern": "HTTPS|домен|domain"
+            "path": "neobrain-export.md",
+            "pattern": "diff|агент|задач|IDE"
           }
         ]
       },
@@ -2376,8 +2376,8 @@
   },
   {
     "slug": "production-video-apk",
-    "title": "Видео-гайд: первый APK",
-    "description": "Пошаговый маршрут Capacitor → Android Studio → тест на телефоне. Текст + видео-слоты на сайте.",
+    "title": "Гайд: первый APK",
+    "description": "Пошаговый маршрут Capacitor → Android Studio → тест на телефоне. Текст и шаги на сайте.",
     "level": "advanced",
     "track": "production",
     "sortOrder": 6,

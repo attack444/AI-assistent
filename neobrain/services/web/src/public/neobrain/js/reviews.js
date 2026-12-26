@@ -1,6 +1,7 @@
-// Отзывы: форма отправки (uslugi/games) + рендер списка одобренных отзывов.
+// Отзывы: форма отправки (/games/about) + рендер списка одобренных отзывов.
 // Подключается на страницах с элементами #reviewForm / #reviewsList
-// (data-source="uslugi" или "games" на #reviewsList определяет, что грузим).
+// (data-source="games" на #reviewsList определяет, что грузим;
+// "uslugi" — историческое значение отзывов со старой страницы услуг).
 
 function reviewStars(n) {
   return "★".repeat(n) + "☆".repeat(5 - n);

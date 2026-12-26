@@ -26,7 +26,8 @@
     *   Сохранение контекста диалога.
 
 ## 2. Публичная часть (Витрина)
-Маршруты: `/neobrain`, `/neobrain/plans`, `/neobrain/uslugi`, `/neobrain/learn`
+Маршруты: `/neobrain/plans`, `/neobrain/seo-tools`, `/neobrain/learn`,
+`/neobrain/examples`
 
 **Вложенные элементы:**
 *   **Главная (`home.ejs`)**:

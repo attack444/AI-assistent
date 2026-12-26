@@ -39,8 +39,9 @@
 
 ### 1.5. Мёртвый переключатель темы на публичке
 
-- на публичных marketing-страницах (home, plans, agent, uslugi, learn, blog
+- на публичных marketing-страницах (home, plans, agent, learn, blog
   landing и т.п.) переключатель **скрыт**;
+  *(upd. P3, 2026-11-06: uslugi больше нет — страница удалена, 301 на seo-tools;)*
 - в app-shell (help, blog/examples/faq, кабинет) остаются **Auto / Dark / Light**;
 - Auto по-прежнему днём light, ночью dark; Dark — дефолт.
 

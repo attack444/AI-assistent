@@ -32,7 +32,7 @@ const OUT = path.join(__dirname, '..', 'docs', 'audit-shots');
 const PAGES = [
   { path: '/', name: 'landing' },
   { path: '/neobrain/plans', name: 'plans' },
-  { path: '/neobrain/uslugi', name: 'uslugi' },
+  { path: '/neobrain/seo-tools', name: 'seo-tools' },
   { path: '/neobrain/faq', name: 'faq' },
   { path: '/neobrain/learn', name: 'learn' },
   { path: '/neobrain/blog', name: 'blog' },
