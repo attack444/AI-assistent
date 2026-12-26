@@ -157,6 +157,53 @@
     });
   }
 
+  function initEmail() {
+    const modal = $("pfEmailModal");
+    $("pfOpenEmail")?.addEventListener("click", () => { if (modal) modal.hidden = false; });
+    $("pfEmailClose")?.addEventListener("click", () => { if (modal) modal.hidden = true; });
+    modal?.addEventListener("click", (e) => { if (e.target === modal) modal.hidden = true; });
+    $("pfEmailSubmit")?.addEventListener("click", async () => {
+      const btn = $("pfEmailSubmit");
+      const newEmail = $("pfEmailNew").value.trim().toLowerCase();
+      const password = $("pfEmailPwd").value;
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(newEmail)) return msg($("pfEmailMsg"), "Введите корректный email", false);
+      if (!password) return msg($("pfEmailMsg"), "Введите текущий пароль", false);
+      btn.disabled = true; btn.textContent = "Сохраняю…";
+      try {
+        const res = await nbFetch("/api/auth/email", { method: "POST", body: JSON.stringify({ newEmail, password }) });
+        const d = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(d.error || "Ошибка");
+        const field = $("pfEmail");
+        if (field) field.value = newEmail;
+        msg($("pfEmailMsg"), "Email изменён", true);
+        $("pfEmailNew").value = ""; $("pfEmailPwd").value = "";
+        setTimeout(() => { if (modal) modal.hidden = true; }, 1200);
+      } catch (e) { msg($("pfEmailMsg"), e.message || String(e), false); }
+      finally { btn.disabled = false; btn.textContent = "Сохранить email"; }
+    });
+  }
+
+  function initDeleteAccount() {
+    const modal = $("pfDeleteModal");
+    $("pfOpenDelete")?.addEventListener("click", () => { if (modal) modal.hidden = false; });
+    $("pfDeleteClose")?.addEventListener("click", () => { if (modal) modal.hidden = true; });
+    modal?.addEventListener("click", (e) => { if (e.target === modal) modal.hidden = true; });
+    $("pfDeleteSubmit")?.addEventListener("click", async () => {
+      const btn = $("pfDeleteSubmit");
+      const password = $("pfDeletePwd").value;
+      if (!password) return msg($("pfDeleteMsg"), "Введите текущий пароль", false);
+      if (!confirm("Точно удалить аккаунт? Проекты, файлы, история и баланс будут потеряны безвозвратно.")) return;
+      btn.disabled = true; btn.textContent = "Удаляю…";
+      try {
+        const res = await nbFetch("/api/auth/account", { method: "DELETE", body: JSON.stringify({ password }) });
+        const d = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(d.error || "Ошибка");
+        location.href = "/neobrain/login";
+      } catch (e) { msg($("pfDeleteMsg"), e.message || String(e), false); }
+      finally { btn.disabled = false; btn.textContent = "Удалить аккаунт навсегда"; }
+    });
+  }
+
   function init2fa() {
     const modal = $("pf2faModal");
     const setup = $("pf2faSetup");
@@ -416,6 +463,8 @@
     initAvatar();
     initPrefs();
     initPassword();
+    initEmail();
+    initDeleteAccount();
     init2fa();
     initLogout();
     initModel();

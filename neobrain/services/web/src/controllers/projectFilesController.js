@@ -43,7 +43,13 @@ const writeSchema = z.object({
   content: contentSchema,
 }).strict();
 
+const renameSchema = z.object({
+  path: pathSchema,
+  newPath: pathSchema,
+}).strict();
+
 const readQuerySchema = z.object({ path: pathSchema });
+const deleteQuerySchema = z.object({ path: pathSchema });
 
 function projectDir(projectId) {
   return path.join(config.sitesRoot, projectId);
@@ -150,4 +156,91 @@ async function writeFile(req, res) {
   }
 }
 
-module.exports = { listFiles, readFile, writeFile, writeSchema };
+// POST /api/ide/projects/:id/file/rename — переименовать/переместить файл.
+async function renameFile(req, res) {
+  const project = await loadOwnedProject(req, res, "editor");
+  if (!project) return;
+  const parsed = renameSchema.safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).json({ error: "неверные данные", details: parsed.error.issues.map((i) => i.message) });
+  }
+  const { path: relPath, newPath: relNewPath } = parsed.data;
+  if (relPath === relNewPath) return res.status(400).json({ error: "путь не изменился" });
+  try {
+    const root = projectDir(project.id);
+    const src = await safeJoinReal(root, relPath);
+    const st = await fs.stat(src);
+    if (!st.isFile()) return res.status(400).json({ error: "переименовать можно только файл" });
+    if (isSensitivePath(relNewPath)) return res.status(400).json({ error: "такой путь недоступен" });
+    // Новый путь может не существовать — realpath для него невозможен, поэтому
+    // проверяем выход за root обычным safeJoin (без resolve существующего пути).
+    const dst = safeJoin(root, relNewPath);
+    await fs.mkdir(path.dirname(dst), { recursive: true });
+    await fs.rename(src, dst);
+    res.json({ ok: true, path: relPath, newPath: relNewPath });
+  } catch (err) {
+    if (err.code === "ENOENT") return res.status(404).json({ error: "файл не найден" });
+    res.status(err.status || 400).json({ error: err.message });
+  }
+}
+
+// DELETE /api/ide/projects/:id/file?path=... — удалить файл (только файл).
+async function deleteFile(req, res) {
+  const project = await loadOwnedProject(req, res, "editor");
+  if (!project) return;
+  const parsed = deleteQuerySchema.safeParse({ path: req.query.path });
+  if (!parsed.success) {
+    return res.status(400).json({ error: "неверный path", details: parsed.error.issues.map((i) => i.message) });
+  }
+  const relPath = parsed.data.path;
+  try {
+    const target = await safeJoinReal(projectDir(project.id), relPath);
+    const st = await fs.stat(target);
+    if (!st.isFile()) return res.status(400).json({ error: "удалить можно только файл, не папку" });
+    await fs.unlink(target);
+    res.json({ ok: true, path: relPath });
+  } catch (err) {
+    if (err.code === "ENOENT") return res.status(404).json({ error: "файл не найден" });
+    res.status(err.status || 400).json({ error: err.message });
+  }
+}
+
+// GET /api/ide/projects/:id/search?q=... — поиск по содержимому (grep -r).
+// Чувствительные файлы (.env и т.п.) из результатов исключаются.
+async function searchFiles(req, res) {
+  const project = await loadOwnedProject(req, res, "viewer");
+  if (!project) return;
+  const q = String(req.query.q || "").trim().slice(0, 100);
+  if (q.length < 2) return res.status(400).json({ error: "запрос минимум 2 символа" });
+  const { execFile } = require("child_process");
+  const util = require("util");
+  const exec = util.promisify(execFile);
+  try {
+    const { stdout } = await exec(
+      "grep",
+      ["-rIn", "--exclude-dir=.git", "--exclude-dir=node_modules", "-m", "3", "-e", q, "."],
+      { cwd: projectDir(project.id), maxBuffer: 512 * 1024, timeout: 10000 }
+    );
+    const results = stdout
+      .split("\n")
+      .filter(Boolean)
+      .slice(0, 100)
+      .map((line) => {
+        const m = /^([^:]+):(\d+):(.*)$/.exec(line);
+        if (!m) return null;
+        const rel = m[1].split(path.sep).join("/");
+        if (isSensitivePath(rel)) return null;
+        return { path: rel, line: Number(m[2]), text: m[3].slice(0, 160) };
+      })
+      .filter(Boolean);
+    res.json({ ok: true, query: q, results, total: results.length });
+  } catch (err) {
+    // grep: 1 = нет совпадений; ENOENT = папка пуста/не создана.
+    if (err.code === 1 || err.code === "ENOENT") {
+      return res.json({ ok: true, query: q, results: [], total: 0 });
+    }
+    res.status(500).json({ error: "поиск не удался: " + String(err.message || "").slice(0, 100) });
+  }
+}
+
+module.exports = { listFiles, readFile, writeFile, writeSchema, renameFile, renameSchema, deleteFile, searchFiles };

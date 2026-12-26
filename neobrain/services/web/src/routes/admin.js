@@ -23,6 +23,7 @@ const uploadC = require("../controllers/uploadController");
 const supportC = require("../controllers/supportController");
 const adminLlmC = require("../controllers/adminLlmSettingsController");
 const analyticsC = require("../controllers/analyticsController");
+const agentEffC = require("../controllers/agentEffectivenessController");
 const { requireAuth, requireRole } = require("../middleware/auth");
 const { validate } = require("../middleware/validate");
 const { csrfCheck } = require("../middleware/security");
@@ -63,12 +64,16 @@ router.get("/neobrain/admin/llm-settings", ...onlyAdmin, (req, res) =>
 router.get("/neobrain/admin/analytics", ...onlyAdmin, (req, res) =>
   res.render("admin/analytics", { _layout: "app", activeSite: null, sites: [], currentPath: req.path, title: "Аналитика", user: req.user })
 );
+router.get("/neobrain/admin/agent", ...onlyAdmin, (req, res) =>
+  res.render("admin/agent-effectiveness", { _layout: "app", activeSite: null, sites: [], currentPath: req.path, title: "Эффективность агента", user: req.user })
+);
 
 // --- API дашборда ---
 // ah() — необработанный reject в async-хендлере валит ВЕСЬ web-процесс
 // (см. index.js), а не только этот один запрос — оборачиваем весь API.
 router.get("/api/admin/billing", ...onlyAdmin, ah(adminC.billing));
 router.get("/api/admin/analytics", ...onlyAdmin, ah(analyticsC.stats));
+router.get("/api/admin/agent-effectiveness", ...onlyAdmin, ah(agentEffC.stats));
 router.get("/api/admin/resources", ...onlyAdmin, ah(adminC.resources));
 router.get("/api/admin/queues", ...onlyAdmin, ah(adminC.queuesStatus));
 router.get("/api/admin/uptime-check", ...onlyAdmin, ah(async (req, res) => {

@@ -1316,6 +1316,25 @@ html[data-theme="nb-light"] .app-shell .app-sidebar {
 .nb-ide-file:hover { background: #1b1c22; color: #d4d3dc; }
 .nb-ide-file.is-active { background: #29243e; border-left-color: #8067f2; color: #ded7ff; }
 .nb-ide-file-icon { color: #8274bb; font-size: 10px; }
+/* Действия с файлом (переименовать/удалить) — показываются при наведении. */
+.nb-ide-file-actions { display: none; margin-left: auto; gap: 4px; align-items: center; }
+.nb-ide-file:hover .nb-ide-file-actions { display: inline-flex; }
+.nb-ide-file-act {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 22px; height: 22px; border-radius: 5px; color: #8b8c97;
+  font-size: 11px; line-height: 1; cursor: pointer; user-select: none;
+}
+.nb-ide-file-act:hover { background: #2b2c34; color: #ded7ff; }
+.nb-ide-file-act[data-act="delete"]:hover { color: #f87171; }
+/* Результаты поиска по файлам. */
+.nb-ide-search-hit {
+  display: flex; flex-direction: column; gap: 3px; width: 100%;
+  padding: 8px 10px; border: 0; border-bottom: 1px solid #22232a;
+  background: transparent; color: #b9b8c4; font: inherit; text-align: left; cursor: pointer;
+}
+.nb-ide-search-hit:hover { background: #1b1c22; }
+.nb-ide-search-path { color: #8067f2; font-size: 10px; }
+.nb-ide-search-text { font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nb-ide-explorer-note { margin-top: auto; padding: 12px 13px; border-top: 1px solid #25262d; color: #6f707c; font-size: 9.5px; line-height: 1.5; }
 .nb-ide-explorer-note p { margin: 0 0 7px; }
 .nb-ide-explorer-note code { color: #b7a8ff; font-family: "JetBrains Mono", monospace; font-size: 9px; }

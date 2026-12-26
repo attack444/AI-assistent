@@ -1356,6 +1356,227 @@ describe("Хостинг-контур закрыт (410, статусы не п�
   });
 });
 
+// Панель эффективности агента: только admin, отдаёт полную структуру.
+describe("Метрики эффективности агента (только admin)", () => {
+  test("клиент получает 403, админ — 200 со структурой", async () => {
+    const agent = request.agent(app);
+    const csrf = await getCsrf(agent);
+    await agent.post("/api/auth/register").set("X-CSRF-Token", csrf)
+      .send({ email: "agentmetrics@test.local", password: "password123", displayName: "M", consent: true });
+
+    const denied = await agent.get("/api/admin/agent-effectiveness");
+    expect(denied.status).toBe(403);
+
+    await prisma.user.update({ where: { email: "agentmetrics@test.local" }, data: { role: "admin" } });
+    const ok = await agent.get("/api/admin/agent-effectiveness");
+    expect(ok.status).toBe(200);
+    expect(ok.body.ok).toBe(true);
+    expect(ok.body.totals).toHaveProperty("tasks");
+    expect(ok.body.totals).toHaveProperty("successRate");
+    expect(ok.body.cost).toHaveProperty("avgRub");
+    expect(ok.body.retention).toHaveProperty("usersWithTasks");
+    expect(ok.body).toHaveProperty("medianDurationMs");
+    expect(ok.body.events).toBeDefined();
+    expect(ok.body.trend).toHaveLength(7);
+  });
+});
+
+// Смена email и удаление аккаунта (152-ФЗ) + уведомления о задачах агента.
+describe("Аккаунт: смена email, удаление, уведомления о задачах", () => {
+  test("смена email: неверный пароль — 400, занятый — 400, успех — 200", async () => {
+    const agent = request.agent(app);
+    const csrf = await getCsrf(agent);
+    await agent.post("/api/auth/register").set("X-CSRF-Token", csrf)
+      .send({ email: "chmail@test.local", password: "password123", displayName: "E", consent: true });
+    // Второй пользователь — отдельной сессией, чтобы не перетереть первую.
+    const other = request.agent(app);
+    const csrf2 = await getCsrf(other);
+    await other.post("/api/auth/register").set("X-CSRF-Token", csrf2)
+      .send({ email: "taken@test.local", password: "password123", displayName: "T", consent: true });
+
+    const badPwd = await agent.post("/api/auth/email").set("X-CSRF-Token", csrf)
+      .send({ newEmail: "new@test.local", password: "wrong-password" });
+    expect(badPwd.status).toBe(400);
+
+    const taken = await agent.post("/api/auth/email").set("X-CSRF-Token", csrf)
+      .send({ newEmail: "taken@test.local", password: "password123" });
+    expect(taken.status).toBe(400);
+
+    const ok = await agent.post("/api/auth/email").set("X-CSRF-Token", csrf)
+      .send({ newEmail: "new@test.local", password: "password123" });
+    expect(ok.status).toBe(200);
+    expect(ok.body.email).toBe("new@test.local");
+    const me = await agent.get("/api/auth/me");
+    expect(me.body.user.email).toBe("new@test.local");
+  });
+
+  test("удаление аккаунта: неверный пароль — 400; успех — пользователь и проекты исчезают, сессия гасится", async () => {
+    const agent = request.agent(app);
+    const csrf = await getCsrf(agent);
+    await agent.post("/api/auth/register").set("X-CSRF-Token", csrf)
+      .send({ email: "delme@test.local", password: "password123", displayName: "D", consent: true });
+    const proj = await agent.post("/api/projects").set("X-CSRF-Token", csrf)
+      .send({ name: "Will be deleted", type: "static" });
+    expect(proj.status).toBe(200);
+    const projectId = proj.body.project.id;
+
+    const bad = await agent.delete("/api/auth/account").set("X-CSRF-Token", csrf)
+      .send({ password: "nope" });
+    expect(bad.status).toBe(400);
+
+    const ok = await agent.delete("/api/auth/account").set("X-CSRF-Token", csrf)
+      .send({ password: "password123" });
+    expect(ok.status).toBe(200);
+
+    const gone = await prisma.user.findUnique({ where: { email: "delme@test.local" } });
+    expect(gone).toBeNull();
+    const projGone = await prisma.project.findUnique({ where: { id: projectId } });
+    expect(projGone).toBeNull();
+    const me = await agent.get("/api/auth/me");
+    expect(me.status).toBe(401);
+  });
+
+  test("уведомления содержат завершённые задачи агента", async () => {
+    const agent = request.agent(app);
+    const csrf = await getCsrf(agent);
+    await agent.post("/api/auth/register").set("X-CSRF-Token", csrf)
+      .send({ email: "notif@test.local", password: "password123", displayName: "N", consent: true });
+    const user = await prisma.user.findUnique({ where: { email: "notif@test.local" } });
+    await prisma.agentTask.create({
+      data: { userId: user.id, instruction: "Поправь заголовок", status: "completed", costRub: 0.5 },
+    });
+
+    const res = await agent.get("/api/notifications");
+    expect(res.status).toBe(200);
+    const taskItem = res.body.items.find((i) => i.type === "task_ok");
+    expect(taskItem).toBeTruthy();
+    expect(taskItem.title).toContain("выполнена");
+    expect(taskItem.url).toContain("/neobrain/ide?task=");
+  });
+});
+
+// IDE: переименование, удаление и поиск по содержимому файлов.
+describe("IDE: rename/delete/поиск файлов", () => {
+  async function setupProject(agent, csrf, email) {
+    await agent.post("/api/auth/register").set("X-CSRF-Token", csrf)
+      .send({ email, password: "password123", displayName: "F", consent: true });
+    const created = await agent.post("/api/projects").set("X-CSRF-Token", csrf)
+      .send({ name: "Files Site", type: "static" });
+    const id = created.body.project.id;
+    await agent.put(`/api/ide/projects/${id}/file`).set("X-CSRF-Token", csrf)
+      .send({ path: "old.js", content: "const marker = 'findme-xyz';" });
+    await agent.put(`/api/ide/projects/${id}/file`).set("X-CSRF-Token", csrf)
+      .send({ path: "other.txt", content: "просто текст" });
+    return id;
+  }
+
+  test("переименование файла: старый 404, новый читается", async () => {
+    const agent = request.agent(app);
+    const csrf = await getCsrf(agent);
+    const id = await setupProject(agent, csrf, "idefiles@test.local");
+
+    const ren = await agent.post(`/api/ide/projects/${id}/file/rename`).set("X-CSRF-Token", csrf)
+      .send({ path: "old.js", newPath: "renamed.js" });
+    expect(ren.status).toBe(200);
+
+    const oldFile = await agent.get(`/api/ide/projects/${id}/file?path=old.js`);
+    expect(oldFile.status).toBe(404);
+    const newFile = await agent.get(`/api/ide/projects/${id}/file?path=renamed.js`);
+    expect(newFile.status).toBe(200);
+    expect(newFile.body.content).toContain("findme-xyz");
+  });
+
+  test("удаление файла: файл исчезает, чужой проект — 404", async () => {
+    const agent = request.agent(app);
+    const csrf = await getCsrf(agent);
+    const id = await setupProject(agent, csrf, "idedel@test.local");
+
+    const del = await agent.delete(`/api/ide/projects/${id}/file?path=other.txt`).set("X-CSRF-Token", csrf);
+    expect(del.status).toBe(200);
+    const gone = await agent.get(`/api/ide/projects/${id}/file?path=other.txt`);
+    expect(gone.status).toBe(404);
+
+    // Чужой проект: projectAccessParam отдаёт 404 ещё до контроллера.
+    const stranger = request.agent(app);
+    const csrf2 = await getCsrf(stranger);
+    await stranger.post("/api/auth/register").set("X-CSRF-Token", csrf2)
+      .send({ email: "idedel2@test.local", password: "password123", displayName: "S", consent: true });
+    const denied = await stranger.delete(`/api/ide/projects/${id}/file?path=old.js`).set("X-CSRF-Token", csrf2);
+    expect(denied.status).toBe(404);
+  });
+
+  test("поиск находит содержимое, короткий запрос — 400", async () => {
+    const agent = request.agent(app);
+    const csrf = await getCsrf(agent);
+    const id = await setupProject(agent, csrf, "idesearch@test.local");
+
+    const short = await agent.get(`/api/ide/projects/${id}/search?q=x`);
+    expect(short.status).toBe(400);
+
+    const found = await agent.get(`/api/ide/projects/${id}/search?q=findme-xyz`);
+    expect(found.status).toBe(200);
+    expect(found.body.total).toBeGreaterThanOrEqual(1);
+    expect(found.body.results[0].path).toContain("old.js");
+
+    const none = await agent.get(`/api/ide/projects/${id}/search?q=no-such-string-zzz`);
+    expect(none.status).toBe(200);
+    expect(none.body.total).toBe(0);
+  });
+});
+
+// Шеринг-ссылка: превью черновика для клиента без входа.
+describe("Шеринг-ссылка на проект", () => {
+  test("создать → аноним видит по токену; без токена и после отзыва — 404", async () => {
+    const agent = request.agent(app);
+    const csrf = await getCsrf(agent);
+    await agent.post("/api/auth/register").set("X-CSRF-Token", csrf)
+      .send({ email: "share@test.local", password: "password123", displayName: "S", consent: true });
+    const created = await agent.post("/api/projects").set("X-CSRF-Token", csrf)
+      .send({ name: "Share Site", type: "static" });
+    expect(created.status).toBe(200);
+    const id = created.body.project.id;
+    await agent.put(`/api/ide/projects/${id}/file`).set("X-CSRF-Token", csrf)
+      .send({ path: "index.html", content: "<h1>share-me</h1>" });
+
+    const anon = request.agent(app);
+    // Черновик без токена анониму закрыт.
+    const denied = await anon.get(`/p/${id}/index.html`);
+    expect(denied.status).toBe(404);
+
+    const link = await agent.post(`/api/projects/${id}/share-link`).set("X-CSRF-Token", csrf).send({});
+    expect(link.status).toBe(200);
+    expect(link.body.url).toContain(`/p/${id}/?share=`);
+
+    const token = new URLSearchParams(link.body.url.split("?")[1]).get("share");
+    const ok = await anon.get(`/p/${id}/index.html?share=${token}`);
+    expect(ok.status).toBe(200);
+    expect(ok.text).toContain("share-me");
+
+    const revoke = await agent.delete(`/api/projects/${id}/share-link`).set("X-CSRF-Token", csrf);
+    expect(revoke.status).toBe(200);
+    expect(revoke.body.revoked).toBe(true);
+    const after = await anon.get(`/p/${id}/index.html?share=${token}`);
+    expect(after.status).toBe(404);
+  });
+
+  test("чужой проект — 404", async () => {
+    const owner = request.agent(app);
+    const csrf = await getCsrf(owner);
+    await owner.post("/api/auth/register").set("X-CSRF-Token", csrf)
+      .send({ email: "share-owner@test.local", password: "password123", displayName: "O", consent: true });
+    const created = await owner.post("/api/projects").set("X-CSRF-Token", csrf)
+      .send({ name: "Owner Share", type: "static" });
+    const id = created.body.project.id;
+
+    const stranger = request.agent(app);
+    const csrf2 = await getCsrf(stranger);
+    await stranger.post("/api/auth/register").set("X-CSRF-Token", csrf2)
+      .send({ email: "share-stranger@test.local", password: "password123", displayName: "S", consent: true });
+    const denied = await stranger.post(`/api/projects/${id}/share-link`).set("X-CSRF-Token", csrf2).send({});
+    expect(denied.status).toBe(404);
+  });
+});
+
 async function seedTestLearnCourse() {
   return prisma.course.create({
     data: {

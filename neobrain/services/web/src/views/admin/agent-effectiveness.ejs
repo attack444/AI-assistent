@@ -1,0 +1,103 @@
+<%- include('../partials/head', { title: title, user: user, site: 'neobrain', _layout: 'app', activeSite: activeSite, sites: sites, currentPath: currentPath, description: (typeof description !== 'undefined' ? description : undefined) }) %>
+<h1>Эффективность ИИ-агента</h1>
+<p class="lead">Реальные показатели по всем задачам: успешность, отмены, цена, кэш, бесплатные попытки и удержание. Данные — из <code>agent_tasks</code> и <code>agent_task_events</code>, обновляются при каждом открытии.</p>
+
+<section class="cards">
+  <div class="card"><h3>Всего задач</h3><p class="price" id="aeTasks">—</p></div>
+  <div class="card"><h3>Успешность (без отмен)</h3><p class="price" id="aeSuccess">—</p><p class="hint" id="aeSuccessHint"></p></div>
+  <div class="card"><h3>Средняя цена задачи</h3><p class="price" id="aeAvg">—</p><p class="hint">всего потрачено: <span id="aeSum">—</span></p></div>
+  <div class="card"><h3>Медианная длительность</h3><p class="price" id="aeMedian">—</p></div>
+</section>
+
+<section class="cards">
+  <div class="card"><h3>Задач из кэша</h3><p class="price" id="aeCache">—</p><p class="hint">доля от всех задач</p></div>
+  <div class="card"><h3>Бесплатных попыток</h3><p class="price" id="aeFree">—</p><p class="hint">доля от всех задач</p></div>
+  <div class="card"><h3>Отменено задач</h3><p class="price" id="aeCancelled">—</p><p class="hint">ошибок: <span id="aeFailed">—</span></p></div>
+  <div class="card"><h3>Пользователей с задачами</h3><p class="price" id="aeUsers">—</p><p class="hint">вернулись за 2-й: <span id="aeRet2">—</span> · за 3-й: <span id="aeRet3">—</span></p></div>
+</section>
+
+<div class="card">
+  <h3>Задачи за 7 дней <span class="nb-muted" style="font-weight:400">(зелёный — выполнено, красный — ошибки, серый — отмены)</span></h3>
+  <div id="aeTrend" style="margin-top:12px;display:flex;gap:8px;align-items:flex-end;min-height:140px"></div>
+</div>
+
+<div class="card">
+  <h3>События выполнения (все задачи)</h3>
+  <div id="aeEvents" style="margin-top:10px;display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px"></div>
+</div>
+
+<script>
+(function () {
+  var el = function (id) { return document.getElementById(id); };
+  function fmtRub(v) { return Number(v || 0).toLocaleString("ru-RU", { maximumFractionDigits: 1 }) + " ₽"; }
+  function fmtDur(ms) {
+    if (ms == null) return "—";
+    if (ms < 60000) return Math.round(ms / 1000) + " с";
+    return (ms / 60000).toFixed(1) + " мин";
+  }
+  async function load() {
+    try {
+      var res = await fetch("/api/admin/agent-effectiveness");
+      var d = await res.json();
+      if (!res.ok) { el("aeTasks").textContent = "Ошибка"; el("aeSuccessHint").textContent = d.error || res.status; return; }
+      el("aeTasks").textContent = d.totals.tasks;
+      el("aeSuccess").textContent = d.totals.successRate == null ? "—" : d.totals.successRate + " %";
+      el("aeSuccessHint").textContent = "выполнено " + d.totals.completed + " · ошибок " + d.totals.failed + " · отмен " + d.totals.cancelled;
+      el("aeAvg").textContent = fmtRub(d.cost.avgRub);
+      el("aeSum").textContent = fmtRub(d.cost.sumRub);
+      el("aeMedian").textContent = fmtDur(d.medianDurationMs);
+      el("aeCache").textContent = d.cachedShare + " %";
+      el("aeFree").textContent = d.freeShare + " %";
+      el("aeCancelled").textContent = d.totals.cancelled;
+      el("aeFailed").textContent = d.totals.failed;
+      el("aeUsers").textContent = d.retention.usersWithTasks;
+      el("aeRet2").textContent = d.retention.two;
+      el("aeRet3").textContent = d.retention.threePlus;
+
+      // Тренд: столбики без внешних библиотек.
+      var max = Math.max(1, ...d.trend.map(function (t) { return t.tasks; }));
+      el("aeTrend").innerHTML = d.trend.map(function (t) {
+        var h = Math.round((t.tasks / max) * 100);
+        var segs = [
+          ["#34d399", t.completed],
+          ["#f87171", t.failed],
+          ["#9ca3af", t.cancelled],
+        ].map(function (s) {
+          var sh = t.tasks ? Math.round((s[1] / t.tasks) * 100) : 0;
+          return '<span class="ae-seg" style="height:' + sh + '%;background:' + s[0] + '"></span>';
+        }).join("");
+        return '<div class="ae-day" title="' + t.day + ': ' + t.tasks + ' задач">' +
+          '<div class="ae-bar" style="height:' + h + '%">' + segs + "</div>" +
+          '<div class="ae-count">' + t.tasks + "</div>" +
+          '<div class="ae-label">' + t.day.slice(5).replace("-", ".") + "</div></div>";
+      }).join("");
+
+      // События: сколько раз отработали проверки и завершения.
+      var ev = d.events || {};
+      var evList = [
+        ["run.started", "запусков"],
+        ["run.completed", "завершений"],
+        ["run.failed", "падений"],
+        ["tool.started", "вызовов инструментов"],
+        ["verify", "проверок verify"],
+        ["file.changed", "изменённых файлов"],
+      ].map(function (row) {
+        return '<div class="card" style="padding:12px 14px"><p class="hint" style="margin:0">' + row[1] + "</p><p class=\"price\" style=\"margin:4px 0 0\">" + (ev[row[0]] || 0) + "</p></div>";
+      }).join("");
+      el("aeEvents").innerHTML = evList;
+    } catch (e) {
+      el("aeTasks").textContent = "Ошибка";
+      el("aeSuccessHint").textContent = e.message || String(e);
+    }
+  }
+  load();
+})();
+</script>
+<style>
+  .ae-day { display: flex; flex-direction: column; align-items: center; gap: 4px; flex: 1; min-width: 0; }
+  .ae-bar { width: 100%; max-width: 52px; background: #1b1c22; border: 1px solid #27272a; border-radius: 8px 8px 4px 4px; display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; }
+  .ae-seg { display: block; width: 100%; }
+  .ae-count { color: #d4d3dc; font-size: 11px; }
+  .ae-label { color: #6e6f7a; font-size: 10px; }
+</style>
+<%- include('../partials/foot') %>

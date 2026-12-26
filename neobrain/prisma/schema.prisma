@@ -288,6 +288,7 @@ model Project {
   errors ProjectError[]
   deployLogs DeployLog[]
   visits     ProjectVisit[]
+  shareLinks ProjectShareLink[]
 
   @@index([ownerId])
   @@map("projects")
@@ -988,6 +989,23 @@ model AgentTaskEvent {
 
   @@index([taskId, id])
   @@map("agent_task_events")
+}
+
+// -----------------------------------------------------------------------------
+//  ШЕРИНГ-ССЫЛКА НА ПРОЕКТ: владелец открывает превью /p/<id>/?share=<token>
+//  любому человеку без входа и без приглашения в workspace (показать результат
+//  клиенту). Одна активная ссылка на проект: создание новой заменяет старую,
+//  revoke — отзывает. Публикация/хостинг по-прежнему не предоставляются.
+// -----------------------------------------------------------------------------
+model ProjectShareLink {
+  id        String   @id @default(uuid())
+  projectId String   @unique
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  token     String   @unique
+  createdAt DateTime @default(now())
+  revokedAt DateTime?
+
+  @@map("project_share_links")
 }
 
 // -----------------------------------------------------------------------------

@@ -122,23 +122,44 @@ router.get("/profile/export", requireAuth, ah(async (req, res) => {
 }));
 
 router.get("/notifications", requireAuth, ah(async (req, res) => {
-  // Хостинг снят с продукта: deployLog больше не показываем (все его записи —
-  // исторические), тариф хостинга не напоминаем. Остаются только платежи.
-  const payments = await prisma.payment.findMany({
-    where: { subscription: { userId: req.user.id } },
-    orderBy: { createdAt: "desc" },
-    take: 10,
-  });
+  // Хостинг снят с продукта: deployLog больше не показываем. Остаются
+  // платежи и недавние задачи ИИ-агента (завершённые/упавшие) — чтобы
+  // пользователь видел результат работы, не проверяя почту.
+  const [payments, tasks] = await Promise.all([
+    prisma.payment.findMany({
+      where: { subscription: { userId: req.user.id } },
+      orderBy: { createdAt: "desc" },
+      take: 10,
+    }),
+    prisma.agentTask.findMany({
+      where: {
+        OR: [{ userId: req.user.id }, { billingUserId: req.user.id }],
+        status: { in: ["completed", "failed"] },
+      },
+      orderBy: { createdAt: "desc" },
+      take: 5,
+      select: { id: true, instruction: true, status: true, costRub: true, createdAt: true },
+    }),
+  ]);
 
-  const items = payments.map((p) => ({
+  const items = [];
+  payments.forEach((p) => items.push({
     type: "payment",
     title: p.status === "succeeded" ? `Платёж ${Number(p.amountRub)} ₽ прошёл` : `Платёж ${Number(p.amountRub)} ₽: ${p.status}`,
     text: p.productType || "оплата",
     url: "/neobrain/balance",
     createdAt: p.createdAt,
   }));
+  tasks.forEach((t) => items.push({
+    type: t.status === "completed" ? "task_ok" : "task_error",
+    title: t.status === "completed" ? "Задача ИИ-агента выполнена" : "Задача ИИ-агента не удалась",
+    text: `${(t.instruction || "").slice(0, 90)}${t.status === "completed" ? ` · ${Number(t.costRub || 0).toFixed(2)} ₽` : ""}`,
+    url: `/neobrain/ide?task=${encodeURIComponent(t.id)}`,
+    createdAt: t.createdAt,
+  }));
 
-  res.json({ ok: true, items });
+  items.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  res.json({ ok: true, items: items.slice(0, 12) });
 }));
 
 module.exports = router;

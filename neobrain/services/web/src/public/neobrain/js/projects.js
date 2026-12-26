@@ -72,6 +72,8 @@
             <a class="btn-ghost" href="/api/projects/${id}/export">Скачать ZIP</a>
             <a class="btn-ghost" href="/api/projects/${id}/export-git">Скачать Git bundle</a>
             <a class="btn-ghost" href="/neobrain/ide?project=${id}&history=1">История</a>
+            ${canAdmin ? `<button class="btn-ghost share-btn" type="button" data-id="${p.id}" data-name="${escapeHtml(p.name)}">🔗 Ссылка для клиента</button>` : ""}
+            ${canAdmin ? `<button class="btn-ghost unshare-btn" type="button" data-id="${p.id}">Отозвать ссылку</button>` : ""}
             ${canEdit ? `<button class="btn-ghost memory-btn" type="button" data-id="${p.id}" data-name="${escapeHtml(p.name)}">Память</button>` : ""}
             ${canEdit ? `<button class="btn-ghost rollback-btn" type="button" data-id="${p.id}">Откатить</button>` : ""}
             ${canAdmin ? `<button class="btn-danger delete-btn" type="button" data-id="${p.id}" data-name="${escapeHtml(p.name)}">Удалить</button>` : ""}
@@ -244,6 +246,29 @@
 
   function bindRowActions() {
     listEl.querySelectorAll(".memory-btn").forEach((btn) => btn.addEventListener("click", () => openMemory(btn.dataset.id)));
+    // Шеринг-ссылка: создаём (новая заменяет старую) и копируем в буфер.
+    listEl.querySelectorAll(".share-btn").forEach((btn) => btn.addEventListener("click", async () => {
+      btn.disabled = true;
+      try {
+        const res = await nbFetch(`/api/projects/${encodeURIComponent(btn.dataset.id)}/share-link`, { method: "POST", body: "{}" });
+        const d = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(d.error || "Не удалось создать ссылку");
+        const full = location.origin + d.url;
+        const copied = await navigator.clipboard.writeText(full).then(() => true).catch(() => false);
+        if (window.showToast) showToast(copied ? "Ссылка скопирована в буфер" : "Ссылка: " + full, copied ? "success" : "info");
+      } catch (err) { if (window.showToast) showToast(err.message || String(err), "error"); }
+      finally { btn.disabled = false; }
+    }));
+    listEl.querySelectorAll(".unshare-btn").forEach((btn) => btn.addEventListener("click", async () => {
+      if (!confirm("Отозвать ссылку для клиента? Старая ссылка перестанет работать.")) return;
+      btn.disabled = true;
+      try {
+        const res = await nbFetch(`/api/projects/${encodeURIComponent(btn.dataset.id)}/share-link`, { method: "DELETE" });
+        const d = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(d.error || "Не удалось отозвать");
+        if (window.showToast) showToast("Ссылка отозвана", "success");
+      } catch (err) { if (window.showToast) showToast(err.message || String(err), "error"); btn.disabled = false; }
+    }));
     listEl.querySelectorAll(".rollback-btn").forEach((btn) => btn.addEventListener("click", async () => {
       if (!confirm("Откатить последнее изменение? Текущая версия файлов будет заменена предыдущей.")) return;
       btn.disabled = true;

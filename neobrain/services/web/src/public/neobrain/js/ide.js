@@ -247,9 +247,106 @@
       btn.dataset.path = node.id;
       btn.style.paddingLeft = `${20 + depth * 12}px`;
       btn.innerHTML = `<span class="nb-ide-file-icon">◇</span> ${esc(node.name)}`;
+      // Действия с файлом: переименовать / удалить (появляются при наведении).
+      const actions = document.createElement("span");
+      actions.className = "nb-ide-file-actions";
+      actions.innerHTML = `<span class="nb-ide-file-act" role="button" tabindex="0" data-act="rename" title="Переименовать" aria-label="Переименовать файл">✎</span>` +
+        `<span class="nb-ide-file-act" role="button" tabindex="0" data-act="delete" title="Удалить" aria-label="Удалить файл">×</span>`;
+      actions.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const act = e.target.closest("[data-act]")?.dataset.act;
+        if (act === "rename") renameFileUi(node);
+        else if (act === "delete") deleteFileUi(node);
+      });
+      btn.appendChild(actions);
       btn.addEventListener("click", () => openFile(node.id, node.name));
       parent.appendChild(btn);
     });
+  }
+
+  async function renameFileUi(node) {
+    if (!projectId) return;
+    const newName = window.prompt("Новое имя файла:", node.name);
+    if (!newName || !newName.trim() || newName.trim() === node.name) return;
+    if (/[\/\\]/.test(newName)) return setSaveMsg("Имя файла не должно содержать /", false);
+    const dir = node.id.includes("/") ? node.id.slice(0, node.id.lastIndexOf("/") + 1) : "";
+    const newPath = dir + newName.trim();
+    try {
+      const res = await nbFetch(`/api/ide/projects/${encodeURIComponent(projectId)}/file/rename`, {
+        method: "POST",
+        body: JSON.stringify({ path: node.id, newPath }),
+      });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(d.error || "Не удалось переименовать");
+      const tab = tabsEl?.querySelector(`[data-ide-path="${CSS.escape(node.id)}"]`);
+      if (tab) { tab.dataset.idePath = newPath; tab.innerHTML = `◻ ${esc(baseName(newPath))} <span class="nb-ide-tab-x">×</span>`; }
+      if (activePath === node.id) activePath = newPath;
+      await loadTree();
+      await openFile(newPath, baseName(newPath));
+      setSaveMsg("Файл переименован", true);
+    } catch (e) {
+      setSaveMsg(e.message || String(e), false);
+    }
+  }
+
+  async function deleteFileUi(node) {
+    if (!projectId) return;
+    if (!window.confirm(`Удалить файл ${node.name}? Это действие нельзя отменить (бэкапы/версии не затрагиваются).`)) return;
+    try {
+      const res = await nbFetch(`/api/ide/projects/${encodeURIComponent(projectId)}/file?path=${encodeURIComponent(node.id)}`, {
+        method: "DELETE",
+      });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(d.error || "Не удалось удалить файл");
+      const tab = tabsEl?.querySelector(`[data-ide-path="${CSS.escape(node.id)}"]`);
+      if (tab) tab.remove();
+      if (activePath === node.id) {
+        activePath = "";
+        if (empty) empty.hidden = false;
+        if (wrap) wrap.hidden = true;
+        const status = $("ideStatusRight");
+        if (status) status.textContent = "UTF-8 · файл не выбран";
+      }
+      await loadTree();
+      setSaveMsg("Файл удалён", true);
+    } catch (e) {
+      setSaveMsg(e.message || String(e), false);
+    }
+  }
+
+  function initSearch() {
+    const modal = $("ideSearchModal");
+    $("ideSearchBtn")?.addEventListener("click", () => { if (modal) modal.hidden = false; $("ideSearchInput")?.focus(); });
+    $("ideSearchClose")?.addEventListener("click", () => { if (modal) modal.hidden = true; });
+    modal?.addEventListener("click", (e) => { if (e.target === modal) modal.hidden = true; });
+    const run = async () => {
+      const q = $("ideSearchInput").value.trim();
+      const box = $("ideSearchResults");
+      if (!projectId) return setSaveMsg("Сначала выберите проект", false);
+      if (q.length < 2) return;
+      box.innerHTML = '<p class="nb-table-empty">Ищем…</p>';
+      try {
+        const res = await fetch(`/api/ide/projects/${encodeURIComponent(projectId)}/search?q=${encodeURIComponent(q)}`);
+        const d = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(d.error || "Поиск не удался");
+        if (!d.results.length) { box.innerHTML = '<p class="nb-table-empty">Ничего не найдено</p>'; return; }
+        box.innerHTML = d.results.map((r) =>
+          `<button type="button" class="nb-ide-search-hit" data-path="${esc(r.path)}" data-line="${r.line}">` +
+          `<span class="nb-ide-search-path">${esc(r.path)}:${r.line}</span>` +
+          `<span class="nb-ide-search-text">${esc(r.text)}</span></button>`
+        ).join("");
+        box.querySelectorAll(".nb-ide-search-hit").forEach((h) => h.addEventListener("click", async () => {
+          const line = Number(h.dataset.line) || 1;
+          await openFile(h.dataset.path, baseName(h.dataset.path));
+          if (monacoEditor) monacoEditor.setPosition({ lineNumber: line, column: 1 });
+          if (modal) modal.hidden = true;
+        }));
+      } catch (e) {
+        box.innerHTML = `<p class="nb-table-empty" style="color:var(--nb-danger)">${esc(e.message || String(e))}</p>`;
+      }
+    };
+    $("ideSearchRun")?.addEventListener("click", run);
+    $("ideSearchInput")?.addEventListener("keydown", (e) => { if (e.key === "Enter") run(); });
   }
 
   function ensureTab(path) {
@@ -613,6 +710,7 @@
     });
     saveBtn?.addEventListener("click", saveFile);
     $("ideNewFile")?.addEventListener("click", newFile);
+    initSearch();
     $("idePreviewTop")?.addEventListener("click", showPreview);
     tabsEl?.addEventListener("click", (e) => {
       const tab = e.target.closest("[data-ide-tab='preview']");

@@ -78,9 +78,12 @@ async function finishTask(task, status, result, model, costRub, { refundAttempt 
   const remaining = Math.max(0, Number(task.reservedRub || 0) - Number(costRub || 0));
   const billingUserId = task.billingUserId || task.userId;
   await releaseReservation(billingUserId, remaining, { taskId: task.id, meta: { status } });
-  // Возвращаем бесплатную попытку только если модель не потратила ничего:
-  // при costRub > 0 пользователь уже получил результат работы.
-  if (refundAttempt && task.freeAttempt && Number(costRub || 0) <= 0) {
+  // Возвращаем бесплатную попытку, если задача завершилась НЕ по вине
+  // пользователя (сбой модели, ошибки проверок, fileCheck): новичок не должен
+  // терять попытку из-за неудачной задачи. Деньги за уже потраченные токены
+  // не возвращаются — работа была выполнена. Отмена пользователем — попытка
+  // сгорает (иначе можно отменять и перезапускать бесплатно).
+  if (refundAttempt && task.freeAttempt) {
     await refundFreeAttempt(billingUserId);
   }
 }
@@ -291,8 +294,9 @@ async function executeAgentTask(taskId, userId) {
     });
 
     if (loopResult.cancelled) {
+      // Отмена пользователем — попытка сгорает (иначе бесплатный перезапуск).
       await finishTask(task, "cancelled", "Задача отменена пользователем", forceModel, budget.costRub, {
-        refundAttempt: true,
+        refundAttempt: false,
         trace,
       });
       await emit("run.cancelled", {
@@ -331,7 +335,12 @@ async function executeAgentTask(taskId, userId) {
         completed: true,
       }).catch(() => {});
     }
-    await finishTask(task, status, resultText, loopResult.result?.model || forceModel, budget.costRub, { trace });
+    await finishTask(task, status, resultText, loopResult.result?.model || forceModel, budget.costRub, {
+      // fileCheck не дал «зелёный» — задача failed не по вине пользователя:
+      // попытка возвращается.
+      refundAttempt: status === "failed",
+      trace,
+    });
     await emit("run.completed", {
       status,
       text: `[Done] Задача ${fileCheck.incomplete ? "завершена с замечаниями" : "выполнена"} · ${Number(budget.costRub || 0).toFixed(2)} ₽`,

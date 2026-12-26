@@ -44,6 +44,10 @@ router.post("/projects/:id/deploy-local", requireAuth, goneDeploy);
 router.post("/projects/:id/publish", requireAuth, goneDeploy);
 router.post("/projects/:id/unpublish", requireAuth, goneDeploy);
 
+// --- Шеринг-ссылка: превью проекта для клиента без входа ---
+router.post("/projects/:id/share-link", requireAuth, ah(projC.createShareLink));
+router.delete("/projects/:id/share-link", requireAuth, ah(projC.revokeShareLink));
+
 // --- Генерация целого сайта по описанию — ВЫВЕДЕНА ИЗ ПРОДУКТА (2026-11-06) ---
 // Основной путь — ИИ-агент в IDE: проект + задача агенту, который правит
 // файлы с diff. Старым вызовам отвечаем 410 с понятным текстом.

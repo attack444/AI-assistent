@@ -2,6 +2,7 @@
 //  Проекты клиента: список и создание. Плюс постановка автодеплоя в очередь.
 // =============================================================================
 const path = require("path");
+const crypto = require("crypto");
 const { execFile } = require("child_process");
 const { promisify } = require("util");
 const execFileP = promisify(execFile);
@@ -569,6 +570,30 @@ async function restoreVersion(req, res) {  const project = await prisma.project.
   } catch (e) {
     res.status(400).json({ error: e.message });
   }
+}
+
+// Шеринг-ссылка: превью /p/<id>/?share=<token> без входа. Одна активная
+// ссылка на проект — создание новой заменяет старую.
+async function createShareLink(req, res) {
+  const project = await prisma.project.findFirst({
+    where: { id: req.params.id, ownerId: req.projectOwnerId },
+    select: { id: true },
+  });
+  if (!project) return res.status(404).json({ error: "проект не найден" });
+  const token = crypto.randomBytes(16).toString("hex");
+  await prisma.projectShareLink.deleteMany({ where: { projectId: project.id } });
+  await prisma.projectShareLink.create({ data: { projectId: project.id, token } });
+  res.json({ ok: true, url: `/p/${project.id}/?share=${token}`, projectId: project.id });
+}
+
+async function revokeShareLink(req, res) {
+  const project = await prisma.project.findFirst({
+    where: { id: req.params.id, ownerId: req.projectOwnerId },
+    select: { id: true },
+  });
+  if (!project) return res.status(404).json({ error: "проект не найден" });
+  const del = await prisma.projectShareLink.deleteMany({ where: { projectId: project.id } });
+  res.json({ ok: true, revoked: del.count > 0 });
 }
 
 // Визуальная проверка: скриншоты + переполнение/битые картинки.
@@ -1194,4 +1219,5 @@ module.exports = {
   getVisits,
   getDeploys, list, create, deploy, createSchema, deployZip, deployLocal, importZip, uploadZip, status, remove, rollback, listMemory, deleteMemory, getDomain, setDomain, domainStatus, reissueSsl, stagingStatus, stagingCreate, stagingPromote, usage, applySafeFixes,
   backupCreate, backupList, backupRestore,
-  publish, unpublish, versions, restoreVersion, diffProject, revertProject, visualCheck, visualImage };
+  publish, unpublish, versions, restoreVersion, diffProject, revertProject, visualCheck, visualImage,
+  createShareLink, revokeShareLink };
