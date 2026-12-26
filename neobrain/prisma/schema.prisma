@@ -288,6 +288,7 @@ model Project {
   errors ProjectError[]
   deployLogs DeployLog[]
   visits     ProjectVisit[]
+  shareLinks ProjectShareLink[]
 
   @@index([ownerId])
   @@map("projects")
