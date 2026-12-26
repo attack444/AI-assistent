@@ -42,7 +42,7 @@
 
 <div class="nb-ide-shell" data-project-id="<%= _project ? _project.id : '' %>" data-task-id="<%= _task ? _task.id : '' %>" data-task-mode="<%= _task ? _task.mode : 'build' %>">
   <aside class="nb-ide-explorer">
-    <div class="nb-ide-panel-head"><span>ПРОВОДНИК</span><button type="button" id="ideNewFile" class="nb-ide-dots" title="Новый файл" aria-label="Новый файл" <%= _project ? '' : 'disabled' %>>＋</button></div>
+    <div class="nb-ide-panel-head"><span>ПРОВОДНИК</span><button type="button" id="ideSearchBtn" class="nb-ide-dots" title="Поиск по файлам" aria-label="Поиск по файлам">⌕</button><button type="button" id="ideNewFile" class="nb-ide-dots" title="Новый файл" aria-label="Новый файл" <%= _project ? '' : 'disabled' %>>＋</button></div>
     <button type="button" class="nb-ide-folder"><span class="nb-ide-caret">⌄</span> <span id="ideProjectName"><%= _project ? _project.name : 'НЕТ ПРОЕКТА' %></span></button>
     <div class="nb-ide-files" id="ideFileTree">
       <% if (!_project) { %><p class="nb-hint" style="padding:8px 20px">Выберите проект сверху.</p><% } else { %><p class="nb-hint" style="padding:8px 20px">Загрузка файлов…</p><% } %>
@@ -165,6 +165,23 @@
         <p class="nb-table-empty">Загрузка резервных копий…</p>
       </div>
     </section>
+  </div>
+</div>
+
+<!-- Поиск по содержимому файлов проекта -->
+<div id="ideSearchModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="ideSearchTitle" hidden>
+  <div class="modal-card" style="max-width:720px;display:flex;flex-direction:column;max-height:80vh">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+      <h3 id="ideSearchTitle" style="margin:0">Поиск по файлам</h3>
+      <button type="button" id="ideSearchClose" class="modal-close-btn" aria-label="Закрыть">✕</button>
+    </div>
+    <div style="display:flex;gap:8px;margin-bottom:12px">
+      <input type="text" id="ideSearchInput" class="nb-input" placeholder="Строка или фрагмент кода…" aria-label="Строка поиска" style="flex:1">
+      <button type="button" class="nb-btn nb-btn--sm" id="ideSearchRun">Найти</button>
+    </div>
+    <div id="ideSearchResults" class="nb-history-list" style="overflow-y:auto;min-height:120px">
+      <p class="nb-table-empty">Введите минимум 2 символа и нажмите «Найти».</p>
+    </div>
   </div>
 </div>
 

@@ -12,6 +12,9 @@ router.param("id", projectAccessParam);
 router.get("/ide/projects/:id/tree", requireAuth, ah(projFilesC.listFiles));
 router.get("/ide/projects/:id/file", requireAuth, ah(projFilesC.readFile));
 router.put("/ide/projects/:id/file", requireAuth, validate(projFilesC.writeSchema), ah(projFilesC.writeFile));
+router.post("/ide/projects/:id/file/rename", requireAuth, validate(projFilesC.renameSchema), ah(projFilesC.renameFile));
+router.delete("/ide/projects/:id/file", requireAuth, ah(projFilesC.deleteFile));
+router.get("/ide/projects/:id/search", requireAuth, ah(projFilesC.searchFiles));
 
 // Превью всегда локальное: даже опубликованный проект в редакторе должен
 // показывать текущие файлы из SITES_ROOT, а не старую версию на поддомене.

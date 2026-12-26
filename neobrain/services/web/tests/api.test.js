@@ -1455,6 +1455,75 @@ describe("Аккаунт: смена email, удаление, уведомлен
   });
 });
 
+// IDE: переименование, удаление и поиск по содержимому файлов.
+describe("IDE: rename/delete/поиск файлов", () => {
+  async function setupProject(agent, csrf, email) {
+    await agent.post("/api/auth/register").set("X-CSRF-Token", csrf)
+      .send({ email, password: "password123", displayName: "F", consent: true });
+    const created = await agent.post("/api/projects").set("X-CSRF-Token", csrf)
+      .send({ name: "Files Site", type: "static" });
+    const id = created.body.project.id;
+    await agent.put(`/api/ide/projects/${id}/file`).set("X-CSRF-Token", csrf)
+      .send({ path: "old.js", content: "const marker = 'findme-xyz';" });
+    await agent.put(`/api/ide/projects/${id}/file`).set("X-CSRF-Token", csrf)
+      .send({ path: "other.txt", content: "просто текст" });
+    return id;
+  }
+
+  test("переименование файла: старый 404, новый читается", async () => {
+    const agent = request.agent(app);
+    const csrf = await getCsrf(agent);
+    const id = await setupProject(agent, csrf, "idefiles@test.local");
+
+    const ren = await agent.post(`/api/ide/projects/${id}/file/rename`).set("X-CSRF-Token", csrf)
+      .send({ path: "old.js", newPath: "renamed.js" });
+    expect(ren.status).toBe(200);
+
+    const oldFile = await agent.get(`/api/ide/projects/${id}/file?path=old.js`);
+    expect(oldFile.status).toBe(404);
+    const newFile = await agent.get(`/api/ide/projects/${id}/file?path=renamed.js`);
+    expect(newFile.status).toBe(200);
+    expect(newFile.body.content).toContain("findme-xyz");
+  });
+
+  test("удаление файла: файл исчезает, чужой проект — 404", async () => {
+    const agent = request.agent(app);
+    const csrf = await getCsrf(agent);
+    const id = await setupProject(agent, csrf, "idedel@test.local");
+
+    const del = await agent.delete(`/api/ide/projects/${id}/file?path=other.txt`).set("X-CSRF-Token", csrf);
+    expect(del.status).toBe(200);
+    const gone = await agent.get(`/api/ide/projects/${id}/file?path=other.txt`);
+    expect(gone.status).toBe(404);
+
+    // Чужой проект: projectAccessParam отдаёт 404 ещё до контроллера.
+    const stranger = request.agent(app);
+    const csrf2 = await getCsrf(stranger);
+    await stranger.post("/api/auth/register").set("X-CSRF-Token", csrf2)
+      .send({ email: "idedel2@test.local", password: "password123", displayName: "S", consent: true });
+    const denied = await stranger.delete(`/api/ide/projects/${id}/file?path=old.js`).set("X-CSRF-Token", csrf2);
+    expect(denied.status).toBe(404);
+  });
+
+  test("поиск находит содержимое, короткий запрос — 400", async () => {
+    const agent = request.agent(app);
+    const csrf = await getCsrf(agent);
+    const id = await setupProject(agent, csrf, "idesearch@test.local");
+
+    const short = await agent.get(`/api/ide/projects/${id}/search?q=x`);
+    expect(short.status).toBe(400);
+
+    const found = await agent.get(`/api/ide/projects/${id}/search?q=findme-xyz`);
+    expect(found.status).toBe(200);
+    expect(found.body.total).toBeGreaterThanOrEqual(1);
+    expect(found.body.results[0].path).toContain("old.js");
+
+    const none = await agent.get(`/api/ide/projects/${id}/search?q=no-such-string-zzz`);
+    expect(none.status).toBe(200);
+    expect(none.body.total).toBe(0);
+  });
+});
+
 async function seedTestLearnCourse() {
   return prisma.course.create({
     data: {
