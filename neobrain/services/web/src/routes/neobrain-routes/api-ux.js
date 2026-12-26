@@ -122,29 +122,15 @@ router.get("/profile/export", requireAuth, ah(async (req, res) => {
 }));
 
 router.get("/notifications", requireAuth, ah(async (req, res) => {
-  const [deploys, payments] = await Promise.all([
-    prisma.deployLog.findMany({
-      where: { project: { ownerId: req.user.id } },
-      orderBy: { createdAt: "desc" },
-      take: 10,
-      include: { project: { select: { name: true, slug: true } } },
-    }),
-    prisma.payment.findMany({
-      where: { subscription: { userId: req.user.id } },
-      orderBy: { createdAt: "desc" },
-      take: 5,
-    }),
-  ]);
+  // Хостинг снят с продукта: deployLog больше не показываем (все его записи —
+  // исторические), тариф хостинга не напоминаем. Остаются только платежи.
+  const payments = await prisma.payment.findMany({
+    where: { subscription: { userId: req.user.id } },
+    orderBy: { createdAt: "desc" },
+    take: 10,
+  });
 
-  const items = [];
-  deploys.forEach((d) => items.push({
-    type: d.status === "success" ? "deploy_ok" : "deploy_error",
-    title: d.status === "success" ? `Проект «${d.project.name}» обновлён` : `Ошибка деплоя «${d.project.name}»`,
-    text: d.status === "success" ? `Готово за ${Math.round((d.durationMs || 0) / 1000)} с` : (d.error || "Не удалось задеплоить"),
-    url: "/neobrain/projects",
-    createdAt: d.createdAt,
-  }));
-  payments.forEach((p) => items.push({
+  const items = payments.map((p) => ({
     type: "payment",
     title: p.status === "succeeded" ? `Платёж ${Number(p.amountRub)} ₽ прошёл` : `Платёж ${Number(p.amountRub)} ₽: ${p.status}`,
     text: p.productType || "оплата",
@@ -152,25 +138,7 @@ router.get("/notifications", requireAuth, ah(async (req, res) => {
     createdAt: p.createdAt,
   }));
 
-  // Окончание тарифа хостинга — отдельное уведомление.
-  try {
-    const sub = await prisma.subscription.findUnique({ where: { userId: req.user.id } });
-    if (sub && sub.status === "active" && sub.expiresAt) {
-      const days = Math.ceil((new Date(sub.expiresAt).getTime() - Date.now()) / 86400000);
-      if (days <= 7) {
-        items.push({
-          type: "billing",
-          title: days > 0 ? `Тариф хостинга истекает через ${days} дн.` : "Тариф хостинга истёк",
-          text: "Продлите, чтобы сохранить лимиты и сайты",
-          url: "/neobrain/plans",
-          createdAt: new Date().toISOString(),
-        });
-      }
-    }
-  } catch (e) { /* ignore */ }
-
-  items.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
-  res.json({ ok: true, items: items.slice(0, 12) });
+  res.json({ ok: true, items });
 }));
 
 module.exports = router;

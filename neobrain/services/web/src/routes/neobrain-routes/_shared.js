@@ -25,7 +25,6 @@ const projFilesC = require("../../controllers/projectFilesController");
 const paymentC = require("../../controllers/paymentController");
 const agentSettingsC = require("../../controllers/agentSettingsController");
 const githubC = require("../../controllers/githubController");
-const siteGenC = require("../../controllers/siteGeneratorController");
 const showcaseC = require("../../controllers/showcaseController");
 const leaderboardC = require("../../controllers/leaderboardController");
 const vkC = require("../../controllers/vkOauthController");
@@ -60,7 +59,7 @@ module.exports = {
   express, prisma,
   authC, agentC, agentStatsC, errorC, seoC, projC, learnC, leadC, reviewC,
   subC, supportC, supportChatC, reportC, projFilesC, paymentC, agentSettingsC, githubC,
-  siteGenC, showcaseC, leaderboardC, vkC, vkAppC, yandexC, apiKeyC, integC,
+  showcaseC, leaderboardC, vkC, vkAppC, yandexC, apiKeyC, integC,
   webauthnC, workspaceC,
   llm, llmSettings, referral, blogPosts, getApprovedReviews, reviewSchema,
   requireAuth, validate, csrfCheck, rateLimit, enforceQuota, requireBalance,

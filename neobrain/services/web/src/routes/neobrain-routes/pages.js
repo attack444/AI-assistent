@@ -43,7 +43,6 @@ const agentSettingsC = require("../../controllers/agentSettingsController");
 const llmSettings = require("../../llmSettings");
 const llm = require("../../llm");
 const githubC = require("../../controllers/githubController");
-const siteGenC = require("../../controllers/siteGeneratorController");
 const showcaseC = require("../../controllers/showcaseController");
 const leaderboardC = require("../../controllers/leaderboardController");
 const vkC = require("../../controllers/vkOauthController");
@@ -215,8 +214,9 @@ pages.get("/agent", ah(async (req, res) => {
     selectedRole: agentRoles.resolveSlug(String(req.query.role || "developer")),
   });
 }));
-// Страница деплоя удалена из продукта (хостинг снят): старые ссылки ведём в IDE.
-pages.get("/deploy", (req, res) => res.redirect(302, "/neobrain/chat"));
+// Страница деплоя удалена из продукта (хостинг снят): старые ссылки ведём
+// сразу в IDE (без двойного хопа через /neobrain/chat).
+pages.get("/deploy", (req, res) => res.redirect(302, "/neobrain/ide"));
 // Страница 8 по ТЗ — блог NeoBrain под целевые запросы («как сделать сайт без
 // программиста», «деплой из github», «бесплатный seo-аудит», «capacitor»).
 pages.get("/blog", (req, res) => {
@@ -509,6 +509,7 @@ pages.get("/dashboard", requireAuth, ah(async (req, res) => {
     where: await workspaceAccess.projectWhere(req.user.id),
     orderBy: { createdAt: "desc" },
     take: 10,
+    select: { id: true, name: true, slug: true, published: true, type: true },
   });
   const projectCount = Number(res.locals.projectCount || 0);
   const agentCount = Number(res.locals.agentCount || 0);
@@ -833,7 +834,7 @@ pages.get("/seo-tools", (req, res) =>
 );
 pages.get("/guides/first-apk", (req, res) =>
   res.render("neobrain/guides-first-apk", {
-    title: "Видео-гайд: первый APK на телефоне — NeoBrain Learn",
+    title: "Гайд: первый APK на телефоне — NeoBrain Learn",
     description:
       "Пошаговый гайд Capacitor: подготовка веба, cap init, Android Studio, Internal testing в Google Play.",
     user: req.user,

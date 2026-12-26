@@ -447,7 +447,7 @@ async function remove(req, res) {
   res.json({ ok: true, removed: true, task_id: taskId || null });
 }
 
-// Откат проекта на 1 коммит назад (Git rollback) + автодеплой.
+// Откат проекта на 1 коммит назад (Git rollback).
 async function rollback(req, res) {
   const project = await prisma.project.findFirst({
     where: { id: req.params.id, ownerId: req.projectOwnerId },
@@ -461,18 +461,10 @@ async function rollback(req, res) {
     return res.status(400).json({ error: "Не удалось откатить: " + (result.error || "нет истории изменений") });
   }
 
-  // Если проект опубликован — передеплоим, чтобы изменения вступили в силу
-  let taskId = null;
-  if (project.status === "live") {
-    taskId = await addJob("deploy", { projectId: project.id, source: "local", type: project.type }).catch(() => null);
-    await prisma.project.update({
-      where: { id: project.id },
-      data: { status: "deploying", lastError: null },
-    });
-  }
-
+  // Хостинг снят с продукта: передеплоя нет. Файлы откатываются локально,
+  // превью /p/ читает их напрямую.
   recordEvent(req, res, "project_rollback", { projectId: project.id });
-  res.json({ ok: true, message: result.message, task_id: taskId });
+  res.json({ ok: true, message: result.message });
 }
 
 
@@ -524,17 +516,9 @@ async function revertProject(req, res) {
     return res.status(400).json({ error: e.message });
   }
 
-  let taskId = null;
-  if (project.status === "live") {
-    taskId = await addJob("deploy", { projectId: project.id, source: "local", type: project.type }).catch(() => null);
-    await prisma.project.update({
-      where: { id: project.id },
-      data: { status: "deploying", lastError: null },
-    });
-  }
-
+  // Хостинг снят: статус не трогаем — файлы возвращены локально.
   recordEvent(req, res, "project_revert", { projectId: project.id, reverted: result.reverted });
-  res.json({ ok: true, ...result, task_id: taskId });
+  res.json({ ok: true, ...result });
 }
 
 // =============================================================================
@@ -580,12 +564,8 @@ async function restoreVersion(req, res) {  const project = await prisma.project.
   const dir = path.join(config.sitesRoot, project.id);
   try {
     await gitUtils.resetTo(dir, req.params.hash);
-    let taskId = null;
-    if (project.status === "live") {
-      taskId = await addJob("deploy", { projectId: project.id, source: "local", type: project.type }).catch(() => null);
-      await prisma.project.update({ where: { id: project.id }, data: { status: "deploying", lastError: null } });
-    }
-    res.json({ ok: true, restored: req.params.hash, task_id: taskId });
+    // Хостинг снят: передеплоя нет — файлы восстановлены локально.
+    res.json({ ok: true, restored: req.params.hash });
   } catch (e) {
     res.status(400).json({ error: e.message });
   }
@@ -944,16 +924,9 @@ async function backupRestore(req, res) {
     return res.status(500).json({ error: "не удалось восстановить: " + (e.message || "").slice(0, 200) });
   }
 
-  // Если сайт опубликован — передеплой, чтобы изменения вступили в силу.
-  let taskId = null;
-  if (project.published) {
-    taskId = await addJob("deploy", { projectId: project.id, source: "local", type: project.type }).catch(() => null);
-    if (taskId) {
-      await prisma.project.update({ where: { id: project.id }, data: { status: "deploying", lastError: null } });
-    }
-  }
+  // Хостинг снят: передеплоя нет — файлы восстановлены из бэкапа локально.
   recordEvent(req, res, "project_restore", { projectId: project.id, backup: name });
-  res.json({ ok: true, restored: name, task_id: taskId });
+  res.json({ ok: true, restored: name });
 }
 
 // Перевыпуск SSL: ставит задачу cron'у (certbot renew --force-renewal).
@@ -1042,15 +1015,9 @@ async function stagingPromote(req, res) {
     try { await fs.rename(old, live); } catch (e2) { /* ignore */ }
     return res.status(500).json({ error: "не удалось опубликовать тестовую копию: " + (e.message || "").slice(0, 200) });
   }
-  let taskId = null;
-  if (project.published) {
-    taskId = await addJob("deploy", { projectId: project.id, source: "local", type: project.type }).catch(() => null);
-    if (taskId) {
-      await prisma.project.update({ where: { id: project.id }, data: { status: "deploying", lastError: null } });
-    }
-  }
+  // Хостинг снят: передеплоя нет — live-папка обновлена локально.
   recordEvent(req, res, "staging_promoted", { projectId: project.id });
-  res.json({ ok: true, task_id: taskId, message: "Тестовая версия применена к проекту" });
+  res.json({ ok: true, message: "Тестовая версия применена к проекту" });
 }
 
 // Использование диска проектом и лимит тарифа.

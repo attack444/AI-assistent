@@ -1040,11 +1040,26 @@ async function deployDynamicContainer({ projectId, sourceDir }) {
 new Worker(
   "deploy",
   async (job) => {
+    // Удаление проекта (кнопка «Удалить» в списке проектов): web уже удалил
+    // запись в БД и папку SITES_ROOT/<id>, здесь только снимаем изолированный
+    // Sandbox-контейнер site-<projectId> — у web-контейнера нет docker.sock,
+    // поэтому снятие контейнера делегировано воркеру. Это единственная
+    // оставшаяся работа очереди "deploy".
+    const data = (job && job.data) || {};
+    if (data.action === "delete") {
+      if (!data.projectId || typeof data.projectId !== "string" || !/^[0-9a-f-]{8,64}$/i.test(data.projectId)) {
+        return { deleted: false, error: "invalid projectId" };
+      }
+      await run("docker", ["rm", "-f", `site-${data.projectId}`]).catch(() => {});
+      await run("docker", ["rm", "-f", `app-${data.projectId}`]).catch(() => {});
+      return { deleted: true, projectId: data.projectId };
+    }
+
     // ХОСТИНГ УБРАН ИЗ ПРОДУКТА (2026-10-31).
     // NeoBrain — IDE с ИИ-агентом, SEO и обучением; публикацию сайтов мы не
-    // предоставляем. Задачи deploy больше не выполняем: если старая задача
-    // всё же попала в очередь, честно логируем и завершаем без сборки образов
-    // (это экономит CPU/RAM и не создаёт контейнеры под клиентов).
+    // предоставляем. Остальные задачи deploy больше не выполняем: если старая
+    // задача всё же попала в очередь, честно логируем и завершаем без сборки
+    // образов (это экономит CPU/RAM и не создаёт контейнеры под клиентов).
     console.warn(
       "[worker] задача deploy проигнорирована: хостинг снят с продукта, projectId=" +
         (job && job.data && job.data.projectId)

@@ -1292,6 +1292,70 @@ describe("История версий: список и восстановлен�
   });
 });
 
+// Хостинг снят с продукта: старые эндпоинты отвечают 410, а revert/restore
+// больше не переводят legacy live-проекты в вечный «deploying».
+describe("Хостинг-контур закрыт (410, статусы не портятся)", () => {
+  test("API-ключ не может заказать деплой — 410 вместо ложного успеха", async () => {
+    const agent = request.agent(app);
+    const csrf = await getCsrf(agent);
+    await agent.post("/api/auth/register").set("X-CSRF-Token", csrf)
+      .send({ email: "deploy410@test.local", password: "password123", displayName: "D", consent: true });
+    const created = await agent.post("/api/integrations/keys").set("X-CSRF-Token", csrf)
+      .send({ name: "тестовый ключ" });
+    expect(created.status).toBe(201);
+
+    const res = await request(app).post("/api/integrations/deploy")
+      .set("Authorization", "Bearer " + created.body.secret)
+      .send({ name: "Site", repoUrl: "https://github.com/x/y.git" });
+    expect(res.status).toBe(410);
+    expect(res.body.error).toContain("не предоставляются");
+  });
+
+  test("генерация сайта по описанию закрыта — 410, путь через IDE", async () => {
+    const agent = request.agent(app);
+    const csrf = await getCsrf(agent);
+    await agent.post("/api/auth/register").set("X-CSRF-Token", csrf)
+      .send({ email: "gen410@test.local", password: "password123", displayName: "G", consent: true });
+    const created = await agent.post("/api/projects").set("X-CSRF-Token", csrf)
+      .send({ name: "Gen Site", type: "static" });
+    expect(created.status).toBe(200);
+
+    const res = await agent.post(`/api/projects/${created.body.project.id}/generate`)
+      .set("X-CSRF-Token", csrf)
+      .send({ description: "лендинг кофейни" });
+    expect(res.status).toBe(410);
+    expect(res.body.hint).toContain("/neobrain/ide");
+  });
+
+  test("revert не переводит legacy live-проект в «deploying»", async () => {
+    const agent = request.agent(app);
+    const csrf = await getCsrf(agent);
+    await agent.post("/api/auth/register").set("X-CSRF-Token", csrf)
+      .send({ email: "status410@test.local", password: "password123", displayName: "S", consent: true });
+    const created = await agent.post("/api/projects").set("X-CSRF-Token", csrf)
+      .send({ name: "Live Site", type: "static" });
+    expect(created.status).toBe(200);
+    const id = created.body.project.id;
+    await prisma.project.update({ where: { id }, data: { status: "live" } });
+
+    await agent.put(`/api/projects/${id}/file`).set("X-CSRF-Token", csrf)
+      .send({ path: "index.html", content: "<h1>v1</h1>" });
+    const dir = path.join(config.sitesRoot, id);
+    await gitUtils.ensureGitRepo(dir);
+    await agent.put(`/api/projects/${id}/file`).set("X-CSRF-Token", csrf)
+      .send({ path: "index.html", content: "<h1>v2</h1>" });
+    await gitUtils.commitChanges(dir, "Agent: v2");
+
+    const rev = await agent.post(`/api/projects/${id}/revert`)
+      .set("X-CSRF-Token", csrf).send({});
+    expect(rev.status).toBe(200);
+    expect(rev.body.ok).toBe(true);
+
+    const after = await prisma.project.findUnique({ where: { id }, select: { status: true } });
+    expect(after.status).toBe("live"); // хостинг снят: статус не трогаем
+  });
+});
+
 async function seedTestLearnCourse() {
   return prisma.course.create({
     data: {

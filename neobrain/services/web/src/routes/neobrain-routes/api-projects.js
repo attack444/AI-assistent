@@ -3,8 +3,8 @@
 //       + файлы проекта (IDE: дерево, чтение, сохранение).
 // =============================================================================
 const {
-  express, prisma, projC, projFilesC, errorC, siteGenC,
-  requireAuth, validate, rateLimit, enforceQuota, requireBalance, ah,
+  express, prisma, projC, projFilesC, errorC,
+  requireAuth, validate, rateLimit, ah,
 } = require("./_shared");
 const router = express.Router();
 const { projectAccessParam } = require("../../middleware/projectAccess");
@@ -44,20 +44,20 @@ router.post("/projects/:id/deploy-local", requireAuth, goneDeploy);
 router.post("/projects/:id/publish", requireAuth, goneDeploy);
 router.post("/projects/:id/unpublish", requireAuth, goneDeploy);
 
-// --- Генерация целого сайта по описанию (П.3) ---
-// LLM возвращает JSON-мапу файлов, сервер пишет их в папку проекта и ставит
-// деплой source:"local" (worker): тот же пайплайн безопасности, что и ручная
-// сборка (watermark→validator→sandbox).
-// ПЛАТНО: до 2 вызовов llm.complete списывают balanceRub. Без requireBalance
-// баланс уходил в минус — enforceQuota ограничивает только КОЛИЧЕСТВО задач.
+// --- Генерация целого сайта по описанию — ВЫВЕДЕНА ИЗ ПРОДУКТА (2026-11-06) ---
+// Основной путь — ИИ-агент в IDE: проект + задача агенту, который правит
+// файлы с diff. Старым вызовам отвечаем 410 с понятным текстом.
+function goneGenerate(req, res) {
+  return res.status(410).json({
+    error: "Генерация сайта по описанию больше не предоставляется",
+    hint: "Создайте проект и опишите задачу ИИ-агенту в IDE (/neobrain/ide) — он внесёт правки с diff, результат заберёте ZIP или Git bundle.",
+  });
+}
 router.post(
   "/projects/:id/generate",
   requireAuth,
-  enforceQuota(),
   rateLimit({ windowSec: 60, max: 10 }),
-  requireBalance(0.01),
-  validate(siteGenC.generateSchema),
-  ah(siteGenC.generate)
+  goneGenerate
 );
 
 // --- Статус и метрики проекта ---
