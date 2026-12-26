@@ -223,8 +223,15 @@
   <% if (_site === 'neobrain') { %>
     <link rel="stylesheet" href="/static/neobrain/vendor/sweetalert2.min.css">
     <link rel="stylesheet" href="/static/neobrain/vendor/nprogress.css">
-    <script src="/static/neobrain/vendor/sweetalert2.all.min.js" defer></script>
-    <script src="/static/neobrain/vendor/nprogress.js" defer></script>
+    <% /* sweetalert2 и nprogress — UMD с анонимным define. На IDE-странице они
+          должны выполниться ДО monaco loader.js (который ставит глобальный
+          AMD-define): иначе их отложенный анонимный define конфликтует с
+          define из editor.main.js и страница падает с
+          «Can only have one anonymous define call per script file».
+          Поэтому на _isIdePage грузим их синхронно (define ещё не существует →
+          встают в глобал), на остальных страницах можно с defer. */ %>
+    <script src="/static/neobrain/vendor/sweetalert2.all.min.js"<%= _isIdePage ? '' : ' defer' %>></script>
+    <script src="/static/neobrain/vendor/nprogress.js"<%= _isIdePage ? '' : ' defer' %>></script>
     <script src="/static/neobrain/js/ui-libs.js?v=2" defer></script>
   <% } %>
   <% if (_isChartPage) { %>
@@ -248,7 +255,7 @@
   <a class="skip-link" href="#main-content">Перейти к содержанию</a>
   <% if (!_appShell && !_hideHeader) { %>
   <header class="topbar">
-    <a class="brand brand-animated" href="<%= _site === 'games' ? '/games' : '/neobrain' %>">
+    <a class="brand brand-animated" href="<%= _site === 'games' ? '/games' : '/' %>">
       <% if (_site === 'neobrain') { %>
         <img src="/static/neobrain/img/logo-neobrain.svg?v=2" alt="NeoBrain" class="brand-logo" width="150" height="37" fetchpriority="high">
       <% } else { %>
@@ -308,7 +315,7 @@
         <div class="theme-switch" id="themeSwitch" role="group" aria-label="Выбор темы оформления"></div>
         <% } %>
         <% if (user) { %>
-          <a href="/neobrain/cabinet"><%= user.displayName || user.email %></a>
+          <a href="/neobrain/profile"><%= user.displayName || user.email %></a>
           <% if (user.role === 'admin') { %>
             <details class="admin-menu">
               <summary>Админка</summary>

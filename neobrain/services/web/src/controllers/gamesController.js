@@ -130,8 +130,8 @@ async function staticPage(slug) {
   return prisma.pageStatic.findUnique({ where: { site_slug: { site: "games", slug } } });
 }
 
-// Вышедшие игры — для страницы /games/assets (продажа исходников/ассетов
-// имеет смысл только для того, что реально доделано и опубликовано).
+// Вышедшие игры — для каталога и лидербордов (страница продажи ассетов
+// /games/assets отложена, старый адрес отдаёт 301 на каталог).
 async function released() {
   return prisma.game.findMany({ where: { status: "released" }, orderBy: { createdAt: "desc" } });
 }

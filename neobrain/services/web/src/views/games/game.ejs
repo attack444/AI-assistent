@@ -36,7 +36,7 @@
       <a class="btn-ghost" href="/games/releases">Все релизы</a>
     </div>
   <% } else if (game.status === 'released') { %>
-    <p class="hint" style="margin:12px 0">Скоро появится на сайте — следите за релизами.</p>
+    <p class="hint" style="margin:12px 0">Игра выпущена. Запускайте из каталога и следите за релизами и патчами ниже.</p>
   <% } %>
   <% if (game.slug === 'ocean-2048') { %>
   <div class="play-places" style="margin:14px 0;display:flex;flex-wrap:wrap;gap:10px">
@@ -139,11 +139,14 @@
 
   <h2>Поддержать разработку</h2>
   <p class="lead">
-    Понравилась игра — поддержите студию. Скоро здесь появится возможность
-    сделать это прямо на 5mb2 — мы делаем собственные аккаунты и кассу.
+    Понравилась игра — поддержите студию: пополните 5MB2 кредиты в кабинете,
+    они идут на донат и внутриигровые покупки.
   </p>
+  <div class="row" style="margin-top:10px">
+    <a class="btn" href="/games/cabinet">Пополнить 5MB2 кредиты</a>
+  </div>
   <p class="hint" style="margin-top:8px">
-    А пока — играйте, делитесь с друзьями и оставляйте отзывы. Это тоже поддержка.
+    А ещё — играйте, делитесь с друзьями и оставляйте отзывы. Это тоже поддержка.
   </p>
 
   <h2 id="releases" style="scroll-margin-top:80px">Релизы и патчи</h2>

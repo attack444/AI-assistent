@@ -7,7 +7,7 @@
 //  вместе с code.
 //
 //  Поток:
-//    1) login.ejs → GET /api/yandex/auth-url → { url } → браузер на oauth.yandex.ru;
+//    1) splash.ejs → GET /api/yandex/auth-url → { url } → браузер на oauth.yandex.ru;
 //    2) пользователь входит в Яндексе;
 //    3) Яндекс редиректит браузер на /api/yandex/callback?code=...&state=...;
 //    4) сервер consumeState(state) (одноразово), exchangeCode(code) →

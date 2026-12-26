@@ -16,10 +16,10 @@ test.describe("редиректы убранных страниц", () => {
     expect(res.headers()["location"]).toBe("/neobrain/seo-tools");
   });
 
-  test("/neobrain/deploy → 302 на /neobrain/chat", async ({ request }) => {
+  test("/neobrain/deploy → 302 сразу в IDE", async ({ request }) => {
     const res = await request.get("/neobrain/deploy", { maxRedirects: 0 });
     expect(res.status()).toBe(302);
-    expect(res.headers()["location"]).toBe("/neobrain/chat");
+    expect(res.headers()["location"]).toBe("/neobrain/ide");
   });
 
   test("по ссылке /neobrain/uslugi открывается рабочий SEO-инструмент", async ({ page }) => {
@@ -29,10 +29,10 @@ test.describe("редиректы убранных страниц", () => {
     await expect(page.locator("h1").first()).toBeVisible();
   });
 
-  test("цепочка /neobrain/deploy → chat → ide не заканчивается 404 (гость → вход)", async ({ page }) => {
+  test("цепочка /neobrain/deploy → ide не заканчивается 404 (гость → вход)", async ({ page }) => {
     const res = await page.goto("/neobrain/deploy", { waitUntil: "domcontentloaded", timeout: 45_000 });
     expect(res?.status()).toBeLessThan(400);
-    // deploy → chat → ide → (requireAuth) вход. Гость должен оказаться на
+    // deploy → ide → (requireAuth) вход. Гость должен оказаться на
     // странице входа, а не на 404.
     expect(new URL(page.url()).pathname).toMatch(/^\/(neobrain\/login|login)\/?$/);
   });

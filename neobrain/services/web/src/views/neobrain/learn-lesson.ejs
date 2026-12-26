@@ -1,6 +1,6 @@
 <%- include('../partials/head', { title: title, user: user, site: 'neobrain', description: (typeof description !== 'undefined' ? description : undefined), _site: 'neobrain', _layout: 'app', activeSite: null, sites: [], currentPath: '/neobrain/learn' }) %>
 <link rel="stylesheet" href="/static/neobrain/css/learn.css">
-<%- include('../partials/breadcrumbs', { breadcrumbs: [{ label: 'Главная', href: '/neobrain' }, { label: 'Обучение', href: '/neobrain/learn' }, { label: course.title, href: '/neobrain/learn/' + course.slug }, { label: lesson.title }] }) %>
+<%- include('../partials/breadcrumbs', { breadcrumbs: [{ label: 'Главная', href: '/' }, { label: 'Обучение', href: '/neobrain/learn' }, { label: course.title, href: '/neobrain/learn/' + course.slug }, { label: lesson.title }] }) %>
 
 <script type="application/ld+json">
 {

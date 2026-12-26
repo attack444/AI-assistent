@@ -1,5 +1,5 @@
 <%- include('../partials/head', { title: title, user: user, site: 'neobrain', description: (typeof description !== 'undefined' ? description : undefined) }) %>
-<%- include('../partials/breadcrumbs', { breadcrumbs: [{ label: 'Главная', href: '/neobrain' }, { label: 'О сервисе' }] }) %>
+<%- include('../partials/breadcrumbs', { breadcrumbs: [{ label: 'Главная', href: '/' }, { label: 'О сервисе' }] }) %>
 
 <section class="hero">
   <h1>О сервисе NeoBrain</h1>
@@ -50,8 +50,7 @@
   <p>
     Проект развивает <strong>5MB2 Digital</strong> — экосистема, в которую входят
     SaaS-сервисы и инди-студия игр <a href="https://5mb2.ru/games/catalog" target="_blank" rel="noopener">5MB2 GAMES</a>.
-    SEO-продвижение на платных услугах ведёт лично основатель Вячеслав Сундуков
-    (самозанятый, НПД).
+    SEO-направление — автоматические проверки на <a href="/neobrain/seo-tools">/neobrain/seo-tools</a>.
   </p>
   <p class="muted">
     Email: <a href="mailto:<%= legal.email %>"><%= legal.email %></a>
