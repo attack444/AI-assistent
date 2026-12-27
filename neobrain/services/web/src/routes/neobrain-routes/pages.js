@@ -462,7 +462,7 @@ pages.get("/login", (req, res) => {
   // Вход и регистрация — отдельная страница (splash-шаблон), а не главная.
   // next сохраняется в query: auth.js читает его после успешного входа.
   res.render("neobrain/splash", {
-    title: "Вход в NeoBrain",
+    title: "Вход и регистрация — NeoBrain, ИИ-агент для кода",
     description: "Вход и регистрация в NeoBrain: ИИ-агент для кода, diff, ZIP и SEO.",
     user: null,
     site: "neobrain",
@@ -479,7 +479,7 @@ pages.get("/forgot-password", (req, res) =>
 );
 pages.get("/reset-password", (req, res) =>
   res.render("neobrain/reset-password", {
-    title: "Новый пароль — NeoBrain",
+    title: "Задайте новый пароль — NeoBrain",
     user: req.user,
     token: typeof req.query.token === "string" ? req.query.token : "",
   })
@@ -885,7 +885,7 @@ pages.get("/faq", ah(supportC.faqPage));
 // продавца), общие для neobrain.site и 5mb2.ru (один и тот же продавец).
 const config = require("../../config");
 pages.get("/oferta", (req, res) => res.render("neobrain/legal-oferta", {
-  title: "Публичная оферта — NeoBrain", user: req.user, legal: config.legal,
+  title: "Публичная оферта сервиса NeoBrain", user: req.user, legal: config.legal,
   description: "Условия оказания услуг NeoBrain и 5MB2 GAMES.",
 }));
 pages.get("/privacy", (req, res) => res.render("neobrain/legal-privacy", {
@@ -897,7 +897,7 @@ pages.get("/refund", (req, res) => res.render("neobrain/legal-refund", {
   description: "Условия и порядок возврата средств за услуги NeoBrain и 5MB2 GAMES.",
 }));
 pages.get("/requisites", (req, res) => res.render("neobrain/legal-requisites", {
-  title: "Реквизиты продавца — NeoBrain", user: req.user, legal: config.legal, site: "neobrain",
+  title: "Реквизиты продавца NeoBrain — 5MB2 Digital", user: req.user, legal: config.legal, site: "neobrain",
   description: "Реквизиты продавца (самозанятый) NeoBrain и 5MB2 GAMES: ИНН, адрес, банковские реквизиты для выплат.",
 }));
 // Старые ссылки на «Контакты» — на блок контактов страницы «О сервисе».

@@ -6,6 +6,30 @@
   <title><%= typeof authTitle !== 'undefined' ? authTitle : title %></title>
   <meta name="description" content="<%= typeof authDescription !== 'undefined' ? authDescription : 'NeoBrain — ИИ-агент для сайтов' %>">
   <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#6366f1">
+
+  <!-- Промо-блок: фавиконки, манифест, Open Graph/Twitter и Schema.org —
+       страницы входа принимают рекламный трафик, шаринг и брендинг. -->
+  <link rel="icon" href="/static/neobrain/img/favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="/static/neobrain/img/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/static/neobrain/img/favicon-16.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/static/neobrain/img/apple-touch-icon.png">
+  <link rel="manifest" href="/static/neobrain/site.webmanifest">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="NeoBrain">
+  <meta property="og:title" content="<%= typeof authTitle !== 'undefined' ? authTitle : title %>">
+  <meta property="og:description" content="<%= typeof authDescription !== 'undefined' ? authDescription : 'NeoBrain — ИИ-агент для кода, файлов и SEO' %>">
+  <meta property="og:image" content="https://neobrain.site/static/neobrain/img/og-neobrain.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:locale" content="ru_RU">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="<%= typeof authTitle !== 'undefined' ? authTitle : title %>">
+  <meta name="twitter:description" content="<%= typeof authDescription !== 'undefined' ? authDescription : 'NeoBrain — ИИ-агент для кода, файлов и SEO' %>">
+  <meta name="twitter:image" content="https://neobrain.site/static/neobrain/img/og-neobrain.png">
+  <script type="application/ld+json"><%- JSON.stringify({ "@context": "https://schema.org", "@type": "Organization", name: "NeoBrain", legalName: "5MB2 Digital", url: "https://neobrain.site", logo: "https://neobrain.site/static/neobrain/img/og-neobrain.png", description: "NeoBrain — ИИ-агент для кода, бесплатные SEO-инструменты и обучение.", email: "hello@neobrain.site" }) %></script>
+  <% if (typeof yandexVerify !== 'undefined' && yandexVerify) { %><meta name="yandex-verification" content="<%= yandexVerify %>" /><% } %>
+  <% if (typeof googleVerify !== 'undefined' && googleVerify) { %><meta name="google-site-verification" content="<%= googleVerify %>" /><% } %>
   <script>
     (function () {
       var m = document.cookie.match(/(?:^|; )nb_theme_neobrain=([^;]*)/);
@@ -165,6 +189,79 @@
       *, *::before, *::after { animation: none !important; transition: none !important; }
     }
   </style>
+
+  <!-- Аналитика на страницах входа (реклама ведёт сюда): Метрика, GA4 и
+       VK Pixel — активируются только после согласия на cookies (152-ФЗ),
+       баннер — в auth-foot (cookie-consent). Код повторяет head.ejs. -->
+  <% if (typeof vkPixelId !== 'undefined' && vkPixelId) { %>
+  <script type="text/javascript">
+    (function () {
+      var loaded = false;
+      function initVk() {
+        if (loaded) return;
+        loaded = true;
+        var _tmr = window._tmr || (window._tmr = []);
+        _tmr.push({ id: "<%= vkPixelId %>", type: "pageView", start: (new Date()).getTime() });
+        var ts = document.createElement("script");
+        ts.type = "text/javascript"; ts.async = true; ts.id = "topmailru-code";
+        ts.src = "https://top-fwz1.mail.ru/js/code.js";
+        var first = document.getElementsByTagName("script")[0];
+        first.parentNode.insertBefore(ts, first);
+      }
+      try {
+        var vkV = localStorage.getItem("nb_consent_v1_neobrain") || localStorage.getItem("nb_consent_v1");
+        if (vkV === "accepted") initVk();
+      } catch (e) {}
+      window.__vkInit = initVk;
+    })();
+  </script>
+  <% } %>
+  <% if (typeof ymId !== 'undefined' && ymId) { %>
+  <script type="text/javascript">
+    (function () {
+      function initYm() {
+        window.__ymReady = true;
+        (function(m,e,t,r,i,k,a){
+          m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
+          m[i].l=1*new Date();
+          for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
+          k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)
+        })(window, document,'script','https://mc.yandex.ru/metrika/tag.js?id=<%= ymId %>', 'ym');
+        ym(<%= ymId %>, 'init', {ssr:true, webvisor:true, clickmap:true, ecommerce:"dataLayer", referrer: document.referrer, url: location.href, accurateTrackBounce:true, trackLinks:true});
+      }
+      try {
+        var v = localStorage.getItem("nb_consent_v1_neobrain") || localStorage.getItem("nb_consent_v1");
+        if (v === "accepted") initYm();
+      } catch (e) {}
+      window.__ymInit = initYm;
+      window.ymGoal = function (id) {
+        try { if (typeof ym !== "undefined") ym(<%= ymId %>, "reachGoal", id); } catch (e) {}
+      };
+    })();
+  </script>
+  <% } %>
+  <script type="text/javascript">
+    (function () {
+      var GA_ID = "G-J8TP6DKHX7";
+      function initGA() {
+        if (window.__gaReady) return;
+        window.__gaReady = true;
+        var s = document.createElement("script");
+        s.async = true;
+        s.src = "https://www.googletagmanager.com/gtag/js?id=" + GA_ID;
+        document.head.appendChild(s);
+        window.dataLayer = window.dataLayer || [];
+        window.gtag = function () { dataLayer.push(arguments); };
+        gtag("js", new Date());
+        gtag("config", GA_ID, { anonymize_ip: true });
+      }
+      try {
+        var v = localStorage.getItem("nb_consent_v1_neobrain") || localStorage.getItem("nb_consent_v1");
+        if (v === "accepted") initGA();
+      } catch (e) {}
+      window.__gaInit = initGA;
+    })();
+  </script>
 </head>
 <body class="app-shell nb-auth-page">
 <div class="auth-shell">
