@@ -763,6 +763,16 @@
     $("ideNewFile")?.addEventListener("click", newFile);
     initSearch();
     initImageAttach();
+    // Мобильный проводник: кнопка «Файлы» открывает шторку, фон/крестик закрывают.
+    const explorer = $("ideExplorer");
+    const explorerBackdrop = $("ideExplorerBackdrop");
+    function setExplorerOpen(open) {
+      explorer?.classList.toggle("open", open);
+      if (explorerBackdrop) explorerBackdrop.hidden = !open;
+    }
+    $("ideFilesToggle")?.addEventListener("click", () => setExplorerOpen(true));
+    $("ideFilesClose")?.addEventListener("click", () => setExplorerOpen(false));
+    explorerBackdrop?.addEventListener("click", () => setExplorerOpen(false));
     $("idePreviewTop")?.addEventListener("click", showPreview);
     tabsEl?.addEventListener("click", (e) => {
       const tab = e.target.closest("[data-ide-tab='preview']");

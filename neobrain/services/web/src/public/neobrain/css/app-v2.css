@@ -1478,11 +1478,30 @@ html[data-theme="nb-light"] .app-shell .nb-ide-banner-icon { color: var(--nb-acc
 @media (max-width: 1200px) {
   .nb-ide-shell { grid-template-columns: 185px minmax(0, 1fr) 250px; }
 }
+/* Мобильный файловый проводник: на узких экранах трёхколоночник складывается,
+   а проводник уезжает в шторку (кнопка «Файлы»). Иначе файлы недоступны. */
+.nb-ide-files-toggle { display: none; }
+.nb-ide-files-close { display: none; }
+.nb-ide-explorer-backdrop { display: none; }
 @media (max-width: 1000px) {
   .nb-ide-shell { grid-template-columns: 1fr; height: auto; min-height: 0; }
-  .nb-ide-explorer { display: none; }
+  .nb-ide-explorer {
+    display: flex; flex-direction: column;
+    position: fixed; top: 0; left: 0; bottom: 0;
+    width: min(300px, 85vw); z-index: 320;
+    transform: translateX(-100%);
+    transition: transform .25s ease;
+    box-shadow: 4px 0 24px rgba(0,0,0,.35);
+  }
+  .nb-ide-explorer.open { transform: translateX(0); }
   .nb-ide-assistant { border-left: 0; border-top: 1px solid #25262d; }
   .nb-ide-editor { min-height: 460px; }
+  .nb-ide-files-toggle { display: inline-flex; }
+  .nb-ide-files-close { display: inline-flex; }
+  .nb-ide-explorer-backdrop {
+    display: block; position: fixed; inset: 0; z-index: 310;
+    background: rgba(6, 7, 10, .5);
+  }
 }
 
 /* ---- Mobile ---- */
