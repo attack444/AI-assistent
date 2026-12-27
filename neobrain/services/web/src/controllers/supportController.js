@@ -151,7 +151,7 @@ async function listFaqPublic(_req, res) {
 async function faqPage(req, res) {
   const { groups } = await loadFaqGroups();
   res.render("neobrain/faq", {
-    title: "Частые вопросы — NeoBrain",
+    title: "Частые вопросы про ИИ-агента и проекты — NeoBrain",
     description: "Ответы на частые вопросы про ИИ-агента, проекты и файлы, SEO и тарифы NeoBrain.",
     user: req.user,
     groups,

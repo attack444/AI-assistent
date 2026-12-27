@@ -55,7 +55,10 @@ app.enable("etag");          // сильный ETag глобально (обыч
 
 // По какому Host отдаём игровую студию, а по какому — SaaS. Вынесено сюда
 // (было ниже, у корневого "/"), потому что теперь используется и для
-// sitemap.xml/robots.txt — им тоже нужно понимать, какой сайт открыт.
+// Служебные: sitemap.xml/robots.txt — им тоже нужно понимать, какой сайт открыт.
+// PWA-манифест по корневому адресу: часть браузеров и валидаторов ищет его
+// строго на /manifest.json, поэтому отдаём тот же файл, что и на /static/.
+app.get("/manifest.json", (_req, res) => res.redirect(301, "/static/neobrain/site.webmanifest"));
 function isGamesHost(req) {
   const host = (req.hostname || "").toLowerCase();
   return config.hostsGames.some((h) => host === h || host.endsWith("." + h));
