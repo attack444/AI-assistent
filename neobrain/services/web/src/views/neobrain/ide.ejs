@@ -28,6 +28,7 @@
       <% }) %>
     </select>
     <a class="nb-btn nb-btn--ghost nb-btn--sm" href="/neobrain/projects">+ Создать проект</a>
+    <button type="button" class="nb-btn nb-btn--ghost nb-btn--sm nb-ide-files-toggle" id="ideFilesToggle">☰ Файлы</button>
     <button type="button" class="nb-btn nb-btn--ghost nb-btn--sm" id="idePreviewTop">◫ Предпросмотр</button>
     <button type="button" class="nb-btn nb-btn--ghost nb-btn--sm" id="ideHistoryBtn" <%= _project ? '' : 'disabled' %>>⟲ История</button>
     <button type="button" class="nb-btn nb-btn--sm" id="ideSaveBtn" <%= _project ? '' : 'disabled' %>>Сохранить</button>
@@ -41,8 +42,8 @@
 </div>
 
 <div class="nb-ide-shell" data-project-id="<%= _project ? _project.id : '' %>" data-task-id="<%= _task ? _task.id : '' %>" data-task-mode="<%= _task ? _task.mode : 'build' %>">
-  <aside class="nb-ide-explorer">
-    <div class="nb-ide-panel-head"><span>ПРОВОДНИК</span><button type="button" id="ideSearchBtn" class="nb-ide-dots" title="Поиск по файлам" aria-label="Поиск по файлам">⌕</button><button type="button" id="ideNewFile" class="nb-ide-dots" title="Новый файл" aria-label="Новый файл" <%= _project ? '' : 'disabled' %>>＋</button></div>
+  <aside class="nb-ide-explorer" id="ideExplorer">
+    <div class="nb-ide-panel-head"><span>ПРОВОДНИК</span><button type="button" id="ideFilesClose" class="nb-ide-dots nb-ide-files-close" title="Закрыть" aria-label="Закрыть проводник">×</button><button type="button" id="ideSearchBtn" class="nb-ide-dots" title="Поиск по файлам" aria-label="Поиск по файлам">⌕</button><button type="button" id="ideNewFile" class="nb-ide-dots" title="Новый файл" aria-label="Новый файл" <%= _project ? '' : 'disabled' %>>＋</button></div>
     <button type="button" class="nb-ide-folder"><span class="nb-ide-caret">⌄</span> <span id="ideProjectName"><%= _project ? _project.name : 'НЕТ ПРОЕКТА' %></span></button>
     <div class="nb-ide-files" id="ideFileTree">
       <% if (!_project) { %><p class="nb-hint" style="padding:8px 20px">Выберите проект сверху.</p><% } else { %><p class="nb-hint" style="padding:8px 20px">Загрузка файлов…</p><% } %>
@@ -52,6 +53,7 @@
       <p>Несохранённые изменения не попадут в историю.</p>
     </div>
   </aside>
+  <div class="nb-ide-explorer-backdrop" id="ideExplorerBackdrop" hidden></div>
 
   <section class="nb-ide-editor">
     <div class="nb-ide-tabs" id="ideTabs">
