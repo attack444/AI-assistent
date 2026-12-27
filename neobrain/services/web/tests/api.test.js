@@ -130,6 +130,22 @@ describe("Авторизация и SSO-сессия", () => {
       .send({ email: "not-an-email", password: "password123" , consent: true });
     expect(res.status).toBe(400);
   });
+
+  test("UTM-атрибуция из куки nb_utm пишется в аккаунт", async () => {
+    const agent = request.agent(app);
+    const csrf = await getCsrf(agent);
+    const res = await agent
+      .post("/api/auth/register")
+      .set("X-CSRF-Token", csrf)
+      .set("Cookie", `csrf=${csrf}; nb_utm=${encodeURIComponent(JSON.stringify({ utmSource: "vk", utmMedium: "cpc", utmCampaign: "spring", firstReferrer: "vk.com" }))}`)
+      .send({ email: "utm@test.local", password: "password123", displayName: "U", consent: true });
+    expect(res.status).toBe(200);
+
+    const dbUser = await prisma.user.findUnique({ where: { email: "utm@test.local" } });
+    expect(dbUser.utmSource).toBe("vk");
+    expect(dbUser.utmCampaign).toBe("spring");
+    expect(dbUser.firstReferrer).toBe("vk.com");
+  });
 });
 
 describe("Восстановление пароля (/api/auth/forgot-password, /reset-password)", () => {

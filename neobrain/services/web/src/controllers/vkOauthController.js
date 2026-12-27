@@ -56,6 +56,7 @@ async function token(req, res) {
         `${req.protocol}://${req.get("host")}`
       );
       const referrer = await referral.findReferrer(req.cookies ? req.cookies.nb_ref : null);
+      const attribution = require("../utils/attribution").attributionFromRequest(req);
       await prisma.$transaction(async (tx) => {
         user = await tx.user.create({
           data: {
@@ -66,6 +67,7 @@ async function token(req, res) {
             balanceRub: 0,
             freeAttemptsLeft: 3,
             ...refData,
+            ...attribution,
             referredById: referrer ? referrer.id : null,
           },
         });

@@ -22,6 +22,7 @@ async function findOrCreateByVkId(vkUserId, baseUrl, refCode) {
     // пригласившему и начисляем бонус (транзакция, как в authController.register).
     const refData = await referral.referralDataForCreate(baseUrl);
     const referrer = await referral.findReferrer(refCode);
+    const attribution = require("../utils/attribution").attributionFromRequest(req);
     await prisma.$transaction(async (tx) => {
       user = await tx.user.create({
         data: {
@@ -31,6 +32,7 @@ async function findOrCreateByVkId(vkUserId, baseUrl, refCode) {
           balanceRub: 0,
           freeAttemptsLeft: 3,
           ...refData,
+          ...attribution,
           referredById: referrer ? referrer.id : null,
         },
       });

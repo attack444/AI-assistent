@@ -91,6 +91,15 @@ model User {
   // Приглашённые пользователи (обратная сторона relation "UserReferrals").
   referrals User[] @relation("UserReferrals")
 
+  // Атрибуция рекламы: с какой UTM-кампании пришёл пользователь при регистрации
+  // (last-click, 30 дней) и первый referrer. Заполняется в authController/OAuth.
+  utmSource     String?
+  utmMedium     String?
+  utmCampaign   String?
+  utmTerm       String?
+  utmContent    String?
+  firstReferrer String?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 

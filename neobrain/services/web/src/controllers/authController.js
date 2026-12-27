@@ -82,6 +82,8 @@ async function register(req, res) {
     `${config.baseUrl}`
   );
   const referrer = await referral.findReferrer(ref);
+  // Атрибуция рекламы: UTM-метки и первый referrer из куки nb_utm.
+  const attribution = require("../utils/attribution").attributionFromRequest(req);
 
   let user;
   await prisma.$transaction(async (tx) => {
@@ -90,6 +92,7 @@ async function register(req, res) {
         email: normalizedEmail, passwordHash, displayName,
         role: "client", balanceRub: 0, freeAttemptsLeft: 3,
         ...refData,
+        ...attribution,
         referredById: referrer ? referrer.id : null,
       },
     });
