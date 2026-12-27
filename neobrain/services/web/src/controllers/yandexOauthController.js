@@ -54,6 +54,7 @@ async function findOrCreateByProfile(profile, req) {
       `${req.protocol}://${req.get("host")}`
     );
     const referrer = await referral.findReferrer(req.cookies ? req.cookies.nb_ref : null);
+    const attribution = require("../utils/attribution").attributionFromRequest(req);
     await prisma.$transaction(async (tx) => {
       user = await tx.user.create({
         data: {
@@ -65,6 +66,7 @@ async function findOrCreateByProfile(profile, req) {
           balanceRub: 0,
           freeAttemptsLeft: 3,
           ...refData,
+          ...attribution,
           referredById: referrer ? referrer.id : null,
         },
       });

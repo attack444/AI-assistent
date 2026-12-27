@@ -83,10 +83,11 @@ async function grant(req, res) {
   res.json({ ok: true, subscription: sub });
 }
 
-// Список подписок для админки.
+// Список подписок для админки. Плюс атрибуция рекламы (utmSource/…/referrer),
+// чтобы видеть, какая кампания привела платящего пользователя.
 async function list(req, res) {
   const subs = await prisma.subscription.findMany({
-    include: { user: { select: { email: true, displayName: true } } },
+    include: { user: { select: { email: true, displayName: true, utmSource: true, utmMedium: true, utmCampaign: true, utmTerm: true, utmContent: true, firstReferrer: true } } },
     orderBy: { updatedAt: "desc" },
     take: 300,
   });
